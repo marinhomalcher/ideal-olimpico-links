@@ -110,3 +110,21 @@ body.vn-adm .envio-simples .wide:has(#es-referencia) { display: none }
 body.vn-adm .envio-simples .primary { border-radius: 999px; padding: 11px 24px; background: linear-gradient(90deg, var(--vn1), var(--vn2)); border: 0 }
 body.vn-adm .envio-simples .secondary { border-radius: 999px }
 body.vn-adm .envio-simples .alt > strong { border-radius: 12px }
+
+/* ADM (28/11/2026): as mesmas cores da tela do Professor em todos os quadros das páginas internas.
+   Fundo levemente colorido, faixa grossa à esquerda e título na mesma cor, alternando azul, rosa, verde e âmbar. */
+body.vn-adm main .panel:not(.login .panel) { border-left: 6px solid #5b8def; border-radius: 22px; background: linear-gradient(#f1f6ff, #fff 200px) }
+body.vn-adm main .panel:not(.login .panel) > h2, body.vn-adm main .panel:not(.login .panel) > h3:first-child { color: #2f5fb8 }
+body.vn-adm main .panel:not(.login .panel):nth-of-type(4n+2) { border-left-color: #e8506a; background: linear-gradient(#fff2f4, #fff 200px) }
+body.vn-adm main .panel:not(.login .panel):nth-of-type(4n+2) > h2, body.vn-adm main .panel:not(.login .panel):nth-of-type(4n+2) > h3:first-child { color: #b8324a }
+body.vn-adm main .panel:not(.login .panel):nth-of-type(4n+3) { border-left-color: #14a38b; background: linear-gradient(#edf9f5, #fff 200px) }
+body.vn-adm main .panel:not(.login .panel):nth-of-type(4n+3) > h2, body.vn-adm main .panel:not(.login .panel):nth-of-type(4n+3) > h3:first-child { color: #0e7a67 }
+body.vn-adm main .panel:not(.login .panel):nth-of-type(4n+4) { border-left-color: #f2a20c; background: linear-gradient(#fff7e6, #fff 200px) }
+body.vn-adm main .panel:not(.login .panel):nth-of-type(4n+4) > h2, body.vn-adm main .panel:not(.login .panel):nth-of-type(4n+4) > h3:first-child { color: #a56a00 }
+body.vn-adm .caixa { border-radius: 18px }
+body.vn-adm .col-filtros .caixa:first-child { border-left: 6px solid #5b8def; background: linear-gradient(#f1f6ff, #fff 160px) }
+body.vn-adm .col-filtros .caixa:first-child h3 { color: #2f5fb8 }
+body.vn-adm .col-dados { border-left: 6px solid #14a38b; background: linear-gradient(#edf9f5, #fff 160px) }
+body.vn-adm .col-dados h3 { color: #0e7a67 }
+body.vn-adm .col-resumo .caixa { border-left: 6px solid #e8506a; background: linear-gradient(#fff2f4, #fff 160px) }
+body.vn-adm .col-resumo .caixa h3 { color: #b8324a }
