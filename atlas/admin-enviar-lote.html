@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
-<meta name="atlas-versao" content="20261129c"><script src="atlas-versao.js?v=20261129c" defer></script>
+<meta name="atlas-versao" content="20261129d"><script src="atlas-versao.js?v=20261129d" defer></script>
 <meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>ATLAS | Enviar lote de provas antigas (Administração)</title>
@@ -34,7 +34,7 @@
 .lote .insp-manual b{display:block;color:#98151d}
 .lote .insp-avisos{background:#fff8e8;border:1px solid #ecd49a;border-left:5px solid #c58a00;border-radius:10px;padding:10px 14px;margin:0 0 14px;color:#4a3a12;font-size:13.5px}
 .lote .insp-avisos p{margin:3px 0}.lote .insp-avisos b{color:#7a5200}
-.lote .insp-q{border:1px solid #e6dcdf;border-radius:10px;padding:16px 18px;line-height:1.55;background:#fdfcfc}
+.lote .insp-q{border:1px solid #e6dcdf;border-radius:10px;padding:16px 18px;line-height:1.55;background:#fdfcfc;max-width:900px}
 .lote .insp-q img{max-width:100%;height:auto;display:block;margin:8px 0}
 .lote .insp-q>div>p{margin:0 0 10px}.lote .insp-q .cmd p{margin:0}
 .lote .insp-q .ref{font-size:12.5px;color:#6b5f62;margin:6px 0 12px}.lote .insp-q .cmd{margin:10px 0;text-align:justify;text-align-last:left}
@@ -42,8 +42,13 @@
 .lote .insp-q .alts li .let{flex:0 0 26px}.lote .insp-q .alts li .txt{flex:1;min-width:0}.lote .insp-q .alts li p{margin:0}.lote .insp-q .alts li p+p{margin-top:6px}
 .lote .insp-q .alts li.certa{background:#eefaf2}.lote .insp-q .alts li .let{min-width:24px;font-weight:400}
 .lote .insp-acoes{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:14px 0 0}.lote .insp-acoes .espaco{flex:1}
-.lote .tag.t-conf{background:#1f7a3d}.lote .tag.t-edit{background:#2e4b8f}
-.lote .insp-edit{border:1px solid #c9c9ea;border-radius:10px;padding:14px 16px;background:#fbfbfe}
+.lote .tag.t-conf{background:#1f7a3d}.lote .tag.t-edit{background:#2e4b8f}.lote .tag.t-ress{background:#c58a00}
+.lote .btn.r{background:#c58a00;color:#fff;border:0}
+.lote .insp-ress{border:1px solid #ecd49a;border-radius:10px;padding:14px 16px;background:#fff8e8;max-width:900px;margin:0 0 14px}
+.lote .insp-ress label{display:block;font-size:12.5px;font-weight:700;color:#7a5200;margin:0 0 4px}
+.lote .insp-ress textarea{width:100%;border:1px solid #ecd49a;border-radius:8px;padding:10px 12px;font:inherit;resize:vertical}
+.lote .insp-ress .status.error{color:#a21923;margin:6px 0 0}
+.lote .insp-edit{border:1px solid #c9c9ea;border-radius:10px;padding:14px 16px;background:#fbfbfe;max-width:900px}
 .lote .insp-edit label{display:block;font-size:12.5px;font-weight:700;color:#5b4a4d;margin:12px 0 4px}
 .lote .insp-edit select{border:1px solid #d8cdd0;border-radius:8px;padding:8px 10px;font:inherit}
 .lote .insp-edit textarea{width:100%;min-height:62px;border:1px solid #d8cdd0;border-radius:8px;padding:10px 12px;font:inherit;resize:vertical}
@@ -52,10 +57,11 @@
 .rich-editor.long{min-height:145px}
 .rich-editor:focus{outline:3px solid #9b111a25;border-color:#98151d}
 .rich-editor img{max-width:100%;height:auto}
+.lote .insp-edit .rich-editor img:not([style*="width"]){max-width:560px}
 .lote .res h3{margin:0 0 6px}.lote .res ul{margin:4px 0 10px 18px;padding:0}
 </style>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css" integrity="sha384-WwGtaC6ywCHxA5cstpj/3+xIZvTez8dq2IcBQaXRkenHZ7FVVq1ZROtURwfbtTlG" crossorigin="anonymous">
-<link rel="icon" type="image/png" href="atlas-favicon.png"><link rel="stylesheet" href="atlas-marca.css?v=20261129c"><link rel="stylesheet" href="atlas-visual.css?v=20261129c"></head>
+<link rel="icon" type="image/png" href="atlas-favicon.png"><link rel="stylesheet" href="atlas-marca.css?v=20261129d"><link rel="stylesheet" href="atlas-visual.css?v=20261129d"></head>
 <body class="vn vn-adm">
 <header><div class="brand"><img class="brand-atlas" src="atlas-horizontal-claro.png" alt="ATLAS"></div><div class="role"><a class="back-link" href="../adm/#atlas">← Voltar ao painel</a><span id="user-box" class="user" hidden><span id="user-email"></span><button type="button" class="secondary" id="logout">Sair</button></span><span id="role-label">Área do Administrador</span></div><img class="ideal-dir" src="ideal-logo-hd.png" alt="Ideal 50 anos"></header>
 
@@ -79,7 +85,14 @@
   <div class="insp-manual" id="i-manual" hidden></div>
   <div class="insp-avisos" id="i-avisos" hidden></div>
   <div class="insp-q"><div id="i-base"></div><div class="ref" id="i-ref"></div><div class="cmd" id="i-cmd"></div><ol class="alts" id="i-alts"></ol></div>
-  <div class="insp-edit" id="i-edit" hidden>
+  <div class="insp-ress" id="i-ress" hidden>
+<label for="ress-texto">O que o supervisor precisa olhar nesta questão</label>
+<textarea id="ress-texto" rows="3" placeholder="Ex.: o enunciado parece incompleto; não consegui completar."></textarea>
+<p class="obs">A questão vai para o banco, em análise, com esta ressalva em destaque. O supervisor decide se conserta, aprova ou descarta.</p>
+<p class="status error" id="ress-erro" role="alert"></p>
+<div class="insp-acoes"><button type="button" class="btn r" id="ress-ok">Aprovar com esta ressalva</button><button type="button" class="btn" id="ress-cancelar">Cancelar</button></div>
+</div>
+<div class="insp-edit" id="i-edit" hidden>
 <p class="obs">Conserte o que precisar. <b>Para trocar uma imagem:</b> clique nela, aperte Delete e cole a nova com Ctrl+V.</p>
 <label for="texto-base">Texto de apoio</label><textarea id="texto-base" class="long" placeholder="Texto, gráfico ou imagem de apoio"></textarea>
 <label for="ed-referencia">Referência</label><textarea id="ed-referencia" placeholder="Fonte em estilo ENEM/INEP"></textarea>
@@ -88,7 +101,7 @@
 <p class="status error" id="i-edit-erro" role="alert"></p>
 <div class="insp-acoes"><button type="button" class="btn p" id="i-salvar">Salvar a correção</button><button type="button" class="btn" id="i-cancelar">Cancelar</button></div>
 </div>
-<div class="insp-acoes"><button type="button" class="btn v" id="i-aprovar">✓ Aprovar e ver a próxima</button><button type="button" class="btn" id="i-editar">✎ Editar</button><button type="button" class="btn x" id="i-tirar">✗ Reprovar — vai para inserir à mão</button><span class="espaco"></span><button type="button" class="btn" id="i-ant">← Anterior</button><button type="button" class="btn" id="i-prox">Próxima →</button></div>
+<div class="insp-acoes"><button type="button" class="btn v" id="i-aprovar">✓ Aprovar e ver a próxima</button><button type="button" class="btn r" id="i-ressalva">⚠ Aprovar com ressalva</button><button type="button" class="btn" id="i-editar">✎ Editar</button><button type="button" class="btn x" id="i-tirar">✗ Reprovar — vai para inserir à mão</button><span class="espaco"></span><button type="button" class="btn" id="i-ant">← Anterior</button><button type="button" class="btn" id="i-prox">Próxima →</button></div>
 </div>
 <div class="filtros" role="tablist"><button type="button" class="f on" data-f="todas">Todas</button><button type="button" class="f" data-f="aviso">Só com aviso</button><button type="button" class="f" data-f="manual">Só manuais</button></div>
 <div class="card"><table><thead><tr><th>Nº</th><th>Disciplina</th><th>Questão</th><th>Situação</th><th>Conferida</th><th>Motivo / o que acontece</th></tr></thead><tbody id="tbody"></tbody></table></div>
@@ -101,7 +114,7 @@
 <dialog id="equation-dialog" aria-labelledby="eq-title"><h2 id="eq-title">Inserir equação</h2><label for="equation-input">Escreva a expressão em LaTeX</label><input id="equation-input" placeholder="Ex.: rac{a}{b}"><p class="hint">Use \sen para seno em português. Dê dois cliques na equação para editar.</p><div id="equation-preview" aria-label="Prévia da equação"></div><p id="equation-error" class="field-error" role="alert" hidden>Revise a expressão: há um comando ou agrupamento inválido.</p><div class="modal-actions"><button type="button" class="secondary" onclick="this.closest('dialog').close()">Cancelar</button><button type="button" class="primary" id="equation-insert">Inserir</button></div></dialog>
 </main></div>
 <script src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js" integrity="sha384-a1WQdjRj162i159OYq041X6I4K8NenkrI09LlPmiHg0YOb7CR+wJOraXwK9abpnE" crossorigin="anonymous"></script>
-<script src="atlas-editor.js?v=20261129c"></script>
+<script src="atlas-editor.js?v=20261129d"></script>
 <script>
 const API='https://atlas-api.marinhomalcher.workers.dev',GOOGLE_CLIENT_ID='432003570373-cscu1nvoldack2luihm9lnlsi9q2p115.apps.googleusercontent.com',TOKEN_KEY='atlas_adm_token';
 const $=s=>document.querySelector(s);
@@ -164,7 +177,7 @@ function mostrarPrevia(){
     ts.append(tg);tr.append(ts);
     const tc=document.createElement('td');
     if(q.situacao==='manual'&&!q.previa)tc.textContent='—';
-    else if(CONFERIDA[q.n]){const g=document.createElement('span');g.className='tag t-conf';g.textContent='✓ aprovada';tc.append(g)}
+    else if(CONFERIDA[q.n]){const g=document.createElement('span');g.className='tag '+(q.ressalva?'t-ress':'t-conf');g.textContent=q.ressalva?'⚠ com ressalva':'✓ aprovada';tc.append(g)}
     else{const bv=document.createElement('button');bv.type='button';bv.className='btn';bv.style.padding='4px 12px';bv.textContent='Ver';bv.addEventListener('click',()=>abrirInspecao(q.n));tc.append(bv)}
     if(q.editada){const e=document.createElement('span');e.className='tag t-edit';e.style.marginLeft='6px';e.textContent='editada';tc.append(e)}
     tr.append(tc);
@@ -211,7 +224,12 @@ function renderSeguro(htmlTexto,destino){
   const copia=no=>{
     if(no.nodeType===3)return document.createTextNode(no.nodeValue);
     if(no.nodeType!==1||!TAGS_OK[no.tagName])return null;
-    if(no.tagName==='IMG'){const src=no.getAttribute('src')||'';if(!/^data:image\/(png|jpeg|webp);base64,/.test(src))return null;const im=document.createElement('img');im.src=src;im.alt='Imagem da questão';return im}
+    if(no.tagName==='IMG'){const src=no.getAttribute('src')||'';if(!/^data:image\/(png|jpeg|webp);base64,/.test(src))return null;
+      const im=document.createElement('img');im.src=src;im.alt='Imagem da questão';
+      // a largura que você escolher no Editar fica guardada na imagem; sem ela, a figura entra num tamanho de coluna de prova
+      const w=/(?:^|;)\s*width\s*:\s*([\d.]+(?:%|px))/i.exec(no.getAttribute('style')||'');
+      if(w)im.style.width=w[1];else im.style.maxWidth='560px';
+      return im}
     const el=document.createElement(no.tagName.toLowerCase());
     for(const f of no.childNodes){const c=copia(f);if(c)el.append(c)}
     return el;
@@ -227,7 +245,7 @@ function abrirInspecao(n){
   ATUAL=n;fecharEdicao();const l=visiveis(),pos=l.findIndex(x=>x.n===n),manual=q.situacao==='manual';
   $('#insp').hidden=false;
   $('#i-tit').textContent='Questão '+String(q.n).padStart(2,'0')+' — '+q.disciplina;
-  $('#i-sub').textContent=(pos+1)+' de '+l.length+(manual?' · vai para inserir à mão':' · gabarito '+(q.dados?q.dados.gabarito:'?'))+(q.editada?' · editada por você':'')+(CONFERIDA[q.n]?' · já aprovada':'');
+  $('#i-sub').textContent=(pos+1)+' de '+l.length+(manual?' · vai para inserir à mão':' · gabarito '+(q.dados?q.dados.gabarito:'?'))+(q.editada?' · editada por você':'')+(CONFERIDA[q.n]?(q.ressalva?' · aprovada com ressalva':' · já aprovada'):'');
   const cm=$('#i-manual');cm.replaceChildren();cm.hidden=!manual;
   if(manual){const t=document.createElement('b');t.textContent='Esta questão não entra automaticamente';const p2=document.createElement('p');p2.style.margin='3px 0 0';
     p2.textContent='Motivo: '+(q.motivo||'')+'. Abaixo está o que a rotina leu na prova. Você pode montá-la aqui pelo botão Editar, ou deixar para inserir à mão depois.';cm.append(t,p2)}
@@ -240,7 +258,7 @@ function abrirInspecao(n){
   const ol=$('#i-alts');ol.replaceChildren();
   if(!manual)for(const L of 'ABCDE'){const li=document.createElement('li');if(d.gabarito===L)li.className='certa';
     const b=document.createElement('span');b.className='let';b.textContent=L+')';const sp=document.createElement('span');sp.className='txt';renderSeguro(d['alt-'+L.toLowerCase()],sp);li.append(b,sp);ol.append(li)}
-  $('#i-aprovar').disabled=manual;$('#i-tirar').disabled=manual;
+  $('#i-aprovar').disabled=manual;$('#i-ressalva').disabled=manual;$('#i-tirar').disabled=manual;
   $('#i-aprovar').textContent=CONFERIDA[q.n]?'Já aprovada — ver a próxima':'✓ Aprovar e ver a próxima';
   $('#i-editar').textContent=manual?'✎ Montar esta questão':'✎ Editar';
   $('#insp').scrollIntoView({block:'nearest'});
@@ -257,11 +275,39 @@ function abrirEdicao(){
   $('#ed-gabarito').value=q.dados.gabarito||'A';
   $('#i-edit-erro').textContent='';
   EDITANDO=true;$('#i-edit').hidden=false;$('#i-edit').scrollIntoView({block:'nearest'});
-  for(const b of ['#i-aprovar','#i-tirar','#i-editar','#i-ant','#i-prox'])$(b).disabled=true;
+  for(const b of ['#i-aprovar','#i-ressalva','#i-tirar','#i-editar','#i-ant','#i-prox'])$(b).disabled=true;
+}
+/* ---- Aprovar com ressalva (29/11/2026): a questão sobe com um aviso em destaque para o Supervisor ---- */
+const ONDE_RESSALVA='Ressalva do ADM';
+function abrirRessalva(){
+  if(ATUAL===null)return;
+  const q=LOTE.questoes.find(x=>x.n===ATUAL);if(!q||!q.dados)return;
+  const jaTem=(q.avisos||[]).find(a=>a.onde===ONDE_RESSALVA);
+  const auto=(q.avisos||[]).filter(a=>a.onde!==ONDE_RESSALVA).map(a=>(a.onde?a.onde+': ':'')+a.problema).join(' ');
+  $('#ress-texto').value=jaTem?jaTem.problema:auto;
+  $('#ress-erro').textContent='';
+  $('#i-ress').hidden=false;
+  for(const b of ['#i-aprovar','#i-ressalva','#i-tirar','#i-editar','#i-ant','#i-prox'])$(b).disabled=true;
+  $('#ress-texto').focus();
+}
+function fecharRessalva(){
+  const caixa=$('#i-ress');if(!caixa||caixa.hidden)return;
+  caixa.hidden=true;
+  for(const b of ['#i-aprovar','#i-ressalva','#i-tirar','#i-editar','#i-ant','#i-prox']){const el=$(b);if(el)el.disabled=false}
+}
+function confirmarRessalva(){
+  if(ATUAL===null)return;
+  const q=LOTE.questoes.find(x=>x.n===ATUAL);if(!q||!q.dados)return;
+  const texto=$('#ress-texto').value.replace(/\s+/g,' ').trim();
+  if(!texto)return void($('#ress-erro').textContent='Escreva o que o supervisor precisa olhar nesta questão.');
+  if(texto.length>400)return void($('#ress-erro').textContent='Escreva uma ressalva mais curta (até 400 letras).');
+  q.avisos=(q.avisos||[]).filter(a=>a.onde!==ONDE_RESSALVA).concat([{onde:ONDE_RESSALVA,problema:texto,sugestao:'',trecho:''}]);
+  q.ressalva=true;if(q.situacao==='direto')q.situacao='aviso';
+  fecharRessalva();aprovarAtual();
 }
 function fecharEdicao(){
   EDITANDO=false;const caixa=$('#i-edit');if(caixa)caixa.hidden=true;
-  for(const b of ['#i-aprovar','#i-tirar','#i-editar','#i-ant','#i-prox']){const el=$(b);if(el)el.disabled=false}
+  fecharRessalva();for(const b of ['#i-aprovar','#i-ressalva','#i-tirar','#i-editar','#i-ant','#i-prox']){const el=$(b);if(el)el.disabled=false}
 }
 function salvarEdicao(){
   if(ATUAL===null||!RICH)return;
@@ -286,7 +332,7 @@ function salvarEdicao(){
   fecharEdicao();mostrarPrevia();abrirInspecao(q.n);
   status($('#app-status'),'Questão '+String(q.n).padStart(2,'0')+' corrigida. A correção vale só para este envio; o arquivo da prova não muda.');
 }
-function fecharInspecao(){ATUAL=null;fecharEdicao();$('#insp').hidden=true}
+function fecharInspecao(){ATUAL=null;fecharEdicao();fecharRessalva();$('#insp').hidden=true}
 function irPara(passoN){
   const l=visiveis(),i=l.findIndex(q=>q.n===ATUAL);if(i<0)return;
   const j=i+passoN;if(j<0||j>=l.length)return fecharInspecao();
@@ -325,7 +371,8 @@ function resumo(){
   const box=$('#resultado');box.hidden=false;box.className='card res';box.replaceChildren();
   const h=document.createElement('h3');h.textContent='Resultado do envio';box.append(h);
   const ul=document.createElement('ul');
-  for(const t of [ok+' questões enviadas, em análise, na fila do Supervisor de cada disciplina.',rep+' repetidas (já estavam no banco; não foram enviadas).',er+' com erro (ver a tabela).',man+' para inserir à mão (baixe a lista).']){const li=document.createElement('li');li.textContent=t;ul.append(li)}
+  const pl=(n,um,varios)=>n+' '+(n===1?um:varios);
+  for(const t of [pl(ok,'questão enviada','questões enviadas')+', em análise, na fila do Supervisor de cada disciplina.',pl(rep,'repetida','repetidas')+' (já estava no banco; não foi enviada).',pl(er,'com erro','com erro')+' (ver a tabela).',pl(man,'para inserir à mão','para inserir à mão')+' (baixe a lista).']){const li=document.createElement('li');li.textContent=t;ul.append(li)}
   box.append(ul);
   if(er||rep){const p=document.createElement('p');p.className='obs';p.textContent='Para tentar de novo só as que falharam, clique em "Enviar de novo as pendentes": as já enviadas não são repetidas.';box.append(p)}
   $('#enviar').disabled=false;$('#enviar').textContent='Enviar de novo as pendentes';
@@ -338,6 +385,9 @@ function iniciarLote(){
   $('#conferir').addEventListener('click',()=>{const n=proximaPendente();abrirInspecao(n===undefined?(enviaveis()[0]||{}).n:n)});
   $('#i-fechar').addEventListener('click',fecharInspecao);
   RICH=window.AtlasRich?AtlasRich.setup():null;
+  $('#i-ressalva').addEventListener('click',abrirRessalva);
+  $('#ress-ok').addEventListener('click',confirmarRessalva);
+  $('#ress-cancelar').addEventListener('click',fecharRessalva);
   $('#i-editar').addEventListener('click',abrirEdicao);
   $('#i-salvar').addEventListener('click',salvarEdicao);
   $('#i-cancelar').addEventListener('click',fecharEdicao);
