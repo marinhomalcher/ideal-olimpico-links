@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
-<meta name="atlas-versao" content="20261129d"><script src="atlas-versao.js?v=20261129d" defer></script>
+<meta name="atlas-versao" content="20261129e"><script src="atlas-versao.js?v=20261129e" defer></script>
 <meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>ATLAS | Administração</title>
@@ -13,7 +13,7 @@ fieldset.funcoes{border:1px solid #ead7da;border-radius:10px;padding:8px 12px 10
 <style>.status.error{color:#a21923}</style>
 <style>.chk{display:flex!important;align-items:center;gap:8px;font-weight:bold;margin:14px 0 4px!important}.chk input{width:18px;height:18px;accent-color:#98151d}.badge.dig{background:#eef1fb;color:#2e4b8f}.badge.diag{background:#fdf1e3;color:#8a4b00}.prazo{display:block;color:#7a5600;font-size:11.5px}.prazo.vencido{color:#a21923;font-weight:bold}</style>
 <style>.ret-alerta{background:#fff4dc;border:1px solid #e9c46a;border-left:5px solid #b7791f;border-radius:11px;padding:14px 16px;margin:0 0 16px;color:#5c4206}.ret-alerta strong{display:block;font-size:16px;margin-bottom:4px}.ret-alerta .row-actions{margin-top:10px}#ret-dialog{width:min(600px,calc(100% - 30px))}#ret-dialog h2{color:var(--red);margin:0 0 6px}.ret-passo{font-size:12px;color:var(--muted);font-weight:bold;letter-spacing:.06em;text-transform:uppercase}.ret-numeros{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.ret-numeros span{background:var(--soft);color:#76232a;border-radius:999px;padding:4px 10px;font-size:12.5px;font-weight:bold}.ret-perigo{background:#fff3f4;border:1px solid #dca8ad;color:#70171e;border-radius:9px;padding:11px 13px;margin:12px 0}.ret-chk{display:flex!important;gap:9px;align-items:flex-start;font-weight:bold;margin:14px 0 4px!important}.ret-chk input{width:18px;height:18px;margin-top:1px;accent-color:#98151d;flex:0 0 auto}.sit-ret{font-weight:bold}.sit-ret.ativa{color:#8a5a00}.sit-ret.desfeita{color:#267347}.sit-ret.excluida{color:#76696d}</style>
-<link rel="icon" type="image/png" href="atlas-favicon.png"><link rel="stylesheet" href="atlas-marca.css?v=20261129d"><link rel="stylesheet" href="atlas-visual.css?v=20261129d"></head>
+<link rel="icon" type="image/png" href="atlas-favicon.png"><link rel="stylesheet" href="atlas-marca.css?v=20261129e"><link rel="stylesheet" href="atlas-visual.css?v=20261129e"></head>
 <body class="vn vn-adm">
 <header><div class="brand"><img class="brand-atlas" src="atlas-horizontal-claro.png" alt="ATLAS"></div><div class="role"><a class="back-link" href="../adm/#atlas">← Voltar ao painel</a><span id="user-box" class="user" hidden><span id="user-email"></span><button type="button" class="secondary" id="logout">Sair</button></span><span id="role-label">Área do Administrador</span></div><img class="ideal-dir" src="ideal-logo-hd.png" alt="Ideal 50 anos"></header>
 
@@ -30,7 +30,12 @@ fieldset.funcoes{border:1px solid #ead7da;border-radius:10px;padding:8px 12px 10
 <section class="panel" id="sec-professores"><h2>Professores cadastrados</h2><p class="hint">Cada pessoa pode ter várias funções. Na coluna Disciplina, escolha a disciplina do banco de questões, ou Redação para quem só corrige redação, ou “sem disciplina” para quem é apenas colaborador, diagramador, digitalizador ou coordenador. O diagramador recebe os cadernos por e-mail, sem login. Só quem está sem disciplina ou é da área de linguagens (Português, Literatura, Inglês, Artes) pode corrigir redação.</p><div class="summary" id="summary"></div><div class="toolbar"><input id="search" type="search" placeholder="Buscar por nome" aria-label="Buscar por nome"><select id="f-funcao" aria-label="Filtrar por função"><option value="">Todas as funções</option><option value="professor">Professor (banco de questões)</option><option value="supervisor">Supervisor</option><option value="classificador">Classificador</option><option value="digitador">Colaborador (digita questões)</option><option value="diagramador">Diagramador</option><option value="red-prof">Professor de redação</option><option value="red-dig">Digitalizador</option><option value="coord">Coordenador</option></select><select id="f-disciplina" aria-label="Filtrar por disciplina"><option value="">Todas as disciplinas</option></select><button class="primary" id="add">Novo cadastro</button></div><div class="table-wrap" id="list"></div></section>
 <section class="panel" id="sec-planilha"><h2>Cadastro por planilha</h2><p class="hint">Para cadastrar os professores do banco de questões em lote. Baixe a planilha com quem já está cadastrado, edite no Excel e mande de volta. São quatro colunas: NOME COMPLETO, E-MAIL, DISCIPLINA e SÉRIES (as séries em que o professor leciona, ex.: 1, 2). Quem tem disciplina é professor dela; para quem só dá redação, escreva Redação na disciplina. Quem dá outra disciplina e também corrige redação continua ganhando a turma no site. Supervisor, colaborador, turmas de redação, digitalizador, coordenação, diagramador, prazo de acesso e ativo/inativo continuam nos quadros acima: a planilha não mexe em nada disso. Quem não estiver na planilha não é apagado.</p><div class="toolbar"><button type="button" class="secondary" id="pl-baixar">Baixar planilha modelo</button></div><label for="pl-arquivo" style="display:block;font-weight:bold;font-size:13px;margin:12px 0 5px">Planilha preenchida (.xlsx)</label><input id="pl-arquivo" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" style="max-width:520px"><div class="toolbar" style="margin-top:10px"><button type="button" class="secondary" id="pl-previa">Conferir planilha</button><button type="button" class="primary" id="pl-importar" disabled>Importar pessoas</button></div><p class="status" id="pl-status" role="status"></p><div id="pl-resultado" hidden style="font-size:13px"></div></section>
 <section class="panel" id="ret-painel"><h2>Questões retiradas (professores desligados)</h2><p class="hint">Quando um professor é desligado, desative o cadastro dele e use <strong>Retirar questões autorais</strong> na linha dele. As questões saem do banco, mas podem voltar durante 6 meses. Vencido o prazo, o ATLAS pergunta a você (aqui e por e-mail) se exclui definitivamente.</p><div class="table-wrap" id="ret-lista"><div class="empty">Nenhuma retirada.</div></div></section>
-<section class="panel" id="sec-copias"><h2>Cópias de segurança</h2><p class="hint">O banco do ATLAS é copiado automaticamente todo dia às 3h17 (horário de Brasília) para o armazenamento R2. Ficam guardadas as 60 cópias mais recentes. As imagens já ficam guardadas no R2.</p><p id="backup-ultimo"></p><div class="toolbar"><button type="button" class="secondary" id="backup-agora">Fazer cópia agora</button><button type="button" class="secondary" id="backup-ver">Ver cópias guardadas</button></div><p class="status" id="backup-status" role="status"></p><div class="table-wrap" id="backup-lista" hidden style="max-height:320px;overflow:auto"></div><h3 style="margin:22px 0 6px">SharePoint dos resultados</h3><p class="hint">Mapas de desempenho e espelhos de redação ficarão no site "Resultados IDEAL OLÍMPICO". O teste grava um arquivo, lê pelo link temporário (como o aluno fará) e apaga.</p><div class="toolbar"><button type="button" class="secondary" id="sp-testar">Testar conexão com o SharePoint</button></div><div id="sp-resultado" role="status"></div></section>
+<section class="panel" id="sec-copias"><h2>Cópias de segurança</h2><p class="hint">O banco do ATLAS é copiado automaticamente todo dia às 3h17 (horário de Brasília) para o armazenamento R2. Ficam guardadas as 60 cópias mais recentes. As imagens já ficam guardadas no R2.</p><p id="backup-ultimo"></p><div class="toolbar"><button type="button" class="secondary" id="backup-agora">Fazer cópia agora</button><button type="button" class="secondary" id="backup-ver">Ver cópias guardadas</button></div><p class="status" id="backup-status" role="status"></p><div class="table-wrap" id="backup-lista" hidden style="max-height:320px;overflow:auto"></div><h3 style="margin:22px 0 6px">Arquivos guardados</h3><p class="hint">No mesmo armazenamento ficam as imagens das questões, os PDFs da redação e as cópias de segurança. Quando uma questão ou um lote é apagado, o arquivo dele continua lá <strong>sem dono</strong>: não aparece para ninguém, mas ocupa espaço.</p>
+<div class="toolbar"><button type="button" class="secondary" id="arm-ver">Ver o que está guardado</button></div>
+<div class="table-wrap" id="arm-lista" hidden></div>
+<div id="arm-confirma" class="adjust-form" hidden role="alertdialog" aria-labelledby="arm-confirma-texto"><p id="arm-confirma-texto"></p><div class="toolbar"><button type="button" class="secondary" id="arm-cancelar">Cancelar</button><button type="button" class="primary" id="arm-apagar">Apagar</button></div></div>
+<p class="status" id="arm-status" role="status"></p>
+<h3 style="margin:22px 0 6px">SharePoint dos resultados</h3><p class="hint">Mapas de desempenho e espelhos de redação ficarão no site "Resultados IDEAL OLÍMPICO". O teste grava um arquivo, lê pelo link temporário (como o aluno fará) e apaga.</p><div class="toolbar"><button type="button" class="secondary" id="sp-testar">Testar conexão com o SharePoint</button></div><div id="sp-resultado" role="status"></div></section>
 </main></div>
 
 <dialog id="ret-dialog"><div id="ret-corpo"></div></dialog>
@@ -168,6 +173,51 @@ async function carregarBackups(mostrar){try{const d=await api('/api/adm/backups'
 async function baixarBackup(nome,bt){bt.disabled=true;try{const r=await fetch(API+'/api/adm/backups/'+encodeURIComponent(nome),{headers:{Authorization:'Bearer '+getToken()},cache:'no-store'});if(!r.ok){const d=await r.json().catch(()=>({}));throw new Error(d.error||'Não foi possível baixar.')}
   const blob=await r.blob();const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=nome;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000)}catch(e){status($('#backup-status'),e.message,true)}finally{bt.disabled=false}}
 $('#sp-testar').addEventListener('click',async()=>{const b=$('#sp-testar'),box=$('#sp-resultado');b.disabled=true;box.replaceChildren();const st=document.createElement('p');st.className='status';st.textContent='Testando… pode levar alguns segundos.';box.append(st);try{const d=await api('/api/adm/sharepoint/teste',{method:'POST'});st.textContent=d.teste.ok?'Conexão com o SharePoint funcionando.':'O teste encontrou um problema (veja abaixo).';const ul=document.createElement('ul');ul.style.cssText='margin:6px 0 0;padding-left:20px';for(const e of d.teste.etapas){const li=document.createElement('li');li.textContent=(e.ok?'✓ ':'✗ ')+e.etapa+(e.detalhe?' — '+e.detalhe:'');li.style.color=e.ok?'#17763a':'#a51c2c';ul.append(li)}box.append(ul)}catch(e){if(e.message!=='__sessao__')st.textContent=e.message}finally{b.disabled=false}});
+/* ---- Arquivos guardados no armazenamento (29/11/2026) ---- */
+const ARM_NOMES={imagens:'Imagens das questões',redacao:'PDFs da redação',backups:'Cópias de segurança do banco'};
+let ARM_ALVO=null;
+async function carregarArmazenamento(){
+  const box=$('#arm-lista');status($('#arm-status'),'Lendo o armazenamento…');
+  try{
+    const d=await api('/api/adm/armazenamento');
+    box.hidden=false;box.replaceChildren();status($('#arm-status'),'');
+    const t=document.createElement('table');
+    t.innerHTML='<thead><tr><th>O quê</th><th>Arquivos</th><th>Tamanho</th><th>Sem dono</th><th></th></tr></thead>';
+    const tb=document.createElement('tbody');
+    for(const [chave,rotulo] of Object.entries(ARM_NOMES)){
+      const a=d.armazenamento[chave]||{arquivos:0,bytes:0,sem_dono:0};
+      const tr=document.createElement('tr');
+      for(const v of [rotulo,String(a.arquivos),tamanho(a.bytes),String(a.sem_dono)]){const td=document.createElement('td');td.textContent=v;tr.append(td)}
+      const td=document.createElement('td');
+      if(a.sem_dono){const b=document.createElement('button');b.type='button';b.className='secondary';
+        b.textContent=chave==='backups'?'Apagar as cópias':'Apagar os sem dono';
+        b.addEventListener('click',()=>pedirConfirmacaoArm(chave,rotulo,a.sem_dono));td.append(b)}
+      else td.textContent='—';
+      tr.append(td);tb.append(tr);
+    }
+    t.append(tb);box.append(t);
+  }catch(e){if(e.message!=='__sessao__')status($('#arm-status'),e.message,true)}
+}
+function pedirConfirmacaoArm(chave,rotulo,quantos){
+  ARM_ALVO=chave;
+  $('#arm-confirma-texto').textContent=chave==='backups'
+    ? 'Apagar as '+quantos+' cópias de segurança do banco? Elas são a rede de proteção: depois disso só restam as cópias que você já baixou para o seu computador. Não dá para desfazer.'
+    : 'Apagar '+quantos+' arquivo(s) de "'+rotulo+'" que não pertencem mais a nada no banco? Não dá para desfazer.';
+  $('#arm-confirma').hidden=false;status($('#arm-status'),'');
+}
+async function apagarArmazenamento(){
+  if(!ARM_ALVO)return;
+  const b=$('#arm-apagar');b.disabled=true;status($('#arm-status'),'Apagando…');
+  try{
+    const d=await api('/api/adm/armazenamento/limpar',{method:'POST',body:{prefixo:ARM_ALVO,confirmar:true}});
+    status($('#arm-status'),d.apagados+' arquivo(s) apagado(s). Ficaram '+d.restantes+'.');
+    $('#arm-confirma').hidden=true;ARM_ALVO=null;await carregarArmazenamento();
+  }catch(e){if(e.message!=='__sessao__')status($('#arm-status'),e.message,true)}
+  finally{b.disabled=false}
+}
+$('#arm-ver').addEventListener('click',carregarArmazenamento);
+$('#arm-cancelar').addEventListener('click',()=>{$('#arm-confirma').hidden=true;ARM_ALVO=null});
+$('#arm-apagar').addEventListener('click',apagarArmazenamento);
 $('#backup-agora').addEventListener('click',async()=>{const b=$('#backup-agora');b.disabled=true;status($('#backup-status'),'Fazendo a cópia…');
   try{const d=await api('/api/adm/backups',{method:'POST',body:{}});status($('#backup-status'),'Cópia feita: '+d.backup.itens+' questão(ões), '+tamanho(d.backup.bytes)+'.');await carregarBackups(!$('#backup-lista').hidden)}
   catch(e){if(e.message!=='__sessao__')status($('#backup-status'),e.message,true)}finally{b.disabled=false}});

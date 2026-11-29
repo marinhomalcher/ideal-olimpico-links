@@ -2400,6 +2400,77 @@ async function rotaSharePointAdm(request, env, path) {
   if (!permitido) throw new HttpError(429, 'Aguarde um minuto antes de testar de novo.');
   return { ok: true, teste: await testarSharePoint(env) };
 }
+// ---------- armazenamento (R2): o que está guardado e limpeza do que não tem mais dono ----------
+// Quando uma questão é apagada, a imagem dela continua no R2 sem ninguém apontando para ela.
+// O mesmo vale para os PDFs da redação. Aqui o ADM vê quanto há e manda limpar.
+const PREFIXOS_R2 = Object.freeze({ imagens: 'img/', redacao: 'redacao/', backups: 'backups/' });
+
+async function listarR2(env, prefixo) {
+  const chaves = [];
+  let bytes = 0, cursor;
+  do {
+    const r = await env.IMAGENS.list({ prefix: prefixo, cursor, limit: 1000 });
+    for (const o of r.objects) { chaves.push(o.key); bytes += o.size || 0; }
+    cursor = r.truncated ? r.cursor : undefined;
+  } while (cursor);
+  return { chaves, bytes };
+}
+
+/* Imagens que ainda pertencem a alguma questão (atlas:img/<id> no conteúdo). */
+async function imagensComDono(env) {
+  const usadas = new Set();
+  for (const tabela of ['item_versoes', 'grupo_versoes']) {
+    const { results } = await env.DB.prepare('SELECT dados FROM ' + tabela).all();
+    for (const r of results) for (const m of String(r.dados || '').matchAll(/atlas:img\/([0-9a-f]{32})/g)) usadas.add(m[1]);
+  }
+  return usadas;
+}
+
+/* PDFs da redação que ainda pertencem a um lote. */
+async function pdfsComDono(env) {
+  const usados = new Set();
+  const { results } = await env.DB.prepare('SELECT r2_key AS c FROM redacao_lotes').all();
+  for (const r of results) if (r.c) usados.add(String(r.c));
+  return usados;
+}
+
+async function semDonoR2(env, nome) {
+  const { chaves, bytes } = await listarR2(env, PREFIXOS_R2[nome]);
+  if (nome === 'imagens') {
+    const usadas = await imagensComDono(env);
+    return { chaves, bytes, orfas: chaves.filter(k => !usadas.has(k.slice(4))) };
+  }
+  if (nome === 'redacao') {
+    const usados = await pdfsComDono(env);
+    return { chaves, bytes, orfas: chaves.filter(k => !usados.has(k)) };
+  }
+  return { chaves, bytes, orfas: chaves };   // as cópias de segurança não têm dono no banco
+}
+
+async function rotasArmazenamentoAdm(request, env, path, sessao) {
+  if (!path.startsWith('/api/adm/armazenamento')) return null;
+  if (!env.IMAGENS) throw new HttpError(503, 'Armazenamento indisponível.');
+  if (path === '/api/adm/armazenamento' && request.method === 'GET') {
+    const resumo = {};
+    for (const nome of Object.keys(PREFIXOS_R2)) {
+      const { chaves, bytes, orfas } = await semDonoR2(env, nome);
+      resumo[nome] = { arquivos: chaves.length, bytes, sem_dono: orfas.length };
+    }
+    return { ok: true, armazenamento: resumo };
+  }
+  if (path === '/api/adm/armazenamento/limpar' && request.method === 'POST') {
+    const body = await readJson(request);
+    const nome = String(body.prefixo || '');
+    if (!Object.prototype.hasOwnProperty.call(PREFIXOS_R2, nome)) throw new HttpError(400, 'Escolha o que limpar.');
+    if (body.confirmar !== true) throw new HttpError(400, 'Confirme a limpeza antes de apagar.');
+    const { chaves, orfas } = await semDonoR2(env, nome);
+    for (const chave of orfas) await env.IMAGENS.delete(chave);   // uma a uma: é o que o R2 e os testes aceitam igual
+    await registrar(env, 'armazenamento_limpo', { adm: sessao.email, o_que: nome, apagados: orfas.length });
+    return { ok: true, apagados: orfas.length, restantes: chaves.length - orfas.length };
+  }
+  throw new HttpError(404, 'Rota indisponível.');
+}
+
 async function rotasBackupAdm(request, env, path, sessao) {
   if (!path.startsWith('/api/adm/backups')) return null;
   if (!env.IMAGENS) throw new HttpError(503, 'Armazenamento indisponível.');
@@ -2668,6 +2739,8 @@ async function rotasAdm(request, env, path) {
   if (desempenhoAdm) return desempenhoAdm;
   const sharepointAdm = await rotaSharePointAdm(request, env, path);
   if (sharepointAdm) return sharepointAdm;
+  const armazenamentoAdm = await rotasArmazenamentoAdm(request, env, path, sessao);
+  if (armazenamentoAdm) return armazenamentoAdm;
   const backupAdm = await rotasBackupAdm(request, env, path, sessao);
   if (backupAdm) return backupAdm;
   const avaliacoesAdm = await rotaAvaliacoesAdm(request, env, path, { ...ajudantesAvaliacao(env), sessao });
