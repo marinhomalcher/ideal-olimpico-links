@@ -109,7 +109,7 @@ Promise.all([
 });
 assunto.addEventListener('change',updateSubthemes);subtema.addEventListener('change',updateLevel4);nivel4.addEventListener('change',updateLevel5);
 etapa.addEventListener('change',()=>{document.querySelector('#ano-row').hidden=etapa.value!=='ef2';assunto.disabled=etapa.value==='ef2';if(etapa.value==='em')updateTopics();else{fill(assunto,[],'Catálogo do Fundamental II pendente');updateSubthemes()}});
-function escapeHTML(value){return value.replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]))}
+function escapeHTML(value){return String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]))}
 const preview=document.querySelector('#previsao'),status=document.querySelector('#status'),enviar=document.querySelector('#enviar');
 const required=['origem','dificuldade','assunto','bloom','comando','alt-a','alt-b','alt-c','alt-d','alt-e','gabarito'];
 function mostrarAba(aba){const r=aba==='resumo';document.body.classList.toggle('aba-resumo',r);document.body.classList.toggle('aba-nova',!r);document.querySelector('#aba-nova').classList.toggle('active',!r);document.querySelector('#aba-resumo').classList.toggle('active',r);document.querySelector('#titulo-aba').textContent=r?'Meu resumo':'Inserir questão';if(r)window.scrollTo({top:0})}
