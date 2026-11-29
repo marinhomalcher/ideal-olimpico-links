@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
-<meta name="atlas-versao" content="20261129a"><script src="atlas-versao.js?v=20261129a" defer></script>
+<meta name="atlas-versao" content="20261129b"><script src="atlas-versao.js?v=20261129b" defer></script>
 <meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>ATLAS | Enviar lote de provas antigas (Administração)</title>
@@ -30,15 +30,17 @@
 .lote .btn.v{background:#1f7a3d;color:#fff;border:0}.lote .btn.x{background:#98151d;color:#fff;border:0}
 .lote .insp{border-color:#c9c9ea;box-shadow:0 6px 20px #5b5bd622}
 .lote .insp-topo{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin:0 0 12px}.lote .insp-topo b{font-size:17px}
+.lote .insp-manual{background:#fdeeee;border:1px solid #e3a9ad;border-left:5px solid #98151d;border-radius:10px;padding:10px 14px;margin:0 0 14px;color:#6b1a20;font-size:13.5px}
+.lote .insp-manual b{display:block;color:#98151d}
 .lote .insp-avisos{background:#fff8e8;border:1px solid #ecd49a;border-left:5px solid #c58a00;border-radius:10px;padding:10px 14px;margin:0 0 14px;color:#4a3a12;font-size:13.5px}
 .lote .insp-avisos p{margin:3px 0}.lote .insp-avisos b{color:#7a5200}
 .lote .insp-q{border:1px solid #e6dcdf;border-radius:10px;padding:16px 18px;line-height:1.55;background:#fdfcfc}
 .lote .insp-q img{max-width:100%;height:auto;display:block;margin:8px 0}
 .lote .insp-q>div>p{margin:0 0 10px}.lote .insp-q .cmd p{margin:0}
-.lote .insp-q .ref{font-size:12.5px;color:#6b5f62;margin:6px 0 12px}.lote .insp-q .cmd{font-weight:700;margin:10px 0}
+.lote .insp-q .ref{font-size:12.5px;color:#6b5f62;margin:6px 0 12px}.lote .insp-q .cmd{margin:10px 0;text-align:justify;text-align-last:left}
 .lote .insp-q .alts{list-style:none;padding:0;margin:0}.lote .insp-q .alts li{padding:6px;border-radius:6px;display:flex;gap:8px;align-items:baseline}
 .lote .insp-q .alts li span{flex:1;min-width:0}.lote .insp-q .alts li p{margin:0}.lote .insp-q .alts li p+p{margin-top:6px}
-.lote .insp-q .alts li.certa{background:#eefaf2}.lote .insp-q .alts li b{min-width:24px}
+.lote .insp-q .alts li.certa{background:#eefaf2}.lote .insp-q .alts li .let{min-width:24px;font-weight:400}
 .lote .insp-acoes{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:14px 0 0}.lote .insp-acoes .espaco{flex:1}
 .lote .tag.t-conf{background:#1f7a3d}.lote .tag.t-edit{background:#2e4b8f}
 .lote .insp-edit{border:1px solid #c9c9ea;border-radius:10px;padding:14px 16px;background:#fbfbfe}
@@ -53,7 +55,7 @@
 .lote .res h3{margin:0 0 6px}.lote .res ul{margin:4px 0 10px 18px;padding:0}
 </style>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css" integrity="sha384-WwGtaC6ywCHxA5cstpj/3+xIZvTez8dq2IcBQaXRkenHZ7FVVq1ZROtURwfbtTlG" crossorigin="anonymous">
-<link rel="icon" type="image/png" href="atlas-favicon.png"><link rel="stylesheet" href="atlas-marca.css?v=20261129a"><link rel="stylesheet" href="atlas-visual.css?v=20261129a"></head>
+<link rel="icon" type="image/png" href="atlas-favicon.png"><link rel="stylesheet" href="atlas-marca.css?v=20261129b"><link rel="stylesheet" href="atlas-visual.css?v=20261129b"></head>
 <body class="vn vn-adm">
 <header><div class="brand"><img class="brand-atlas" src="atlas-horizontal-claro.png" alt="ATLAS"></div><div class="role"><a class="back-link" href="../adm/#atlas">← Voltar ao painel</a><span id="user-box" class="user" hidden><span id="user-email"></span><button type="button" class="secondary" id="logout">Sair</button></span><span id="role-label">Área do Administrador</span></div><img class="ideal-dir" src="ideal-logo-hd.png" alt="Ideal 50 anos"></header>
 
@@ -74,6 +76,7 @@
 <div class="conf-topo"><div><b id="conf-n">0</b> de <b id="conf-total">0</b> conferidas</div><div class="barra"><i id="conf-barra"></i></div><button type="button" class="btn v" id="conferir">Conferir as questões, uma a uma</button></div>
 <div class="card insp" id="insp" hidden>
   <div class="insp-topo"><div><b id="i-tit"></b><div class="obs" id="i-sub"></div></div><button type="button" class="btn" id="i-fechar">Fechar</button></div>
+  <div class="insp-manual" id="i-manual" hidden></div>
   <div class="insp-avisos" id="i-avisos" hidden></div>
   <div class="insp-q"><div id="i-base"></div><div class="ref" id="i-ref"></div><div class="cmd" id="i-cmd"></div><ol class="alts" id="i-alts"></ol></div>
   <div class="insp-edit" id="i-edit" hidden>
@@ -98,7 +101,7 @@
 <dialog id="equation-dialog" aria-labelledby="eq-title"><h2 id="eq-title">Inserir equação</h2><label for="equation-input">Escreva a expressão em LaTeX</label><input id="equation-input" placeholder="Ex.: rac{a}{b}"><p class="hint">Use \sen para seno em português. Dê dois cliques na equação para editar.</p><div id="equation-preview" aria-label="Prévia da equação"></div><p id="equation-error" class="field-error" role="alert" hidden>Revise a expressão: há um comando ou agrupamento inválido.</p><div class="modal-actions"><button type="button" class="secondary" onclick="this.closest('dialog').close()">Cancelar</button><button type="button" class="primary" id="equation-insert">Inserir</button></div></dialog>
 </main></div>
 <script src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js" integrity="sha384-a1WQdjRj162i159OYq041X6I4K8NenkrI09LlPmiHg0YOb7CR+wJOraXwK9abpnE" crossorigin="anonymous"></script>
-<script src="atlas-editor.js?v=20261129a"></script>
+<script src="atlas-editor.js?v=20261129b"></script>
 <script>
 const API='https://atlas-api.marinhomalcher.workers.dev',GOOGLE_CLIENT_ID='432003570373-cscu1nvoldack2luihm9lnlsi9q2p115.apps.googleusercontent.com',TOKEN_KEY='atlas_adm_token';
 const $=s=>document.querySelector(s);
@@ -160,7 +163,7 @@ function mostrarPrevia(){
     if(r){tg.className='tag t-'+(r.ok?'ok':r.repetida?'rep':'erro');tg.textContent=r.ok?'enviada':r.repetida?'repetida':'erro'}else{tg.className='tag t-'+q.situacao;tg.textContent=SIT[q.situacao]||q.situacao}
     ts.append(tg);tr.append(ts);
     const tc=document.createElement('td');
-    if(q.situacao==='manual')tc.textContent='—';
+    if(q.situacao==='manual'&&!q.previa)tc.textContent='—';
     else if(CONFERIDA[q.n]){const g=document.createElement('span');g.className='tag t-conf';g.textContent='✓ aprovada';tc.append(g)}
     else{const bv=document.createElement('button');bv.type='button';bv.className='btn';bv.style.padding='4px 12px';bv.textContent='Ver';bv.addEventListener('click',()=>abrirInspecao(q.n));tc.append(bv)}
     if(q.editada){const e=document.createElement('span');e.className='tag t-edit';e.style.marginLeft='6px';e.textContent='editada';tc.append(e)}
@@ -216,24 +219,30 @@ function renderSeguro(htmlTexto,destino){
   for(const no of doc.body.childNodes){const c=copia(no);if(c)destino.append(c)}
 }
 function enviaveis(){return LOTE?LOTE.questoes.filter(q=>q.situacao!=='manual'):[]}
+function visiveis(){return LOTE?LOTE.questoes.filter(q=>q.dados||q.previa):[]}
 function proximaPendente(){const p=enviaveis().find(q=>!CONFERIDA[q.n]);return p?p.n:undefined}
 function abrirInspecao(n){
   if(n===undefined||!LOTE)return;
-  const q=LOTE.questoes.find(x=>x.n===n);if(!q||q.situacao==='manual')return;
-  ATUAL=n;fecharEdicao();const l=enviaveis(),pos=l.findIndex(x=>x.n===n);
+  const q=LOTE.questoes.find(x=>x.n===n);if(!q||(!q.dados&&!q.previa))return;
+  ATUAL=n;fecharEdicao();const l=visiveis(),pos=l.findIndex(x=>x.n===n),manual=q.situacao==='manual';
   $('#insp').hidden=false;
   $('#i-tit').textContent='Questão '+String(q.n).padStart(2,'0')+' — '+q.disciplina;
-  $('#i-sub').textContent=(pos+1)+' de '+l.length+' · gabarito '+(q.dados?q.dados.gabarito:'?')+(q.editada?' · editada por você':'')+(CONFERIDA[q.n]?' · já aprovada':'');
+  $('#i-sub').textContent=(pos+1)+' de '+l.length+(manual?' · vai para inserir à mão':' · gabarito '+(q.dados?q.dados.gabarito:'?'))+(q.editada?' · editada por você':'')+(CONFERIDA[q.n]?' · já aprovada':'');
+  const cm=$('#i-manual');cm.replaceChildren();cm.hidden=!manual;
+  if(manual){const t=document.createElement('b');t.textContent='Esta questão não entra automaticamente';const p2=document.createElement('p');p2.style.margin='3px 0 0';
+    p2.textContent='Motivo: '+(q.motivo||'')+'. Abaixo está o que a rotina leu na prova. Você pode montá-la aqui pelo botão Editar, ou deixar para inserir à mão depois.';cm.append(t,p2)}
   const cx=$('#i-avisos');cx.replaceChildren();const av=q.avisos||[];cx.hidden=!av.length;
-  for(const a of av){const p=document.createElement('p');const b=document.createElement('b');b.textContent=(a.onde?a.onde+': ':'');p.append(b,document.createTextNode(a.problema+(a.sugestao?' → '+a.sugestao:'')));cx.append(p)}
+  for(const a of av){const p3=document.createElement('p');const b=document.createElement('b');b.textContent=(a.onde?a.onde+': ':'');p3.append(b,document.createTextNode(a.problema+(a.sugestao?' → '+a.sugestao:'')));cx.append(p3)}
   const d=q.dados||{};
-  renderSeguro(d['texto-base'],$('#i-base'));
-  $('#i-ref').textContent=d.referencia||'';
-  renderSeguro(d.comando,$('#i-cmd'));
+  renderSeguro(manual?(q.previa||''):d['texto-base'],$('#i-base'));
+  $('#i-ref').textContent=manual?'':(d.referencia||'');
+  renderSeguro(manual?'':d.comando,$('#i-cmd'));
   const ol=$('#i-alts');ol.replaceChildren();
-  for(const L of 'ABCDE'){const li=document.createElement('li');if(d.gabarito===L)li.className='certa';
-    const b=document.createElement('b');b.textContent=L+')';const sp=document.createElement('span');renderSeguro(d['alt-'+L.toLowerCase()],sp);li.append(b,sp);ol.append(li)}
+  if(!manual)for(const L of 'ABCDE'){const li=document.createElement('li');if(d.gabarito===L)li.className='certa';
+    const b=document.createElement('span');b.className='let';b.textContent=L+')';const sp=document.createElement('span');renderSeguro(d['alt-'+L.toLowerCase()],sp);li.append(b,sp);ol.append(li)}
+  $('#i-aprovar').disabled=manual;$('#i-tirar').disabled=manual;
   $('#i-aprovar').textContent=CONFERIDA[q.n]?'Já aprovada — ver a próxima':'✓ Aprovar e ver a próxima';
+  $('#i-editar').textContent=manual?'✎ Montar esta questão':'✎ Editar';
   $('#insp').scrollIntoView({block:'nearest'});
 }
 /* ---- Editar a questão antes de enviar (29/11/2026) ---- */
@@ -241,7 +250,8 @@ let RICH=null,EDITANDO=false;
 const CAMPOS_RICOS_LOTE=['texto-base','comando','alt-a','alt-b','alt-c','alt-d','alt-e'];
 function abrirEdicao(){
   if(ATUAL===null||!RICH)return;
-  const q=LOTE.questoes.find(x=>x.n===ATUAL);if(!q||!q.dados)return;
+  const q=LOTE.questoes.find(x=>x.n===ATUAL);if(!q)return;
+  if(!q.dados)q.dados={etapa:'em',gabarito:'A','texto-base':q.previa||'',comando:'','alt-a':'','alt-b':'','alt-c':'','alt-d':'','alt-e':''};
   for(const id of CAMPOS_RICOS_LOTE)RICH.write(id,q.dados[id]||'');
   $('#ed-referencia').value=q.dados.referencia||'';
   $('#ed-gabarito').value=q.dados.gabarito||'A';
@@ -255,13 +265,19 @@ function fecharEdicao(){
 }
 function salvarEdicao(){
   if(ATUAL===null||!RICH)return;
-  const q=LOTE.questoes.find(x=>x.n===ATUAL);if(!q||!q.dados)return;
+  const q=LOTE.questoes.find(x=>x.n===ATUAL);if(!q)return;
   const falta=['comando','alt-a','alt-b','alt-c','alt-d','alt-e'].filter(id=>!RICH.valid(id));
   if(falta.length)return void($('#i-edit-erro').textContent='Preencha: '+falta.map(f=>f==='comando'?'o enunciado':'a alternativa '+f.slice(-1).toUpperCase()).join(', ')+'.');
   for(const id of CAMPOS_RICOS_LOTE)q.dados[id]=RICH.valid(id)?RICH.read(id):'';
   q.dados.referencia=$('#ed-referencia').value.trim();
   q.dados.gabarito=$('#ed-gabarito').value;
   q.titulo=(RICH.read('comando')||'').replace(/<[^>]*>/g,' ').replace(/&nbsp;/g,' ').replace(/\s+/g,' ').trim().slice(0,110)||q.titulo;
+  if(q.situacao==='manual'){
+    q.situacao='aviso';delete q.motivo;delete q.previa;
+    LOTE.manuais=(LOTE.manuais||[]).filter(m=>m.n!==q.n);
+    q.avisos=(q.avisos||[]).concat([{onde:'Montagem',problema:'O ADM montou esta questão à mão a partir da prova, porque a leitura automática não conseguiu.',sugestao:'',trecho:''}]);
+    q.editada=true;
+  }
   if(!q.editada){
     q.editada=true;
     q.avisos=(q.avisos||[]).concat([{onde:'Correção',problema:'O ADM corrigiu esta questão antes de enviar.',sugestao:'',trecho:''}]);
@@ -272,7 +288,7 @@ function salvarEdicao(){
 }
 function fecharInspecao(){ATUAL=null;fecharEdicao();$('#insp').hidden=true}
 function irPara(passoN){
-  const l=enviaveis(),i=l.findIndex(q=>q.n===ATUAL);if(i<0)return;
+  const l=visiveis(),i=l.findIndex(q=>q.n===ATUAL);if(i<0)return;
   const j=i+passoN;if(j<0||j>=l.length)return fecharInspecao();
   abrirInspecao(l[j].n);
 }

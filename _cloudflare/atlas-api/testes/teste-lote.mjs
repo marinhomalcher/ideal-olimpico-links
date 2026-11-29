@@ -141,7 +141,7 @@ const loteTela = {
   questoes: [
     { n: 1, disciplina: 'Literatura', situacao: 'direto', titulo: 'Fictícia só de texto', dados: Q('Enunciado fictício da questão um', { 'texto-base': '<p>Texto-base fictício da tela</p>', referencia: 'Disponível em: http://exemplo.test. Acesso em: 1 jan. 2026.' }), avisos: [] },
     { n: 2, disciplina: 'Geografia', situacao: 'aviso', titulo: 'Fictícia com imagem', dados: Q('Enunciado fictício da questão dois', { 'texto-base': '<p><img src="data:image/png;base64,' + PNG + '"></p>' }), avisos: [{ onde: 'Imagem', problema: 'Recortada do Word', sugestao: 'Conferir se está legível', trecho: '' }] },
-    { n: 3, disciplina: 'Matemática', situacao: 'manual', titulo: 'Fictícia manual', motivo: 'equação do MathType' },
+    { n: 3, disciplina: 'Matemática', situacao: 'manual', titulo: 'Fictícia manual', motivo: 'equação do MathType', previa: '<p>Enunciado fictício da questão três, com equação.</p>' },
     { n: 4, disciplina: 'Filosofia', situacao: 'direto', titulo: 'Fictícia para tirar do lote', dados: Q('Enunciado fictício da questão quatro'), avisos: [] }
   ]
 };
@@ -178,19 +178,37 @@ ok('Tela: a questão com aviso mostra o aviso na inspeção', await page.isVisib
 ok('Tela: a imagem da questão aparece na inspeção', await page.$eval('#i-base img', im => im.naturalWidth > 0 || im.complete));
 await page.click('#i-aprovar');
 await page.waitForFunction(() => document.querySelector('#i-tit').textContent.includes('04'));
+ok('Tela: o enunciado e as letras não ficam em negrito', await page.evaluate(() => getComputedStyle(document.querySelector('#i-cmd')).fontWeight === '400' && getComputedStyle(document.querySelector('#i-alts .let')).fontWeight === '400'));
 ok('Tela: a questão manual é pulada na conferência', (await page.textContent('#i-tit')).includes('Filosofia'), await page.textContent('#i-tit'));
+// a questão manual agora pode ser vista e montada à mão
+await page.evaluate(() => abrirInspecao(3));
+await page.waitForSelector('#i-manual:not([hidden])');
+ok('Tela: a manual pode ser vista, com o motivo e o que a rotina leu', (await page.textContent('#i-manual')).includes('equação do MathType') && (await page.textContent('#i-base')).includes('questão três') && await page.isDisabled('#i-aprovar'));
+await page.click('#i-editar');
+await page.waitForSelector('#i-edit:not([hidden])');
+await page.evaluate(() => { document.querySelector('#i-edit #comando').innerHTML = '<p>Montada à mão no teste</p>';
+  for (const l of 'abcde') document.querySelector('#i-edit #alt-' + l).innerHTML = '<p>alternativa ' + l + '</p>'; });
+await page.selectOption('#ed-gabarito', 'D');
+await page.click('#i-salvar');
+await page.waitForFunction(() => document.querySelector('#i-edit').hidden);
+ok('Tela: montada à mão, a questão sai das manuais e passa a poder ser aprovada', (await page.textContent('#c-manual')) === '0' && !(await page.isDisabled('#i-aprovar')) && (await page.textContent('#i-avisos')).includes('montou esta questão à mão'), await page.textContent('#c-manual'));
+await page.click('#i-aprovar');
+await page.waitForTimeout(200);
+await page.evaluate(() => abrirInspecao(4));
+await page.waitForSelector('#insp:not([hidden])');
 await page.click('#i-tirar');
 await page.waitForFunction(() => document.querySelector('#insp').hidden);
 // a questão 1 virou "com aviso" ao ser editada; a 4 foi reprovada: sobram 2 com aviso e 2 manuais
-ok('Tela: "Reprovar" manda a questão para inserir à mão', (await page.textContent('#c-manual')) === '2' && (await page.textContent('#c-aviso')) === '2' && (await page.textContent('#c-direto')) === '0', [await page.textContent('#c-manual'), await page.textContent('#c-aviso'), await page.textContent('#c-direto')].join('/'));
-ok('Tela: o botão de enviar conta só as aprovadas', (await page.textContent('#enviar')).includes('2 questões aprovadas') && !(await page.isDisabled('#enviar')), await page.textContent('#enviar'));
+ok('Tela: "Reprovar" manda a questão para inserir à mão', (await page.textContent('#c-manual')) === '1' && (await page.textContent('#c-aviso')) === '3' && (await page.textContent('#c-direto')) === '0', [await page.textContent('#c-manual'), await page.textContent('#c-aviso'), await page.textContent('#c-direto')].join('/'));
+ok('Tela: o botão de enviar conta só as aprovadas', (await page.textContent('#enviar')).includes('3 questões aprovadas') && !(await page.isDisabled('#enviar')), await page.textContent('#enviar'));
 await page.click('#enviar');
 await page.waitForSelector('#resultado:not([hidden])', { timeout: 20000 });
-ok('Tela: o resumo diz quantas foram enviadas', (await page.textContent('#resultado')).includes('2 questões enviadas'), (await page.textContent('#resultado')).slice(0, 120));
+ok('Tela: o resumo diz quantas foram enviadas', (await page.textContent('#resultado')).includes('3 questões enviadas'), (await page.textContent('#resultado')).slice(0, 120));
 ok('Tela: a questão editada foi enviada com o texto corrigido', !!db.prepare("SELECT 1 FROM item_versoes WHERE json_extract(dados,'$.comando') LIKE '%corrigido no teste%' AND json_extract(dados,'$.gabarito') = 'C'").get());
 const naTela = db.prepare("SELECT i.codigo, i.disciplina, i.situacao FROM itens i JOIN item_versoes v ON v.item_id = i.id AND v.versao = i.versao_atual WHERE json_extract(v.dados,'$.comando') LIKE '%fictício da questão%' OR json_extract(v.dados,'$.comando') LIKE '%corrigido no teste%'").all();
-ok('Tela: as 2 aprovadas chegaram ao banco, em análise', naTela.length === 2 && naTela.every(r => r.situacao === 'analise') && naTela.some(r => r.disciplina === 'Literatura') && naTela.some(r => r.disciplina === 'Geografia'), JSON.stringify(naTela));
+ok('Tela: as aprovadas chegaram ao banco, em análise', naTela.length === 2 && naTela.every(r => r.situacao === 'analise') && naTela.some(r => r.disciplina === 'Literatura') && naTela.some(r => r.disciplina === 'Geografia'), JSON.stringify(naTela));
 ok('Tela: a questão tirada do lote não foi enviada', !db.prepare("SELECT 1 FROM item_versoes WHERE json_extract(dados,'$.comando') LIKE '%questão quatro%'").get());
+ok('Tela: a montada à mão chegou ao banco com o gabarito escolhido', !!db.prepare("SELECT 1 FROM item_versoes WHERE json_extract(dados,'$.comando') LIKE '%Montada à mão no teste%' AND json_extract(dados,'$.gabarito') = 'D'").get());
 const codTela = naTela.find(r => r.disciplina === 'Geografia').codigo;
 const avTela = JSON.parse(db.prepare("SELECT detalhe FROM eventos WHERE acao='item_enviado' AND item_id=(SELECT id FROM itens WHERE codigo=?)").get(codTela).detalhe).avisos;
 ok('Tela: o aviso foi junto para o Supervisor', Array.isArray(avTela) && avTela[0].problema === 'Recortada do Word', JSON.stringify(avTela));
