@@ -126,6 +126,8 @@ const html = fs.readFileSync(REPO + 'atlas/admin-enviar-lote.html', 'utf8');
 ok('Página: aceita o formato atlas-lote-1 e envia pelo mesmo caminho do ADM', html.includes("'atlas-lote-1'") && html.includes("/api/adm/itens/enviar"));
 ok('Página: não usa alert/confirm e não escreve HTML com texto da prova', !/\b(alert|confirm)\(/.test(html) && !/innerHTML\s*=\s*[^;]*(q\.|r\.|LOTE)/.test(html));
 ok('Página de envio simples tem o atalho para o lote', fs.readFileSync(REPO + 'atlas/admin-enviar.html', 'utf8').includes('admin-enviar-lote.html'));
+{const sup = fs.readFileSync(REPO + 'atlas/supervisor.html', 'utf8');
+ok('Supervisor: a linha da ressalva do ADM sai em destaque', /\/\^Ressalva\/i\.test/.test(sup) && sup.includes('tr.ress td'));}
 const server = http.createServer(async (req, res) => { const chunks=[]; for await (const c of req) chunks.push(c); const request=new Request('https://atlas-api.test'+req.url,{method:req.method,headers:req.headers,body:['GET','HEAD','OPTIONS'].includes(req.method)?undefined:Buffer.concat(chunks)}); const response=await worker.fetch(request,env); res.writeHead(response.status,Object.fromEntries(response.headers)); res.end(Buffer.from(await response.arrayBuffer())); }).listen(8796);
 const K=S+'katexpkg/package/dist/';
 const browser=await chromium.launch(); const ctx=await browser.newContext({viewport:{width:1280,height:900}});
@@ -183,8 +185,17 @@ await page.evaluate(() => { document.querySelector('#i-edit #texto-base img').st
 await page.click('#i-salvar');
 await page.waitForFunction(() => document.querySelector('#i-edit').hidden);
 ok('Tela: a largura escolhida no Editar continua valendo depois de salvar', await page.$eval('#i-base img', im => im.style.width === '45%'), await page.$eval('#i-base img', im => im.getAttribute('style')));
-await page.click('#i-aprovar');
+// a questão 2 é aprovada com ressalva: o Supervisor recebe o aviso do ADM
+await page.click('#i-ressalva');
+await page.waitForSelector('#i-ress:not([hidden])');
+ok('Tela: a ressalva já vem escrita com o que a rotina achou', (await page.inputValue('#ress-texto')).includes('Recortada do Word'), await page.inputValue('#ress-texto'));
+await page.fill('#ress-texto', '');
+await page.click('#ress-ok');
+ok('Tela: ressalva vazia é recusada', (await page.textContent('#ress-erro')).includes('Escreva'), await page.textContent('#ress-erro'));
+await page.fill('#ress-texto', 'A figura pode estar cortada; não consegui conferir.');
+await page.click('#ress-ok');
 await page.waitForFunction(() => document.querySelector('#i-tit').textContent.includes('04'));
+ok('Tela: aprovar com ressalva conta como aprovada e marca o selo', (await page.textContent('#conf-n')) === '2' && (await page.textContent('#tbody')).includes('com ressalva'), await page.textContent('#conf-n'));
 ok('Tela: o enunciado e as letras não ficam em negrito', await page.evaluate(() => getComputedStyle(document.querySelector('#i-cmd')).fontWeight === '400' && getComputedStyle(document.querySelector('#i-alts .let')).fontWeight === '400'));
 ok('Tela: o texto da alternativa fica colado na letra, na mesma linha', await page.evaluate(() => [...document.querySelectorAll('#i-alts li')].every(l => { const a = l.querySelector('.let').getBoundingClientRect(), b = l.querySelector('.txt').getBoundingClientRect(); return b.left - a.right < 20 && Math.abs(b.top - a.top) < 4; })));
 ok('Tela: a questão manual é pulada na conferência', (await page.textContent('#i-tit')).includes('Filosofia'), await page.textContent('#i-tit'));
@@ -218,6 +229,8 @@ ok('Tela: as aprovadas chegaram ao banco, em análise', naTela.length === 2 && n
 ok('Tela: a questão tirada do lote não foi enviada', !db.prepare("SELECT 1 FROM item_versoes WHERE json_extract(dados,'$.comando') LIKE '%questão quatro%'").get());
 ok('Tela: a montada à mão chegou ao banco com o gabarito escolhido', !!db.prepare("SELECT 1 FROM item_versoes WHERE json_extract(dados,'$.comando') LIKE '%Montada à mão no teste%' AND json_extract(dados,'$.gabarito') = 'D'").get());
 const codTela = naTela.find(r => r.disciplina === 'Geografia').codigo;
+{const avs = JSON.parse(db.prepare("SELECT detalhe FROM eventos WHERE acao='item_enviado' AND item_id=(SELECT id FROM itens WHERE codigo=?)").get(codTela).detalhe).avisos || [];
+ok('Tela: a ressalva do ADM chega ao Supervisor junto da questão', avs.some(a => a.onde === 'Ressalva do ADM' && a.problema.includes('pode estar cortada')), JSON.stringify(avs));}
 const avTela = JSON.parse(db.prepare("SELECT detalhe FROM eventos WHERE acao='item_enviado' AND item_id=(SELECT id FROM itens WHERE codigo=?)").get(codTela).detalhe).avisos;
 ok('Tela: o aviso foi junto para o Supervisor', Array.isArray(avTela) && avTela[0].problema === 'Recortada do Word', JSON.stringify(avTela));
 ok('Tela: a imagem da questão virou arquivo do ATLAS', /atlas:img\/[0-9a-f]{32}/.test(db.prepare('SELECT v.dados FROM itens i JOIN item_versoes v ON v.item_id=i.id AND v.versao=i.versao_atual WHERE i.codigo=?').get(codTela).dados));
