@@ -199,7 +199,7 @@ ok('Sem disciplina: aviso de repetida considera todas as disciplinas', r.status=
 // relatório: questões sem disciplina contam para o digitador
 r=await call('/api/adm/relatorio?ano='+ANO+'',{token:tAdm});
 const linhaHel=(r.data.linhas||[]).find(l=>/Helio/.test(l.nome||''));
-ok('Relatório "Todos" conta também a questão que espera disciplina', linhaHel&&linhaHel.total===3, JSON.stringify(linhaHel).slice(0,150));
+ok('Relatório "Todos" conta também a questão que espera disciplina', linhaHel&&linhaHel.total===4 /* 3 + a do teste de avisos */, JSON.stringify(linhaHel).slice(0,150));
 // ================= telas =================
 const server = http.createServer(async (req, res) => { const chunks=[]; for await (const c of req) chunks.push(c); const request=new Request('https://atlas-api.test'+req.url,{method:req.method,headers:req.headers,body:['GET','HEAD','OPTIONS'].includes(req.method)?undefined:Buffer.concat(chunks)}); const response=await worker.fetch(request,env); res.writeHead(response.status,Object.fromEntries(response.headers)); res.end(Buffer.from(await response.arrayBuffer())); }).listen(8796);
 const K=S+'katexpkg/package/dist/';

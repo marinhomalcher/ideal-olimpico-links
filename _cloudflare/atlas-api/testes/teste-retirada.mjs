@@ -151,7 +151,6 @@ ok('Cópia de segurança feita antes de apagar', [...r2store.keys()].filter(k=>k
 ok('Questões fora de provas foram apagadas (com versões e revisões)', !id(cB)&&!id(cE)&&db.prepare('SELECT COUNT(*) n FROM item_versoes v WHERE NOT EXISTS (SELECT 1 FROM itens i WHERE i.id=v.item_id)').get().n===0&&db.prepare('SELECT COUNT(*) n FROM revisoes r WHERE NOT EXISTS (SELECT 1 FROM itens i WHERE i.id=r.item_id)').get().n===0);
 ok('Questão que está em prova montada foi mantida', !!id(cA)&&r.data.retirada.detalhe.mantidas.includes(cA)&&r.data.retirada.detalhe.excluidas===2, JSON.stringify(r.data.retirada.detalhe));
 ok('Questão do ENEM intacta', !!id(cD));
-r=await call('/api/health');
 // ===== tela =====
 env.ATLAS_HOJE_TESTE='2026-11-13';
 db.exec("INSERT INTO usuarios (nome,email,disciplina,papel,ativo) VALUES ('Prof Saiu','prof.saiu@grupoideal.com.br','Química','professor',1)");
