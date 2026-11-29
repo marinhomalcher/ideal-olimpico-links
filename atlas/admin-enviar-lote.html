@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
-<meta name="atlas-versao" content="20261129c"><script src="atlas-versao.js?v=20261129c" defer></script>
+<meta name="atlas-versao" content="20261129d"><script src="atlas-versao.js?v=20261129d" defer></script>
 <meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>ATLAS | Enviar lote de provas antigas (Administração)</title>
@@ -34,7 +34,7 @@
 .lote .insp-manual b{display:block;color:#98151d}
 .lote .insp-avisos{background:#fff8e8;border:1px solid #ecd49a;border-left:5px solid #c58a00;border-radius:10px;padding:10px 14px;margin:0 0 14px;color:#4a3a12;font-size:13.5px}
 .lote .insp-avisos p{margin:3px 0}.lote .insp-avisos b{color:#7a5200}
-.lote .insp-q{border:1px solid #e6dcdf;border-radius:10px;padding:16px 18px;line-height:1.55;background:#fdfcfc}
+.lote .insp-q{border:1px solid #e6dcdf;border-radius:10px;padding:16px 18px;line-height:1.55;background:#fdfcfc;max-width:900px}
 .lote .insp-q img{max-width:100%;height:auto;display:block;margin:8px 0}
 .lote .insp-q>div>p{margin:0 0 10px}.lote .insp-q .cmd p{margin:0}
 .lote .insp-q .ref{font-size:12.5px;color:#6b5f62;margin:6px 0 12px}.lote .insp-q .cmd{margin:10px 0;text-align:justify;text-align-last:left}
@@ -43,7 +43,7 @@
 .lote .insp-q .alts li.certa{background:#eefaf2}.lote .insp-q .alts li .let{min-width:24px;font-weight:400}
 .lote .insp-acoes{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:14px 0 0}.lote .insp-acoes .espaco{flex:1}
 .lote .tag.t-conf{background:#1f7a3d}.lote .tag.t-edit{background:#2e4b8f}
-.lote .insp-edit{border:1px solid #c9c9ea;border-radius:10px;padding:14px 16px;background:#fbfbfe}
+.lote .insp-edit{border:1px solid #c9c9ea;border-radius:10px;padding:14px 16px;background:#fbfbfe;max-width:900px}
 .lote .insp-edit label{display:block;font-size:12.5px;font-weight:700;color:#5b4a4d;margin:12px 0 4px}
 .lote .insp-edit select{border:1px solid #d8cdd0;border-radius:8px;padding:8px 10px;font:inherit}
 .lote .insp-edit textarea{width:100%;min-height:62px;border:1px solid #d8cdd0;border-radius:8px;padding:10px 12px;font:inherit;resize:vertical}
@@ -52,10 +52,11 @@
 .rich-editor.long{min-height:145px}
 .rich-editor:focus{outline:3px solid #9b111a25;border-color:#98151d}
 .rich-editor img{max-width:100%;height:auto}
+.lote .insp-edit .rich-editor img:not([style*="width"]){max-width:560px}
 .lote .res h3{margin:0 0 6px}.lote .res ul{margin:4px 0 10px 18px;padding:0}
 </style>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css" integrity="sha384-WwGtaC6ywCHxA5cstpj/3+xIZvTez8dq2IcBQaXRkenHZ7FVVq1ZROtURwfbtTlG" crossorigin="anonymous">
-<link rel="icon" type="image/png" href="atlas-favicon.png"><link rel="stylesheet" href="atlas-marca.css?v=20261129c"><link rel="stylesheet" href="atlas-visual.css?v=20261129c"></head>
+<link rel="icon" type="image/png" href="atlas-favicon.png"><link rel="stylesheet" href="atlas-marca.css?v=20261129d"><link rel="stylesheet" href="atlas-visual.css?v=20261129d"></head>
 <body class="vn vn-adm">
 <header><div class="brand"><img class="brand-atlas" src="atlas-horizontal-claro.png" alt="ATLAS"></div><div class="role"><a class="back-link" href="../adm/#atlas">← Voltar ao painel</a><span id="user-box" class="user" hidden><span id="user-email"></span><button type="button" class="secondary" id="logout">Sair</button></span><span id="role-label">Área do Administrador</span></div><img class="ideal-dir" src="ideal-logo-hd.png" alt="Ideal 50 anos"></header>
 
@@ -101,7 +102,7 @@
 <dialog id="equation-dialog" aria-labelledby="eq-title"><h2 id="eq-title">Inserir equação</h2><label for="equation-input">Escreva a expressão em LaTeX</label><input id="equation-input" placeholder="Ex.: rac{a}{b}"><p class="hint">Use \sen para seno em português. Dê dois cliques na equação para editar.</p><div id="equation-preview" aria-label="Prévia da equação"></div><p id="equation-error" class="field-error" role="alert" hidden>Revise a expressão: há um comando ou agrupamento inválido.</p><div class="modal-actions"><button type="button" class="secondary" onclick="this.closest('dialog').close()">Cancelar</button><button type="button" class="primary" id="equation-insert">Inserir</button></div></dialog>
 </main></div>
 <script src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js" integrity="sha384-a1WQdjRj162i159OYq041X6I4K8NenkrI09LlPmiHg0YOb7CR+wJOraXwK9abpnE" crossorigin="anonymous"></script>
-<script src="atlas-editor.js?v=20261129c"></script>
+<script src="atlas-editor.js?v=20261129d"></script>
 <script>
 const API='https://atlas-api.marinhomalcher.workers.dev',GOOGLE_CLIENT_ID='432003570373-cscu1nvoldack2luihm9lnlsi9q2p115.apps.googleusercontent.com',TOKEN_KEY='atlas_adm_token';
 const $=s=>document.querySelector(s);
@@ -211,7 +212,12 @@ function renderSeguro(htmlTexto,destino){
   const copia=no=>{
     if(no.nodeType===3)return document.createTextNode(no.nodeValue);
     if(no.nodeType!==1||!TAGS_OK[no.tagName])return null;
-    if(no.tagName==='IMG'){const src=no.getAttribute('src')||'';if(!/^data:image\/(png|jpeg|webp);base64,/.test(src))return null;const im=document.createElement('img');im.src=src;im.alt='Imagem da questão';return im}
+    if(no.tagName==='IMG'){const src=no.getAttribute('src')||'';if(!/^data:image\/(png|jpeg|webp);base64,/.test(src))return null;
+      const im=document.createElement('img');im.src=src;im.alt='Imagem da questão';
+      // a largura que você escolher no Editar fica guardada na imagem; sem ela, a figura entra num tamanho de coluna de prova
+      const w=/(?:^|;)\s*width\s*:\s*([\d.]+(?:%|px))/i.exec(no.getAttribute('style')||'');
+      if(w)im.style.width=w[1];else im.style.maxWidth='560px';
+      return im}
     const el=document.createElement(no.tagName.toLowerCase());
     for(const f of no.childNodes){const c=copia(f);if(c)el.append(c)}
     return el;

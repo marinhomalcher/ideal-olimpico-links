@@ -176,6 +176,13 @@ await page.waitForFunction(() => document.querySelector('#i-tit').textContent.in
 ok('Tela: aprovar leva à próxima e conta 1 conferida', (await page.textContent('#conf-n')) === '1', await page.textContent('#conf-n'));
 ok('Tela: a questão com aviso mostra o aviso na inspeção', await page.isVisible('#i-avisos') && (await page.textContent('#i-avisos')).includes('Recortada do Word'));
 ok('Tela: a imagem da questão aparece na inspeção', await page.$eval('#i-base img', im => im.naturalWidth > 0 || im.complete));
+ok('Tela: imagem sem largura escolhida entra num tamanho de coluna de prova', await page.$eval('#i-base img', im => im.style.maxWidth === '560px' && !im.style.width));
+await page.click('#i-editar');
+await page.waitForSelector('#i-edit:not([hidden])');
+await page.evaluate(() => { document.querySelector('#i-edit #texto-base img').style.width = '45%'; });
+await page.click('#i-salvar');
+await page.waitForFunction(() => document.querySelector('#i-edit').hidden);
+ok('Tela: a largura escolhida no Editar continua valendo depois de salvar', await page.$eval('#i-base img', im => im.style.width === '45%'), await page.$eval('#i-base img', im => im.getAttribute('style')));
 await page.click('#i-aprovar');
 await page.waitForFunction(() => document.querySelector('#i-tit').textContent.includes('04'));
 ok('Tela: o enunciado e as letras não ficam em negrito', await page.evaluate(() => getComputedStyle(document.querySelector('#i-cmd')).fontWeight === '400' && getComputedStyle(document.querySelector('#i-alts .let')).fontWeight === '400'));
