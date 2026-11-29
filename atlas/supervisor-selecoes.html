@@ -66,7 +66,7 @@ dialog.preview-dialog{width:min(860px,calc(100% - 30px));max-height:88vh;overflo
 .provas{display:flex;flex-direction:column;gap:8px;margin:0 0 14px}.provas label{display:flex;gap:10px;align-items:flex-start;border:1px solid #d8cdd0;border-radius:9px;padding:9px 12px;background:#fff;cursor:pointer}.provas label input{margin:3px 0 0;accent-color:var(--red)}.provas label b{display:block;color:#6e2026}.provas label small{color:var(--muted);font-size:12.5px}.provas .empty{padding:14px}
 .prova-info{background:var(--soft);border-radius:9px;padding:9px 11px;margin-bottom:10px;font-size:13px}.prova-info b{display:block;color:#6e2026;font-size:14px}.meta-prova{margin:-4px 0 10px;font-size:13px;font-weight:bold}.meta-prova.falta{color:#7a5600}.meta-prova.certo{color:#1f6b35}.meta-prova.sobra{color:#98151d}
 
-aside a+a{margin-top:6px}aside a:not(.atual){background:transparent}
+aside a+a{margin-top:6px}aside a:not(.active){background:transparent}
 .question .stem+.choice,.preview .stem+.choice{margin-top:1.1em}
 
 /* Editor de seleção: três colunas com a questão no centro da tela. */
@@ -118,7 +118,7 @@ body.modo-editor header{position:sticky;top:0;z-index:7}
 <link rel="icon" type="image/png" href="atlas-favicon.png"><link rel="stylesheet" href="atlas-marca.css?v=20261128d"><link rel="stylesheet" href="atlas-visual.css?v=20261128d"></head>
 <body class="vn vn-supervisor">
 <header><div class="brand"><img class="brand-atlas" src="atlas-horizontal-escuro.png" alt="ATLAS"></div><div class="role"><a class="back-link" href="index.html">← Voltar ao início</a>Área do Supervisor <button type="button" onclick="ATLAS_SAIR()" style="margin-left:12px;border:1px solid #cbaeb2;background:#fff;color:#98151d;border-radius:8px;padding:6px 10px;cursor:pointer">Sair</button></div><img class="ideal-dir" src="ideal-logo-hd.png" alt="Ideal 50 anos"></header>
-<div class="shell"><aside><small>ÁREA DO SUPERVISOR</small><a href="supervisor.html">Fila de análise</a><a href="supervisor-selecoes.html" class="atual">Minhas provas</a></aside><main>
+<div class="shell"><aside><small>ÁREA DO SUPERVISOR</small><a href="supervisor.html">Fila de análise</a><a href="supervisor-selecoes.html" class="active">Minhas provas</a></aside><main>
 <div class="crumb">Supervisor / Minhas provas</div><h1>Minhas provas</h1><p class="lead" id="lead">Escolha a prova, selecione questões aprovadas e finalize: o caderno vai ao Diagramador quando todas as disciplinas enviarem.</p>
 <div class="notice" id="notice" role="status"></div>
 

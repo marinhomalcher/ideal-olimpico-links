@@ -739,7 +739,7 @@ function criarCardPedido(p){
     if(oficialConcluida){
       acao='<div class="pedido-item-action"><span class="pedido-item-action-status ok">✓ INSCRIÇÃO OFICIAL CONCLUÍDA</span></div>';
     }else if(aguardando&&!legadoAgrupado){
-      const motivo=p.ultimoMotivoRejeicao?`<div class="message bad" style="margin:0 0 10px"><b>Último comprovante não aprovado:</b> ${esc(p.ultimoMotivoRejeicao)}<br>Envie um novo comprovante.</div>`:'';
+      const motivo=p.ultimoMotivoRejeicao?`<div class="message bad"><b>Último comprovante não aprovado:</b> ${esc(p.ultimoMotivoRejeicao)}<br>Envie um novo comprovante.</div>`:'';
       acao=`${motivo}<div class="pedido-item-action"><button class="remove-order-btn">REMOVER INSCRIÇÃO</button><button class="primary pix-item-btn">PAGAR ${money(valorItem)} / ENVIAR COMPROVANTE</button></div>`;
     }else if(aguardando&&legadoAgrupado){
       acao='<div class="pedido-item-action"><span class="pedido-item-action-status bad">PEDIDO ANTIGO AGRUPADO — NÃO REALIZE O PAGAMENTO. PROCURE A EQUIPE DO IDEAL OLÍMPICO.</span></div>';

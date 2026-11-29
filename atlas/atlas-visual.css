@@ -106,7 +106,6 @@ body.vn-adm .envio-simples label[for="texto-base"] { background: #0e8a8a }
 body.vn-adm .envio-simples label[for="comando"] { background: #d9480f }
 body.vn-adm .envio-simples #texto-base { border-left: 5px solid #0e8a8a }
 body.vn-adm .envio-simples #comando { border-left: 5px solid #d9480f }
-body.vn-adm .envio-simples .wide:has(#es-referencia) { display: none }
 body.vn-adm .envio-simples .primary { border-radius: 999px; padding: 11px 24px; background: linear-gradient(90deg, var(--vn1), var(--vn2)); border: 0 }
 body.vn-adm .envio-simples .secondary { border-radius: 999px }
 body.vn-adm .envio-simples .alt > strong { border-radius: 12px }

@@ -236,11 +236,12 @@ export async function rotaRedacaoUsuario(request, env, path, { sessaoAtual }) {
   return { ok: true, usuario: pessoa, expira_em: sessao.expira_em };
 }
 
+/* 01/01: apaga alunos de anos anteriores que tenham sobrado. O ano que acabou é apagado pelo encerramento
+   automático de 31/12 (redacao-encerrar.js); aqui só a varredura de segurança do dia seguinte. */
 export async function limparAlunosVirada(env, hojeSP, registrar) {
   const hoje = hojeSP(env);
-  if (!hoje.endsWith('-12-31') && !hoje.endsWith('-01-01')) return;
+  if (!hoje.endsWith('-01-01')) return;
   const ano = Number(hoje.slice(0, 4));
-  const r = await env.DB.prepare('DELETE FROM redacao_alunos WHERE ano < ? OR (ano = ? AND ? = 1)')
-    .bind(ano, ano, hoje.endsWith('-12-31') ? 1 : 0).run();
+  const r = await env.DB.prepare('DELETE FROM redacao_alunos WHERE ano < ?').bind(ano).run();
   if (r.meta?.changes) await registrar(env, 'redacao_alunos_virada', { data: hoje, removidos: r.meta.changes });
 }

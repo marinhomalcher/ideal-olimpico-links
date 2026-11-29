@@ -42,7 +42,7 @@ window.AtlasEnvioSimples = (function () {
 </div><p class="hint">A disciplina continua escolhida depois de cada envio, para agilizar a digitação de uma prova inteira.</p></section>
 <section class="panel"><h2>2. Conteúdo da questão</h2><p class="description">Cole texto, imagens (Ctrl+V) ou LaTeX. Se colar as cinco alternativas juntas (no comando ou no campo A), elas são separadas automaticamente.</p><div class="grid">
 <div class="wide"><label for="texto-base">Texto-base ou estímulo (quando houver)</label><textarea id="texto-base" class="long" placeholder="Cole o texto de apoio, gráfico ou material de referência"></textarea></div>
-<div class="wide"><label for="es-referencia">Referência do texto ou da imagem (quando houver)</label><textarea id="es-referencia" placeholder="Fonte em estilo ENEM/INEP, sem hiperlink"></textarea></div>
+<div class="wide" hidden><label for="es-referencia">Referência do texto ou da imagem (quando houver)</label><textarea id="es-referencia" placeholder="Fonte em estilo ENEM/INEP, sem hiperlink"></textarea></div>
 <div class="wide"><label for="comando">Comando da questão</label><textarea id="comando" class="long" placeholder="O que o estudante deve responder"></textarea></div>
 </div></section>
 <section class="panel"><h2>3. Alternativas e gabarito</h2>
