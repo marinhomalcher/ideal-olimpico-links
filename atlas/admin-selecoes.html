@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
-<meta name="atlas-versao" content="20261128d"><script src="atlas-versao.js?v=20261128d" defer></script>
+<meta name="atlas-versao" content="20261128e"><script src="atlas-versao.js?v=20261128e" defer></script>
 <meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>ATLAS | Seleções recebidas</title>
@@ -59,10 +59,10 @@ dialog.preview-dialog{width:min(860px,calc(100% - 30px));max-height:88vh;overflo
 
 .qnum{margin:22px 0 4px;padding-top:12px;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}.qnum strong{color:var(--red)}
 .gab-table td,.gab-table th{text-align:center}
-@media print{header,aside,.crumb,.lead,#app-status,#lista-panel,.actions,.back,.adjust-form,.noprint{display:none!important}.shell{display:block}main{padding:0}.panel{border:0;box-shadow:none;padding:0}body{background:#fff}.qnum{break-inside:avoid}}
+@media print{header,aside,.crumb,.lead,#app-status,.actions,.back,.adjust-form,.noprint{display:none!important}.shell{display:block}main{padding:0}.panel{border:0;box-shadow:none;padding:0}body{background:#fff}.qnum{break-inside:avoid}}
 </style>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css" integrity="sha384-WwGtaC6ywCHxA5cstpj/3+xIZvTez8dq2IcBQaXRkenHZ7FVVq1ZROtURwfbtTlG" crossorigin="anonymous">
-<link rel="icon" type="image/png" href="atlas-favicon.png"><link rel="stylesheet" href="atlas-marca.css?v=20261128d"><link rel="stylesheet" href="atlas-visual.css?v=20261128d"></head>
+<link rel="icon" type="image/png" href="atlas-favicon.png"><link rel="stylesheet" href="atlas-marca.css?v=20261128e"><link rel="stylesheet" href="atlas-visual.css?v=20261128e"></head>
 <body class="vn vn-adm">
 <header><div class="brand"><img class="brand-atlas" src="atlas-horizontal-claro.png" alt="ATLAS"></div><div class="role"><a class="back-link" href="../adm/#atlas">← Voltar ao painel</a><span id="user-box" class="user" hidden><span id="user-email"></span><button type="button" class="secondary" id="logout">Sair</button></span><span id="role-label">Área do Administrador</span></div><img class="ideal-dir" src="ideal-logo-hd.png" alt="Ideal 50 anos"></header>
 <section class="login" id="login-view" hidden>
@@ -71,7 +71,6 @@ dialog.preview-dialog{width:min(860px,calc(100% - 30px));max-height:88vh;overflo
 <div class="shell" id="app-view" hidden><main>
 <div class="crumb">Administrador / <a href="admin-avaliacoes.html">Avaliações</a> / Seleção</div><h1>Seleção do supervisor</h1><p class="lead">As questões que o supervisor escolheu para uma prova. Daqui você pode imprimir, devolver ao supervisor (com o motivo) ou, numa seleção avulsa, marcar como aplicada. As provas são acompanhadas em <a href="admin-avaliacoes.html">Avaliações</a>.</p>
 <p class="status" id="app-status" role="status"></p>
-<section class="panel" id="lista-panel" hidden><div class="tabs" role="tablist"><button type="button" class="active" data-tab="enviada" role="tab" aria-selected="true">Aguardando montagem</button><button type="button" data-tab="aplicada" role="tab" aria-selected="false">Aplicadas</button></div><div id="lista" class="table-wrap"></div></section>
 <section class="panel details" id="details" hidden><button type="button" class="back" id="voltar">← Voltar a Avaliações</button>
   <h2 id="det-titulo">Seleção</h2><div id="det-info"></div>
   <div class="actions noprint"><button type="button" class="primary" id="aplicar" hidden>Marcar como aplicada</button><button type="button" class="secondary" id="devolver" hidden>Devolver ao Supervisor</button><button type="button" class="secondary" id="imprimir">Imprimir / salvar PDF</button></div>
@@ -81,8 +80,8 @@ dialog.preview-dialog{width:min(860px,calc(100% - 30px));max-height:88vh;overflo
 </section>
 </main></div>
 <script src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js" integrity="sha384-a1WQdjRj162i159OYq041X6I4K8NenkrI09LlPmiHg0YOb7CR+wJOraXwK9abpnE" crossorigin="anonymous"></script>
-<script src="atlas-editor.js?v=20261128d"></script>
-<script src="atlas-tags.js?v=20261128d"></script>
+<script src="atlas-editor.js?v=20261128e"></script>
+<script src="atlas-tags.js?v=20261128e"></script>
 <script>
 const API='https://atlas-api.marinhomalcher.workers.dev',GOOGLE_CLIENT_ID='432003570373-cscu1nvoldack2luihm9lnlsi9q2p115.apps.googleusercontent.com',TOKEN_KEY='atlas_adm_token';
 const $=s=>document.querySelector(s);
@@ -111,32 +110,22 @@ async function onCredential(resp){
 }
 
 
-const originLabel={autoral:'Autoral',enem:'ENEM',outros:'Outros',adaptada:'Adaptada',acervo:'Acervo Ideal'};
 function escapeHTML(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function quando(v){const d=new Date(v);return Number.isNaN(d.getTime())?'—':d.toLocaleString('pt-BR')}
-function textoPuro(html){const t=document.createElement('template');t.innerHTML=String(html||'');t.content.querySelectorAll('.katex-mathml,annotation').forEach(n=>n.remove());return (t.content.textContent||'').replace(/\s+/g,' ').trim()}
 function questaoHTML(d){const body=v=>AtlasRich.clean(v||'');let html='<div class="question">';
   html+=AtlasRich.textosHTML(d);
   const command=body(d.comando);html+='<div class="stem">'+command+'</div>';
   for(const l of 'abcde')html+='<div class="choice">'+l.toUpperCase()+') '+body(d['alt-'+l])+'</div>'+AtlasRich.altRefHTML(d,l);
   html+='<p class="hint">Gabarito: '+escapeHTML(d.gabarito)+'</p>';if(d.resolucao)html+='<div class="stem"><b>Resolução e comentários:</b><br>'+body(d.resolucao)+'</div>';return html+'</div>'}
 function serieTipo(s){return s.serie+'ª série '+s.tipo}
-function usoTexto(u){return u.situacao==='aplicada'?'Aplicada: '+u.serie+'ª '+u.tipo+' '+u.ano:'Na seleção #'+u.selecao+' ('+u.serie+'ª '+u.tipo+', enviada)'}
 
-let tab='enviada',atual=null;
+let atual=null;
 function msg(t,e=false){status($('#app-status'),t,e)}
 async function showApp(email){
   $('#login-view').hidden=true;$('#app-view').hidden=false;$('#user-box').hidden=false;$('#role-label').hidden=true;$('#user-email').textContent=email||'';
   /* A lista "Seleções recebidas" foi aposentada (28/11/2026): sem ?id= a página leva a Avaliações. */
   const id=new URLSearchParams(location.search).get('id');if(!(id&&/^\d+$/.test(id))){location.replace('admin-avaliacoes.html');return}abrir(id);
 }
-async function carregarLista(){const box=$('#lista');box.innerHTML='<div class="empty">Carregando…</div>';let data;
-  try{data=await api('/api/adm/selecoes?situacao='+tab)}catch(e){box.innerHTML='';if(e.message!=='__sessao__')msg(e.message,true);return}
-  box.replaceChildren();if(!data.selecoes.length){const d=document.createElement('div');d.className='empty';d.textContent=tab==='enviada'?'Nenhuma seleção aguardando montagem.':'Nenhuma seleção aplicada ainda.';box.append(d);return}
-  const t=document.createElement('table');t.innerHTML='<thead><tr><th>Nº</th><th>Disciplina</th><th>Série e tipo</th><th>Título</th><th>Questões</th><th>Supervisor</th><th>'+(tab==='enviada'?'Enviada em':'Aplicada em')+'</th><th></th></tr></thead>';const b=document.createElement('tbody');
-  for(const s of data.selecoes){const r=document.createElement('tr');for(const v of ['#'+s.id,s.disciplina,serieTipo(s),s.titulo||'—',String(s.total),s.supervisor,quando(tab==='enviada'?s.enviada_em:s.aplicada_em)]){const td=document.createElement('td');td.textContent=v;r.append(td)}r.firstChild.style.fontWeight='bold';
-    const td=document.createElement('td');const bt=document.createElement('button');bt.className='primary';bt.textContent='Abrir';bt.addEventListener('click',()=>abrir(s.id));td.append(bt);r.append(td);b.append(r)}
-  t.append(b);box.append(t)}
 async function abrir(id){let data;try{data=await api('/api/adm/selecoes/'+id)}catch(e){if(e.message!=='__sessao__')msg(e.message,true);return}
   atual=data.selecao;for(const f of ['#aplicar-confirm','#devolver-form'])$(f).hidden=true;history.replaceState(null,'','?id='+atual.id);
   $('#det-titulo').innerHTML='Seleção #'+atual.id+' — '+escapeHTML(atual.disciplina)+', '+escapeHTML(serieTipo(atual))+' <span class="sit '+atual.situacao+'">'+(atual.situacao==='enviada'?'Aguardando montagem':'Aplicada em '+atual.ano)+'</span>';
@@ -145,8 +134,7 @@ async function abrir(id){let data;try{data=await api('/api/adm/selecoes/'+id)}ca
   html+='<h3 style="color:#6e2026;margin-top:26px">Gabarito</h3><div class="table-wrap"><table class="gab-table"><thead><tr><th>Questão</th>'+atual.itens.map((_,k)=>'<th>'+(k+1)+'</th>').join('')+'</tr></thead><tbody><tr><td><b>Resposta</b></td>'+atual.itens.map(i=>'<td>'+escapeHTML(i.dados?.gabarito||'')+'</td>').join('')+'</tr><tr><td class="hint">Código</td>'+atual.itens.map(i=>'<td class="hint">'+escapeHTML(i.codigo)+'</td>').join('')+'</tr></tbody></table></div>';
   $('#det-corpo').innerHTML=html;const env=atual.situacao==='enviada';$('#aplicar').hidden=!env||!!atual.prova;$('#devolver').hidden=!env;
   if(atual.prova){const p=atual.prova;const a=document.createElement('p');a.className='hint';a.style.cssText='margin:-6px 0 12px;font-size:13px';a.innerHTML='Esta seleção faz parte da prova <b></b> (aplicação em <b></b>). A prova inteira é acompanhada e marcada como aplicada em <a href="admin-avaliacoes.html" style="color:#98151d;font-weight:bold">Avaliações</a>.';const bs=a.querySelectorAll('b');bs[0].textContent=p.serie+'ª série · '+p.tipo+' · '+({PART:'Simulado particular',ENEM1:'Simulado ENEM · 1º dia',ENEM2:'Simulado ENEM · 2º dia'}[p.modalidade]||p.modalidade);bs[1].textContent=String(p.aplicacao||'').slice(0,10).split('-').reverse().join('/');$('#det-info').append(a)}
-  $('#lista-panel').hidden=true;$('#details').hidden=false;$('#details').scrollIntoView({behavior:'smooth',block:'start'})}
-document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>{tab=b.dataset.tab;document.querySelectorAll('[data-tab]').forEach(o=>{o.classList.toggle('active',o===b);o.setAttribute('aria-selected',String(o===b))});carregarLista()}));
+  $('#details').hidden=false;$('#details').scrollIntoView({behavior:'smooth',block:'start'})}
 $('#voltar').addEventListener('click',()=>{location.href='admin-avaliacoes.html'});
 $('#imprimir').addEventListener('click',()=>window.print());
 $('#aplicar').addEventListener('click',()=>{$('#devolver-form').hidden=true;$('#aplicar-texto').textContent='Marcar a seleção #'+atual.id+' como aplicada?';$('#aplicar-confirm').hidden=false;$('#confirmar-aplicar').focus()});

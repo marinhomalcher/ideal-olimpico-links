@@ -51,10 +51,6 @@
   function oldText(value){return escape(value||'').replace(/\n/g,'<br>')}
 // Limpeza do texto colado (19/11/2026): recuo por tab, por espaços ou por espaço duro sai; espaços repetidos viram um; sobras no fim da linha saem.
 function limparColado(t){return String(t||'').replace(/\r\n?/g,'\n').split('\n').map(l=>l.replace(/[ \t\u00a0]+/g,' ').trim()).join('\n')}
-// Versos: 3 ou mais linhas curtas seguidas (poema, letra de música), sem o formato de alternativas.
-function pareceVersos(t){const ls=String(t||'').split('\n').map(l=>l.trim()).filter(Boolean);return ls.length>=3&&ls.every(l=>l.length<=70&&!/\?$/.test(l))&&ls.filter(l=>/^\(?[a-eA-E][).:\-]/.test(l)).length<2}
-function blocoVersos(t,centro){const d=document.createElement('div');d.className='versos'+(centro?' centro':'');const ls=String(t||'').split('\n').map(l=>l.trim());while(ls.length&&!ls[0])ls.shift();while(ls.length&&!ls[ls.length-1])ls.pop();
-  ls.forEach((l,i)=>{if(i)d.append(document.createElement('br'));d.append(document.createTextNode(l))});return d}
   // Alternativas coladas juntas. 1ª tentativa: A) / A. / A: / A- / A[tab] / letra sozinha na linha.
   // 2ª tentativa: "A texto" (letra MAIÚSCULA + espaço). Como "A" e "E" também são palavras, só vale com a
   // sequência A..E completa; havendo mais de uma, fica a que começa no último "A " (as alternativas vêm no fim).
@@ -78,21 +74,6 @@ function blocoVersos(t,centro){const d=document.createElement('div');d.className
         if(['texto-base','comando','alt-a','alt-b','alt-c','alt-d','alt-e'].includes(editor.id)){const p=separarAlternativas(text);if(p){const preencher=(ed,t)=>{ed.replaceChildren();if(looksLikeLatex(t)){try{ed.append(latexDocument(t));return}catch{}}ed.innerHTML=oldText(limparColado(t))};'abcde'.split('').forEach((l,i)=>{const ed=editors.get('alt-'+l);if(ed){preencher(ed,p.alts[i]);if(ed.nextElementSibling?.classList.contains('paste-feedback'))ed.nextElementSibling.remove()}});if(p.antes){if(editor.id.startsWith('alt-')){const cmd=editors.get('comando');if(cmd&&!cmd.textContent.trim())preencher(cmd,p.antes)}else text=p.antes}const st=document.getElementById('status');if(st)st.textContent='Alternativas A a E preenchidas a partir do texto colado (as letras foram retiradas).';editors.get('alt-e')?.dispatchEvent(new Event('input',{bubbles:true}));if(!p.antes||editor.id.startsWith('alt-'))return}if(editor.id.startsWith('alt-'))text=tirarLetra(text)}text=limparColado(text);if(looksLikeLatex(text)){try{insert(latexDocument(text),editor,range);if(editor.nextElementSibling?.classList.contains('paste-feedback'))editor.nextElementSibling.remove();return}catch(error){document.execCommand('insertText',false,text);showLatexPasteError(editor,error.message);return}}document.execCommand('insertText',false,text);if(editor.nextElementSibling?.classList.contains('paste-feedback'))editor.nextElementSibling.remove();if(htmlTemImg)avisar(editor,'O texto foi colado. A imagem que estava junto não entra pelo mesmo Ctrl+V: copie e cole a imagem separadamente.')});
       editor.addEventListener('drop',e=>e.preventDefault());editor.addEventListener('dblclick',e=>{const node=e.target.closest('.atlas-equation');if(node){active=editor;openEquation(node)}});
       }
-    /* Bloco de versos (19/11/2026): o botão marca o trecho selecionado (ou o parágrafo do cursor) como versos; cada linha fica numa linha
-       e o alinhamento vem do bloco (à esquerda, ou centrado com "Centrar"), nunca de espaços. Clicar de novo desfaz. */
-    function blocoNoCursor(editor){const sel=getSelection();if(!sel.rangeCount||!editor.contains(sel.anchorNode))return null;const n=sel.anchorNode.nodeType===1?sel.anchorNode:sel.anchorNode.parentElement;return n.closest('.versos')}
-    function barraVersos(editor){const bar=document.createElement('div');bar.className='rich-bar';const bv=document.createElement('button');bv.type='button';bv.className='btn-versos';bv.textContent='Versos';bv.title='Marcar o trecho selecionado como versos (poema, letra): cada linha numa linha, sem recuo por espaços';
-      const bc=document.createElement('button');bc.type='button';bc.className='btn-versos-centro';bc.textContent='Centrar';bc.hidden=true;bar.id='bar-'+editor.id;bar.append(bv,bc);editor.before(bar);
-      const atualizar=()=>{const b=blocoNoCursor(editor);bv.classList.toggle('on',!!b);bv.textContent=b?'Desfazer versos':'Versos';bc.hidden=!b;if(b)bc.textContent=b.classList.contains('centro')?'À esquerda':'Centrar'};
-      document.addEventListener('selectionchange',atualizar);editor.addEventListener('input',atualizar);
-      bv.addEventListener('mousedown',e=>e.preventDefault());bc.addEventListener('mousedown',e=>e.preventDefault());
-      bv.addEventListener('click',()=>{editor.focus();const b=blocoNoCursor(editor);if(b){b.replaceWith(...b.childNodes);editor.dispatchEvent(new Event('input',{bubbles:true}));atualizar();return}
-        const sel=getSelection();if(!sel.rangeCount||!editor.contains(sel.anchorNode))return;const r=sel.getRangeAt(0);
-        const topo=(n,off)=>{if(n===editor)return editor.childNodes[Math.min(off,editor.childNodes.length-1)];while(n&&n.parentNode!==editor)n=n.parentNode;return n};let a=topo(r.startContainer,r.startOffset),z=topo(r.endContainer,Math.max(0,r.endOffset-1));if(!a||!z)return;
-        const nos=[];for(let n=a;n;n=n.nextSibling){nos.push(n);if(n===z)break}
-        const texto=nos.map(n=>n.nodeType===3?n.textContent:n.tagName==='BR'?'':n.innerText).join('\n');const d=blocoVersos(texto,false);nos[0].before(d);nos.forEach(n=>n.remove());
-        const rr=document.createRange();rr.selectNodeContents(d);rr.collapse(false);sel.removeAllRanges();sel.addRange(rr);editor.dispatchEvent(new Event('input',{bubbles:true}));atualizar()});
-      bc.addEventListener('click',()=>{editor.focus();const b=blocoNoCursor(editor);if(!b)return;b.classList.toggle('centro');editor.dispatchEvent(new Event('input',{bubbles:true}));atualizar()})}
     for(const id of ids)registrar(id);
     document.addEventListener('selectionchange',()=>{const sel=getSelection();if(!sel.rangeCount)return;for(const ed of editors.values())if(ed.contains(sel.anchorNode)){active=ed;savedRange=sel.getRangeAt(0).cloneRange();break}});
     function insert(node,target=active,rangeHint=savedRange){if(!target)target=editors.get('texto-base');target.focus();const sel=getSelection(),range=rangeHint&&target.contains(rangeHint.commonAncestorContainer)?rangeHint.cloneRange():document.createRange();if(!rangeHint||!target.contains(range.commonAncestorContainer)){range.selectNodeContents(target);range.collapse(false)}range.deleteContents();range.insertNode(node);const after=document.createTextNode('\u00a0');node.after(after);range.setStartAfter(after);range.collapse(true);sel.removeAllRanges();sel.addRange(range);active=target;savedRange=range.cloneRange();target.dispatchEvent(new Event('input',{bubbles:true}))}
@@ -128,15 +109,12 @@ function blocoVersos(t,centro){const d=document.createElement('div');d.className
   // Texto(s) de apoio para exibir: com 2 ou mais, títulos TEXTO I, TEXTO II... automáticos.
   function textosHTML(d){const lista=listaTextos(d),varios=lista.length>1;return lista.map((t,k)=>(varios?'<p class="texto-titulo">TEXTO '+ROMANOS[k]+'</p>':'')+(t.texto?'<div class="stem">'+clean(t.texto)+'</div>':'')+refHTML(t.referencia)).join('')}
   function altRefHTML(d,l){return refHTML(d&&d['ref-'+l]||'')}
-  function layoutNome(v){return v==='pagina'?'Largura total (1 coluna)':'2 colunas'}
   if(!document.getElementById('atlas-textos-style')){const st=document.createElement('style');st.id='atlas-textos-style';st.textContent=
     '.versos{margin:10px 0 10px 2em;line-height:1.55}.versos.centro{display:table;margin:10px auto;text-align:left}.rich-editor .versos{border-left:3px solid #cbaeb2;padding-left:10px;margin-left:1em}.rich-editor .versos.centro{display:table;margin:10px auto;border-left:0;padding-left:0}'+
-    '.rich-bar{display:flex;gap:6px;margin:4px 0 0}.rich-bar button{border:1px solid #cbaeb2;background:#fff;color:#98151d;border-radius:8px;padding:4px 10px;font-size:12px;font-weight:bold;cursor:pointer}.rich-bar button.on{background:#fbecef}'+
     '.ref-fonte{font-size:8pt;line-height:1.35;text-align:right;color:#4c4346;margin:4px 0 12px}.texto-titulo{text-align:center;font-weight:bold;margin:16px 0 6px;letter-spacing:.03em}.choice .ref-fonte{margin:2px 0 10px}'+
     '.textos-extras,.textos-extras+.btn-mais{grid-column:1/-1}.textos-extras+.btn-mais{justify-self:start}.texto-extra{border-top:1px solid #e6dadd;padding-top:14px;margin:14px 0 0}.texto-extra-topo{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:6px}.texto-extra-topo label{margin:0!important}.texto-extra textarea.ref{min-height:54px;margin-top:6px}.texto-extra .remover-texto{padding:5px 11px;font-size:13px}'+
     '.btn-ref{border:1px dashed #cbaeb2;background:#fff;color:#98151d;border-radius:8px;padding:7px 12px;font-size:13px;font-weight:bold;cursor:pointer;margin:2px 0 4px}'+
     '.btn-mais{border:1px dashed #98151d;background:#fff;color:#98151d;border-radius:8px;padding:8px 13px;font-weight:bold;cursor:pointer;margin:12px 0 4px}.link-fonte{border:0;background:none;color:#98151d;font-size:12px;font-weight:bold;cursor:pointer;padding:0;margin:-6px 0 10px 44px;text-decoration:underline}.alt-ref{margin:-4px 0 12px 44px}.alt-ref textarea{min-height:46px;font-size:13px;width:100%}'+
-    '.layout-box{border:1px solid #e6dadd;border-radius:10px;padding:12px 14px;margin:16px 0 4px}.layout-box>b{display:block;color:#5d5054;font-size:13px;margin-bottom:6px}.layout-ops{display:flex;gap:18px;flex-wrap:wrap}.layout-ops label{display:flex!important;align-items:center;gap:7px;font-weight:normal!important;margin:0!important;cursor:pointer}.layout-ops input{width:17px!important;height:17px;accent-color:#98151d}.layout-aviso{margin:8px 0 0;font-size:12px;color:#8a5a00}'+
     '.largura-bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 12px;font-size:12px;color:#70676b}.largura-bar button{border:1px solid #cbaeb2;background:#fff;color:#98151d;border-radius:999px;padding:4px 11px;font-size:12px;font-weight:bold;cursor:pointer}.largura-bar button.on{background:#98151d;color:#fff;border-color:#98151d}.largura-col{max-width:340px}.largura-total{max-width:720px}';
     document.head.append(st)}
   // Campo de referência fica atrás do botão "+ Inserir referência…"; abre sozinho quando já tem conteúdo
@@ -164,19 +142,13 @@ function blocoVersos(t,centro){const d=document.createElement('div');d.className
     const refsAlt={};for(const l of 'abcde'){const ed=document.getElementById('alt-'+l);if(!ed)continue;const depois=ed.closest('.alt')||ed;const link=document.createElement('button');link.type='button';link.className='link-fonte';link.textContent='+ fonte da imagem';
       const caixa=document.createElement('div');caixa.className='alt-ref';caixa.hidden=true;caixa.innerHTML='<textarea id="ref-'+l+'" aria-label="Fonte da alternativa '+l.toUpperCase()+'" placeholder="Fonte da imagem da alternativa '+l.toUpperCase()+' (sai em letra pequena, à direita)"></textarea>';
       depois.after(link);link.after(caixa);const ta=caixa.querySelector('textarea');ligarRef(ta);link.addEventListener('click',()=>{caixa.hidden=false;link.hidden=true;ta.focus()});refsAlt[l]={ta,caixa,link}}
-    // formato na prova
-    let layoutBox=null;if(false){layoutBox=document.createElement('div');layoutBox.className='layout-box';const nome='atlas-layout-'+Math.random().toString(36).slice(2,7);
-      layoutBox.innerHTML='<b>Formato na prova</b><div class="layout-ops"><label><input type="radio" name="'+nome+'" value="coluna" checked> 2 colunas (padrão)</label><label><input type="radio" name="'+nome+'" value="pagina"> Largura total (1 coluna)</label></div><p class="layout-aviso" hidden></p><p class="hint" style="margin:6px 0 0">Imagens largas, mapas e tabelas costumam precisar de largura total. Na prévia, use "Ver na coluna" para conferir.</p>';
-      (opcoes.layoutDepois?document.querySelector(opcoes.layoutDepois):mais).after(layoutBox)}
-    function layoutAtual(){const r=layoutBox&&layoutBox.querySelector('input:checked');return r?r.value:'pagina'}
-    function verificarLargura(){if(!layoutBox)return;const aviso=layoutBox.querySelector('.layout-aviso');const editores=[...document.querySelectorAll('.rich-editor')];const largo=editores.some(e=>e.querySelector('table')||[...e.querySelectorAll('img')].some(i=>i.naturalWidth>=700&&!(parseFloat(i.style.width)<55)));aviso.hidden=!(largo&&layoutAtual()==='coluna');aviso.textContent='Esta questão tem imagem larga ou tabela: confira na prévia se não fica melhor em largura total.'}
-    document.addEventListener('input',()=>setTimeout(verificarLargura,50));if(layoutBox)layoutBox.addEventListener('change',verificarLargura);
+    // O formato na prova (1 ou 2 colunas) é decidido pelo Supervisor e pelo Diagramador; o Professor envia sempre 'pagina'.
     return {
       ler(){const blocos=[...area.querySelectorAll('.texto-extra')];const textos_extras=blocos.map(b=>{const id=b.querySelector('.rich-editor').id;return {texto:rich.valid(id)?rich.read(id):'',referencia:formatarReferencia(b.querySelector('textarea.ref').value)}}).filter(t=>t.texto||t.referencia);
-        const r={textos_extras,layout:layoutAtual()};for(const l of 'abcde')r['ref-'+l]=refsAlt[l]?formatarReferencia(refsAlt[l].ta.value):'';return r},
+        const r={textos_extras,layout:'pagina'};for(const l of 'abcde')r['ref-'+l]=refsAlt[l]?formatarReferencia(refsAlt[l].ta.value):'';return r},
       escrever(d={}){for(const b of [...area.querySelectorAll('.texto-extra')]){rich.remover(b.querySelector('.rich-editor').id);b.remove()}for(const t of (Array.isArray(d.textos_extras)?d.textos_extras:[]))adicionar(t);numerar();
         for(const l of 'abcde'){const x=refsAlt[l];if(!x)continue;x.ta.value=d['ref-'+l]||'';x.caixa.hidden=!x.ta.value;x.link.hidden=!!x.ta.value}
-        if(layoutBox){const v=d.layout==='pagina'?'pagina':'coluna';layoutBox.querySelector('input[value="'+v+'"]').checked=true;setTimeout(verificarLargura,100)}},
+      },
       limparTextos(){for(const b of [...area.querySelectorAll('.texto-extra')]){rich.remover(b.querySelector('.rich-editor').id);b.remove()}numerar()},
       limparAlternativas(){for(const l of 'abcde'){const x=refsAlt[l];if(x){x.ta.value='';x.caixa.hidden=true;x.link.hidden=false}}}
     }}
@@ -219,5 +191,5 @@ function blocoVersos(t,centro){const d=document.createElement('div');d.className
       /* Alternativas idênticas (27/11/2026): devolve grupos de letras, ex.: [['b','c','d']]. Compara texto, equações e imagens. */
     function alternativasRepetidas(item){const chave=v=>String(v||'').replace(/<[^>]*\bdata-latex="([^"]*)"[^>]*>/gi,' [eq:$1] ').replace(/<img\b[^>]*\bsrc="([^"]*)"[^>]*>/gi,' [img:$1] ').replace(/<[^>]*>/g,' ').replace(/&nbsp;/g,' ').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&#39;/g,"'").replace(/&amp;/g,'&').replace(/\s+/g,' ').trim();
       const g=new Map();for(const l of 'abcde'){const k=chave(item['alt-'+l]);if(!k)continue;if(!g.has(k))g.set(k,[]);g.get(k).push(l)}return [...g.values()].filter(x=>x.length>1)}
-window.AtlasRich={alternativasRepetidas,setup,clean,oldText,mathMarkup,ids,formatarReferencia,textosHTML,altRefHTML,refHTML,layoutNome,extras,barraLargura};
+window.AtlasRich={alternativasRepetidas,setup,clean,oldText,mathMarkup,ids,formatarReferencia,textosHTML,altRefHTML,refHTML,extras,barraLargura};
 })();

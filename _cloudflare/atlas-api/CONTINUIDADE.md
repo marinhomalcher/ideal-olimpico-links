@@ -24,7 +24,7 @@ ATLAS = banco de questões (BQI) do Grupo Ideal + módulo de **Redação** (corr
 | Banco | Cloudflare D1 `atlas-teste` (será o oficial). **Schema v22** |
 | Arquivos | R2 `atlas-imagens`: `img/` (imagens das questões), `redacao/` (PDFs originais, privados), `backups/` (cópia diária do D1 às 3h17 de Brasília, guarda 60) |
 | E-mails | Microsoft Graph como `olimpiadas@grupoideal.com.br`; reserva: Apps Script (`ATLAS_MAILER_URL`) |
-| Portal de inscrições | mesmo repositório (`index.html`, `inscricoes/`; `teste-inscricoes/` é só a página "Ambiente de teste encerrado") — **NÃO MEXER** (exceção futura: só o "MEU DESEMPENHO", §7) |
+| Portal de inscrições | mesmo repositório (`index.html`, `inscricoes/`; a homologação `teste-inscricoes/` foi apagada em 28/11/2026) — **NÃO MEXER** (exceção futura: só o "MEU DESEMPENHO", §7) |
 
 O repositório é **público**: nada de segredo no código, **nenhuma planilha nem PDF real de aluno**. PDFs e planilhas reais só podem ser usados localmente, fora do repositório, e apagados depois.
 
