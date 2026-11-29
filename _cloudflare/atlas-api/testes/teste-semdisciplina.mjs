@@ -116,10 +116,26 @@ ok('ADM com disciplina: código X', /^X\d{7}$/.test(xAdm), xAdm);
 r=await call('/api/itens',{method:'POST',token:tAndrey,body:{dados:{etapa:'em',origem:'autoral',dificuldade:'Média',assunto:'Funções',bloom:'Aplicar',...C('Questão do professor Andrey')}}});
 const mProf=r.data.item.codigo;
 ok('Professor continua com a letra da disciplina', /^M\d{7}$/.test(mProf), mProf);
+// Avisos da importação (28/11/2026): o ADM manda questionamentos junto; o supervisor vê selo, quadro e grifo.
+const AV=[{onde:'Alternativa C',problema:'Marca de rascunho no texto:',sugestao:'dura cerca de três séculos',trecho:'três'},{onde:'Comando',problema:'Pontuação',sugestao:'Trocar por dois-pontos'}];
+r=await call('/api/adm/itens/enviar',{method:'POST',token:tAdm,body:{disciplina:'Matemática',dados:C('Questão importada com avisos'),avisos:AV}});
+const xAv=r.data.item.codigo;
+ok('Avisos: ADM envia questão com avisos', r.status===200&&/^X\d{7}$/.test(xAv), JSON.stringify(r.data));
+r=await call('/api/adm/itens/enviar',{method:'POST',token:tAdm,body:{disciplina:'Matemática',dados:C('Questão com avisos demais'),avisos:Array.from({length:21},()=>({problema:'x'}))}});
+ok('Avisos: mais de 20 é recusado', r.status===400, r.status);
+r=await call('/api/adm/itens/enviar',{method:'POST',token:tAdm,body:{disciplina:'Matemática',dados:C('Questão com avisos errados'),avisos:'texto'}});
+ok('Avisos: formato errado é recusado', r.status===400, r.status);
+r=await call('/api/itens/digitador',{method:'POST',token:tHel,body:{disciplina:'Matemática',dados:C('Digitador tenta mandar aviso'),avisos:AV}});
+const xDigAv=r.data.item.codigo;
 // 3) filas
 r=await call('/api/supervisor/fila?situacao=analise',{token:tSupMat});
 let cods=r.data.itens.map(i=>i.codigo);
 ok('Fila do Supervisor de Matemática tem as X de Matemática e não a sem disciplina', cods.includes(xMat)&&cods.includes(xAdm)&&!cods.includes(xSem), cods.join(','));
+{const fa=r.data.itens.find(i=>i.codigo===xAv),fd=r.data.itens.find(i=>i.codigo===xDigAv),fp=r.data.itens.find(i=>i.codigo===mProf);
+ok('Avisos: fila do supervisor conta 2 avisos', fa&&fa.avisos_importacao===2, JSON.stringify(fa));
+ok('Avisos: digitador e professor não têm avisos', fd&&fd.avisos_importacao===0&&fp&&fp.avisos_importacao===0, JSON.stringify([fd&&fd.avisos_importacao,fp&&fp.avisos_importacao]));}
+r=await call('/api/itens/'+xAv,{token:tSupMat});
+ok('Avisos: detalhe devolve os avisos com o trecho', r.data.item.avisos_importacao.length===2&&r.data.item.avisos_importacao[0].trecho==='três'&&r.data.item.avisos_importacao[0].sugestao==='dura cerca de três séculos', JSON.stringify(r.data.item.avisos_importacao));
 r=await call('/api/supervisor/fila?situacao=analise',{token:tMarcio});
 ok('Outra disciplina não vê nenhuma delas', !r.data.itens.some(i=>[xSem,xMat,xAdm].includes(i.codigo)));
 r=await call('/api/adm/sem-disciplina',{token:tAdm});
@@ -183,7 +199,7 @@ ok('Sem disciplina: aviso de repetida considera todas as disciplinas', r.status=
 // relatório: questões sem disciplina contam para o digitador
 r=await call('/api/adm/relatorio?ano='+ANO+'',{token:tAdm});
 const linhaHel=(r.data.linhas||[]).find(l=>/Helio/.test(l.nome||''));
-ok('Relatório "Todos" conta também a questão que espera disciplina', linhaHel&&linhaHel.total===3, JSON.stringify(linhaHel).slice(0,150));
+ok('Relatório "Todos" conta também a questão que espera disciplina', linhaHel&&linhaHel.total===4 /* 3 + a do teste de avisos */, JSON.stringify(linhaHel).slice(0,150));
 // ================= telas =================
 const server = http.createServer(async (req, res) => { const chunks=[]; for await (const c of req) chunks.push(c); const request=new Request('https://atlas-api.test'+req.url,{method:req.method,headers:req.headers,body:['GET','HEAD','OPTIONS'].includes(req.method)?undefined:Buffer.concat(chunks)}); const response=await worker.fetch(request,env); res.writeHead(response.status,Object.fromEntries(response.headers)); res.end(Buffer.from(await response.arrayBuffer())); }).listen(8796);
 const K=S+'katexpkg/package/dist/';
@@ -213,6 +229,14 @@ const xTela=db.prepare("SELECT i.codigo FROM itens i JOIN item_versoes v ON v.it
 await loginVia('Supervisor','sup.mat');await page.waitForURL(/supervisor\.html/);await page.waitForFunction(()=>typeof openItem==='function');
 await page.waitForTimeout(300);await page.evaluate(c=>openItem(c),mProf);await page.waitForSelector('#details:not([hidden])');
 ok('Tela Sup: questão de professor não tem "Devolver ao ADM"', await page.isHidden('#devolver-adm'));
+await page.click('#back');await page.waitForSelector('#list table');
+ok('Tela Sup: selo "⚠ 2 avisos" na fila', (await page.textContent('#list')).includes('⚠ 2 avisos'));
+await page.evaluate(c=>openItem(c),xAv);await page.waitForSelector('#details:not([hidden]) .aviso-imp');
+ok('Tela Sup: quadro "Aviso da importação" com as 2 linhas', (await page.$$('.aviso-imp tbody tr')).length===2&&(await page.textContent('.aviso-imp')).includes('dura cerca de três séculos'));
+ok('Tela Sup: trecho grifado na questão (fora do quadro)', await page.$$eval('#item-content mark.trecho-aviso',m=>m.length===1&&m[0].textContent==='três'&&!m[0].closest('.aviso-imp')));
+await page.screenshot({path:S+'aviso-importacao.png',fullPage:true});
+await page.click('#back');await page.evaluate(c=>openItem(c),mProf);await page.waitForSelector('#details:not([hidden])');
+ok('Tela Sup: questão sem aviso não mostra o quadro', !(await page.$('.aviso-imp')));
 await page.click('#back');await page.evaluate(c=>openItem(c),xTela);await page.waitForSelector('#details:not([hidden])');
 ok('Tela Sup: questão do digitador tem "Devolver ao ADM"', await page.isVisible('#devolver-adm'));
 await page.click('#devolver-adm');
@@ -233,6 +257,10 @@ ok('Tela ADM: sem escolher, pede a disciplina', /Escolha a disciplina/.test(awai
 await page.selectOption('#definir-disc','Física');await page.click('#definir-enviar');await page.waitForFunction(()=>/Supervisor de Física/.test(document.querySelector('#app-status').textContent));
 ok('Tela ADM: enviada ao supervisor certo e lista atualizada', db.prepare('SELECT disciplina FROM itens WHERE codigo=?').get(xTela).disciplina==='Física'&&(await page.$$('#sem-disc-list tbody tr')).length===2);
 await page.screenshot({path:S+'sem-disciplina.png',fullPage:true});
+r=await call('/api/supervisor/itens/'+xAv+'/decisao',{method:'POST',token:tSupMat,body:{decisao:'descartar',motivo:'Teste do aviso',versao:1}});
+ok('Avisos: descartada', r.status===200, JSON.stringify(r.data));
+r=await call('/api/itens/'+xAv,{token:tSupMat});
+ok('Avisos: depois de descartada o aviso some (fica no histórico)', r.data.item.avisos_importacao.length===0&&db.prepare("SELECT detalhe FROM eventos WHERE acao='item_enviado' AND detalhe LIKE ?").get('%'+xAv+'%').detalhe.includes('avisos'));
 ok('Sem erros de JavaScript nas telas', errors.length===0, errors.join(' | '));
 ok('Nenhum alert/confirm', dialogs.length===0, dialogs.join('|'));
 await browser.close();server.close();

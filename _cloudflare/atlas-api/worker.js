@@ -918,7 +918,8 @@ const SQL_RESUMO_ITEM =
   '(CASE WHEN u.papel = \'adm\' THEN \'adm\' WHEN u.digitador = 1 THEN \'digitador\' ELSE \'professor\' END) AS autor_tipo, ' +
   '(i.assinatura IS NOT NULL AND i.assinatura <> \'\' AND EXISTS (SELECT 1 FROM itens rr WHERE rr.disciplina = i.disciplina AND rr.assinatura = i.assinatura AND rr.id <> i.id AND rr.situacao <> \'descartado\')) AS tem_repetida, ' +
   '(SELECT r.decisao FROM revisoes r WHERE r.item_id = i.id ORDER BY r.id DESC LIMIT 1) AS ultima_decisao, ' +
-  '(SELECT uc.nome FROM eventos ec JOIN usuarios uc ON uc.id = ec.usuario_id WHERE ec.item_id = i.id AND ec.acao = \'item_classificado\' ORDER BY ec.id DESC LIMIT 1) AS classificada_por ' +
+  '(SELECT uc.nome FROM eventos ec JOIN usuarios uc ON uc.id = ec.usuario_id WHERE ec.item_id = i.id AND ec.acao = \'item_classificado\' ORDER BY ec.id DESC LIMIT 1) AS classificada_por, ' +
+  '(SELECT COALESCE(json_array_length(json_extract(ea.detalhe, \'$.avisos\')), 0) FROM eventos ea WHERE ea.item_id = i.id AND ea.acao = \'item_enviado\' ORDER BY ea.id LIMIT 1) AS avisos_importacao ' +
   'FROM itens i JOIN usuarios u ON u.id = i.autor_id ' +
   'JOIN item_versoes v ON v.item_id = i.id AND v.versao = i.versao_atual JOIN usuarios ue ON ue.id = v.autor_id ';
 
@@ -991,6 +992,20 @@ function erroRepetida(repetidas) {
 }
 
 // ---------- envio de questões sem classificação (ADM e digitador) ----------
+// Avisos da importação (28/11/2026): até 20, cada um com onde, problema, sugestão e o trecho a grifar na questão.
+const MAX_AVISOS_IMPORTACAO = 20;
+function limparAvisosImportacao(lista) {
+  if (lista === undefined || lista === null) return [];
+  if (!Array.isArray(lista)) throw new HttpError(400, 'Avisos da importação inválidos.');
+  if (lista.length > MAX_AVISOS_IMPORTACAO) throw new HttpError(400, 'No máximo ' + MAX_AVISOS_IMPORTACAO + ' avisos por questão.');
+  const campo = (v, max) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, max);
+  return lista.map(a => (a && typeof a === 'object') ? { onde: campo(a.onde, 80), problema: campo(a.problema, 400), sugestao: campo(a.sugestao, 400), trecho: campo(a.trecho, 200) } : null)
+    .filter(a => a && a.problema);
+}
+async function avisosImportacaoDe(env, itemId) {
+  const ev = await env.DB.prepare("SELECT detalhe FROM eventos WHERE item_id = ? AND acao = 'item_enviado' ORDER BY id LIMIT 1").bind(itemId).first();
+  try { const d = JSON.parse((ev && ev.detalhe) || '{}'); return Array.isArray(d.avisos) ? d.avisos : []; } catch { return []; }
+}
 async function enviarSemClassificacao(env, request, autorId, origemEnvio) {
   const body = await readJson(request, MAX_ITEM_BYTES + 64 * 1024);
   // "Não sei a disciplina": só o digitador; a questão vai para o ADM definir.
@@ -1002,6 +1017,8 @@ async function enviarSemClassificacao(env, request, autorId, origemEnvio) {
   if (!entrada.etapa) entrada.etapa = 'em';
   const dados = await validarDadosComImagens(env, entrada, { importacao: true });
   const assinatura = await assinaturaDe(JSON.parse(dados));
+  // Importação de prova antiga (só o ADM): questionamentos da leitura automática para o Supervisor decidir.
+  const avisos = origemEnvio === 'adm' ? limparAvisosImportacao(body.avisos) : [];
   if (body.confirmar_repetida !== true) {
     const repetidas = await repetidasDe(env, disciplina, assinatura);
     if (repetidas.length) throw erroRepetida(repetidas);
@@ -1014,7 +1031,7 @@ async function enviarSemClassificacao(env, request, autorId, origemEnvio) {
           .bind(codigo, disciplina, autorId, assinatura),
         env.DB.prepare('INSERT INTO item_versoes (item_id, versao, dados, autor_id) SELECT id, 1, ?, ? FROM itens WHERE codigo = ?').bind(dados, autorId, codigo),
         env.DB.prepare("INSERT INTO eventos (usuario_id, acao, item_id, detalhe) SELECT ?, 'item_enviado', id, ? FROM itens WHERE codigo = ?")
-          .bind(autorId, JSON.stringify({ codigo, versao: 1, sem_classificacao: true, por: origemEnvio }), codigo)
+          .bind(autorId, JSON.stringify({ codigo, versao: 1, sem_classificacao: true, por: origemEnvio, ...(avisos.length ? { avisos } : {}) }), codigo)
       ]);
       return { ok: true, item: { codigo, disciplina, situacao: 'analise' } };
     } catch (error) {
@@ -1250,7 +1267,9 @@ async function rotasItens(request, env, path) {
     const { id, grupo_id, ...resumo } = item;
     const inj = await injetarGrupo(env, grupo_id, JSON.parse(versao.dados));
     const repetidas = await repetidasDe(env, item.disciplina, await assinaturaDe(inj.dados), item.id);
-    return { ok: true, item: { ...resumo, dados: inj.dados, grupo: inj.grupo, repetidas, revisoes, versoes, consertos, classificacao: await classificacaoDe(env, item.id), e_autor: autorId === user.id } };
+    return { ok: true, item: { ...resumo, dados: inj.dados, grupo: inj.grupo, repetidas, revisoes, versoes, consertos, classificacao: await classificacaoDe(env, item.id), e_autor: autorId === user.id,
+      // Os avisos da importação só aparecem enquanto a questão está em análise ou em ajuste; depois ficam só no histórico.
+      avisos_importacao: ['analise', 'ajustes'].includes(item.situacao) ? await avisosImportacaoDe(env, item.id) : [] } };
   }
 
   // Reenviar após pedido de ajuste (só o autor; gera nova versão)
