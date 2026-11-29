@@ -181,7 +181,8 @@ await page.waitForFunction(() => document.querySelector('#i-tit').textContent.in
 ok('Tela: a questão manual é pulada na conferência', (await page.textContent('#i-tit')).includes('Filosofia'), await page.textContent('#i-tit'));
 await page.click('#i-tirar');
 await page.waitForFunction(() => document.querySelector('#insp').hidden);
-ok('Tela: "Reprovar" manda a questão para inserir à mão', (await page.textContent('#c-manual')) === '2' && (await page.textContent('#c-direto')) === '1', [await page.textContent('#c-manual'), await page.textContent('#c-direto')].join('/'));
+// a questão 1 virou "com aviso" ao ser editada; a 4 foi reprovada: sobram 2 com aviso e 2 manuais
+ok('Tela: "Reprovar" manda a questão para inserir à mão', (await page.textContent('#c-manual')) === '2' && (await page.textContent('#c-aviso')) === '2' && (await page.textContent('#c-direto')) === '0', [await page.textContent('#c-manual'), await page.textContent('#c-aviso'), await page.textContent('#c-direto')].join('/'));
 ok('Tela: o botão de enviar conta só as aprovadas', (await page.textContent('#enviar')).includes('2 questões aprovadas') && !(await page.isDisabled('#enviar')), await page.textContent('#enviar'));
 await page.click('#enviar');
 await page.waitForSelector('#resultado:not([hidden])', { timeout: 20000 });
