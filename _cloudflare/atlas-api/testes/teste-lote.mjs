@@ -1,0 +1,192 @@
+// Enviar lote de provas antigas: caminho do servidor (uma chamada por questão, com avisos e imagem) e páginas.
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { DatabaseSync } from 'node:sqlite';
+import fs from 'node:fs';
+import http from 'node:http';
+import { createRequire } from 'node:module';
+const require = createRequire(import.meta.url);
+const { chromium } = require('playwright');
+
+const S = (process.env.ATLAS_TESTE_TMP || '/tmp/atlas-testes') + '/';   // dependências (katex, exceljs) e prints
+const REPO = fileURLToPath(new URL('../../../', import.meta.url));   // raiz do repositório
+const worker = (await import(pathToFileURL(REPO + '_cloudflare/atlas-api/worker.js').href + '?' + Date.now())).default;
+const results = [];
+const ok = (name, cond, extra = '') => results.push([cond ? 'OK  ' : 'FALHOU', name, String(extra).slice(0, 160)]);
+const ANO = Number(new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo', year: 'numeric' }).format(new Date()));   // ano atual (os relatórios usam o relógio real)
+
+// ---- D1 falso (SQLite real) ----
+const db = new DatabaseSync(':memory:');
+db.exec('PRAGMA foreign_keys = ON;');
+db.exec(fs.readFileSync(REPO + '_cloudflare/atlas-api/schema.sql', 'utf8'));
+function stmt(sql, args = []) {
+  return {
+    bind: (...a) => stmt(sql, a),
+    run: async () => { const r = db.prepare(sql).run(...args); return { meta: { last_row_id: Number(r.lastInsertRowid), changes: r.changes } }; },
+    first: async () => db.prepare(sql).get(...args) ?? null,
+    all: async () => ({ results: db.prepare(sql).all(...args) })
+  };
+}
+const DB = { prepare: sql => stmt(sql), batch: async list => { db.exec('BEGIN'); try { for (const s of list) await s.run(); db.exec('COMMIT'); } catch (e) { db.exec('ROLLBACK'); throw e; } } };
+const CLIENT = '432003570373-cscu1nvoldack2luihm9lnlsi9q2p115.apps.googleusercontent.com';
+const env = { ATLAS_HOJE_TESTE: '2026-11-13' /* data fixa (dia de aula): não depende do relógio real */, DB, GOOGLE_CLIENT_ID: CLIENT, ADMIN_EMAIL: 'marinhomalcher@gmail.com', ATLAS_MAILER_URL: 'https://mailer.test/exec', ATLAS_MAILER_SECRET: 'segredo-de-teste' };
+const mails=[];
+const r2store=new Map();env.IMAGENS={put:async(k,b,o={})=>{const bytes=typeof b==='string'?new TextEncoder().encode(b):new Uint8Array(b);r2store.set(k,{bytes,o,up:new Date()})},get:async k=>{const v=r2store.get(k);return v?{body:v.bytes,httpMetadata:v.o.httpMetadata}:null},delete:async k=>{r2store.delete(k)},list:async({prefix=''}={})=>({objects:[...r2store].filter(([k])=>k.startsWith(prefix)).map(([key,v])=>({key,size:v.bytes.length,uploaded:v.up})),truncated:false})};
+
+// professores de exemplo
+db.exec(`INSERT INTO usuarios (nome,email,disciplina,papel) VALUES
+ ('Edi Franco','edi.franco@grupoideal.com.br','Literatura','professor'),
+ ('Márcio Alex','marcio.alex@grupoideal.com.br','Literatura','professor'),
+ ('Felipe Augusto','felipe.costa@pleno.grupoideal.com.br','Química','professor'),
+ ('Andrey Uchôa','andrey.uchoa@grupoideal.com.br','Matemática','professor'),
+ ('Telma Paes','telma.paes@grupoideal.com.br','Literatura','professor');`);
+
+// ---- Google falso: chave RSA de teste + JWKS ----
+const kp = await crypto.subtle.generateKey({ name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' }, true, ['sign', 'verify']);
+const otherKp = await crypto.subtle.generateKey({ name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' }, true, ['sign', 'verify']);
+const jwk = await crypto.subtle.exportKey('jwk', kp.publicKey);
+const realFetch = globalThis.fetch;
+let certFetches = 0;
+globalThis.fetch = async (url, opts) => {
+  if (String(url) === 'https://www.googleapis.com/oauth2/v3/certs') {
+    certFetches++;
+    return new Response(JSON.stringify({ keys: [{ ...jwk, kid: 'teste1', alg: 'RS256', use: 'sig' }] }), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=3600' } });
+  }
+  if (String(url) === 'https://mailer.test/exec') { mails.push(JSON.parse(opts.body)); return new Response(JSON.stringify({ok:true}),{headers:{'Content-Type':'application/json'}}); }
+  return realFetch(url, opts);
+};
+const b64u = b => Buffer.from(b).toString('base64url');
+async function jwt(claims, { key = kp.privateKey, kid = 'teste1', alg = 'RS256' } = {}) {
+  const now = Math.floor(Date.now() / 1000);
+  const payload = { iss: 'https://accounts.google.com', aud: CLIENT, sub: '123', email: 'marinhomalcher@gmail.com', email_verified: true, name: 'Marinho', iat: now, exp: now + 3600, ...claims };
+  const head = b64u(JSON.stringify({ alg, kid, typ: 'JWT' })) + '.' + b64u(JSON.stringify(payload));
+  const sig = await crypto.subtle.sign('RSASSA-PKCS1-v1_5', key, new TextEncoder().encode(head));
+  return head + '.' + b64u(new Uint8Array(sig));
+}
+
+
+// ---- Enviar lote de provas antigas (28/11/2026) ----
+// Mesmo caminho da tela admin-enviar-lote.html: uma chamada por questão, com avisos e imagem embutida (data URI).
+const ORIGIN = 'https://idealolimpico.com.br';
+async function call(path, { method = 'GET', body, token, origin = ORIGIN } = {}) {
+  const headers = { Origin: origin };
+  if (token) headers.Authorization = 'Bearer ' + token;
+  if (body !== undefined) headers['Content-Type'] = 'application/json';
+  const res = await worker.fetch(new Request('https://atlas-api.test' + path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) }), env);
+  return { status: res.status, data: await res.json().catch(() => null) };
+}
+const tAdm = (await call('/api/adm/login', { method: 'POST', body: { credential: await jwt({}) } })).data.token;
+ok('ADM entra', !!tAdm);
+const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+const Q = (cmd, extra = {}) => ({ etapa: 'em', comando: '<p>' + cmd + '</p>', 'alt-a': '<p>um</p>', 'alt-b': '<p>dois</p>', 'alt-c': '<p>três</p>', 'alt-d': '<p>quatro</p>', 'alt-e': '<p>cinco</p>', gabarito: 'B', ...extra });
+const lote = {
+  formato: 'atlas-lote-1', prova: 'PROVA_FICTICIA', manuais: [{ n: 4, disciplina: 'Matemática', motivo: 'equação do MathType' }],
+  questoes: [
+    { n: 1, disciplina: 'Literatura', situacao: 'direto', titulo: 'Só texto', dados: Q('Questão fictícia só de texto', { 'texto-base': '<p>Texto-base fictício</p>', referencia: 'Disponível em: http://exemplo.test. Acesso em: 1 jan. 2026.' }), avisos: [] },
+    { n: 2, disciplina: 'Geografia', situacao: 'aviso', titulo: 'Com imagem', dados: Q('Questão fictícia com imagem', { 'texto-base': '<p><img src="data:image/png;base64,' + PNG + '"></p>' }), avisos: [{ onde: 'Imagem', problema: 'Recortada do Word', sugestao: 'Conferir', trecho: '' }] },
+    { n: 3, disciplina: 'Física', situacao: 'aviso', titulo: 'Com aviso de texto', dados: Q('Questão fictícia com erro de digitação'), avisos: [{ onde: 'Comando', problema: 'Erro', sugestao: 'Corrigir', trecho: 'fictícia' }] },
+    { n: 4, disciplina: 'Matemática', situacao: 'manual', titulo: 'Manual', motivo: 'equação do MathType' }
+  ]
+};
+const enviadas = [];
+for (const q of lote.questoes.filter(x => x.situacao !== 'manual')) {
+  const r = await call('/api/adm/itens/enviar', { method: 'POST', token: tAdm, body: { disciplina: q.disciplina, dados: q.dados, avisos: q.avisos } });
+  ok('Lote: questão ' + q.n + ' (' + q.disciplina + ') enviada em análise', r.status === 200 && r.data.item.situacao === 'analise' && /^X\d{7}$/.test(r.data.item.codigo), JSON.stringify(r.data));
+  enviadas.push(r.data.item.codigo);
+}
+const [x1, x2, x3] = enviadas;
+const linha = c => db.prepare('SELECT i.disciplina, i.situacao, v.dados FROM itens i JOIN item_versoes v ON v.item_id = i.id AND v.versao = i.versao_atual WHERE i.codigo = ?').get(c);
+ok('Lote: origem vira Acervo Ideal e a disciplina é a da questão', JSON.parse(linha(x1).dados).origem === 'acervo' && linha(x1).disciplina === 'Literatura' && linha(x3).disciplina === 'Física');
+ok('Lote: texto-base e referência chegam', JSON.parse(linha(x1).dados)['texto-base'].includes('Texto-base fictício') && JSON.parse(linha(x1).dados).referencia.includes('Acesso em'));
+// a tela sobe a imagem antes (POST /api/adm/imagens) e manda o link assinado, como o editor do professor
+async function raw(path,{token,type='image/png',bytes}={}){const headers={Origin:ORIGIN,'Content-Type':type};if(token)headers.Authorization='Bearer '+token;
+  const res=await worker.fetch(new Request('https://atlas-api.test'+path,{method:'POST',headers,body:bytes}),env);return {status:res.status,data:await res.json().catch(()=>null)}}
+const bytesPng=Uint8Array.from(Buffer.from(PNG,'base64'));
+let ri=await raw('/api/adm/imagens',{token:tAdm,bytes:bytesPng});
+ok('Lote: a tela sobe a imagem pelo ADM e recebe link assinado', ri.status===200&&/\/img\/[0-9a-f]{32}\?e=\d+&s=[0-9a-f]{64}/.test(ri.data.url), JSON.stringify(ri.data).slice(0,120));
+let rq=await call('/api/adm/itens/enviar',{method:'POST',token:tAdm,body:{disciplina:'Biologia',dados:Q('Questão fictícia com imagem já enviada',{'texto-base':'<p><img src="'+ri.data.url+'"></p>'}),avisos:[]}});
+ok('Lote: questão com imagem subida é aceita', rq.status===200, JSON.stringify(rq.data).slice(0,120));
+ok('Lote: no banco a imagem fica como arquivo do ATLAS, não como data URI', /atlas:img\/[0-9a-f]{32}/.test(JSON.parse(linha(rq.data.item.codigo).dados)['texto-base']));
+ok('Lote: a imagem foi guardada no R2', [...r2store.keys()].some(k=>k.startsWith('img/')));
+rq=await call('/api/adm/itens/enviar',{method:'POST',token:tAdm,body:{disciplina:'Biologia',dados:Q('Questão com imagem de fora',{'texto-base':'<p><img src="https://exemplo.test/a.png"></p>'}),avisos:[]}});
+ok('Lote: imagem de endereço estranho é recusada', rq.status===400, rq.status);
+const av = c => JSON.parse(db.prepare("SELECT detalhe FROM eventos WHERE acao = 'item_enviado' AND item_id = (SELECT id FROM itens WHERE codigo = ?)").get(c).detalhe).avisos;
+ok('Lote: os avisos ficam guardados no envio', av(x2).length === 1 && av(x3)[0].trecho === 'fictícia' && av(x1) === undefined, JSON.stringify([av(x2), av(x3), av(x1)]));
+// segunda vez: o servidor recusa a repetida e a tela a mostra como "repetida"
+const q1 = lote.questoes[0];
+let r = await call('/api/adm/itens/enviar', { method: 'POST', token: tAdm, body: { disciplina: q1.disciplina, dados: q1.dados, avisos: q1.avisos } });
+ok('Lote: reenviar a mesma questão é recusado como repetida (409)', r.status === 409 && Array.isArray(r.data.repetidas) && r.data.repetidas[0].codigo === x1, JSON.stringify(r.data).slice(0, 200));
+// proteções
+r = await call('/api/adm/itens/enviar', { method: 'POST', body: { disciplina: 'Física', dados: Q('Sem login') } });
+ok('Lote: sem login do ADM é recusado', r.status === 401 || r.status === 403, r.status);
+r = await call('/api/adm/itens/enviar', { method: 'POST', token: tAdm, body: { disciplina: 'Espanhol', dados: Q('Disciplina fora da lista') } });
+ok('Lote: disciplina fora da lista é recusada', r.status === 400, r.status);
+
+// ---- as páginas ----
+const html = fs.readFileSync(REPO + 'atlas/admin-enviar-lote.html', 'utf8');
+ok('Página: aceita o formato atlas-lote-1 e envia pelo mesmo caminho do ADM', html.includes("'atlas-lote-1'") && html.includes("/api/adm/itens/enviar"));
+ok('Página: não usa alert/confirm e não escreve HTML com texto da prova', !/\b(alert|confirm)\(/.test(html) && !/innerHTML\s*=\s*[^;]*(q\.|r\.|LOTE)/.test(html));
+ok('Página de envio simples tem o atalho para o lote', fs.readFileSync(REPO + 'atlas/admin-enviar.html', 'utf8').includes('admin-enviar-lote.html'));
+const server = http.createServer(async (req, res) => { const chunks=[]; for await (const c of req) chunks.push(c); const request=new Request('https://atlas-api.test'+req.url,{method:req.method,headers:req.headers,body:['GET','HEAD','OPTIONS'].includes(req.method)?undefined:Buffer.concat(chunks)}); const response=await worker.fetch(request,env); res.writeHead(response.status,Object.fromEntries(response.headers)); res.end(Buffer.from(await response.arrayBuffer())); }).listen(8796);
+const K=S+'katexpkg/package/dist/';
+const browser=await chromium.launch(); const ctx=await browser.newContext({viewport:{width:1280,height:900}});
+await ctx.route('https://idealolimpico.com.br/atlas/**', route=>{const f=new URL(route.request().url()).pathname.replace('/atlas/','')||'index.html';const p=REPO+'atlas/'+f;if(!fs.existsSync(p))return route.fulfill({status:404,body:'nf'});route.fulfill({status:200,contentType:f.endsWith('.html')?'text/html':f.endsWith('.js')?'application/javascript':f.endsWith('.json')?'application/json':f.endsWith('.css')?'text/css':'image/png',body:fs.readFileSync(p)})});
+await ctx.route('https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/**', r2=>{const p=new URL(r2.request().url()).pathname.replace('/npm/katex@0.19.1/dist/','');r2.fulfill({status:200,headers:{'content-type':p.endsWith('.js')?'application/javascript':p.endsWith('.css')?'text/css':'font/'+p.split('.').pop(),'access-control-allow-origin':'*'},body:fs.readFileSync(K+p)})});
+await ctx.route('https://accounts.google.com/**', r2=>r2.fulfill({status:200,contentType:'application/javascript',body:'window.google={accounts:{id:{initialize(){},renderButton(){},disableAutoSelect(){}}}}'}));
+await ctx.route('https://atlas-api.marinhomalcher.workers.dev/**', async route=>{const u=route.request().url().replace('https://atlas-api.marinhomalcher.workers.dev','http://localhost:8796');const resp=await route.fetch({url:u,headers:{...route.request().headers(),origin:ORIGIN}});route.fulfill({response:resp})});
+
+// ================= tela =================
+// O lote da tela é outro (outras questões), para não bater com as que já foram enviadas acima.
+const loteTela = {
+  formato: 'atlas-lote-1', prova: 'PROVA_DA_TELA', manuais: [{ n: 3, disciplina: 'Matemática', motivo: 'equação do MathType' }],
+  questoes: [
+    { n: 1, disciplina: 'Literatura', situacao: 'direto', titulo: 'Fictícia só de texto', dados: Q('Enunciado fictício da questão um', { 'texto-base': '<p>Texto-base fictício da tela</p>', referencia: 'Disponível em: http://exemplo.test. Acesso em: 1 jan. 2026.' }), avisos: [] },
+    { n: 2, disciplina: 'Geografia', situacao: 'aviso', titulo: 'Fictícia com imagem', dados: Q('Enunciado fictício da questão dois', { 'texto-base': '<p><img src="data:image/png;base64,' + PNG + '"></p>' }), avisos: [{ onde: 'Imagem', problema: 'Recortada do Word', sugestao: 'Conferir se está legível', trecho: '' }] },
+    { n: 3, disciplina: 'Matemática', situacao: 'manual', titulo: 'Fictícia manual', motivo: 'equação do MathType' },
+    { n: 4, disciplina: 'Filosofia', situacao: 'direto', titulo: 'Fictícia para tirar do lote', dados: Q('Enunciado fictício da questão quatro'), avisos: [] }
+  ]
+};
+const page = await ctx.newPage(); const errors = []; page.on('pageerror', e => errors.push(e.message));
+const dialogs = []; page.on('dialog', d => { dialogs.push(d.message()); d.dismiss(); });
+await page.goto('https://idealolimpico.com.br/atlas/admin-enviar-lote.html');
+await page.evaluate(t => sessionStorage.setItem('atlas_adm_token', t), tAdm);
+await page.reload();
+await page.waitForSelector('#box-arquivo');
+ok('Tela: abre direto no passo 1 (escolher o arquivo)', await page.isVisible('#arquivo') && await page.isHidden('#box-previa'));
+await page.setInputFiles('#arquivo', { name: 'PROVA_DA_TELA.lote.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(loteTela), 'utf8') });
+await page.waitForSelector('#box-previa:not([hidden])');
+ok('Tela: prévia conta direto, com aviso e manual', (await page.textContent('#c-direto')) === '2' && (await page.textContent('#c-aviso')) === '1' && (await page.textContent('#c-manual')) === '1',
+  [await page.textContent('#c-direto'), await page.textContent('#c-aviso'), await page.textContent('#c-manual')].join('/'));
+ok('Tela: sem conferir, o botão de enviar fica travado', await page.isDisabled('#enviar') && (await page.textContent('#conf-n')) === '0', await page.textContent('#enviar'));
+await page.click('#conferir');
+await page.waitForSelector('#insp:not([hidden])');
+ok('Tela: a inspeção mostra a questão com o texto, o comando e as 5 alternativas', (await page.textContent('#i-base')).includes('Texto-base fictício da tela') && (await page.textContent('#i-cmd')).includes('questão um') && (await page.$$('#i-alts li')).length === 5);
+ok('Tela: o gabarito aparece marcado em verde', (await page.textContent('#i-alts li.certa')).includes('B'), await page.textContent('#i-alts li.certa'));
+await page.click('#i-aprovar');
+await page.waitForFunction(() => document.querySelector('#i-tit').textContent.includes('02'));
+ok('Tela: aprovar leva à próxima e conta 1 conferida', (await page.textContent('#conf-n')) === '1', await page.textContent('#conf-n'));
+ok('Tela: a questão com aviso mostra o aviso na inspeção', await page.isVisible('#i-avisos') && (await page.textContent('#i-avisos')).includes('Recortada do Word'));
+ok('Tela: a imagem da questão aparece na inspeção', await page.$eval('#i-base img', im => im.naturalWidth > 0 || im.complete));
+await page.click('#i-aprovar');
+await page.waitForFunction(() => document.querySelector('#i-tit').textContent.includes('04'));
+ok('Tela: a questão manual é pulada na conferência', (await page.textContent('#i-tit')).includes('Filosofia'), await page.textContent('#i-tit'));
+await page.click('#i-tirar');
+await page.waitForSelector('#insp[hidden]');
+ok('Tela: "Reprovar" manda a questão para inserir à mão', (await page.textContent('#c-manual')) === '2' && (await page.textContent('#c-direto')) === '1', [await page.textContent('#c-manual'), await page.textContent('#c-direto')].join('/'));
+ok('Tela: o botão de enviar conta só as aprovadas', (await page.textContent('#enviar')).includes('2 questões aprovadas') && !(await page.isDisabled('#enviar')), await page.textContent('#enviar'));
+await page.click('#enviar');
+await page.waitForSelector('#resultado:not([hidden])', { timeout: 20000 });
+ok('Tela: o resumo diz quantas foram enviadas', (await page.textContent('#resultado')).includes('2 questões enviadas'), (await page.textContent('#resultado')).slice(0, 120));
+const naTela = db.prepare("SELECT i.codigo, i.disciplina, i.situacao FROM itens i JOIN item_versoes v ON v.item_id = i.id AND v.versao = i.versao_atual WHERE json_extract(v.dados,'$.comando') LIKE '%fictício da questão%'").all();
+ok('Tela: as 2 aprovadas chegaram ao banco, em análise', naTela.length === 2 && naTela.every(r => r.situacao === 'analise') && naTela.some(r => r.disciplina === 'Literatura') && naTela.some(r => r.disciplina === 'Geografia'), JSON.stringify(naTela));
+ok('Tela: a questão tirada do lote não foi enviada', !db.prepare("SELECT 1 FROM item_versoes WHERE json_extract(dados,'$.comando') LIKE '%questão quatro%'").get());
+const codTela = naTela.find(r => r.disciplina === 'Geografia').codigo;
+const avTela = JSON.parse(db.prepare("SELECT detalhe FROM eventos WHERE acao='item_enviado' AND item_id=(SELECT id FROM itens WHERE codigo=?)").get(codTela).detalhe).avisos;
+ok('Tela: o aviso foi junto para o Supervisor', Array.isArray(avTela) && avTela[0].problema === 'Recortada do Word', JSON.stringify(avTela));
+ok('Tela: a imagem da questão virou arquivo do ATLAS', /atlas:img\/[0-9a-f]{32}/.test(db.prepare('SELECT v.dados FROM itens i JOIN item_versoes v ON v.item_id=i.id AND v.versao=i.versao_atual WHERE i.codigo=?').get(codTela).dados));
+await page.screenshot({ path: S + 'enviar-lote.png', fullPage: true });
+ok('Tela: sem erros de JavaScript', errors.length === 0, errors.join(' | '));
+ok('Tela: nenhum alert/confirm', dialogs.length === 0, dialogs.join('|'));
+await browser.close(); server.close();
+
+for (const [s, n, e] of results) console.log(s, n, e ? '— ' + e : '');
+console.log(results.filter(r => r[0] !== 'OK  ').length + ' falha(s) de ' + results.length);
