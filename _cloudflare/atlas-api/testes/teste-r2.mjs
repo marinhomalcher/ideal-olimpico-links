@@ -207,14 +207,20 @@ ok('Tela: edição do Supervisor mantém a imagem no R2', sT2===sT, sT2.slice(0,
   r2store.set('img/' + 'a'.repeat(32), { bytes: png2, o: {}, up: new Date() });
   r2store.set('redacao/2026/b1/turma-9/orfao.pdf', { bytes: png2, o: {}, up: new Date() });
   r2store.set('backups/atlas-2026-11-01T03-17-00Z.json', { bytes: new TextEncoder().encode('{}'), o: {}, up: new Date() });
-  const usadas = [...r2store.keys()].filter(k => k.startsWith('img/') && !k.startsWith('img/' + 'a'.repeat(32))).length;
+  // quem tem dono é a imagem citada em alguma versão de questão; a suíte já deixa outras soltas antes daqui
+  const comDono = new Set();
+  for (const row of db.prepare('SELECT dados FROM item_versoes').all())
+    for (const m of String(row.dados || '').matchAll(/atlas:img\/([0-9a-f]{32})/g)) comDono.add(m[1]);
+  const imgs = [...r2store.keys()].filter(k => k.startsWith('img/'));
+  const soltas = imgs.filter(k => !comDono.has(k.slice(4)));
+  const usadas = imgs.length - soltas.length;
 
   let r = await call('/api/adm/armazenamento');
   ok('Armazenamento: o ADM vê quanto há de cada coisa', r.status === 403 || r.status === 401, 'sem login: ' + r.status);
   r = await call('/api/adm/armazenamento', { token: tAdm });
   const arm = r.data && r.data.armazenamento;
   ok('Armazenamento: lista imagens, PDFs e cópias', !!arm && arm.imagens.arquivos >= 1 && arm.redacao.arquivos === 1 && arm.backups.arquivos === 1, JSON.stringify(arm));
-  ok('Armazenamento: conta como sem dono só a imagem solta', arm.imagens.sem_dono === 1 && arm.imagens.arquivos === usadas + 1, JSON.stringify(arm.imagens));
+  ok('Armazenamento: conta as imagens sem dono', arm.imagens.sem_dono === soltas.length && soltas.length >= 1 && arm.imagens.arquivos === imgs.length, JSON.stringify(arm.imagens) + ' esperado sem dono: ' + soltas.length);
   ok('Armazenamento: o PDF sem lote conta como sem dono', arm.redacao.sem_dono === 1);
 
   r = await call('/api/adm/armazenamento/limpar', { method: 'POST', token: tAdm, body: { prefixo: 'imagens' } });
@@ -223,7 +229,8 @@ ok('Tela: edição do Supervisor mantém a imagem no R2', sT2===sT, sT2.slice(0,
   ok('Armazenamento: só aceita o que a tela oferece', r.status === 400, r.status);
 
   r = await call('/api/adm/armazenamento/limpar', { method: 'POST', token: tAdm, body: { prefixo: 'imagens', confirmar: true } });
-  ok('Armazenamento: apaga a imagem solta e deixa as que têm dono', r.status === 200 && r.data.apagados === 1 && !r2store.has('img/' + 'a'.repeat(32)) && r.data.restantes === usadas, JSON.stringify(r.data));
+  ok('Armazenamento: apaga as soltas e deixa as que têm dono', r.status === 200 && r.data.apagados === soltas.length && r.data.restantes === usadas
+    && !r2store.has('img/' + 'a'.repeat(32)) && [...comDono].every(id => r2store.has('img/' + id)), JSON.stringify(r.data) + ' com dono: ' + comDono.size);
   ok('Armazenamento: a limpeza fica no histórico', !!db.prepare("SELECT 1 FROM eventos WHERE acao='armazenamento_limpo'").get());
 
   r = await call('/api/adm/armazenamento/limpar', { method: 'POST', token: tAdm, body: { prefixo: 'redacao', confirmar: true } });
