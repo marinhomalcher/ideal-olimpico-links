@@ -170,7 +170,7 @@ await page.click('#i-aprovar');
 await page.waitForFunction(() => document.querySelector('#i-tit').textContent.includes('04'));
 ok('Tela: a questão manual é pulada na conferência', (await page.textContent('#i-tit')).includes('Filosofia'), await page.textContent('#i-tit'));
 await page.click('#i-tirar');
-await page.waitForSelector('#insp[hidden]');
+await page.waitForFunction(() => document.querySelector('#insp').hidden);
 ok('Tela: "Reprovar" manda a questão para inserir à mão', (await page.textContent('#c-manual')) === '2' && (await page.textContent('#c-direto')) === '1', [await page.textContent('#c-manual'), await page.textContent('#c-direto')].join('/'));
 ok('Tela: o botão de enviar conta só as aprovadas', (await page.textContent('#enviar')).includes('2 questões aprovadas') && !(await page.isDisabled('#enviar')), await page.textContent('#enviar'));
 await page.click('#enviar');
