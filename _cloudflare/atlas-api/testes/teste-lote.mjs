@@ -179,6 +179,7 @@ ok('Tela: a imagem da questão aparece na inspeção', await page.$eval('#i-base
 await page.click('#i-aprovar');
 await page.waitForFunction(() => document.querySelector('#i-tit').textContent.includes('04'));
 ok('Tela: o enunciado e as letras não ficam em negrito', await page.evaluate(() => getComputedStyle(document.querySelector('#i-cmd')).fontWeight === '400' && getComputedStyle(document.querySelector('#i-alts .let')).fontWeight === '400'));
+ok('Tela: o texto da alternativa fica colado na letra, na mesma linha', await page.evaluate(() => [...document.querySelectorAll('#i-alts li')].every(l => { const a = l.querySelector('.let').getBoundingClientRect(), b = l.querySelector('.txt').getBoundingClientRect(); return b.left - a.right < 20 && Math.abs(b.top - a.top) < 4; })));
 ok('Tela: a questão manual é pulada na conferência', (await page.textContent('#i-tit')).includes('Filosofia'), await page.textContent('#i-tit'));
 // a questão manual agora pode ser vista e montada à mão
 await page.evaluate(() => abrirInspecao(3));
