@@ -215,7 +215,8 @@ ok('Tela: o gabarito aparece marcado em verde', (await page.textContent('#i-alts
 await page.click('#i-editar');
 await page.waitForSelector('#i-edit:not([hidden])');
 ok('Tela: "Editar" abre os campos já preenchidos e trava os outros botões', (await page.textContent('#i-edit #comando')).includes('questão um') && await page.isDisabled('#i-aprovar'));
-ok('Tela: numa questão de um texto só, não aparecem os campos dos outros textos', await page.evaluate(() => document.querySelector('#lbl-texto-base').textContent === 'Texto de apoio' && [2,3,4,5].every(k => document.querySelector('#box-texto-' + k).hidden)));
+ok('Tela: numa questão de um texto só, não há bloco de outro texto', await page.evaluate(() => document.querySelector('#i-edit label[for="texto-base"]').textContent === 'Texto de apoio' && document.querySelectorAll('#i-edit .texto-extra').length === 0));
+ok('Tela: o botão "+ Adicionar outro texto" está no Editar, como no Professor', await page.evaluate(() => { const b = document.querySelector('#i-edit .btn-mais'); return !!b && b.textContent.includes('Adicionar outro texto'); }));
 await page.evaluate(() => { document.querySelector('#i-edit #comando').innerHTML = '<p>Enunciado corrigido no teste</p>'; });
 await page.selectOption('#ed-gabarito', 'C');
 await page.click('#i-salvar');
@@ -234,11 +235,17 @@ ok('Tela: imagem sem largura escolhida entra num tamanho de coluna de prova', aw
 await page.click('#i-editar');
 await page.waitForSelector('#i-edit:not([hidden])');
 await page.evaluate(() => { document.querySelector('#i-edit #texto-base img').style.width = '45%'; });
-ok('Tela: com dois textos, o Editar abre os dois, cada um com a sua referência', await page.evaluate(() => document.querySelector('#lbl-texto-base').textContent === 'Texto I'
-  && !document.querySelector('#box-texto-2').hidden && document.querySelector('#box-texto-3').hidden
-  && document.querySelector('#i-edit #texto-2').querySelectorAll('img').length === 1
-  && document.querySelector('#ref-2').value.includes('OUTRO AUTOR')));
-await page.evaluate(() => { document.querySelector('#i-edit #texto-2').innerHTML += '<p>Segundo texto trocado no teste</p>'; document.querySelector('#ref-2').value = 'FONTE NOVA, C. Exemplo, 2026.'; });
+ok('Tela: com dois textos, o Editar abre os dois, cada um com a sua referência', await page.evaluate(() => {
+  const blocos = document.querySelectorAll('#i-edit .texto-extra');
+  if (blocos.length !== 1) return false;
+  const ref = blocos[0].querySelector('textarea, input');
+  return document.querySelector('#i-edit label[for="texto-base"]').textContent === 'Texto I'
+    && blocos[0].querySelector('.rich-editor').querySelectorAll('img').length === 1
+    && (ref ? ref.value : '').includes('OUTRO AUTOR');
+}));
+await page.evaluate(() => { const b = document.querySelector('#i-edit .texto-extra');
+  b.querySelector('.rich-editor').innerHTML += '<p>Segundo texto trocado no teste</p>';
+  b.querySelector('textarea, input').value = 'FONTE NOVA, C. Exemplo, 2026.'; });
 await page.click('#i-salvar');
 await page.waitForFunction(() => document.querySelector('#i-edit').hidden);
 ok('Tela: a largura escolhida no Editar continua valendo depois de salvar', await page.$eval('#i-base img', im => im.style.width === '45%'), await page.$eval('#i-base img', im => im.getAttribute('style')));
