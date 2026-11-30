@@ -233,7 +233,8 @@ await page.waitForFunction(() => document.querySelector('#i-tit').textContent.in
 ok('Tela: aprovar com ressalva conta como aprovada e marca o selo', (await page.textContent('#conf-n')) === '2' && (await page.textContent('#tbody')).includes('com ressalva'), await page.textContent('#conf-n'));
 ok('Tela: texto, enunciado e alternativas saem justificados, como no Word do Diagramador', await page.evaluate(() => {
   const g = e => e && getComputedStyle(e).textAlign;
-  return g(document.querySelector('#i-base p')) === 'justify' && g(document.querySelector('#i-cmd')) === 'justify' && g(document.querySelector('#i-alts .txt')) === 'justify';
+  const t = document.querySelector('#i-base p');   // questão sem texto de apoio não tem parágrafo aqui
+  return (!t || g(t) === 'justify') && g(document.querySelector('#i-cmd')) === 'justify' && g(document.querySelector('#i-alts .txt')) === 'justify';
 }));
 ok('Tela: a referência fica à direita, como no Word', await page.evaluate(() => { const r = document.querySelector('#i-base .ref'); return !r || getComputedStyle(r).textAlign === 'right'; }));
 ok('Tela: o enunciado e as letras não ficam em negrito', await page.evaluate(() => getComputedStyle(document.querySelector('#i-cmd')).fontWeight === '400' && getComputedStyle(document.querySelector('#i-alts .let')).fontWeight === '400'));
