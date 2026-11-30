@@ -21,8 +21,8 @@ body.vn header:has(> img.ideal-dir) { padding-right: 0 }
 /* Menu lateral com ícones em quadrados coloridos */
 body.vn aside { background: transparent; border-right: 0; padding: 24px 16px }
 body.vn aside small { color: #7b7075; margin-left: 10px }
-body.vn aside a { display: flex; align-items: center; gap: 12px; padding: 9px 12px; border-radius: 14px; font-weight: 600; color: #2a2326; background: transparent }
-body.vn aside a::before { content: ""; flex: 0 0 34px; height: 34px; border-radius: 11px; --t: var(--vn1);
+body.vn aside a { display: flex; align-items: center; gap: 12px; padding: 9px 12px; border-radius: 14px; font-weight: 600; color: #2a2326; background: transparent; --t: var(--vn1) }
+body.vn aside a::before { content: ""; flex: 0 0 34px; height: 34px; border-radius: 11px;
   background: var(--ic) center / 19px no-repeat, linear-gradient(145deg, color-mix(in srgb, var(--t) 68%, #fff), var(--t));
   box-shadow: inset 0 1px 0 #ffffff80, inset 0 -2px 0 #00000020, 0 6px 14px color-mix(in srgb, var(--t) 42%, transparent) }
 body.vn aside a:hover { background: #ffffff99 }
