@@ -26,9 +26,27 @@ header:has(.school-logo) .user { margin-right: 6px }
   header:has(.school-logo) { padding-right: 16px }
 }
 @media (max-width: 700px) {
-  header:has(> img.ideal-dir) { flex-wrap: wrap }
-  header > img.ideal-dir { order: 3; height: 30px; margin: 4px 0 0 auto; max-width: 100% }
-  header .brand img.brand-atlas { height: 40px }
-  header .brand img.brand-atlas.brand-escuro { height: 38px }
+  header > img.ideal-dir { height: 30px; margin-left: 10px }
   .marca-hero { margin: 16px 16px 22px }
+}
+
+/* Cabeçalho: encolhe em vez de quebrar a linha (30/11/2026). Em tela estreita some primeiro o rótulo
+   solto da área ("Área do Supervisor"), depois o nome ao lado da logo; o resto diminui junto. */
+header { flex-wrap: nowrap }
+header > .brand, header > .role, header > .user { min-width: 0 }
+header > .role, header > .user { display: flex; align-items: center; gap: 12px; white-space: nowrap }
+header > .role .back-link, header > .user .back-link { margin-right: 0 }
+@media (max-width: 1100px) {
+  header { gap: 10px; padding-left: clamp(10px, 2.4vw, 22px); padding-right: clamp(10px, 2.4vw, 22px) }
+  header .brand img.brand-atlas { height: clamp(32px, 4.6vw, 52px) }
+  header .brand img.brand-atlas.brand-escuro { height: clamp(30px, 4.2vw, 46px) }
+  header > img.ideal-dir { height: clamp(26px, 4vw, 46px); margin-left: 12px }
+  body.vn header > img.ideal-dir { padding-left: 14px; padding-right: 14px }
+}
+@media (max-width: 880px) {
+  header > .role, header > .user { font-size: 0; gap: 8px }
+  header > .role > *, header > .user > * { font-size: 13px }
+}
+@media (max-width: 620px) {
+  header .brand span { display: none }
 }

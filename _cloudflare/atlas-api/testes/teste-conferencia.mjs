@@ -3,6 +3,10 @@
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { DatabaseSync } from 'node:sqlite';
 import fs from 'node:fs';
+import http from 'node:http';
+import { createRequire } from 'node:module';
+const { chromium } = createRequire(import.meta.url)('playwright');
+const S = (process.env.ATLAS_TESTE_TMP || '/tmp/atlas-testes') + '/';   // prints
 
 const REPO = fileURLToPath(new URL('../../../', import.meta.url));
 const worker = (await import(pathToFileURL(REPO + '_cloudflare/atlas-api/worker.js').href + '?' + Date.now())).default;
@@ -66,6 +70,7 @@ const tBruno = await tok('bruno.geo@grupoideal.com.br');
 const tSup = await tok('sup.geo@grupoideal.com.br');
 ok('ADM, professores e supervisor entram', !!(tAdm && tAna && tBruno && tSup));
 
+const CAT = { assunto: 'Relevo', bloom: 'Aplicar', dificuldade: 'Média', tags: ['teste', 'conferencia'] };
 const Q = cmd => ({ etapa: 'em', comando: '<p>' + cmd + '</p>', 'alt-a': '<p>um</p>', 'alt-b': '<p>dois</p>', 'alt-c': '<p>três</p>', 'alt-d': '<p>quatro</p>', 'alt-e': '<p>cinco</p>', gabarito: 'B' });
 
 // 7 questões do acervo em Geografia e 2 em Sociologia (sem professor)
@@ -111,8 +116,16 @@ r = await call('/api/itens/' + daAna[0], { token: tBruno });
 ok('Outro professor não abre essa questão', r.status === 404, r.status);
 
 r = await call('/api/itens/conferir/' + daAna[0], { method: 'POST', token: tAna, body: { estado: 'conferida' } });
-ok('"Está certa" marca a conferência', r.status === 200 && r.data.item.estado === 'conferida', JSON.stringify(r.data));
-r = await call('/api/itens/conferir/' + daAna[0], { method: 'POST', token: tAna, body: { estado: 'conferida' } });
+ok('"Está certa" sem catalogar é recusado', r.status === 400 && /[Cc]atalogue/.test(r.data.error || ''), r.status + ' ' + (r.data.error || ''));
+r = await call('/api/itens/conferir/' + daAna[0], { method: 'POST', token: tAna, body: { estado: 'conferida', dados: { ...CAT, tags: ['uma'] } } });
+ok('"Está certa" com menos de 2 tags é recusado', r.status === 400 && /tags/.test(r.data.error || ''), r.status + ' ' + (r.data.error || ''));
+r = await call('/api/itens/conferir/' + daAna[0], { method: 'POST', token: tAna, body: { estado: 'conferida', dados: CAT } });
+ok('"Está certa" com a catalogação marca a conferência', r.status === 200 && r.data.item.estado === 'conferida', JSON.stringify(r.data));
+{
+  const d = JSON.parse(db.prepare('SELECT v.dados FROM itens i JOIN item_versoes v ON v.item_id=i.id AND v.versao=i.versao_atual WHERE i.codigo=?').get(daAna[0]).dados);
+  ok('A catalogação do professor fica gravada na questão', d.assunto === 'Relevo' && d.bloom === 'Aplicar' && d.dificuldade === 'Média' && (d.tags || []).length === 2, JSON.stringify([d.assunto, d.bloom, d.dificuldade, d.tags]));
+}
+r = await call('/api/itens/conferir/' + daAna[0], { method: 'POST', token: tAna, body: { estado: 'conferida', dados: CAT } });
 ok('Não dá para conferir duas vezes', r.status === 409, r.status);
 r = await call('/api/itens/conferir/' + daAna[1], { method: 'POST', token: tAna, body: { estado: 'descarte' } });
 ok('Pedir descarte sem motivo é recusado', r.status === 400, r.status);
@@ -120,17 +133,22 @@ r = await call('/api/itens/conferir/' + daAna[1], { method: 'POST', token: tAna,
 ok('Pedido de descarte é guardado com o motivo', r.status === 200 && db.prepare('SELECT estado, motivo FROM conferencias c JOIN itens i ON i.id=c.item_id WHERE i.codigo=?').get(daAna[1]).motivo.includes('gabarito'), JSON.stringify(r.data));
 ok('A questão NÃO é descartada pelo professor', db.prepare('SELECT situacao FROM itens WHERE codigo=?').get(daAna[1]).situacao === 'analise');
 
-r = await call('/api/itens/conferir/' + daAna[0], { method: 'POST', token: tBruno, body: { estado: 'conferida' } });
+r = await call('/api/itens/conferir/' + daAna[0], { method: 'POST', token: tBruno, body: { estado: 'conferida', dados: CAT } });
 ok('Um professor não confere a questão do outro', r.status === 404, r.status);
 
 // corrigir e mandar
 const terceira = (await call('/api/itens/conferir', { token: tAna })).data.itens.find(i => i.estado === 'esperando');
 if (terceira) {
-  r = await call('/api/itens/conferir/' + terceira.codigo, { method: 'POST', token: tAna, body: { estado: 'conferida', dados: { ...Q('Enunciado corrigido pela professora'), gabarito: 'D' } } });
+  r = await call('/api/itens/conferir/' + terceira.codigo, { method: 'POST', token: tAna, body: { estado: 'conferida', dados: { ...Q('Enunciado corrigido pela professora'), gabarito: 'D', ...CAT } } });
   ok('"Corrigir e mandar" grava uma versão nova e conclui a conferência', r.status === 200 &&
     db.prepare('SELECT versao_atual FROM itens WHERE codigo=?').get(terceira.codigo).versao_atual === 2 &&
     JSON.parse(db.prepare('SELECT v.dados FROM itens i JOIN item_versoes v ON v.item_id=i.id AND v.versao=i.versao_atual WHERE i.codigo=?').get(terceira.codigo).dados).gabarito === 'D', JSON.stringify(r.data));
-  ok('A correção do professor não inventa classificação', !JSON.parse(db.prepare('SELECT v.dados FROM itens i JOIN item_versoes v ON v.item_id=i.id AND v.versao=i.versao_atual WHERE i.codigo=?').get(terceira.codigo).dados).assunto);
+  ok('A correção do professor leva junto a catalogação dele', JSON.parse(db.prepare('SELECT v.dados FROM itens i JOIN item_versoes v ON v.item_id=i.id AND v.versao=i.versao_atual WHERE i.codigo=?').get(terceira.codigo).dados).assunto === 'Relevo');
+  const quarta = (await call('/api/itens/conferir', { token: tAna })).data.itens.find(i => i.estado === 'esperando');
+  if (quarta) {
+    r = await call('/api/itens/conferir/' + quarta.codigo, { method: 'POST', token: tAna, body: { estado: 'conferida', dados: { ...Q('Outra corrigida'), gabarito: 'A' } } });
+    ok('"Corrigir e mandar" sem catalogar é recusado', r.status === 400 && /[Cc]atalogue/.test(r.data.error || ''), r.status + ' ' + (r.data.error || ''));
+  }
 }
 
 r = await call('/api/supervisor/fila?situacao=analise', { token: tSup });
@@ -180,11 +198,81 @@ const prof = fs.readFileSync(REPO + 'atlas/professor-conferir.html', 'utf8');
 ok('Tela do professor tem os quatro caminhos', ['b-certa', 'b-corrigir', 'b-problema', 'b-descarte'].every(id => prof.includes(id)));
 ok('Tela do professor pede o motivo na própria página, sem caixa do navegador', prof.includes('motivo-texto') && !/\b(alert|confirm|prompt)\(/.test(prof));
 ok('Tela do professor diz que só o supervisor descarta', prof.includes('Só o supervisor descarta'));
+ok('Tela do professor tem a catalogação obrigatória', prof.includes('cl-classif') && prof.includes('tags-conf') && prof.includes('atlas-classificacao.js') && prof.includes('atlas-tags.js'));
 const adm = fs.readFileSync(REPO + 'atlas/admin-conferir.html', 'utf8');
 ok('Tela do ADM explica a roda e a regra da classificação', adm.includes('em roda') && adm.includes('sem classificação'));
 ok('Tela do ADM avisa que o professor desativado devolve a fila dele', adm.includes('Professor desativado no cadastro devolve sozinho'));
 ok('Menu do professor leva à conferência', fs.readFileSync(REPO + 'atlas/professor.html', 'utf8').includes('professor-conferir.html'));
 ok('Painel do ADM leva à distribuição', fs.readFileSync(REPO + 'adm/index.html', 'utf8').includes('admin-conferir.html'));
+
+
+// ===== navegador: a tela do professor com a catalogação obrigatória =====
+const server = http.createServer(async (req, res) => {
+  const chunks = []; for await (const c of req) chunks.push(c);
+  const request = new Request('https://atlas-api.test' + req.url, { method: req.method, headers: req.headers,
+    body: ['GET', 'HEAD', 'OPTIONS'].includes(req.method) ? undefined : Buffer.concat(chunks) });
+  const response = await worker.fetch(request, env);
+  res.writeHead(response.status, Object.fromEntries(response.headers));
+  res.end(Buffer.from(await response.arrayBuffer()));
+}).listen(8789);
+const browser = await chromium.launch(); const ctx = await browser.newContext({ viewport: { width: 1280, height: 950 } });
+await ctx.route('https://idealolimpico.com.br/atlas/**', route => {
+  const f = new URL(route.request().url()).pathname.replace('/atlas/', '') || 'index.html';
+  const p = REPO + 'atlas/' + f;
+  if (!fs.existsSync(p)) return route.fulfill({ status: 404, body: 'nf' });
+  route.fulfill({ status: 200, contentType: f.endsWith('.html') ? 'text/html' : f.endsWith('.js') ? 'application/javascript'
+    : f.endsWith('.json') ? 'application/json' : f.endsWith('.css') ? 'text/css' : 'image/png', body: fs.readFileSync(p) });
+});
+await ctx.route('https://atlas-api.marinhomalcher.workers.dev/**', async route => {
+  const u = route.request().url().replace('https://atlas-api.marinhomalcher.workers.dev', 'http://localhost:8789');
+  const resp = await route.fetch({ url: u, headers: { ...route.request().headers(), origin: ORIGIN } });
+  route.fulfill({ response: resp });
+});
+const page = await ctx.newPage();
+const errosJs = []; page.on('pageerror', e => errosJs.push(e.message));
+const caixas = []; page.on('dialog', d => { caixas.push(d.message()); d.dismiss(); });
+db.exec('DELETE FROM login_rate_limits');
+await page.goto('https://idealolimpico.com.br/atlas/');
+await page.click('[data-role="Professor"]');
+await page.fill('#email', 'ana.geo@grupoideal.com.br');
+await page.click('#loginButton');
+await page.waitForSelector('#code-step:not([hidden])');
+await page.fill('#code', ultimoCodigo());
+await page.click('#verifyButton');
+await page.waitForURL(/professor\.html/);
+await page.goto('https://idealolimpico.com.br/atlas/professor-conferir.html');
+await page.waitForSelector('#lista tr', { timeout: 15000 });
+await page.locator('#lista tr button').first().click();
+await page.waitForSelector('#ver-view:not([hidden])');
+await page.waitForSelector('#cl-assunto', { timeout: 15000 });
+ok('Tela: a conferência mostra os campos de catalogação', await page.isVisible('#cl-assunto') && await page.isVisible('#tags-conf-caixa, #tags-conf'));
+await page.click('#b-certa');
+await page.waitForTimeout(400);
+ok('Tela: "Está certa" sem catalogar avisa e não envia', /assunto|catalog/i.test(await page.textContent('#catalogo-erro')) && await page.isVisible('#ver-view'), await page.textContent('#catalogo-erro'));
+await page.selectOption('#cl-assunto', { index: 1 });
+await page.waitForTimeout(300);
+for (const id of ['#cl-subtema', '#cl-nivel4', '#cl-nivel5']) {
+  const n = await page.locator(id).count();
+  if (n && await page.isVisible(id) && (await page.locator(id + ' option').count()) > 1) { await page.selectOption(id, { index: 1 }); await page.waitForTimeout(200); }
+}
+await page.selectOption('#cl-bloom', { index: 1 });
+await page.selectOption('#cl-dificuldade', { index: 1 });
+await page.fill('#tags-conf', 'litoral');
+await page.keyboard.press('Enter');
+await page.fill('#tags-conf', 'mapa');
+await page.keyboard.press('Enter');
+await page.screenshot({ path: S + 'shot-conferir-catalogo.png', fullPage: true });
+await page.click('#b-certa');
+await page.waitForSelector('#lista-view:not([hidden])', { timeout: 15000 });
+ok('Tela: com a catalogação preenchida a questão vai ao supervisor', /enviada ao supervisor/i.test(await page.textContent('#notice')), await page.textContent('#notice'));
+{
+  const d = db.prepare("SELECT v.dados FROM conferencias c JOIN itens i ON i.id=c.item_id JOIN item_versoes v ON v.item_id=i.id AND v.versao=i.versao_atual WHERE c.estado='conferida' ORDER BY c.respondido_em DESC LIMIT 1").get();
+  const j = JSON.parse(d.dados);
+  ok('Tela: a catalogação escolhida foi gravada', !!(j.assunto && j.bloom && j.dificuldade && (j.tags || []).length >= 2), JSON.stringify([j.assunto, j.bloom, j.dificuldade, j.tags]));
+}
+ok('Tela: nenhuma caixa do navegador (confirm/alert)', caixas.length === 0, caixas.join(' | '));
+ok('Tela: sem erros de JavaScript', errosJs.length === 0, errosJs.join(' | '));
+await browser.close(); server.close();
 
 for (const [s, n, e] of results) console.log(s, n, e ? '— ' + e : '');
 console.log(results.filter(r => r[0] !== 'OK  ').length + ' falha(s) de ' + results.length);

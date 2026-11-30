@@ -21,8 +21,8 @@ body.vn header:has(> img.ideal-dir) { padding-right: 0 }
 /* Menu lateral com ícones em quadrados coloridos */
 body.vn aside { background: transparent; border-right: 0; padding: 24px 16px }
 body.vn aside small { color: #7b7075; margin-left: 10px }
-body.vn aside a { display: flex; align-items: center; gap: 12px; padding: 9px 12px; border-radius: 14px; font-weight: 600; color: #2a2326; background: transparent }
-body.vn aside a::before { content: ""; flex: 0 0 34px; height: 34px; border-radius: 11px; --t: var(--vn1);
+body.vn aside a { display: flex; align-items: center; gap: 12px; padding: 9px 12px; border-radius: 14px; font-weight: 600; color: #2a2326; background: transparent; --t: var(--vn1) }
+body.vn aside a::before { content: ""; flex: 0 0 34px; height: 34px; border-radius: 11px;
   background: var(--ic) center / 19px no-repeat, linear-gradient(145deg, color-mix(in srgb, var(--t) 68%, #fff), var(--t));
   box-shadow: inset 0 1px 0 #ffffff80, inset 0 -2px 0 #00000020, 0 6px 14px color-mix(in srgb, var(--t) 42%, transparent) }
 body.vn aside a:hover { background: #ffffff99 }
@@ -30,6 +30,7 @@ body.vn aside a.active, body.vn aside a.on { background: #fff; color: #2a2326; b
 body.vn aside a#aba-nova { --ic: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%20fill=%22none%22%20stroke=%22white%22%20stroke-width=%222%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%3E%3Cpath%20d=%22M12%2020h9%22/%3E%3Cpath%20d=%22M16.4%203.6a2.1%202.1%200%200%201%203%203L7.4%2018.6l-4%201%201-4z%22/%3E%3C/svg%3E"); --t: #e8506a }
 body.vn aside a#aba-resumo { --ic: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%20fill=%22none%22%20stroke=%22white%22%20stroke-width=%222%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%3E%3Cpath%20d=%22M3%203v16a2%202%200%200%200%202%202h16%22/%3E%3Cpath%20d=%22M18%2017V9%22/%3E%3Cpath%20d=%22M13%2017V5%22/%3E%3Cpath%20d=%22M8%2017v-3%22/%3E%3C/svg%3E"); --t: #14a38b }
 body.vn aside a#aba-avaliar { --ic: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%20fill=%22none%22%20stroke=%22white%22%20stroke-width=%222%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%3E%3Crect%20x=%223%22%20y=%223%22%20width=%2218%22%20height=%2218%22%20rx=%223%22/%3E%3Cpath%20d=%22m8%2012%203%203%205-6%22/%3E%3C/svg%3E"); --t: #e8500f }
+body.vn aside a[href="professor-conferir.html"] { --ic: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%20fill=%22none%22%20stroke=%22white%22%20stroke-width=%222%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%3E%3Cpath%20d=%22M14%203H6a2%202%200%200%200-2%202v14a2%202%200%200%200%202%202h6%22/%3E%3Cpath%20d=%22M14%203v5h5%22/%3E%3Ccircle%20cx=%2216.5%22%20cy=%2215.5%22%20r=%223.2%22/%3E%3Cpath%20d=%22m21.5%2020.5-2.7-2.7%22/%3E%3C/svg%3E"); --t: #7a4fd8 }
 body.vn aside a .badge { margin-left: auto; min-width: 24px; text-align: center; background: #e8500f; color: #fff; border-radius: 999px; font-size: 12px; font-weight: 700; padding: 2px 8px }
 body.vn aside a[href="supervisor.html"] { --ic: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%20fill=%22none%22%20stroke=%22white%22%20stroke-width=%222%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%3E%3Ccircle%20cx=%2211%22%20cy=%2211%22%20r=%227.5%22/%3E%3Cpath%20d=%22m21%2021-4.3-4.3%22/%3E%3C/svg%3E"); --t: #4f5bd5 }
 body.vn aside a[href="supervisor-selecoes.html"] { --ic: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%20fill=%22none%22%20stroke=%22white%22%20stroke-width=%222%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%3E%3Crect%20x=%228%22%20y=%222%22%20width=%228%22%20height=%224%22%20rx=%221%22/%3E%3Cpath%20d=%22M16%204h2a2%202%200%200%201%202%202v14a2%202%200%200%201-2%202H6a2%202%200%200%201-2-2V6a2%202%200%200%201%202-2h2%22/%3E%3Cpath%20d=%22M12%2011h4%22/%3E%3Cpath%20d=%22M12%2016h4%22/%3E%3Cpath%20d=%22M8%2011h.01%22/%3E%3Cpath%20d=%22M8%2016h.01%22/%3E%3C/svg%3E"); --t: #f2a20c }
@@ -46,7 +47,9 @@ body.vn .modo-cadastro .modo-op.on, body.vn .modo-cadastro .modo-op:has(input:ch
 
 body.vn.vn-adm .panel h1, body.vn.vn-adm .panel h2, body.vn.vn-adm .panel h3, body.vn.vn-adm main h2 { color: var(--vn-ink) }
 body.vn.vn-supervisor .panel h1, body.vn.vn-supervisor .panel h2, body.vn.vn-supervisor .panel h3, body.vn.vn-supervisor main h2 { color: var(--vn-ink) }
-body.vn.vn-supervisor .back-link, body.vn.vn-supervisor .voltar-sel, body.vn.vn-supervisor #voltar { color: var(--vn-ink) }
+body.vn.vn-supervisor .voltar-sel, body.vn.vn-supervisor main #voltar { color: var(--vn-ink) }
+/* No cabeçalho colorido o "Voltar ao início" fica branco como o resto (30/11/2026). */
+body.vn header .role .back-link, body.vn header .user .back-link { color: #fff }
 
 /* Abas, selos e tabelas */
 body.vn table { border-collapse: separate; border-spacing: 0 8px }
@@ -127,3 +130,8 @@ body.vn-adm .col-dados { border-left: 6px solid #14a38b; background: linear-grad
 body.vn-adm .col-dados h3 { color: #0e7a67 }
 body.vn-adm .col-resumo .caixa { border-left: 6px solid #e8506a; background: linear-gradient(#fff2f4, #fff 160px) }
 body.vn-adm .col-resumo .caixa h3 { color: #b8324a }
+
+/* Alternativas (30/11/2026): a letra e o texto na mesma linha, mesmo quando o conteúdo vem em <p>. */
+body.vn .choice > p:first-of-type { display: inline }
+body.vn .choice p { margin: 0 0 .5em }
+body.vn .choice > p:last-child { margin-bottom: 0 }
