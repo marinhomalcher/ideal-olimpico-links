@@ -46,7 +46,9 @@ body.vn .modo-cadastro .modo-op.on, body.vn .modo-cadastro .modo-op:has(input:ch
 
 body.vn.vn-adm .panel h1, body.vn.vn-adm .panel h2, body.vn.vn-adm .panel h3, body.vn.vn-adm main h2 { color: var(--vn-ink) }
 body.vn.vn-supervisor .panel h1, body.vn.vn-supervisor .panel h2, body.vn.vn-supervisor .panel h3, body.vn.vn-supervisor main h2 { color: var(--vn-ink) }
-body.vn.vn-supervisor .back-link, body.vn.vn-supervisor .voltar-sel, body.vn.vn-supervisor #voltar { color: var(--vn-ink) }
+body.vn.vn-supervisor .voltar-sel, body.vn.vn-supervisor main #voltar { color: var(--vn-ink) }
+/* No cabeçalho colorido o "Voltar ao início" fica branco como o resto (30/11/2026). */
+body.vn header .role .back-link, body.vn header .user .back-link { color: #fff }
 
 /* Abas, selos e tabelas */
 body.vn table { border-collapse: separate; border-spacing: 0 8px }
@@ -127,3 +129,8 @@ body.vn-adm .col-dados { border-left: 6px solid #14a38b; background: linear-grad
 body.vn-adm .col-dados h3 { color: #0e7a67 }
 body.vn-adm .col-resumo .caixa { border-left: 6px solid #e8506a; background: linear-gradient(#fff2f4, #fff 160px) }
 body.vn-adm .col-resumo .caixa h3 { color: #b8324a }
+
+/* Alternativas (30/11/2026): a letra e o texto na mesma linha, mesmo quando o conteúdo vem em <p>. */
+body.vn .choice > p:first-of-type { display: inline }
+body.vn .choice p { margin: 0 0 .5em }
+body.vn .choice > p:last-child { margin-bottom: 0 }
