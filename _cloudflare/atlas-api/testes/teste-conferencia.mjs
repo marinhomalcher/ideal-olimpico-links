@@ -143,6 +143,33 @@ ok('ADM devolve à fila a parte de quem não vai conferir', r.status === 200 && 
 r = await call('/api/adm/conferencia', { token: tAdm });
 ok('O que foi devolvido volta a esperar distribuição', r.data.disciplinas.Geografia.a_distribuir >= 1, JSON.stringify(r.data.disciplinas.Geografia));
 
+// ---- o professor que sai da escola devolve a fila dele ----
+{
+  const idCarla = db.prepare("SELECT id FROM usuarios WHERE nome='Carla Geo'").get().id;
+  const antes = (await call('/api/adm/conferencia', { token: tAdm })).data.disciplinas.Geografia.a_distribuir;
+  const comCarla = db.prepare("SELECT COUNT(*) n FROM conferencias WHERE professor_id = ? AND estado = 'esperando'").get(idCarla).n;
+  ok('Carla ainda tem questões esperando', comCarla >= 1, comCarla);
+  r = await call('/api/adm/professores/' + idCarla, { method: 'PUT', token: tAdm, body: { ativo: false } });
+  ok('ADM desativa a professora que não continua', r.status === 200, r.status);
+  ok('O que ela não conferiu volta sozinho para a fila de distribuição',
+    (await call('/api/adm/conferencia', { token: tAdm })).data.disciplinas.Geografia.a_distribuir === antes + comCarla);
+  ok('Ela some da lista de quem recebe questão',
+    !(await call('/api/adm/conferencia', { token: tAdm })).data.disciplinas.Geografia.professores.some(p => p.id === idCarla));
+  r = await call('/api/adm/conferencia/distribuir', { method: 'POST', token: tAdm, body: { disciplina: 'Geografia' } });
+  ok('O ADM redistribui essas questões entre quem ficou', r.status === 200 && r.data.distribuidas === antes + comCarla, JSON.stringify(r.data));
+  ok('Nenhuma questão fica com quem saiu',
+    db.prepare("SELECT COUNT(*) n FROM conferencias WHERE professor_id = ? AND estado = 'esperando'").get(idCarla).n === 0);
+}
+{
+  // quem muda de disciplina também devolve o que não conferiu
+  const idBruno = db.prepare("SELECT id FROM usuarios WHERE nome='Bruno Geo'").get().id;
+  const comBruno = db.prepare("SELECT COUNT(*) n FROM conferencias WHERE professor_id = ? AND estado = 'esperando'").get(idBruno).n;
+  const antes = (await call('/api/adm/conferencia', { token: tAdm })).data.disciplinas.Geografia.a_distribuir;
+  r = await call('/api/adm/professores/' + idBruno, { method: 'PUT', token: tAdm, body: { disciplina: 'História' } });
+  ok('Quem muda de disciplina devolve o que não conferiu', r.status === 200 &&
+    (await call('/api/adm/conferencia', { token: tAdm })).data.disciplinas.Geografia.a_distribuir === antes + comBruno, r.status);
+}
+
 r = await call('/api/itens/conferir', { token: tSup });
 ok('Supervisor não usa a tela de conferência', r.status === 403, r.status);
 r = await call('/api/adm/conferencia', { token: tAna });
@@ -155,6 +182,7 @@ ok('Tela do professor pede o motivo na própria página, sem caixa do navegador'
 ok('Tela do professor diz que só o supervisor descarta', prof.includes('Só o supervisor descarta'));
 const adm = fs.readFileSync(REPO + 'atlas/admin-conferir.html', 'utf8');
 ok('Tela do ADM explica a roda e a regra da classificação', adm.includes('em roda') && adm.includes('sem classificação'));
+ok('Tela do ADM avisa que o professor desativado devolve a fila dele', adm.includes('Professor desativado no cadastro devolve sozinho'));
 ok('Menu do professor leva à conferência', fs.readFileSync(REPO + 'atlas/professor.html', 'utf8').includes('professor-conferir.html'));
 ok('Painel do ADM leva à distribuição', fs.readFileSync(REPO + 'adm/index.html', 'utf8').includes('admin-conferir.html'));
 

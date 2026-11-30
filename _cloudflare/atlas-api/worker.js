@@ -2594,6 +2594,16 @@ async function rotasBackupAdm(request, env, path, sessao) {
 const ESTADOS_CONFERENCIA = Object.freeze(['conferida', 'problema', 'descarte']);
 const MAX_MOTIVO_CONFERENCIA = 600;
 
+/* Professor com acesso: quem saiu da escola (desativado ou com o acesso vencido) não conta. */
+const SQL_PROFESSOR_COM_ACESSO =
+  "u2.ativo = 1 AND u2.digitador = 0 AND (u2.acesso_ate IS NULL OR u2.acesso_ate >= date('now','-3 hours'))";
+
+/* Conferência que ainda vale: a já respondida, e a que espera um professor que continua na escola.
+   Se o professor sai, a questão dele volta sozinha para a fila de distribuição. */
+const SQL_CONFERENCIA_VALIDA =
+  "SELECT c.item_id FROM conferencias c JOIN usuarios u2 ON u2.id = c.professor_id " +
+  "WHERE c.estado <> 'esperando' OR (" + SQL_PROFESSOR_COM_ACESSO + ")";
+
 /* Só entra na conferência a questão em análise, sem classificação, que ainda não foi distribuída. */
 const SQL_A_DISTRIBUIR =
   "SELECT i.id, i.disciplina, i.autor_id FROM itens i " +
@@ -2601,12 +2611,13 @@ const SQL_A_DISTRIBUIR =
   "JOIN usuarios u ON u.id = i.autor_id " +
   "WHERE i.situacao = 'analise' AND (u.papel = 'adm' OR u.digitador = 1) " +
   "AND COALESCE(json_extract(v.dados, '$.assunto'), '') = '' " +
-  "AND i.id NOT IN (SELECT item_id FROM conferencias) ";
+  "AND i.id NOT IN (" + SQL_CONFERENCIA_VALIDA + ") ";
 
 async function professoresDe(env, disciplina) {
   const { results } = await env.DB.prepare(
-    "SELECT id, nome FROM usuarios WHERE papel = 'professor' AND disciplina = ? AND (acesso_ate IS NULL OR acesso_ate >= ?) ORDER BY nome, id"
-  ).bind(disciplina, hojeSP(env)).all();
+    "SELECT u2.id, u2.nome FROM usuarios u2 WHERE u2.papel = 'professor' AND u2.disciplina = ? AND " +
+    SQL_PROFESSOR_COM_ACESSO + " ORDER BY u2.nome, u2.id"
+  ).bind(disciplina).all();
   return results;
 }
 
@@ -2633,7 +2644,8 @@ async function rotasConferenciaAdm(request, env, path, sessao) {
   if (path === '/api/adm/conferencia' && request.method === 'GET') {
     const { results: esperando } = await env.DB.prepare(SQL_A_DISTRIBUIR + 'ORDER BY i.id').all();
     const { results: andamento } = await env.DB.prepare(
-      "SELECT i.disciplina, c.estado, COUNT(*) n FROM conferencias c JOIN itens i ON i.id = c.item_id GROUP BY i.disciplina, c.estado"
+      "SELECT i.disciplina, c.estado, COUNT(*) n FROM conferencias c JOIN itens i ON i.id = c.item_id " +
+      "WHERE c.item_id IN (" + SQL_CONFERENCIA_VALIDA + ") GROUP BY i.disciplina, c.estado"
     ).all();
     const porDisciplina = {};
     for (const nome of Object.keys(LETRA_DISCIPLINA)) {
@@ -2667,7 +2679,12 @@ async function rotasConferenciaAdm(request, env, path, sessao) {
     const { results: itens } = await env.DB.prepare(SQL_A_DISTRIBUIR + 'AND i.disciplina = ? ORDER BY i.id').bind(disciplina).all();
     if (!itens.length) throw new HttpError(400, 'Não há questão esperando distribuição nesta disciplina.');
     const divisao = dividirEmRoda(itens, professores, await giroDe(env, disciplina));
-    const ops = divisao.map(d => env.DB.prepare('INSERT INTO conferencias (item_id, professor_id) VALUES (?, ?)').bind(d.item_id, d.professor_id));
+    // A questão que volta de um professor que saiu da escola é redistribuída por cima da linha antiga.
+    const ops = divisao.map(d => env.DB.prepare(
+      "INSERT INTO conferencias (item_id, professor_id) VALUES (?, ?) ON CONFLICT(item_id) DO UPDATE SET " +
+      "professor_id = excluded.professor_id, estado = 'esperando', motivo = '', " +
+      "distribuido_em = strftime('%Y-%m-%dT%H:%M:%SZ','now'), respondido_em = NULL"
+    ).bind(d.item_id, d.professor_id));
     ops.push(env.DB.prepare("INSERT OR REPLACE INTO meta (chave, valor) VALUES (?, ?)")
       .bind('giro_conferencia_' + disciplina, String((await giroDe(env, disciplina)) + divisao.length)));
     for (let i = 0; i < ops.length; i += 40) await env.DB.batch(ops.slice(i, i + 40));
@@ -3071,6 +3088,10 @@ async function rotasAdm(request, env, path) {
     const ops = [env.DB.prepare('UPDATE usuarios SET nome = ?, email = ?, disciplina = ?, ativo = ?, papel = ?, digitador = ?, acesso_ate = ?, classificador = ? WHERE id = ?')
       .bind(nome, email, disciplina, ativo, papel, digitador, acessoAte, classificador, id)];
     if (!classificador || !ativo || disciplina !== atual.disciplina) ops.push(env.DB.prepare('DELETE FROM reservas WHERE usuario_id = ?').bind(id));
+    // Quem é desativado, vira digitador ou muda de disciplina devolve à fila as questões que ainda
+    // não conferiu, para o ADM redistribuir. O que ele já conferiu continua valendo.
+    if (!ativo || digitador || disciplina !== atual.disciplina)
+      ops.push(env.DB.prepare("DELETE FROM conferencias WHERE professor_id = ? AND estado = 'esperando'").bind(id));
     await env.DB.batch(ops);
     await registrar(env, 'professor_alterado', { adm: sessao.email, id, antes: atual, depois: { nome, email, disciplina, ativo, papel, digitador, acesso_ate: acessoAte, classificador } });
     return { ok: true, professores: await listarProfessores(env), pessoas: await listarPessoas(env) };
