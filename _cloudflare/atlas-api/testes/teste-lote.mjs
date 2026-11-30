@@ -231,6 +231,11 @@ await page.fill('#ress-texto', 'A figura pode estar cortada; não consegui confe
 await page.click('#ress-ok');
 await page.waitForFunction(() => document.querySelector('#i-tit').textContent.includes('04'));
 ok('Tela: aprovar com ressalva conta como aprovada e marca o selo', (await page.textContent('#conf-n')) === '2' && (await page.textContent('#tbody')).includes('com ressalva'), await page.textContent('#conf-n'));
+ok('Tela: texto, enunciado e alternativas saem justificados, como no Word do Diagramador', await page.evaluate(() => {
+  const g = e => e && getComputedStyle(e).textAlign;
+  return g(document.querySelector('#i-base p')) === 'justify' && g(document.querySelector('#i-cmd')) === 'justify' && g(document.querySelector('#i-alts .txt')) === 'justify';
+}));
+ok('Tela: a referência fica à direita, como no Word', await page.evaluate(() => { const r = document.querySelector('#i-base .ref'); return !r || getComputedStyle(r).textAlign === 'right'; }));
 ok('Tela: o enunciado e as letras não ficam em negrito', await page.evaluate(() => getComputedStyle(document.querySelector('#i-cmd')).fontWeight === '400' && getComputedStyle(document.querySelector('#i-alts .let')).fontWeight === '400'));
 ok('Tela: o texto da alternativa fica colado na letra, na mesma linha', await page.evaluate(() => [...document.querySelectorAll('#i-alts li')].every(l => { const a = l.querySelector('.let').getBoundingClientRect(), b = l.querySelector('.txt').getBoundingClientRect(); return b.left - a.right < 20 && Math.abs(b.top - a.top) < 4; })));
 ok('Tela: a questão manual é pulada na conferência', (await page.textContent('#i-tit')).includes('Filosofia'), await page.textContent('#i-tit'));
