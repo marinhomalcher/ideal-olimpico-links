@@ -115,7 +115,7 @@ function limparColado(t){return String(t||'').replace(/\r\n?/g,'\n').split('\n')
     '.textos-extras,.textos-extras+.btn-mais{grid-column:1/-1}.textos-extras+.btn-mais{justify-self:start}.texto-extra{border-top:1px solid #e6dadd;padding-top:14px;margin:14px 0 0}.texto-extra-topo{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:6px}.texto-extra-topo label{margin:0!important}.texto-extra textarea.ref{min-height:54px;margin-top:6px}.texto-extra .remover-texto{padding:5px 11px;font-size:13px}'+
     '.btn-ref{border:1px dashed #cbaeb2;background:#fff;color:#98151d;border-radius:8px;padding:7px 12px;font-size:13px;font-weight:bold;cursor:pointer;margin:2px 0 4px}'+
     '.btn-mais{border:1px dashed #98151d;background:#fff;color:#98151d;border-radius:8px;padding:8px 13px;font-weight:bold;cursor:pointer;margin:12px 0 4px}.link-fonte{border:0;background:none;color:#98151d;font-size:12px;font-weight:bold;cursor:pointer;padding:0;margin:-6px 0 10px 44px;text-decoration:underline}.alt-ref{margin:-4px 0 12px 44px}.alt-ref textarea{min-height:46px;font-size:13px;width:100%}'+
-    '.largura-bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 12px;font-size:12px;color:#70676b}.largura-bar button{border:1px solid #cbaeb2;background:#fff;color:#98151d;border-radius:999px;padding:4px 11px;font-size:12px;font-weight:bold;cursor:pointer}.largura-bar button.on{background:#98151d;color:#fff;border-color:#98151d}.largura-col{max-width:340px}.largura-total{max-width:720px}';
+    '.largura-total{max-width:720px}';
     document.head.append(st)}
   // Campo de referência fica atrás do botão "+ Inserir referência…"; abre sozinho quando já tem conteúdo
   // (inclusive quando o valor é posto pelo código, ao editar uma questão) e fecha quando o formulário é limpo.
@@ -157,10 +157,10 @@ function limparColado(t){return String(t||'').replace(/\r\n?/g,'\n').split('\n')
   // (em px) e só é reduzida se não couber na coluna / na largura total (max-width:100%).
   function imagensNaPrevia(previa){const eds=[...document.querySelectorAll('.rich-editor')].filter(e=>e.clientWidth>0);const ref=eds.length?Math.max(200,...eds.map(e=>e.clientWidth-24)):720;
     previa.querySelectorAll('img').forEach(img=>{const p=widthPct(img.style.width);if(p){img.style.width=Math.round(p/100*ref)+'px';img.style.maxWidth='100%'}})}
-  // Barra "Ver na coluna / Ver em largura total" no topo de uma prévia.
-  function barraLargura(previa,layout){const alvo=previa;imagensNaPrevia(previa);const bar=document.createElement('div');bar.className='largura-bar';bar.innerHTML='<span>Ver como fica na prova:</span><button type="button" data-l="coluna">Na coluna (2 colunas)</button><button type="button" data-l="pagina">Largura total</button><span class="largura-nota"></span>';
-    const aplicar=l=>{alvo.classList.toggle('largura-col',l==='coluna');alvo.classList.toggle('largura-total',l==='pagina');bar.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.l===l));bar.querySelector('.largura-nota').textContent=l==='coluna'?'(largura aproximada de uma coluna da prova)':''};
-    bar.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>aplicar(b.dataset.l)));previa.prepend(bar);aplicar(layout==='pagina'?'pagina':'coluna');return bar}
+  // Prévia sempre em uma coluna (30/11/2026): a escolha "1 ou 2 colunas" saiu da área do Professor;
+  // quem decide o formato de cada questão na prova é o Diagramador. A função continua para ajustar as
+  // imagens da prévia e aplicar a largura da página.
+  function barraLargura(previa,layout){imagensNaPrevia(previa);previa.classList.remove('largura-col');previa.classList.add('largura-total');return null}
   // Botão direito numa imagem da questão (editor, leitura ou prévia): menu próprio com "Copiar imagem".
   // Pedido do Marinho (24/11/2026): o supervisor copia a figura, melhora fora do ATLAS e cola de volta
   // no lugar (apagar a antiga é Backspace). A cópia vai em PNG pela área de transferência; imagens do
