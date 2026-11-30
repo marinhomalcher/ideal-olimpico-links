@@ -201,7 +201,10 @@ await page.setInputFiles('#arquivo', { name: 'PROVA_DA_TELA.lote.json', mimeType
 await page.waitForSelector('#box-previa:not([hidden])');
 await page.waitForSelector('#box-repetidas:not([hidden])');
 ok('Tela: avisa, antes da conferência, o que já está no banco', (await page.textContent('#c-repetida')) === '1' && (await page.textContent('#app-status')).includes('já está no banco'), await page.textContent('#app-status'));
-ok('Tela: a repetida sai da conta das que vão subir', (await page.textContent('#tbody')).includes('já está no banco'));
+ok('Tela: a repetida nem aparece na tabela', !(await page.textContent('#tbody')).includes('Já está no banco') && !(await page.$$eval('#tbody tr', ls => ls.some(l => l.children[0].textContent.trim() === '07'))));
+ok('Tela: o filtro "já no banco" mostra quais são', await page.evaluate(async () => { document.querySelector('#f-repetida').click(); await new Promise(r => setTimeout(r, 120));
+  const ls = [...document.querySelectorAll('#tbody tr')]; const so7 = ls.length === 1 && ls[0].children[0].textContent.trim() === '07';
+  [...document.querySelectorAll('.lote .f')].find(b => b.dataset.f === 'todas').click(); await new Promise(r => setTimeout(r, 120)); return so7; }));
 ok('Tela: prévia conta direto, com aviso e manual', (await page.textContent('#c-direto')) === '4' && (await page.textContent('#c-aviso')) === '1' && (await page.textContent('#c-manual')) === '1',
   [await page.textContent('#c-direto'), await page.textContent('#c-aviso'), await page.textContent('#c-manual')].join('/'));
 ok('Tela: sem conferir, o botão de enviar fica travado', await page.isDisabled('#enviar') && (await page.textContent('#conf-n')) === '0', await page.textContent('#enviar'));

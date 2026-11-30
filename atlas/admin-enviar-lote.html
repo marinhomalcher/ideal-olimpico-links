@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
-<meta name="atlas-versao" content="20261130e"><script src="atlas-versao.js?v=20261130e" defer></script>
+<meta name="atlas-versao" content="20261130f"><script src="atlas-versao.js?v=20261130f" defer></script>
 <meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>ATLAS | Enviar lote de provas antigas (Administração)</title>
@@ -63,7 +63,7 @@
 .lote .res h3{margin:0 0 6px}.lote .res ul{margin:4px 0 10px 18px;padding:0}
 </style>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css" integrity="sha384-WwGtaC6ywCHxA5cstpj/3+xIZvTez8dq2IcBQaXRkenHZ7FVVq1ZROtURwfbtTlG" crossorigin="anonymous">
-<link rel="icon" type="image/png" href="atlas-favicon.png"><link rel="stylesheet" href="atlas-marca.css?v=20261130e"><link rel="stylesheet" href="atlas-visual.css?v=20261130e"></head>
+<link rel="icon" type="image/png" href="atlas-favicon.png"><link rel="stylesheet" href="atlas-marca.css?v=20261130f"><link rel="stylesheet" href="atlas-visual.css?v=20261130f"></head>
 <body class="vn vn-adm">
 <header><div class="brand"><img class="brand-atlas" src="atlas-horizontal-claro.png" alt="ATLAS"></div><div class="role"><a class="back-link" href="../adm/#atlas">← Voltar ao painel</a><span id="user-box" class="user" hidden><span id="user-email"></span><button type="button" class="secondary" id="logout">Sair</button></span><span id="role-label">Área do Administrador</span></div><img class="ideal-dir" src="ideal-logo-hd.png" alt="Ideal 50 anos"></header>
 
@@ -106,7 +106,7 @@
 </div>
 <div class="insp-acoes"><button type="button" class="btn v" id="i-aprovar">✓ Aprovar e ver a próxima</button><button type="button" class="btn r" id="i-ressalva">⚠ Aprovar com ressalva</button><button type="button" class="btn" id="i-editar">✎ Editar</button><button type="button" class="btn x" id="i-tirar">✗ Reprovar — vai para inserir à mão</button><span class="espaco"></span><button type="button" class="btn" id="i-ant">← Anterior</button><button type="button" class="btn" id="i-prox">Próxima →</button></div>
 </div>
-<div class="filtros" role="tablist"><button type="button" class="f on" data-f="todas">Todas</button><button type="button" class="f" data-f="aviso">Só com aviso</button><button type="button" class="f" data-f="manual">Só manuais</button></div>
+<div class="filtros" role="tablist"><button type="button" class="f on" data-f="todas">Todas</button><button type="button" class="f" data-f="aviso">Só com aviso</button><button type="button" class="f" data-f="manual">Só manuais</button><button type="button" class="f" id="f-repetida" data-f="repetida" hidden>Só as que já estão no banco</button></div>
 <div class="card"><table><thead><tr><th>Nº</th><th>Disciplina</th><th>Questão</th><th>Situação</th><th>Conferida</th><th>Motivo / o que acontece</th></tr></thead><tbody id="tbody"></tbody></table></div>
 <div class="nota">Só vão para o banco as questões que você aprovar aqui, uma a uma. Quando duas ou mais dividem o mesmo texto, elas entram como um <b>grupo</b>: o texto fica guardado uma vez só e vale para todas. Antes de enviar, o ATLAS confere se a questão já existe no banco (mesmo texto na mesma disciplina). As repetidas <b>não são enviadas</b>; você vê a lista no fim e decide. Nenhuma questão é aprovada automaticamente.</div>
 <div class="acoes"><button type="button" class="btn p" id="enviar">Enviar questões ao banco</button><button type="button" class="btn" id="baixar">Baixar a lista das manuais (.csv)</button></div>
@@ -117,7 +117,7 @@
 <dialog id="equation-dialog" aria-labelledby="eq-title"><h2 id="eq-title">Inserir equação</h2><label for="equation-input">Escreva a expressão em LaTeX</label><input id="equation-input" placeholder="Ex.: rac{a}{b}"><p class="hint">Use \sen para seno em português. Dê dois cliques na equação para editar.</p><div id="equation-preview" aria-label="Prévia da equação"></div><p id="equation-error" class="field-error" role="alert" hidden>Revise a expressão: há um comando ou agrupamento inválido.</p><div class="modal-actions"><button type="button" class="secondary" onclick="this.closest('dialog').close()">Cancelar</button><button type="button" class="primary" id="equation-insert">Inserir</button></div></dialog>
 </main></div>
 <script src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js" integrity="sha384-a1WQdjRj162i159OYq041X6I4K8NenkrI09LlPmiHg0YOb7CR+wJOraXwK9abpnE" crossorigin="anonymous"></script>
-<script src="atlas-editor.js?v=20261130e"></script>
+<script src="atlas-editor.js?v=20261130f"></script>
 <script>
 const API='https://atlas-api.marinhomalcher.workers.dev',GOOGLE_CLIENT_ID='432003570373-cscu1nvoldack2luihm9lnlsi9q2p115.apps.googleusercontent.com',TOKEN_KEY='atlas_adm_token';
 const $=s=>document.querySelector(s);
@@ -195,6 +195,7 @@ function mostrarPrevia(){
   $('#l-nome').textContent=LOTE.prova;$('#l-sub').textContent=LOTE.questoes.length+' questões lidas';
   $('#c-direto').textContent=c.direto;$('#c-aviso').textContent=c.aviso;$('#c-manual').textContent=c.manual;
   $('#c-repetida').textContent=c.repetida;$('#box-repetidas').hidden=!c.repetida;
+  $('#f-repetida').hidden=!c.repetida;if(!c.repetida&&FILTRO==='repetida')FILTRO='todas';
   $('#obs-manual').textContent=c.manual?('As '+c.manual+' (não lidas pela rotina ou reprovadas por você) saem em uma lista com o nome da prova e o número das questões.'):'Nenhuma questão para inserir à mão.';
   const n=c.direto+c.aviso,ap=LOTE.questoes.filter(q=>q.situacao!=='manual'&&CONFERIDA[q.n]).length;
   $('#conf-n').textContent=ap;$('#conf-total').textContent=n;$('#conf-barra').style.width=n?Math.round(ap/n*100)+'%':'0';
@@ -203,6 +204,8 @@ function mostrarPrevia(){
   document.querySelectorAll('.lote .f').forEach(b=>b.classList.toggle('on',b.dataset.f===FILTRO));
   const tb=$('#tbody');tb.replaceChildren();
   for(const q of LOTE.questoes){
+    if(q.repetida&&FILTRO!=='repetida')continue;          // já está no banco: fora da lista, para não tomar tempo
+    if(FILTRO==='repetida'&&!q.repetida)continue;
     if(FILTRO==='aviso'&&q.situacao!=='aviso')continue;if(FILTRO==='manual'&&q.situacao!=='manual')continue;
     const tr=document.createElement('tr');const r=RESULTADO[q.n];
     const cel=(t,cls)=>{const td=document.createElement('td');if(cls)td.className=cls;td.textContent=t;tr.append(td);return td};
