@@ -920,6 +920,9 @@ const SQL_RESUMO_ITEM =
   '(SELECT r.decisao FROM revisoes r WHERE r.item_id = i.id ORDER BY r.id DESC LIMIT 1) AS ultima_decisao, ' +
   '(SELECT uc.nome FROM eventos ec JOIN usuarios uc ON uc.id = ec.usuario_id WHERE ec.item_id = i.id AND ec.acao = \'item_classificado\' ORDER BY ec.id DESC LIMIT 1) AS classificada_por, ' +
   '(SELECT COALESCE(json_array_length(json_extract(ea.detalhe, \'$.avisos\')), 0) FROM eventos ea WHERE ea.item_id = i.id AND ea.acao = \'item_enviado\' ORDER BY ea.id LIMIT 1) AS avisos_importacao ' +
+  ', (SELECT c.estado FROM conferencias c WHERE c.item_id = i.id) AS conferencia_estado ' +
+  ', (SELECT c.motivo FROM conferencias c WHERE c.item_id = i.id) AS conferencia_motivo ' +
+  ', (SELECT uc2.nome FROM conferencias c JOIN usuarios uc2 ON uc2.id = c.professor_id WHERE c.item_id = i.id) AS conferida_por ' +
   'FROM itens i JOIN usuarios u ON u.id = i.autor_id ' +
   'JOIN item_versoes v ON v.item_id = i.id AND v.versao = i.versao_atual JOIN usuarios ue ON ue.id = v.autor_id ';
 
@@ -934,8 +937,9 @@ async function itemPorCodigo(env, codigo) {
   return item;
 }
 
-function podeVer(user, item, autorId) {
-  return autorId === user.id || (user.papel === 'supervisor' && user.disciplina === item.disciplina);
+function podeVer(user, item, autorId, conferindo = false) {
+  // o professor também abre a questão que caiu na conferência dele (acervo sem classificação)
+  return autorId === user.id || conferindo || (user.papel === 'supervisor' && user.disciplina === item.disciplina);
 }
 
 // ---------- questões repetidas ----------
@@ -1332,11 +1336,16 @@ async function rotasItens(request, env, path) {
     return { ok: true, itens: results.map(({ id, grupo_id, tags, ...r }) => ({ ...r, tags: tags ? JSON.parse(tags) : [] })) };
   }
 
+  const conferir = await rotasConferenciaProfessor(request, env, path, user);
+  if (conferir) return conferir;
+
   const match = path.match(/^\/api\/itens\/([A-Z]\d{7})$/);
   if (match && request.method === 'GET') {
     const item = await itemPorCodigo(env, match[1]);
     const autorId = (await env.DB.prepare('SELECT autor_id FROM itens WHERE id = ?').bind(item.id).first()).autor_id;
-    if (!podeVer(user, item, autorId)) throw new HttpError(404, 'Questão não encontrada.');
+    const confere = user.papel === 'professor' &&
+      !!(await env.DB.prepare('SELECT 1 AS x FROM conferencias WHERE item_id = ? AND professor_id = ?').bind(item.id, user.id).first());
+    if (!podeVer(user, item, autorId, confere)) throw new HttpError(404, 'Questão não encontrada.');
     const versao = await env.DB.prepare('SELECT dados, criado_em FROM item_versoes WHERE item_id = ? AND versao = ?')
       .bind(item.id, item.versao_atual).first();
     const { results: revisoes } = await env.DB.prepare(
@@ -1353,7 +1362,7 @@ async function rotasItens(request, env, path) {
     const repetidas = await repetidasDe(env, item.disciplina, await assinaturaDe(inj.dados), item.id);
     return { ok: true, item: { ...resumo, dados: inj.dados, grupo: inj.grupo, repetidas, revisoes, versoes, consertos, classificacao: await classificacaoDe(env, item.id), e_autor: autorId === user.id,
       // Os avisos da importação só aparecem enquanto a questão está em análise ou em ajuste; depois ficam só no histórico.
-      avisos_importacao: ['analise', 'ajustes'].includes(item.situacao) ? await avisosImportacaoDe(env, item.id) : [] } };
+      avisos_importacao: ['analise', 'ajustes'].includes(item.situacao) ? await avisosImportacaoDe(env, item.id) : [], em_conferencia: confere } };
   }
 
   // Reenviar após pedido de ajuste (só o autor; gera nova versão)
@@ -1402,7 +1411,9 @@ async function rotasSupervisor(request, env, path, url) {
     if (!['analise', 'ajustes', 'aprovado', 'descartado'].includes(situacao)) throw new HttpError(400, 'Situação inválida.');
     await preencherAssinaturas(env, user.disciplina);
     // Questões do ADM/digitador já classificadas pela força-tarefa vêm primeiro ("Pronta para aprovar").
-    const { results } = await env.DB.prepare(SQL_RESUMO_ITEM + 'WHERE i.disciplina = ? AND i.situacao = ? ORDER BY (classificada_por IS NOT NULL AND NOT classificar) DESC, i.atualizado_em ASC, i.id ASC LIMIT 300')
+    // Enquanto está na mão do professor (primeira conferência), a questão não aparece aqui.
+    const { results } = await env.DB.prepare(SQL_RESUMO_ITEM + "WHERE i.disciplina = ? AND i.situacao = ? " +
+      "AND i.id NOT IN (SELECT item_id FROM conferencias WHERE estado = 'esperando') ORDER BY (classificada_por IS NOT NULL AND NOT classificar) DESC, i.atualizado_em ASC, i.id ASC LIMIT 300")
       .bind(user.disciplina, situacao).all();
     return { ok: true, disciplina: user.disciplina, itens: results.map(({ id, grupo_id, tags, ...r }) => ({ ...r, tags: tags ? JSON.parse(tags) : [] })) };
   }
@@ -2576,6 +2587,166 @@ async function rotasBackupAdm(request, env, path, sessao) {
   throw new HttpError(404, 'Rota indisponível.');
 }
 
+/* ---------- conferência do professor (30/11/2026) ----------
+   A questão que chega SEM CLASSIFICAÇÃO (lote de provas antigas ou digitador) passa por um
+   professor da disciplina antes de ir ao supervisor. A escrita pelo próprio professor não passa.
+   A divisão é em roda: um para cada professor, e recomeça — assim não importa quantos existam. */
+const ESTADOS_CONFERENCIA = Object.freeze(['conferida', 'problema', 'descarte']);
+const MAX_MOTIVO_CONFERENCIA = 600;
+
+/* Só entra na conferência a questão em análise, sem classificação, que ainda não foi distribuída. */
+const SQL_A_DISTRIBUIR =
+  "SELECT i.id, i.disciplina, i.autor_id FROM itens i " +
+  "JOIN item_versoes v ON v.item_id = i.id AND v.versao = i.versao_atual " +
+  "JOIN usuarios u ON u.id = i.autor_id " +
+  "WHERE i.situacao = 'analise' AND (u.papel = 'adm' OR u.digitador = 1) " +
+  "AND COALESCE(json_extract(v.dados, '$.assunto'), '') = '' " +
+  "AND i.id NOT IN (SELECT item_id FROM conferencias) ";
+
+async function professoresDe(env, disciplina) {
+  const { results } = await env.DB.prepare(
+    "SELECT id, nome FROM usuarios WHERE papel = 'professor' AND disciplina = ? AND (acesso_ate IS NULL OR acesso_ate >= ?) ORDER BY nome, id"
+  ).bind(disciplina, hojeSP(env)).all();
+  return results;
+}
+
+/* Divide em roda, pulando o professor que escreveu a questão. Devolve [{item_id, professor_id}]. */
+function dividirEmRoda(itens, professores, comecar = 0) {
+  const divisao = [];
+  if (!professores.length) return divisao;
+  let k = comecar % professores.length;
+  for (const item of itens) {
+    let tentativas = 0, escolhido = null;
+    while (tentativas < professores.length) {
+      const p = professores[k % professores.length];
+      k++; tentativas++;
+      if (p.id !== item.autor_id) { escolhido = p; break; }
+    }
+    if (escolhido) divisao.push({ item_id: item.id, professor_id: escolhido.id });
+  }
+  return divisao;
+}
+
+async function rotasConferenciaAdm(request, env, path, sessao) {
+  if (!path.startsWith('/api/adm/conferencia')) return null;
+
+  if (path === '/api/adm/conferencia' && request.method === 'GET') {
+    const { results: esperando } = await env.DB.prepare(SQL_A_DISTRIBUIR + 'ORDER BY i.id').all();
+    const { results: andamento } = await env.DB.prepare(
+      "SELECT i.disciplina, c.estado, COUNT(*) n FROM conferencias c JOIN itens i ON i.id = c.item_id GROUP BY i.disciplina, c.estado"
+    ).all();
+    const porDisciplina = {};
+    for (const nome of Object.keys(LETRA_DISCIPLINA)) {
+      const professores = await professoresDe(env, nome);
+      const aDistribuir = esperando.filter(i => i.disciplina === nome).length;
+      const estados = {};
+      for (const a of andamento) if (a.disciplina === nome) estados[a.estado] = a.n;
+      if (!aDistribuir && !Object.keys(estados).length) continue;
+      porDisciplina[nome] = { a_distribuir: aDistribuir, professores: professores.map(p => ({ id: p.id, nome: p.nome })), estados };
+    }
+    return { ok: true, disciplinas: porDisciplina };
+  }
+
+  if (path === '/api/adm/conferencia/previa' && request.method === 'POST') {
+    const body = await readJson(request);
+    const disciplina = limparDisciplina(body.disciplina);
+    const professores = await professoresDe(env, disciplina);
+    const { results: itens } = await env.DB.prepare(SQL_A_DISTRIBUIR + 'AND i.disciplina = ? ORDER BY i.id').bind(disciplina).all();
+    const divisao = dividirEmRoda(itens, professores, await giroDe(env, disciplina));
+    const conta = {};
+    for (const d of divisao) conta[d.professor_id] = (conta[d.professor_id] || 0) + 1;
+    return { ok: true, disciplina, questoes: itens.length,
+      divisao: professores.map(p => ({ id: p.id, nome: p.nome, questoes: conta[p.id] || 0 })) };
+  }
+
+  if (path === '/api/adm/conferencia/distribuir' && request.method === 'POST') {
+    const body = await readJson(request);
+    const disciplina = limparDisciplina(body.disciplina);
+    const professores = await professoresDe(env, disciplina);
+    if (!professores.length) throw new HttpError(400, 'Esta disciplina não tem professor cadastrado; as questões seguem direto para o Supervisor.');
+    const { results: itens } = await env.DB.prepare(SQL_A_DISTRIBUIR + 'AND i.disciplina = ? ORDER BY i.id').bind(disciplina).all();
+    if (!itens.length) throw new HttpError(400, 'Não há questão esperando distribuição nesta disciplina.');
+    const divisao = dividirEmRoda(itens, professores, await giroDe(env, disciplina));
+    const ops = divisao.map(d => env.DB.prepare('INSERT INTO conferencias (item_id, professor_id) VALUES (?, ?)').bind(d.item_id, d.professor_id));
+    ops.push(env.DB.prepare("INSERT OR REPLACE INTO meta (chave, valor) VALUES (?, ?)")
+      .bind('giro_conferencia_' + disciplina, String((await giroDe(env, disciplina)) + divisao.length)));
+    for (let i = 0; i < ops.length; i += 40) await env.DB.batch(ops.slice(i, i + 40));
+    await registrar(env, 'conferencia_distribuida', { adm: sessao.email, disciplina, questoes: divisao.length, professores: professores.length });
+    return { ok: true, disciplina, distribuidas: divisao.length, professores: professores.length };
+  }
+
+  const devolver = path.match(/^\/api\/adm\/conferencia\/professor\/(\d+)$/);
+  if (devolver && request.method === 'DELETE') {
+    const professorId = Number(devolver[1]);
+    const { meta } = await env.DB.prepare("DELETE FROM conferencias WHERE professor_id = ? AND estado = 'esperando'").bind(professorId).run();
+    await registrar(env, 'conferencia_devolvida', { adm: sessao.email, professor_id: professorId, questoes: meta.changes });
+    return { ok: true, devolvidas: meta.changes };
+  }
+  throw new HttpError(404, 'Rota indisponível.');
+}
+
+/* Giro: lembra onde a roda parou em cada disciplina, para a próxima distribuição continuar dali. */
+async function giroDe(env, disciplina) {
+  const r = await env.DB.prepare('SELECT valor FROM meta WHERE chave = ?').bind('giro_conferencia_' + disciplina).first();
+  return r ? Number(r.valor) || 0 : 0;
+}
+
+async function rotasConferenciaProfessor(request, env, path, user) {
+  if (!path.startsWith('/api/itens/conferir')) return null;
+  if (user.papel !== 'professor') throw new HttpError(403, 'Área do Professor.');
+
+  if (path === '/api/itens/conferir' && request.method === 'GET') {
+    const { results } = await env.DB.prepare(
+      "SELECT i.codigo, i.disciplina, c.estado, c.motivo, c.respondido_em, " +
+      "substr(json_extract(v.dados, '$.comando'), 1, 300) AS comando, " +
+      "(SELECT COALESCE(json_array_length(json_extract(ea.detalhe, '$.avisos')), 0) FROM eventos ea WHERE ea.item_id = i.id AND ea.acao = 'item_enviado' ORDER BY ea.id LIMIT 1) AS avisos " +
+      "FROM conferencias c JOIN itens i ON i.id = c.item_id " +
+      "JOIN item_versoes v ON v.item_id = i.id AND v.versao = i.versao_atual " +
+      "WHERE c.professor_id = ? ORDER BY (c.estado = 'esperando') DESC, i.id LIMIT 500"
+    ).bind(user.id).all();
+    const conta = { esperando: 0, conferida: 0, problema: 0, descarte: 0 };
+    for (const r of results) conta[r.estado] = (conta[r.estado] || 0) + 1;
+    return { ok: true, itens: results.map(r => ({ ...r, comando: textoCurto(r.comando) })), contagem: conta };
+  }
+
+  const uma = path.match(/^\/api\/itens\/conferir\/([A-Z]\d{7})$/);
+  if (uma && request.method === 'POST') {
+    const item = await itemPorCodigo(env, uma[1]);
+    const conf = await env.DB.prepare('SELECT * FROM conferencias WHERE item_id = ?').bind(item.id).first();
+    if (!conf || conf.professor_id !== user.id) throw new HttpError(404, 'Questão não encontrada na sua conferência.');
+    if (conf.estado !== 'esperando') throw new HttpError(409, 'Você já conferiu esta questão.');
+    const body = await readJson(request, MAX_ITEM_BYTES + 64 * 1024);
+    const estado = String(body.estado || '');
+    if (!ESTADOS_CONFERENCIA.includes(estado)) throw new HttpError(400, 'Escolha o que fazer com a questão.');
+    const motivo = String(body.motivo || '').replace(/\s+/g, ' ').trim().slice(0, MAX_MOTIVO_CONFERENCIA);
+    if (estado !== 'conferida' && !motivo) throw new HttpError(400, 'Escreva o motivo para o Supervisor.');
+    const ops = [];
+    if (body.dados && typeof body.dados === 'object') {          // "corrigir e mandar"
+      if (item.situacao !== 'analise') throw new HttpError(409, 'A questão saiu da análise.');
+      const atual = JSON.parse((await env.DB.prepare('SELECT dados FROM item_versoes WHERE item_id = ? AND versao = ?').bind(item.id, item.versao_atual).first()).dados);
+      const entrada = { ...body.dados };
+      for (const campo of ['etapa', 'ano', 'origem', 'fonte', 'assunto', 'subtema', 'nivel4', 'nivel5', 'bloom', 'dificuldade']) entrada[campo] = atual[campo] ?? '';
+      entrada.tags = atual.tags || [];
+      const grp = await gravacaoDoGrupo(env, item, await validarDadosComImagens(env, entrada, { importacao: true }), user.id, 'professor');
+      const nova = item.versao_atual + 1;
+      ops.push(...grp.ops,
+        env.DB.prepare('INSERT INTO item_versoes (item_id, versao, dados, autor_id) VALUES (?, ?, ?, ?)').bind(item.id, nova, grp.dados, user.id),
+        env.DB.prepare("UPDATE itens SET versao_atual = ?, assinatura = NULL, atualizado_em = strftime('%Y-%m-%dT%H:%M:%SZ','now') WHERE id = ? AND versao_atual = ?").bind(nova, item.id, item.versao_atual));
+    }
+    ops.push(
+      env.DB.prepare("UPDATE conferencias SET estado = ?, motivo = ?, respondido_em = strftime('%Y-%m-%dT%H:%M:%SZ','now') WHERE item_id = ?").bind(estado, motivo, item.id),
+      env.DB.prepare("INSERT INTO eventos (usuario_id, acao, item_id, detalhe) VALUES (?, 'item_conferido', ?, ?)")
+        .bind(user.id, item.id, JSON.stringify({ codigo: item.codigo, estado, motivo })));
+    await env.DB.batch(ops);
+    return { ok: true, item: { codigo: item.codigo, estado } };
+  }
+  throw new HttpError(404, 'Rota indisponível.');
+}
+
+function textoCurto(html) {
+  return String(html || '').replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 160);
+}
+
 // ---------- relatório de produção (ADM) ----------
 const AREAS = Object.freeze({
   LC: ['Português', 'Literatura', 'Inglês', 'Artes'],
@@ -2825,6 +2996,8 @@ async function rotasAdm(request, env, path) {
   if (desempenhoAdm) return desempenhoAdm;
   const sharepointAdm = await rotaSharePointAdm(request, env, path);
   if (sharepointAdm) return sharepointAdm;
+  const conferenciaAdm = await rotasConferenciaAdm(request, env, path, sessao);
+  if (conferenciaAdm) return conferenciaAdm;
   const armazenamentoAdm = await rotasArmazenamentoAdm(request, env, path, sessao);
   if (armazenamentoAdm) return armazenamentoAdm;
   const backupAdm = await rotasBackupAdm(request, env, path, sessao);
