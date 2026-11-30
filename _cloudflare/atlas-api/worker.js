@@ -2738,12 +2738,19 @@ async function rotasConferenciaProfessor(request, env, path, user) {
     const motivo = String(body.motivo || '').replace(/\s+/g, ' ').trim().slice(0, MAX_MOTIVO_CONFERENCIA);
     if (estado !== 'conferida' && !motivo) throw new HttpError(400, 'Escreva o motivo para o Supervisor.');
     const ops = [];
-    if (body.dados && typeof body.dados === 'object') {          // "corrigir e mandar"
+    const atual = JSON.parse((await env.DB.prepare('SELECT dados FROM item_versoes WHERE item_id = ? AND versao = ?').bind(item.id, item.versao_atual).first()).dados);
+    // Quem confere cataloga a questão (decisão de 30/11/2026): assunto, subtema, Bloom, dificuldade e tags
+    // vêm dele; etapa, origem e fonte continuam como foram enviadas. Obrigatório para mandar ao supervisor.
+    // O que vier em body.dados cai por cima da versão atual: dá para mandar só a catalogação.
+    const entrada = body.dados && typeof body.dados === 'object' ? { ...atual, ...body.dados } : null;
+    if (entrada) for (const campo of ['etapa', 'ano', 'origem', 'fonte']) entrada[campo] = atual[campo] ?? '';
+    const finais = entrada || atual;
+    if (estado === 'conferida') {
+      if (!classificacaoCompleta(finais)) throw new HttpError(400, 'Catalogue a questão (assunto, nível cognitivo e dificuldade) antes de mandar ao supervisor.');
+      if (!Array.isArray(finais.tags) || finais.tags.length < 2) throw new HttpError(400, 'Coloque pelo menos 2 tags (palavras-chave) na questão.');
+    }
+    if (entrada) {          // "está certa" com catalogação ou "corrigir e mandar": nova versão
       if (item.situacao !== 'analise') throw new HttpError(409, 'A questão saiu da análise.');
-      const atual = JSON.parse((await env.DB.prepare('SELECT dados FROM item_versoes WHERE item_id = ? AND versao = ?').bind(item.id, item.versao_atual).first()).dados);
-      const entrada = { ...body.dados };
-      for (const campo of ['etapa', 'ano', 'origem', 'fonte', 'assunto', 'subtema', 'nivel4', 'nivel5', 'bloom', 'dificuldade']) entrada[campo] = atual[campo] ?? '';
-      entrada.tags = atual.tags || [];
       const grp = await gravacaoDoGrupo(env, item, await validarDadosComImagens(env, entrada, { importacao: true }), user.id, 'professor');
       const nova = item.versao_atual + 1;
       ops.push(...grp.ops,

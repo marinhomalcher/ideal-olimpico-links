@@ -1,10 +1,10 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
-<meta name="atlas-versao" content="20261130j"><script src="atlas-versao.js?v=20261130j" defer></script>
+<meta name="atlas-versao" content="20261130k"><script src="atlas-versao.js?v=20261130k" defer></script>
 <meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ATLAS | Conferir questões</title>
-<script src="atlas-ferias.js?v=20261130j"></script><script src="auth.js?v=20261130j"></script>
+<script src="atlas-ferias.js?v=20261130k"></script><script src="auth.js?v=20261130k"></script>
 <style>
 /* Avaliar provas (etapa B da aprovação das provas, 28/11/2026; mockups aprov-p-lista.png e aprov-p-ver.png aprovados em 27/11/2026).
    A questão é desenhada em IMAGEM (canvas) com marca-d'água "GRUPO IDEAL · uso interno" + código do professor: sem texto
@@ -50,7 +50,7 @@ textarea#pedido-texto{width:100%;min-height:120px;border:1px solid #d8cdd0;borde
 @media(max-width:740px){.shell{grid-template-columns:1fr}aside{border-right:0;border-bottom:1px solid var(--line)}.cartao{grid-template-columns:1fr}}
 </style>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css" integrity="sha384-WwGtaC6ywCHxA5cstpj/3+xIZvTez8dq2IcBQaXRkenHZ7FVVq1ZROtURwfbtTlG" crossorigin="anonymous">
-<link rel="icon" type="image/png" href="atlas-favicon.png"><link rel="stylesheet" href="atlas-marca.css?v=20261130j"><link rel="stylesheet" href="atlas-visual.css?v=20261130j"><style>
+<link rel="icon" type="image/png" href="atlas-favicon.png"><link rel="stylesheet" href="atlas-marca.css?v=20261130k"><link rel="stylesheet" href="atlas-visual.css?v=20261130k"><style>
 .cont{display:flex;gap:12px;flex-wrap:wrap;margin:0 0 10px}
 .cont div{flex:1;min-width:140px;border:1px solid #e6dadd;border-radius:10px;padding:10px 14px;background:#fff}
 .cont b{display:block;font-size:24px}
@@ -75,6 +75,10 @@ textarea#pedido-texto{width:100%;min-height:120px;border:1px solid #d8cdd0;borde
 .motivo{border:1px solid #e3a9ad;border-left:5px solid #98151d;background:#fdeeee;border-radius:10px;padding:14px 16px;margin:14px 0 0;max-width:900px}
 .motivo label{display:block;font-weight:700;color:#6b1a20;margin:0 0 6px;font-size:13.5px}
 .motivo textarea{width:100%;border:1px solid #e3a9ad;border-radius:8px;padding:10px 12px;font:inherit;resize:vertical}
+.catalogo{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px 18px;margin:16px 0}
+.catalogo h2{margin:0 0 4px;font-size:17px;color:var(--red)}
+.catalogo label{display:block;margin:12px 0 4px;font-weight:700;font-size:13px}
+.catalogo input{width:100%;max-width:560px;border:1px solid #d8cdd0;border-radius:10px;padding:9px 10px;font:inherit}
 .editar{border:1px solid #c9c9ea;background:#fbfbfe;border-radius:10px;padding:14px 16px;margin:14px 0 0;max-width:900px}
 .editar label{display:block;font-size:12.5px;font-weight:700;color:#5b4a4d;margin:12px 0 4px}
 .editar textarea,.editar select{width:100%;border:1px solid #d8cdd0;border-radius:8px;padding:10px 12px;font:inherit}
@@ -114,6 +118,14 @@ if(matchMedia('(pointer:coarse)').matches&&Math.min(screen.width,screen.height)<
 <p class="lead" id="q-sub"></p>
 <div class="aviso-imp" id="q-avisos" hidden></div>
 <div class="questao" id="q-corpo"></div>
+<section class="catalogo" id="q-catalogo">
+  <h2>Catalogação</h2>
+  <p class="obs">Esta questão chegou sem catalogação. Preencha antes de mandar ao supervisor (não é preciso para "tem problema" nem para "pedir para descartar").</p>
+  <div id="cl-classif"></div>
+  <label for="tags-conf">Tags (palavras-chave) — mínimo de 2</label>
+  <input id="tags-conf" placeholder="Digite e tecle Enter (ou vírgula)">
+  <p class="status error" id="catalogo-erro" role="alert"></p>
+</section>
 <div class="acoes">
   <button type="button" class="primary v" id="b-certa">✓ Está certa — mandar ao supervisor</button>
   <button type="button" class="secondary" id="b-corrigir">✎ Corrigir e mandar</button>
@@ -141,17 +153,19 @@ if(matchMedia('(pointer:coarse)').matches&&Math.min(screen.width,screen.height)<
   <p class="status error" id="editar-erro" role="alert"></p>
   <div class="acoes"><button type="button" class="primary" id="editar-ok">Salvar e mandar ao supervisor</button><button type="button" class="secondary" id="editar-cancelar">Cancelar</button></div>
 </div>
-<p class="obs" style="margin:14px 0 0">Em qualquer um dos quatro caminhos a questão segue para o supervisor, que faz a segunda checagem e classifica. Só o supervisor descarta.</p>
+<p class="obs" style="margin:14px 0 0">Em qualquer um dos quatro caminhos a questão segue para o supervisor, que faz a segunda checagem. Só o supervisor descarta.</p>
 </main>
 <dialog id="equation-dialog" aria-labelledby="eq-title"><h2 id="eq-title">Inserir equação</h2><label for="equation-input">Escreva a expressão em LaTeX</label><input id="equation-input" placeholder="Ex.: \frac{a}{b}"><div id="equation-preview" aria-label="Prévia da equação"></div><p id="equation-error" class="field-error" role="alert" hidden>Revise a expressão.</p><div class="modal-actions"><button type="button" class="secondary" onclick="this.closest('dialog').close()">Cancelar</button><button type="button" class="primary" id="equation-insert">Inserir</button></div></dialog>
 <p class="status" id="status" role="status" hidden></p>
 <script src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js" integrity="sha384-a1WQdjRj162i159OYq041X6I4K8NenkrI09LlPmiHg0YOb7CR+wJOraXwK9abpnE" crossorigin="anonymous"></script>
-<script src="atlas-editor.js?v=20261130j"></script>
+<script src="atlas-editor.js?v=20261130k"></script>
+<script src="atlas-classificacao.js?v=20261130k"></script>
+<script src="atlas-tags.js?v=20261130k"></script>
 <script>
 const $=s=>document.querySelector(s);
 function msg(el,texto,erro=false){if(!el)return;el.textContent=texto||'';el.hidden=!texto;el.classList.toggle('error',!!erro)}
 const SELO={esperando:'esperando você',conferida:'conferida',problema:'tem problema',descarte:'pediu descarte'};
-let LISTA=[],CONTA={},FILTRO='esperando',ATUAL=null,RICH=null;
+let LISTA=[],CONTA={},FILTRO='esperando',ATUAL=null,RICH=null,CLASSIF=null,TAGS=null;
 
 function atualizarResumo(){
   const total=(CONTA.esperando||0)+(CONTA.conferida||0)+(CONTA.problema||0)+(CONTA.descarte||0);
@@ -203,6 +217,7 @@ async function abrir(codigo){
   for(const a of avisos){const p=document.createElement('p');const b=document.createElement('b');b.textContent=(a.onde?a.onde+': ':'');
     p.append(b,document.createTextNode(a.problema+(a.sugestao?' → '+a.sugestao:'')));cx.append(p)}
   mostrarQuestao();
+  await montarCatalogo(d);
   $('#q-motivo').hidden=true;$('#q-editar').hidden=true;
   window.scrollTo(0,0);
 }
@@ -210,6 +225,28 @@ function mostrarQuestao(){
   const d=ATUAL&&ATUAL.dados||{};
   $('#q-corpo').innerHTML=AtlasRich.textosHTML(d)+'<div class="stem">'+AtlasRich.clean(d.comando||'')+'</div>'+
     ['a','b','c','d','e'].map(l=>'<div class="choice'+(d.gabarito===l.toUpperCase()?' certa':'')+'"><b>'+l.toUpperCase()+')</b> '+AtlasRich.clean(d['alt-'+l]||'')+AtlasRich.altRefHTML(d,l)+'</div>').join('');
+}
+/* Catalogação obrigatória (30/11/2026): a conferência é de questão que chegou sem classificação,
+   então quem confere escolhe assunto, subtema, nível cognitivo, dificuldade e tags. */
+async function montarCatalogo(d){
+  const dados=d.dados||{};
+  $('#catalogo-erro').textContent='';
+  if(!TAGS)TAGS=AtlasTags.setup('tags-conf');
+  TAGS.set(dados.tags||[]);
+  CLASSIF=null;
+  try{CLASSIF=await AtlasClassificacao.montar($('#cl-classif'),{disciplina:d.disciplina,dados,prefixo:'cl',comDificuldade:true});
+    $('#q-catalogo').addEventListener('change',()=>{$('#catalogo-erro').textContent=''},{once:false})}
+  catch(e){$('#catalogo-erro').textContent='Não consegui carregar a lista de assuntos: '+e.message}
+}
+/* Devolve a catalogação pronta para enviar, ou null (com o aviso na tela) se faltar algo. */
+function catalogoOuAviso(){
+  const erro=$('#catalogo-erro');erro.textContent='';
+  if(!CLASSIF){erro.textContent='A catalogação ainda não carregou. Recarregue a página.';return null}
+  const falta=CLASSIF.faltando();
+  if(falta){erro.textContent=falta;$('#q-catalogo').scrollIntoView({block:'nearest'});return null}
+  const tags=TAGS?TAGS.get():[];
+  if(tags.length<2){erro.textContent='Coloque pelo menos 2 tags (palavras-chave).';$('#q-catalogo').scrollIntoView({block:'nearest'});return null}
+  return {...CLASSIF.ler(),tags};
 }
 function pedirMotivo(tipo){
   $('#q-editar').hidden=true;
@@ -245,7 +282,9 @@ function abrirEdicao(){
 async function salvarEdicao(){
   const falta=['comando','alt-a','alt-b','alt-c','alt-d','alt-e'].filter(id=>!RICH.valid(id));
   if(falta.length)return void($('#editar-erro').textContent='Preencha: '+falta.map(f=>f==='comando'?'o enunciado':'a alternativa '+f.slice(-1).toUpperCase()).join(', ')+'.');
-  const dados={...ATUAL.dados};
+  const cat=catalogoOuAviso();
+  if(!cat)return void($('#editar-erro').textContent='Preencha a catalogação acima antes de mandar ao supervisor.');
+  const dados={...ATUAL.dados,...cat};
   for(const id of ['texto-base','comando','alt-a','alt-b','alt-c','alt-d','alt-e'])dados[id]=RICH.valid(id)?RICH.read(id):'';
   dados.referencia=$('#ed-referencia').value.trim();dados.gabarito=$('#ed-gabarito').value;
   const b=$('#editar-ok');b.disabled=true;const codigo=ATUAL.codigo;
@@ -259,7 +298,9 @@ function voltar(aviso){
   carregarLista();
 }
 $('#voltar').addEventListener('click',()=>voltar(''));
-$('#b-certa').addEventListener('click',async()=>{const b=$('#b-certa');b.disabled=true;const codigo=ATUAL.codigo;const erro=await responder('conferida','');b.disabled=false;
+$('#b-certa').addEventListener('click',async()=>{const cat=catalogoOuAviso();if(!cat)return;
+  const b=$('#b-certa');b.disabled=true;const codigo=ATUAL.codigo;
+  const erro=await responder('conferida','',{...ATUAL.dados,...cat});b.disabled=false;
   if(erro)return void msg($('#notice'),erro,true);voltar('Questão '+codigo+' enviada ao supervisor.')});
 $('#b-problema').addEventListener('click',()=>pedirMotivo('problema'));
 $('#b-descarte').addEventListener('click',()=>pedirMotivo('descarte'));
