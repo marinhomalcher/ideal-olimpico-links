@@ -200,6 +200,47 @@ await page.click('#edit-item');await page.waitForSelector('#edit-form:not([hidde
 await page.waitForFunction(()=>document.querySelector('#notice').textContent.includes('versão 2'));
 const sT2=JSON.parse(db.prepare('SELECT v.dados FROM item_versoes v JOIN itens i ON i.id=v.item_id WHERE i.codigo=? AND v.versao=2').get(codT).dados)['texto-base'];
 ok('Tela: edição do Supervisor mantém a imagem no R2', sT2===sT, sT2.slice(0,90));
+// ---- Arquivos guardados: o ADM vê o que há e apaga o que não tem mais dono (29/11/2026) ----
+{
+  const png2 = new Uint8Array(fs.readFileSync(REPO + 'atlas/ideal-logo.png'));
+  // uma imagem solta (ninguém aponta para ela) e um PDF de redação sem lote
+  r2store.set('img/' + 'a'.repeat(32), { bytes: png2, o: {}, up: new Date() });
+  r2store.set('redacao/2026/b1/turma-9/orfao.pdf', { bytes: png2, o: {}, up: new Date() });
+  r2store.set('backups/atlas-2026-11-01T03-17-00Z.json', { bytes: new TextEncoder().encode('{}'), o: {}, up: new Date() });
+  // quem tem dono é a imagem citada em alguma versão de questão; a suíte já deixa outras soltas antes daqui
+  const comDono = new Set();
+  for (const row of db.prepare('SELECT dados FROM item_versoes').all())
+    for (const m of String(row.dados || '').matchAll(/atlas:img\/([0-9a-f]{32})/g)) comDono.add(m[1]);
+  const imgs = [...r2store.keys()].filter(k => k.startsWith('img/'));
+  const soltas = imgs.filter(k => !comDono.has(k.slice(4)));
+  const usadas = imgs.length - soltas.length;
+
+  let r = await call('/api/adm/armazenamento');
+  ok('Armazenamento: o ADM vê quanto há de cada coisa', r.status === 403 || r.status === 401, 'sem login: ' + r.status);
+  r = await call('/api/adm/armazenamento', { token: tAdm });
+  const arm = r.data && r.data.armazenamento;
+  ok('Armazenamento: lista imagens, PDFs e cópias', !!arm && arm.imagens.arquivos >= 1 && arm.redacao.arquivos === 1 && arm.backups.arquivos === 1, JSON.stringify(arm));
+  ok('Armazenamento: conta as imagens sem dono', arm.imagens.sem_dono === soltas.length && soltas.length >= 1 && arm.imagens.arquivos === imgs.length, JSON.stringify(arm.imagens) + ' esperado sem dono: ' + soltas.length);
+  ok('Armazenamento: o PDF sem lote conta como sem dono', arm.redacao.sem_dono === 1);
+
+  r = await call('/api/adm/armazenamento/limpar', { method: 'POST', token: tAdm, body: { prefixo: 'imagens' } });
+  ok('Armazenamento: sem confirmar, não apaga', r.status === 400 && r2store.has('img/' + 'a'.repeat(32)), r.status);
+  r = await call('/api/adm/armazenamento/limpar', { method: 'POST', token: tAdm, body: { prefixo: 'tudo', confirmar: true } });
+  ok('Armazenamento: só aceita o que a tela oferece', r.status === 400, r.status);
+
+  r = await call('/api/adm/armazenamento/limpar', { method: 'POST', token: tAdm, body: { prefixo: 'imagens', confirmar: true } });
+  ok('Armazenamento: apaga as soltas e deixa as que têm dono', r.status === 200 && r.data.apagados === soltas.length && r.data.restantes === usadas
+    && !r2store.has('img/' + 'a'.repeat(32)) && [...comDono].every(id => r2store.has('img/' + id)), JSON.stringify(r.data) + ' com dono: ' + comDono.size);
+  ok('Armazenamento: a limpeza fica no histórico', !!db.prepare("SELECT 1 FROM eventos WHERE acao='armazenamento_limpo'").get());
+
+  r = await call('/api/adm/armazenamento/limpar', { method: 'POST', token: tAdm, body: { prefixo: 'redacao', confirmar: true } });
+  ok('Armazenamento: apaga o PDF sem lote', r.status === 200 && r.data.apagados === 1 && !r2store.has('redacao/2026/b1/turma-9/orfao.pdf'));
+  r = await call('/api/adm/armazenamento/limpar', { method: 'POST', token: tAdm, body: { prefixo: 'backups', confirmar: true } });
+  ok('Armazenamento: apaga as cópias de segurança quando mandam', r.status === 200 && ![...r2store.keys()].some(k => k.startsWith('backups/')), JSON.stringify(r.data));
+
+  const tela = fs.readFileSync(REPO + 'atlas/admin.html', 'utf8');
+  ok('Tela ADM: quadro "Arquivos guardados" com confirmação na própria página', tela.includes('Arquivos guardados') && tela.includes('arm-confirma') && !/\b(confirm|alert)\(/.test(tela.split('Arquivos guardados')[1] || ''));
+}
 ok('Sem erros de JavaScript nem caixas do navegador', errors.length===0 && dialogs.length===0, errors.join(' | ')+dialogs.join('|'));
 encerrandoNavegador=true; await browser.close(); server.close();
 for (const x of results) console.log(x.join(' | '));
