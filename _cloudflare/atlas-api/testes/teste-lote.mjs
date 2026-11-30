@@ -212,13 +212,13 @@ ok('Tela: imagem sem largura escolhida entra num tamanho de coluna de prova', aw
 await page.click('#i-editar');
 await page.waitForSelector('#i-edit:not([hidden])');
 await page.evaluate(() => { document.querySelector('#i-edit #texto-base img').style.width = '45%'; });
-await page.click('#i-salvar');
-await page.waitForFunction(() => document.querySelector('#i-edit').hidden);
 ok('Tela: com dois textos, o Editar abre os dois, cada um com a sua referência', await page.evaluate(() => document.querySelector('#lbl-texto-base').textContent === 'Texto I'
   && !document.querySelector('#box-texto-2').hidden && document.querySelector('#box-texto-3').hidden
   && document.querySelector('#i-edit #texto-2').querySelectorAll('img').length === 1
   && document.querySelector('#ref-2').value.includes('OUTRO AUTOR')));
 await page.evaluate(() => { document.querySelector('#i-edit #texto-2').innerHTML += '<p>Segundo texto trocado no teste</p>'; document.querySelector('#ref-2').value = 'FONTE NOVA, C. Exemplo, 2026.'; });
+await page.click('#i-salvar');
+await page.waitForFunction(() => document.querySelector('#i-edit').hidden);
 ok('Tela: a largura escolhida no Editar continua valendo depois de salvar', await page.$eval('#i-base img', im => im.style.width === '45%'), await page.$eval('#i-base img', im => im.getAttribute('style')));
 // a questão 2 é aprovada com ressalva: o Supervisor recebe o aviso do ADM
 await page.click('#i-ressalva');
