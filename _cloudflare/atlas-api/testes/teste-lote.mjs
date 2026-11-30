@@ -121,6 +121,30 @@ ok('Lote: sem login do ADM é recusado', r.status === 401 || r.status === 403, r
 r = await call('/api/adm/itens/enviar', { method: 'POST', token: tAdm, body: { disciplina: 'Espanhol', dados: Q('Disciplina fora da lista') } });
 ok('Lote: disciplina fora da lista é recusada', r.status === 400, r.status);
 
+// ---- grupo (testlet): questões que dividem o mesmo texto ----
+const TEXTO_GRUPO = { 'texto-base': '<p>TEXTO PARA AS QUESTÕES 01 E 02</p><p>Texto fictício dividido por duas questões.</p>', referencia: 'AUTOR FICTÍCIO, A. Exemplo. Belém: Editora, 2026.' };
+const itemGrupo = (cmd, gab, avisos = []) => ({ dados: Q(cmd, { gabarito: gab }), avisos });
+r = await call('/api/adm/itens/grupo', { method: 'POST', token: tAdm, body: { disciplina: 'História', texto: TEXTO_GRUPO,
+  itens: [itemGrupo('Primeira questão fictícia do grupo', 'B', [{ onde: 'Comando', problema: 'Conferir', sugestao: '', trecho: '' }]), itemGrupo('Segunda questão fictícia do grupo', 'D')] } });
+ok('Grupo: o ADM envia duas questões que dividem o texto', r.status === 200 && /^GX\d{6}$/.test(r.data.grupo.codigo) && r.data.grupo.itens.length === 2, JSON.stringify(r.data));
+const codsG = r.data.grupo.itens;
+{
+  const linhas = db.prepare("SELECT i.codigo, i.ordem_grupo, i.situacao, i.disciplina, v.dados FROM itens i JOIN item_versoes v ON v.item_id=i.id AND v.versao=i.versao_atual WHERE i.grupo_id=(SELECT id FROM grupos WHERE codigo=?) ORDER BY i.ordem_grupo").all(r.data.grupo.codigo);
+  ok('Grupo: as duas questões ficam ligadas ao grupo, em análise', linhas.length === 2 && linhas.every(l => l.situacao === 'analise' && l.disciplina === 'História') && linhas[0].ordem_grupo === 1 && linhas[1].ordem_grupo === 2, JSON.stringify(linhas.map(l => [l.codigo, l.ordem_grupo])));
+  ok('Grupo: o texto não se repete dentro de cada questão', linhas.every(l => !JSON.parse(l.dados)['texto-base'] && !JSON.parse(l.dados).referencia));
+  const gv = db.prepare('SELECT dados FROM grupo_versoes WHERE grupo_id=(SELECT id FROM grupos WHERE codigo=?)').get(r.data.grupo.codigo);
+  ok('Grupo: o texto fica guardado uma vez só, no grupo', !!gv && JSON.parse(gv.dados)['texto-base'].includes('dividido por duas questões') && JSON.parse(gv.dados).referencia.includes('AUTOR FICTÍCIO'));
+  ok('Grupo: a origem é Acervo Ideal e não exige classificação', linhas.every(l => { const d = JSON.parse(l.dados); return d.origem === 'acervo' && !d.assunto && !d.bloom && (d.tags || []).length === 0; }));
+  const ev = JSON.parse(db.prepare("SELECT detalhe FROM eventos WHERE acao='item_enviado' AND item_id=(SELECT id FROM itens WHERE codigo=?)").get(codsG[0]).detalhe);
+  ok('Grupo: o aviso de cada questão vai junto', ev.grupo === r.data.grupo.codigo && (ev.avisos || []).length === 1, JSON.stringify(ev));
+}
+r = await call('/api/adm/itens/grupo', { method: 'POST', token: tAdm, body: { disciplina: 'História', texto: TEXTO_GRUPO, itens: [itemGrupo('Sozinha no grupo', 'A')] } });
+ok('Grupo: com uma questão só é recusado', r.status === 400, r.status);
+r = await call('/api/adm/itens/grupo', { method: 'POST', token: tAdm, body: { disciplina: 'História', texto: { 'texto-base': '' }, itens: [itemGrupo('Uma', 'A'), itemGrupo('Outra', 'B')] } });
+ok('Grupo: sem texto compartilhado é recusado', r.status === 400, r.status);
+r = await call('/api/adm/itens/grupo', { method: 'POST', body: { disciplina: 'História', texto: TEXTO_GRUPO, itens: [itemGrupo('Uma', 'A'), itemGrupo('Outra', 'B')] } });
+ok('Grupo: sem login do ADM é recusado', r.status === 401 || r.status === 403, r.status);
+
 // ---- as páginas ----
 const html = fs.readFileSync(REPO + 'atlas/admin-enviar-lote.html', 'utf8');
 ok('Página: aceita o formato atlas-lote-1 e envia pelo mesmo caminho do ADM', html.includes("'atlas-lote-1'") && html.includes("/api/adm/itens/enviar"));
@@ -144,7 +168,9 @@ const loteTela = {
     { n: 1, disciplina: 'Literatura', situacao: 'direto', titulo: 'Fictícia só de texto', dados: Q('Enunciado fictício da questão um', { 'texto-base': '<p>Texto-base fictício da tela</p>', referencia: 'Disponível em: http://exemplo.test. Acesso em: 1 jan. 2026.' }), avisos: [] },
     { n: 2, disciplina: 'Geografia', situacao: 'aviso', titulo: 'Fictícia com imagem', dados: Q('Enunciado fictício da questão dois', { 'texto-base': '<p><img src="data:image/png;base64,' + PNG + '"></p>' }), avisos: [{ onde: 'Imagem', problema: 'Recortada do Word', sugestao: 'Conferir se está legível', trecho: '' }] },
     { n: 3, disciplina: 'Matemática', situacao: 'manual', titulo: 'Fictícia manual', motivo: 'equação do MathType', previa: '<p>Enunciado fictício da questão três, com equação.</p>' },
-    { n: 4, disciplina: 'Filosofia', situacao: 'direto', titulo: 'Fictícia para tirar do lote', dados: Q('Enunciado fictício da questão quatro'), avisos: [] }
+    { n: 4, disciplina: 'Filosofia', situacao: 'direto', titulo: 'Fictícia para tirar do lote', dados: Q('Enunciado fictício da questão quatro'), avisos: [] },
+    { n: 5, disciplina: 'Biologia', situacao: 'direto', titulo: 'Fictícia que divide o texto', grupo: 'g05', dados: Q('Enunciado fictício da questão cinco', { 'texto-base': '<p>Texto fictício dividido pelas questões cinco e seis.</p>', referencia: 'FONTE FICTÍCIA, B. Exemplo, 2026.' }), avisos: [] },
+    { n: 6, disciplina: 'Biologia', situacao: 'direto', titulo: 'A outra que divide o texto', grupo: 'g05', dados: Q('Enunciado fictício da questão seis', { 'texto-base': '<p>Texto fictício dividido pelas questões cinco e seis.</p>', referencia: 'FONTE FICTÍCIA, B. Exemplo, 2026.' }), avisos: [] }
   ]
 };
 const page = await ctx.newPage(); const errors = []; page.on('pageerror', e => errors.push(e.message));
@@ -156,7 +182,7 @@ await page.waitForSelector('#box-arquivo');
 ok('Tela: abre direto no passo 1 (escolher o arquivo)', await page.isVisible('#arquivo') && await page.isHidden('#box-previa'));
 await page.setInputFiles('#arquivo', { name: 'PROVA_DA_TELA.lote.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(loteTela), 'utf8') });
 await page.waitForSelector('#box-previa:not([hidden])');
-ok('Tela: prévia conta direto, com aviso e manual', (await page.textContent('#c-direto')) === '2' && (await page.textContent('#c-aviso')) === '1' && (await page.textContent('#c-manual')) === '1',
+ok('Tela: prévia conta direto, com aviso e manual', (await page.textContent('#c-direto')) === '4' && (await page.textContent('#c-aviso')) === '1' && (await page.textContent('#c-manual')) === '1',
   [await page.textContent('#c-direto'), await page.textContent('#c-aviso'), await page.textContent('#c-manual')].join('/'));
 ok('Tela: sem conferir, o botão de enviar fica travado', await page.isDisabled('#enviar') && (await page.textContent('#conf-n')) === '0', await page.textContent('#enviar'));
 await page.click('#conferir');
@@ -216,16 +242,22 @@ await page.waitForTimeout(200);
 await page.evaluate(() => abrirInspecao(4));
 await page.waitForSelector('#insp:not([hidden])');
 await page.click('#i-tirar');
-await page.waitForFunction(() => document.querySelector('#insp').hidden);
+// com questões ainda por conferir, reprovar abre a próxima em vez de fechar
+await page.waitForFunction(() => document.querySelector('#i-tit').textContent.includes('05'));
 // a questão 1 virou "com aviso" ao ser editada; a 4 foi reprovada: sobram 2 com aviso e 2 manuais
-ok('Tela: "Reprovar" manda a questão para inserir à mão', (await page.textContent('#c-manual')) === '1' && (await page.textContent('#c-aviso')) === '3' && (await page.textContent('#c-direto')) === '0', [await page.textContent('#c-manual'), await page.textContent('#c-aviso'), await page.textContent('#c-direto')].join('/'));
-ok('Tela: o botão de enviar conta só as aprovadas', (await page.textContent('#enviar')).includes('3 questões aprovadas') && !(await page.isDisabled('#enviar')), await page.textContent('#enviar'));
+ok('Tela: "Reprovar" manda a questão para inserir à mão', (await page.textContent('#c-manual')) === '1' && (await page.textContent('#c-aviso')) === '3' && (await page.textContent('#c-direto')) === '2', [await page.textContent('#c-manual'), await page.textContent('#c-aviso'), await page.textContent('#c-direto')].join('/'));
+ok('Tela: a inspeção avisa que a questão divide o texto com outra', (await page.textContent('#i-sub')).includes('grupo com a questão 06'), await page.textContent('#i-sub'));
+await page.click('#i-aprovar');
+await page.waitForFunction(() => document.querySelector('#i-tit').textContent.includes('06'));
+await page.click('#i-aprovar');
+await page.waitForTimeout(200);
+ok('Tela: o botão de enviar conta só as aprovadas', (await page.textContent('#enviar')).includes('5 questões aprovadas') && !(await page.isDisabled('#enviar')), await page.textContent('#enviar'));
 await page.click('#enviar');
 await page.waitForSelector('#resultado:not([hidden])', { timeout: 20000 });
-ok('Tela: o resumo diz quantas foram enviadas', (await page.textContent('#resultado')).includes('3 questões enviadas'), (await page.textContent('#resultado')).slice(0, 120));
+ok('Tela: o resumo diz quantas foram enviadas', (await page.textContent('#resultado')).includes('5 questões enviadas'), (await page.textContent('#resultado')).slice(0, 120));
 ok('Tela: a questão editada foi enviada com o texto corrigido', !!db.prepare("SELECT 1 FROM item_versoes WHERE json_extract(dados,'$.comando') LIKE '%corrigido no teste%' AND json_extract(dados,'$.gabarito') = 'C'").get());
 const naTela = db.prepare("SELECT i.codigo, i.disciplina, i.situacao FROM itens i JOIN item_versoes v ON v.item_id = i.id AND v.versao = i.versao_atual WHERE json_extract(v.dados,'$.comando') LIKE '%fictício da questão%' OR json_extract(v.dados,'$.comando') LIKE '%corrigido no teste%'").all();
-ok('Tela: as aprovadas chegaram ao banco, em análise', naTela.length === 2 && naTela.every(r => r.situacao === 'analise') && naTela.some(r => r.disciplina === 'Literatura') && naTela.some(r => r.disciplina === 'Geografia'), JSON.stringify(naTela));
+ok('Tela: as aprovadas chegaram ao banco, em análise', naTela.length === 4   /* 1 e 2, mais as 5 e 6 do grupo */ && naTela.every(r => r.situacao === 'analise') && naTela.some(r => r.disciplina === 'Literatura') && naTela.some(r => r.disciplina === 'Geografia'), JSON.stringify(naTela));
 ok('Tela: a questão tirada do lote não foi enviada', !db.prepare("SELECT 1 FROM item_versoes WHERE json_extract(dados,'$.comando') LIKE '%questão quatro%'").get());
 ok('Tela: a montada à mão chegou ao banco com o gabarito escolhido', !!db.prepare("SELECT 1 FROM item_versoes WHERE json_extract(dados,'$.comando') LIKE '%Montada à mão no teste%' AND json_extract(dados,'$.gabarito') = 'D'").get());
 const codTela = naTela.find(r => r.disciplina === 'Geografia').codigo;
@@ -234,6 +266,10 @@ ok('Tela: a ressalva do ADM chega ao Supervisor junto da questão', avs.some(a =
 const avTela = JSON.parse(db.prepare("SELECT detalhe FROM eventos WHERE acao='item_enviado' AND item_id=(SELECT id FROM itens WHERE codigo=?)").get(codTela).detalhe).avisos;
 ok('Tela: o aviso foi junto para o Supervisor', Array.isArray(avTela) && avTela[0].problema === 'Recortada do Word', JSON.stringify(avTela));
 ok('Tela: a imagem da questão virou arquivo do ATLAS', /atlas:img\/[0-9a-f]{32}/.test(db.prepare('SELECT v.dados FROM itens i JOIN item_versoes v ON v.item_id=i.id AND v.versao=i.versao_atual WHERE i.codigo=?').get(codTela).dados));
+{const g = db.prepare("SELECT codigo, disciplina FROM grupos WHERE disciplina='Biologia'").get();
+ok('Tela: as duas que dividem o texto viraram um grupo só', !!g, JSON.stringify(g));
+const doGrupo = db.prepare("SELECT i.codigo, i.ordem_grupo, v.dados FROM itens i JOIN item_versoes v ON v.item_id=i.id AND v.versao=i.versao_atual WHERE i.grupo_id=(SELECT id FROM grupos WHERE codigo=?) ORDER BY i.ordem_grupo").all(g.codigo);
+ok('Tela: o grupo tem as duas questões, sem repetir o texto', doGrupo.length === 2 && doGrupo.every(l => !JSON.parse(l.dados)['texto-base']) && JSON.parse(db.prepare('SELECT dados FROM grupo_versoes WHERE grupo_id=(SELECT id FROM grupos WHERE codigo=?)').get(g.codigo).dados)['texto-base'].includes('cinco e seis'), JSON.stringify(doGrupo.map(l => l.codigo)));}
 await page.screenshot({ path: S + 'enviar-lote.png', fullPage: true });
 ok('Tela: sem erros de JavaScript', errors.length === 0, errors.join(' | '));
 ok('Tela: nenhum alert/confirm', dialogs.length === 0, dialogs.join('|'));

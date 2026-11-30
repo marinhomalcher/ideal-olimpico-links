@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
-<meta name="atlas-versao" content="20261129e"><script src="atlas-versao.js?v=20261129e" defer></script>
+<meta name="atlas-versao" content="20261130a"><script src="atlas-versao.js?v=20261130a" defer></script>
 <meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>ATLAS | Enviar lote de provas antigas (Administração)</title>
@@ -61,7 +61,7 @@
 .lote .res h3{margin:0 0 6px}.lote .res ul{margin:4px 0 10px 18px;padding:0}
 </style>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css" integrity="sha384-WwGtaC6ywCHxA5cstpj/3+xIZvTez8dq2IcBQaXRkenHZ7FVVq1ZROtURwfbtTlG" crossorigin="anonymous">
-<link rel="icon" type="image/png" href="atlas-favicon.png"><link rel="stylesheet" href="atlas-marca.css?v=20261129e"><link rel="stylesheet" href="atlas-visual.css?v=20261129e"></head>
+<link rel="icon" type="image/png" href="atlas-favicon.png"><link rel="stylesheet" href="atlas-marca.css?v=20261130a"><link rel="stylesheet" href="atlas-visual.css?v=20261130a"></head>
 <body class="vn vn-adm">
 <header><div class="brand"><img class="brand-atlas" src="atlas-horizontal-claro.png" alt="ATLAS"></div><div class="role"><a class="back-link" href="../adm/#atlas">← Voltar ao painel</a><span id="user-box" class="user" hidden><span id="user-email"></span><button type="button" class="secondary" id="logout">Sair</button></span><span id="role-label">Área do Administrador</span></div><img class="ideal-dir" src="ideal-logo-hd.png" alt="Ideal 50 anos"></header>
 
@@ -105,7 +105,7 @@
 </div>
 <div class="filtros" role="tablist"><button type="button" class="f on" data-f="todas">Todas</button><button type="button" class="f" data-f="aviso">Só com aviso</button><button type="button" class="f" data-f="manual">Só manuais</button></div>
 <div class="card"><table><thead><tr><th>Nº</th><th>Disciplina</th><th>Questão</th><th>Situação</th><th>Conferida</th><th>Motivo / o que acontece</th></tr></thead><tbody id="tbody"></tbody></table></div>
-<div class="nota">Só vão para o banco as questões que você aprovar aqui, uma a uma. Antes de enviar, o ATLAS confere se a questão já existe no banco (mesmo texto na mesma disciplina). As repetidas <b>não são enviadas</b>; você vê a lista no fim e decide. Nenhuma questão é aprovada automaticamente.</div>
+<div class="nota">Só vão para o banco as questões que você aprovar aqui, uma a uma. Quando duas ou mais dividem o mesmo texto, elas entram como um <b>grupo</b>: o texto fica guardado uma vez só e vale para todas. Antes de enviar, o ATLAS confere se a questão já existe no banco (mesmo texto na mesma disciplina). As repetidas <b>não são enviadas</b>; você vê a lista no fim e decide. Nenhuma questão é aprovada automaticamente.</div>
 <div class="acoes"><button type="button" class="btn p" id="enviar">Enviar questões ao banco</button><button type="button" class="btn" id="baixar">Baixar a lista das manuais (.csv)</button></div>
 <div class="prog" id="prog" hidden><div class="barra"><i id="barra-i"></i></div><p id="prog-txt"></p></div>
 <div class="card" id="resultado" hidden></div>
@@ -114,7 +114,7 @@
 <dialog id="equation-dialog" aria-labelledby="eq-title"><h2 id="eq-title">Inserir equação</h2><label for="equation-input">Escreva a expressão em LaTeX</label><input id="equation-input" placeholder="Ex.: rac{a}{b}"><p class="hint">Use \sen para seno em português. Dê dois cliques na equação para editar.</p><div id="equation-preview" aria-label="Prévia da equação"></div><p id="equation-error" class="field-error" role="alert" hidden>Revise a expressão: há um comando ou agrupamento inválido.</p><div class="modal-actions"><button type="button" class="secondary" onclick="this.closest('dialog').close()">Cancelar</button><button type="button" class="primary" id="equation-insert">Inserir</button></div></dialog>
 </main></div>
 <script src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js" integrity="sha384-a1WQdjRj162i159OYq041X6I4K8NenkrI09LlPmiHg0YOb7CR+wJOraXwK9abpnE" crossorigin="anonymous"></script>
-<script src="atlas-editor.js?v=20261129e"></script>
+<script src="atlas-editor.js?v=20261130a"></script>
 <script>
 const API='https://atlas-api.marinhomalcher.workers.dev',GOOGLE_CLIENT_ID='432003570373-cscu1nvoldack2luihm9lnlsi9q2p115.apps.googleusercontent.com',TOKEN_KEY='atlas_adm_token';
 const $=s=>document.querySelector(s);
@@ -182,10 +182,12 @@ function mostrarPrevia(){
     if(q.editada){const e=document.createElement('span');e.className='tag t-edit';e.style.marginLeft='6px';e.textContent='editada';tc.append(e)}
     tr.append(tc);
     const m=document.createElement('td');
-    if(r){m.textContent=r.ok?('Código '+r.codigo+', em análise'):r.msg}
+    if(r){m.textContent=r.ok?('Código '+r.codigo+', em análise'+(r.grupo?' · grupo '+r.grupo:'')):r.msg}
     else if(q.situacao==='manual')m.textContent=q.motivo||'';
     else if(q.situacao==='aviso'){const av=q.avisos||[];m.textContent=av.length+(av.length===1?' aviso: ':' avisos: ')+av.map(a=>a.onde+' — '+a.problema).join(' · ')}
     else m.textContent='Só texto';
+    if(!r&&q.grupo){const irmas=LOTE.questoes.filter(x=>x.grupo===q.grupo&&x.n!==q.n).map(x=>String(x.n).padStart(2,'0'));
+      if(irmas.length){const sp=document.createElement('div');sp.className='obs';sp.textContent='Divide o texto com a questão '+irmas.join(', ')+' — vão juntas, como um grupo.';m.append(sp)}}
     tr.append(m);tb.append(tr);
   }
 }
@@ -245,7 +247,8 @@ function abrirInspecao(n){
   ATUAL=n;fecharEdicao();const l=visiveis(),pos=l.findIndex(x=>x.n===n),manual=q.situacao==='manual';
   $('#insp').hidden=false;
   $('#i-tit').textContent='Questão '+String(q.n).padStart(2,'0')+' — '+q.disciplina;
-  $('#i-sub').textContent=(pos+1)+' de '+l.length+(manual?' · vai para inserir à mão':' · gabarito '+(q.dados?q.dados.gabarito:'?'))+(q.editada?' · editada por você':'')+(CONFERIDA[q.n]?(q.ressalva?' · aprovada com ressalva':' · já aprovada'):'');
+  $('#i-sub').textContent=(pos+1)+' de '+l.length+(manual?' · vai para inserir à mão':' · gabarito '+(q.dados?q.dados.gabarito:'?'))+(q.editada?' · editada por você':'')+(CONFERIDA[q.n]?(q.ressalva?' · aprovada com ressalva':' · já aprovada'):'')
+    +(q.grupo?' · grupo com a questão '+LOTE.questoes.filter(x=>x.grupo===q.grupo&&x.n!==q.n).map(x=>String(x.n).padStart(2,'0')).join(', '):'');
   const cm=$('#i-manual');cm.replaceChildren();cm.hidden=!manual;
   if(manual){const t=document.createElement('b');t.textContent='Esta questão não entra automaticamente';const p2=document.createElement('p');p2.style.margin='3px 0 0';
     p2.textContent='Motivo: '+(q.motivo||'')+'. Abaixo está o que a rotina leu na prova. Você pode montá-la aqui pelo botão Editar, ou deixar para inserir à mão depois.';cm.append(t,p2)}
@@ -356,13 +359,32 @@ function tirarAtual(){
 async function enviarTudo(){
   if(ENVIANDO||!LOTE)return;ENVIANDO=true;$('#enviar').disabled=true;$('#trocar').disabled=true;passo(3);$('#resultado').hidden=true;
   const fila=LOTE.questoes.filter(q=>q.situacao!=='manual'&&CONFERIDA[q.n]&&!(RESULTADO[q.n]&&RESULTADO[q.n].ok));
+  // questões que dividem o mesmo texto vão juntas, como um grupo (testlet) do ATLAS
+  const porGrupo=new Map(),envios=[];
+  for(const q of fila){if(!q.grupo){envios.push([q]);continue}
+    if(!porGrupo.has(q.grupo))porGrupo.set(q.grupo,[]);porGrupo.get(q.grupo).push(q)}
+  for(const qs of porGrupo.values())if(qs.length>1)envios.push(qs);else envios.push([qs[0]]);
+  envios.sort((a,b)=>a[0].n-b[0].n);
   $('#prog').hidden=false;$('#barra-i').style.width='0';let feito=0;
-  for(const q of fila){
-    $('#prog-txt').textContent='Enviando '+(feito+1)+' de '+fila.length+' (questão '+String(q.n).padStart(2,'0')+', '+q.disciplina+')…';
-    try{const r=await api('/api/adm/itens/enviar',{method:'POST',body:{disciplina:q.disciplina,dados:await comImagensSubidas(q.dados),avisos:q.avisos||[]}});RESULTADO[q.n]={ok:true,codigo:r.item.codigo}}
+  for(const qs of envios){
+    const nums=qs.map(q=>String(q.n).padStart(2,'0')).join(' e ');
+    $('#prog-txt').textContent='Enviando '+(feito+1)+' de '+envios.length+' ('+(qs.length>1?'questões ':'questão ')+nums+', '+qs[0].disciplina+')…';
+    try{
+      if(qs.length>1){
+        const texto=await comImagensSubidas({'texto-base':qs[0].dados['texto-base']||'',referencia:qs[0].dados.referencia||''});
+        const itens=[];
+        for(const q of qs)itens.push({dados:await comImagensSubidas({...q.dados,'texto-base':'',referencia:''}),avisos:q.avisos||[]});
+        const r=await api('/api/adm/itens/grupo',{method:'POST',body:{disciplina:qs[0].disciplina,texto,itens}});
+        qs.forEach((q,k)=>{RESULTADO[q.n]={ok:true,codigo:(r.grupo.itens||[])[k]||'',grupo:r.grupo.codigo}});
+      }else{
+        const q=qs[0];
+        const r=await api('/api/adm/itens/enviar',{method:'POST',body:{disciplina:q.disciplina,dados:await comImagensSubidas(q.dados),avisos:q.avisos||[]}});
+        RESULTADO[q.n]={ok:true,codigo:r.item.codigo};
+      }
+    }
     catch(e){if(e.message==='__sessao__'){ENVIANDO=false;$('#trocar').disabled=false;return}
-      if(e.dados&&e.dados.repetidas)RESULTADO[q.n]={repetida:true,msg:e.message};else RESULTADO[q.n]={erro:true,msg:e.message}}
-    feito++;$('#barra-i').style.width=Math.round(feito/fila.length*100)+'%';
+      for(const q of qs){if(e.dados&&e.dados.repetidas)RESULTADO[q.n]={repetida:true,msg:e.message};else RESULTADO[q.n]={erro:true,msg:e.message}}}
+    feito++;$('#barra-i').style.width=Math.round(feito/envios.length*100)+'%';
   }
   ENVIANDO=false;$('#trocar').disabled=false;$('#prog').hidden=true;mostrarPrevia();resumo();
 }

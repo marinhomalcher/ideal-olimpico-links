@@ -1131,6 +1131,67 @@ async function gravacaoDoGrupo(env, item, dadosJson, autorId, papel) {
   return { dados: JSON.stringify(d), ops };
 }
 // Enviar um grupo novo: texto compartilhado + 2 a 10 questões.
+/* Grupo (testlet) vindo da importação de provas antigas: várias questões que dividem o mesmo texto.
+   Igual ao envio simples do ADM — sem classificação, origem "Acervo Ideal", código provisório —, só que
+   o texto fica no grupo e cada questão guarda os seus avisos. */
+async function criarGrupoSemClassificacao(env, request, autorId, origemEnvio) {
+  const body = await readJson(request, (MAX_ITEM_BYTES + 64 * 1024) * (MAX_ITENS_GRUPO + 1));
+  const disciplina = limparDisciplina(body.disciplina);
+  const textoJson = await validarTextoGrupo(env, body.texto || {});
+  const textoGrupo = JSON.parse(textoJson);
+  const lista = Array.isArray(body.itens) ? body.itens : [];
+  if (lista.length < MIN_ITENS_GRUPO || lista.length > MAX_ITENS_GRUPO) {
+    throw new HttpError(400, 'Um grupo precisa ter de ' + MIN_ITENS_GRUPO + ' a ' + MAX_ITENS_GRUPO + ' questões.');
+  }
+  const dadosItens = [], assinaturas = [], avisosItens = [];
+  for (let k = 0; k < lista.length; k++) {
+    const entrada = { ...((lista[k] || {}).dados || {}), 'texto-base': '', referencia: '', textos_extras: [], layout: textoGrupo.layout };
+    for (const campo of ['assunto', 'subtema', 'nivel4', 'nivel5', 'bloom', 'dificuldade', 'fonte']) entrada[campo] = '';
+    entrada.origem = 'acervo'; entrada.tags = [];
+    if (!entrada.etapa) entrada.etapa = 'em';
+    try {
+      const dj = await validarDadosComImagens(env, entrada, { importacao: true });
+      const d = JSON.parse(dj);
+      dadosItens.push(dj);
+      assinaturas.push(await assinaturaDe({ ...d, 'texto-base': textoGrupo['texto-base'], textos_extras: textoGrupo.textos_extras }));
+      avisosItens.push(origemEnvio === 'adm' ? limparAvisosImportacao((lista[k] || {}).avisos) : []);
+    } catch (error) {
+      if (error instanceof HttpError) throw new HttpError(error.status, 'Questão ' + (k + 1) + ' do grupo: ' + error.message);
+      throw error;
+    }
+  }
+  if (body.confirmar_repetida !== true) {
+    const todas = [];
+    for (const a of assinaturas) for (const r of await repetidasDe(env, disciplina, a)) if (!todas.some(t => t.codigo === r.codigo)) todas.push(r);
+    if (todas.length) throw erroRepetida(todas);
+  }
+  for (let tentativa = 0; tentativa < 10; tentativa++) {
+    const d = new Uint32Array(1); crypto.getRandomValues(d);
+    const codigoGrupo = 'G' + LETRA_PROVISORIA + String(100000 + (d[0] % 900000));
+    const codigos = new Set();
+    while (codigos.size < dadosItens.length) codigos.add(await sortearCodigoLivre(env, LETRA_PROVISORIA, [...codigos]));
+    const lista2 = [...codigos];
+    const ops = [
+      env.DB.prepare('INSERT INTO grupos (codigo, disciplina, autor_id) VALUES (?, ?, ?)').bind(codigoGrupo, disciplina, autorId),
+      env.DB.prepare('INSERT INTO grupo_versoes (grupo_id, versao, dados, autor_id) SELECT id, 1, ?, ? FROM grupos WHERE codigo = ?').bind(textoJson, autorId, codigoGrupo)
+    ];
+    lista2.forEach((codigo, k) => ops.push(
+      env.DB.prepare("INSERT INTO itens (codigo, disciplina, autor_id, situacao, versao_atual, grupo_id, ordem_grupo, assinatura) SELECT ?, ?, ?, 'analise', 1, id, ?, ? FROM grupos WHERE codigo = ?")
+        .bind(codigo, disciplina, autorId, k + 1, assinaturas[k], codigoGrupo),
+      env.DB.prepare('INSERT INTO item_versoes (item_id, versao, dados, autor_id) SELECT id, 1, ?, ? FROM itens WHERE codigo = ?').bind(dadosItens[k], autorId, codigo),
+      env.DB.prepare("INSERT INTO eventos (usuario_id, acao, item_id, detalhe) SELECT ?, 'item_enviado', id, ? FROM itens WHERE codigo = ?")
+        .bind(autorId, JSON.stringify({ codigo, versao: 1, sem_classificacao: true, por: origemEnvio, grupo: codigoGrupo, ...(avisosItens[k].length ? { avisos: avisosItens[k] } : {}) }), codigo)
+    ));
+    try {
+      await env.DB.batch(ops);
+      return { ok: true, grupo: { codigo: codigoGrupo, disciplina, itens: lista2 } };
+    } catch (error) {
+      if (!/UNIQUE/i.test(String(error && error.message))) throw error;
+    }
+  }
+  throw new HttpError(503, 'Não foi possível gerar os códigos. Tente novamente.');
+}
+
 async function criarGrupo(request, env, user) {
   const body = await readJson(request, (MAX_ITEM_BYTES + 64 * 1024) * 3);
   const textoJson = await validarTextoGrupo(env, body.texto || {});
@@ -2733,6 +2794,7 @@ async function rotasAdm(request, env, path) {
   }
   if (path === '/api/adm/relatorio' && request.method === 'GET') return await relatorioProducao(env, new URL(request.url));
   if (path === '/api/adm/itens/enviar' && request.method === 'POST') return await enviarSemClassificacao(env, request, await admUsuarioId(env), 'adm');
+  if (path === '/api/adm/itens/grupo' && request.method === 'POST') return await criarGrupoSemClassificacao(env, request, await admUsuarioId(env), 'adm');
   const retiradas = await rotasRetiradas(request, env, path, sessao);
   if (retiradas) return retiradas;
   const desempenhoAdm = await rotaDesempenhoAdm(request, env, path, { hojeSP, readJson, registrar, sessao });
