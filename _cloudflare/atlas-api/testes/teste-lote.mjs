@@ -166,7 +166,8 @@ const loteTela = {
   formato: 'atlas-lote-1', prova: 'PROVA_DA_TELA', manuais: [{ n: 3, disciplina: 'Matemática', motivo: 'equação do MathType' }],
   questoes: [
     { n: 1, disciplina: 'Literatura', situacao: 'direto', titulo: 'Fictícia só de texto', dados: Q('Enunciado fictício da questão um', { 'texto-base': '<p>Texto-base fictício da tela</p>', referencia: 'Disponível em: http://exemplo.test. Acesso em: 1 jan. 2026.' }), avisos: [] },
-    { n: 2, disciplina: 'Geografia', situacao: 'aviso', titulo: 'Fictícia com imagem', dados: Q('Enunciado fictício da questão dois', { 'texto-base': '<p><img src="data:image/png;base64,' + PNG + '"></p>' }), avisos: [{ onde: 'Imagem', problema: 'Recortada do Word', sugestao: 'Conferir se está legível', trecho: '' }] },
+    { n: 2, disciplina: 'Geografia', situacao: 'aviso', titulo: 'Fictícia com imagem', dados: Q('Enunciado fictício da questão dois', { 'texto-base': '<p><img src="data:image/png;base64,' + PNG + '"></p>', referencia: 'Disponível em: http://exemplo.test/figura. Acesso em: 1 jan. 2026.',
+      textos_extras: [{ texto: '<p>Segundo texto fictício, com imagem.</p><p><img src="data:image/png;base64,' + PNG + '"></p>', referencia: 'OUTRO AUTOR, B. Exemplo. Belém: Editora, 2026.' }] }), avisos: [{ onde: 'Imagem', problema: 'Recortada do Word', sugestao: 'Conferir se está legível', trecho: '' }] },
     { n: 3, disciplina: 'Matemática', situacao: 'manual', titulo: 'Fictícia manual', motivo: 'equação do MathType', previa: '<p>Enunciado fictício da questão três, com equação.</p>' },
     { n: 4, disciplina: 'Filosofia', situacao: 'direto', titulo: 'Fictícia para tirar do lote', dados: Q('Enunciado fictício da questão quatro'), avisos: [] },
     { n: 5, disciplina: 'Biologia', situacao: 'direto', titulo: 'Fictícia que divide o texto', grupo: 'g05', dados: Q('Enunciado fictício da questão cinco', { 'texto-base': '<p>Texto fictício dividido pelas questões cinco e seis.</p>', referencia: 'FONTE FICTÍCIA, B. Exemplo, 2026.' }), avisos: [] },
@@ -203,6 +204,8 @@ await page.click('#i-aprovar');
 await page.waitForFunction(() => document.querySelector('#i-tit').textContent.includes('02'));
 ok('Tela: aprovar leva à próxima e conta 1 conferida', (await page.textContent('#conf-n')) === '1', await page.textContent('#conf-n'));
 ok('Tela: a questão com aviso mostra o aviso na inspeção', await page.isVisible('#i-avisos') && (await page.textContent('#i-avisos')).includes('Recortada do Word'));
+ok('Tela: com dois textos de apoio, aparecem TEXTO I e TEXTO II', await page.$$eval('#i-base .texto-tit', t => t.map(x => x.textContent).join(',') === 'TEXTO I,TEXTO II'), await page.$$eval('#i-base .texto-tit', t => t.map(x => x.textContent).join(',')));
+ok('Tela: cada texto fica com a sua referência', await page.$$eval('#i-base .ref', r => r.length === 2 && r[0].textContent.includes('exemplo.test/figura') && r[1].textContent.includes('OUTRO AUTOR')), await page.$$eval('#i-base .ref', r => r.map(x => x.textContent.slice(0, 30))));
 ok('Tela: a imagem da questão aparece na inspeção', await page.$eval('#i-base img', im => im.naturalWidth > 0 || im.complete));
 ok('Tela: imagem sem largura escolhida entra num tamanho de coluna de prova', await page.$eval('#i-base img', im => im.style.maxWidth === '560px' && !im.style.width));
 await page.click('#i-editar');
@@ -261,6 +264,9 @@ ok('Tela: as aprovadas chegaram ao banco, em análise', naTela.length === 4   /*
 ok('Tela: a questão tirada do lote não foi enviada', !db.prepare("SELECT 1 FROM item_versoes WHERE json_extract(dados,'$.comando') LIKE '%questão quatro%'").get());
 ok('Tela: a montada à mão chegou ao banco com o gabarito escolhido', !!db.prepare("SELECT 1 FROM item_versoes WHERE json_extract(dados,'$.comando') LIKE '%Montada à mão no teste%' AND json_extract(dados,'$.gabarito') = 'D'").get());
 const codTela = naTela.find(r => r.disciplina === 'Geografia').codigo;
+{const dTela = JSON.parse(db.prepare('SELECT v.dados FROM itens i JOIN item_versoes v ON v.item_id=i.id AND v.versao=i.versao_atual WHERE i.codigo=?').get(codTela).dados);
+ok('Tela: os dois textos de apoio chegam ao banco, cada um com a sua referência', (dTela.textos_extras || []).length === 1 && dTela.referencia.includes('exemplo.test/figura') && dTela.textos_extras[0].referencia.includes('OUTRO AUTOR'), JSON.stringify(dTela.textos_extras || []).slice(0, 120));
+ok('Tela: a imagem do segundo texto também virou arquivo do ATLAS', /atlas:img\/[0-9a-f]{32}/.test(dTela.textos_extras[0].texto) && !dTela.textos_extras[0].texto.includes('base64'), dTela.textos_extras[0].texto.slice(0, 90));}
 {const avs = JSON.parse(db.prepare("SELECT detalhe FROM eventos WHERE acao='item_enviado' AND item_id=(SELECT id FROM itens WHERE codigo=?)").get(codTela).detalhe).avisos || [];
 ok('Tela: a ressalva do ADM chega ao Supervisor junto da questão', avs.some(a => a.onde === 'Ressalva do ADM' && a.problema.includes('pode estar cortada')), JSON.stringify(avs));}
 const avTela = JSON.parse(db.prepare("SELECT detalhe FROM eventos WHERE acao='item_enviado' AND item_id=(SELECT id FROM itens WHERE codigo=?)").get(codTela).detalhe).avisos;
