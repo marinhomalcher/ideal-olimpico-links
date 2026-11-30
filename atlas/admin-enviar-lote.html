@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
-<meta name="atlas-versao" content="20261130a"><script src="atlas-versao.js?v=20261130a" defer></script>
+<meta name="atlas-versao" content="20261130b"><script src="atlas-versao.js?v=20261130b" defer></script>
 <meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>ATLAS | Enviar lote de provas antigas (Administração)</title>
@@ -37,7 +37,7 @@
 .lote .insp-q{border:1px solid #e6dcdf;border-radius:10px;padding:16px 18px;line-height:1.55;background:#fdfcfc;max-width:900px}
 .lote .insp-q img{max-width:100%;height:auto;display:block;margin:8px 0}
 .lote .insp-q>div>p{margin:0 0 10px}.lote .insp-q .cmd p{margin:0}
-.lote .insp-q .ref{font-size:12.5px;color:#6b5f62;margin:6px 0 12px}.lote .insp-q .cmd{margin:10px 0;text-align:justify;text-align-last:left}
+.lote .insp-q .ref{font-size:12.5px;color:#6b5f62;margin:6px 0 12px}.lote .insp-q .texto-tit{text-align:center;font-weight:700;margin:16px 0 6px;letter-spacing:.03em}.lote .insp-q .cmd{margin:10px 0;text-align:justify;text-align-last:left}
 .lote .insp-q .alts{list-style:none;padding:0;margin:0}.lote .insp-q .alts li{padding:6px;border-radius:6px;display:flex;gap:8px;align-items:baseline}
 .lote .insp-q .alts li .let{flex:0 0 26px}.lote .insp-q .alts li .txt{flex:1;min-width:0}.lote .insp-q .alts li p{margin:0}.lote .insp-q .alts li p+p{margin-top:6px}
 .lote .insp-q .alts li.certa{background:#eefaf2}.lote .insp-q .alts li .let{min-width:24px;font-weight:400}
@@ -61,7 +61,7 @@
 .lote .res h3{margin:0 0 6px}.lote .res ul{margin:4px 0 10px 18px;padding:0}
 </style>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css" integrity="sha384-WwGtaC6ywCHxA5cstpj/3+xIZvTez8dq2IcBQaXRkenHZ7FVVq1ZROtURwfbtTlG" crossorigin="anonymous">
-<link rel="icon" type="image/png" href="atlas-favicon.png"><link rel="stylesheet" href="atlas-marca.css?v=20261130a"><link rel="stylesheet" href="atlas-visual.css?v=20261130a"></head>
+<link rel="icon" type="image/png" href="atlas-favicon.png"><link rel="stylesheet" href="atlas-marca.css?v=20261130b"><link rel="stylesheet" href="atlas-visual.css?v=20261130b"></head>
 <body class="vn vn-adm">
 <header><div class="brand"><img class="brand-atlas" src="atlas-horizontal-claro.png" alt="ATLAS"></div><div class="role"><a class="back-link" href="../adm/#atlas">← Voltar ao painel</a><span id="user-box" class="user" hidden><span id="user-email"></span><button type="button" class="secondary" id="logout">Sair</button></span><span id="role-label">Área do Administrador</span></div><img class="ideal-dir" src="ideal-logo-hd.png" alt="Ideal 50 anos"></header>
 
@@ -94,7 +94,7 @@
 </div>
 <div class="insp-edit" id="i-edit" hidden>
 <p class="obs">Conserte o que precisar. <b>Para trocar uma imagem:</b> clique nela, aperte Delete e cole a nova com Ctrl+V.</p>
-<label for="texto-base">Texto de apoio</label><textarea id="texto-base" class="long" placeholder="Texto, gráfico ou imagem de apoio"></textarea>
+<p class="obs" id="i-edit-extras" hidden></p><label for="texto-base">Texto de apoio</label><textarea id="texto-base" class="long" placeholder="Texto, gráfico ou imagem de apoio"></textarea>
 <label for="ed-referencia">Referência</label><textarea id="ed-referencia" placeholder="Fonte em estilo ENEM/INEP"></textarea>
 <label for="comando">Enunciado</label><textarea id="comando" class="long" placeholder="O que o estudante deve responder"></textarea>
 <label for="alt-a">Alternativa A</label><textarea id="alt-a" aria-label="Alternativa A"></textarea><label for="alt-b">Alternativa B</label><textarea id="alt-b" aria-label="Alternativa B"></textarea><label for="alt-c">Alternativa C</label><textarea id="alt-c" aria-label="Alternativa C"></textarea><label for="alt-d">Alternativa D</label><textarea id="alt-d" aria-label="Alternativa D"></textarea><label for="alt-e">Alternativa E</label><textarea id="alt-e" aria-label="Alternativa E"></textarea><label for="ed-gabarito">Gabarito</label><select id="ed-gabarito"><option value="A">A</option><option value="B">B</option><option value="C">C</option><option value="D">D</option><option value="E">E</option></select>
@@ -114,7 +114,7 @@
 <dialog id="equation-dialog" aria-labelledby="eq-title"><h2 id="eq-title">Inserir equação</h2><label for="equation-input">Escreva a expressão em LaTeX</label><input id="equation-input" placeholder="Ex.: rac{a}{b}"><p class="hint">Use \sen para seno em português. Dê dois cliques na equação para editar.</p><div id="equation-preview" aria-label="Prévia da equação"></div><p id="equation-error" class="field-error" role="alert" hidden>Revise a expressão: há um comando ou agrupamento inválido.</p><div class="modal-actions"><button type="button" class="secondary" onclick="this.closest('dialog').close()">Cancelar</button><button type="button" class="primary" id="equation-insert">Inserir</button></div></dialog>
 </main></div>
 <script src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js" integrity="sha384-a1WQdjRj162i159OYq041X6I4K8NenkrI09LlPmiHg0YOb7CR+wJOraXwK9abpnE" crossorigin="anonymous"></script>
-<script src="atlas-editor.js?v=20261130a"></script>
+<script src="atlas-editor.js?v=20261130b"></script>
 <script>
 const API='https://atlas-api.marinhomalcher.workers.dev',GOOGLE_CLIENT_ID='432003570373-cscu1nvoldack2luihm9lnlsi9q2p115.apps.googleusercontent.com',TOKEN_KEY='atlas_adm_token';
 const $=s=>document.querySelector(s);
@@ -206,8 +206,19 @@ async function subirImagem(src){
   const d=await r.json().catch(()=>({}));if(r.status===401)throw new Error('__sessao__');if(!r.ok||!d.ok)throw new Error(d.error||'Falha ao enviar uma imagem.');
   IMG_SUBIDAS.set(src,d.url);return d.url;
 }
+async function trocarImagens(texto){
+  if(typeof texto!=='string'||!texto.includes('data:image/'))return texto;
+  const achados=[...new Set([...texto.matchAll(/src="(data:image\/[a-z]+;base64,[^"]+)"/g)].map(x=>x[1]))];
+  let nv=texto;for(const a of achados)nv=nv.split(a).join(await subirImagem(a));
+  return nv;
+}
 async function comImagensSubidas(dados){
   const out={...dados};
+  if(Array.isArray(out.textos_extras)){
+    const novos=[];
+    for(const t of out.textos_extras)novos.push({...t,texto:await trocarImagens(t&&t.texto)});
+    out.textos_extras=novos;
+  }
   for(const k of Object.keys(out)){const v=out[k];if(typeof v!=='string'||!v.includes('data:image/'))continue;
     const achados=[...new Set([...v.matchAll(/src="(data:image\/[a-z]+;base64,[^"]+)"/g)].map(x=>x[1]))];let nv=v;
     for(const a of achados)nv=nv.split(a).join(await subirImagem(a));out[k]=nv}
@@ -255,8 +266,8 @@ function abrirInspecao(n){
   const cx=$('#i-avisos');cx.replaceChildren();const av=q.avisos||[];cx.hidden=!av.length;
   for(const a of av){const p3=document.createElement('p');const b=document.createElement('b');b.textContent=(a.onde?a.onde+': ':'');p3.append(b,document.createTextNode(a.problema+(a.sugestao?' → '+a.sugestao:'')));cx.append(p3)}
   const d=q.dados||{};
-  renderSeguro(manual?(q.previa||''):d['texto-base'],$('#i-base'));
-  $('#i-ref').textContent=manual?'':(d.referencia||'');
+  montarTextos($('#i-base'),manual?null:d,manual?(q.previa||''):null);
+  $('#i-ref').textContent='';
   renderSeguro(manual?'':d.comando,$('#i-cmd'));
   const ol=$('#i-alts');ol.replaceChildren();
   if(!manual)for(const L of 'ABCDE'){const li=document.createElement('li');if(d.gabarito===L)li.className='certa';
@@ -273,6 +284,9 @@ function abrirEdicao(){
   if(ATUAL===null||!RICH)return;
   const q=LOTE.questoes.find(x=>x.n===ATUAL);if(!q)return;
   if(!q.dados)q.dados={etapa:'em',gabarito:'A','texto-base':q.previa||'',comando:'','alt-a':'','alt-b':'','alt-c':'','alt-d':'','alt-e':''};
+  const nExtras=((q.dados.textos_extras)||[]).length;
+  $('#i-edit-extras').hidden=!nExtras;
+  if(nExtras)$('#i-edit-extras').textContent='Esta questão tem '+(nExtras+1)+' textos de apoio. Aqui você edita só o primeiro; os outros vão como estão. Para mexer neles, use "Editar item" na tela do Supervisor, depois de enviar.';
   for(const id of CAMPOS_RICOS_LOTE)RICH.write(id,q.dados[id]||'');
   $('#ed-referencia').value=q.dados.referencia||'';
   $('#ed-gabarito').value=q.dados.gabarito||'A';
@@ -335,6 +349,22 @@ function salvarEdicao(){
   fecharEdicao();mostrarPrevia();abrirInspecao(q.n);
   status($('#app-status'),'Questão '+String(q.n).padStart(2,'0')+' corrigida. A correção vale só para este envio; o arquivo da prova não muda.');
 }
+const ROMANOS=['I','II','III','IV','V'];
+/* Mostra o texto de apoio da questão. Com mais de um, escreve TEXTO I, TEXTO II… como o ATLAS faz,
+   e põe a referência logo embaixo de cada um. */
+function montarTextos(destino,dados,previa){
+  destino.replaceChildren();
+  if(previa!==null&&previa!==undefined){renderSeguro(previa,destino);return}
+  const lista=[{texto:(dados&&dados['texto-base'])||'',referencia:(dados&&dados.referencia)||''}]
+    .concat(((dados&&dados.textos_extras)||[]).map(t=>({texto:(t&&t.texto)||'',referencia:(t&&t.referencia)||''})))
+    .filter(t=>t.texto||t.referencia);
+  const varios=lista.length>1;
+  lista.forEach((t,k)=>{
+    if(varios){const h=document.createElement('p');h.className='texto-tit';h.textContent='TEXTO '+(ROMANOS[k]||(k+1));destino.append(h)}
+    if(t.texto){const cx=document.createElement('div');renderSeguro(t.texto,cx);destino.append(cx)}
+    if(t.referencia){const r=document.createElement('p');r.className='ref';r.textContent=t.referencia;destino.append(r)}
+  });
+}
 function fecharInspecao(){ATUAL=null;fecharEdicao();fecharRessalva();$('#insp').hidden=true}
 function irPara(passoN){
   const l=visiveis(),i=l.findIndex(q=>q.n===ATUAL);if(i<0)return;
@@ -371,9 +401,9 @@ async function enviarTudo(){
     $('#prog-txt').textContent='Enviando '+(feito+1)+' de '+envios.length+' ('+(qs.length>1?'questões ':'questão ')+nums+', '+qs[0].disciplina+')…';
     try{
       if(qs.length>1){
-        const texto=await comImagensSubidas({'texto-base':qs[0].dados['texto-base']||'',referencia:qs[0].dados.referencia||''});
+        const texto=await comImagensSubidas({'texto-base':qs[0].dados['texto-base']||'',referencia:qs[0].dados.referencia||'',textos_extras:qs[0].dados.textos_extras||[]});
         const itens=[];
-        for(const q of qs)itens.push({dados:await comImagensSubidas({...q.dados,'texto-base':'',referencia:''}),avisos:q.avisos||[]});
+        for(const q of qs)itens.push({dados:await comImagensSubidas({...q.dados,'texto-base':'',referencia:'',textos_extras:[]}),avisos:q.avisos||[]});
         const r=await api('/api/adm/itens/grupo',{method:'POST',body:{disciplina:qs[0].disciplina,texto,itens}});
         qs.forEach((q,k)=>{RESULTADO[q.n]={ok:true,codigo:(r.grupo.itens||[])[k]||'',grupo:r.grupo.codigo}});
       }else{
