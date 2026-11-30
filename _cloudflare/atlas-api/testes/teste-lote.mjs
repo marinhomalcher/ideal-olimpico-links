@@ -97,6 +97,14 @@ const [x1, x2, x3] = enviadas;
 const linha = c => db.prepare('SELECT i.disciplina, i.situacao, v.dados FROM itens i JOIN item_versoes v ON v.item_id = i.id AND v.versao = i.versao_atual WHERE i.codigo = ?').get(c);
 ok('Lote: origem vira Acervo Ideal e a disciplina é a da questão', JSON.parse(linha(x1).dados).origem === 'acervo' && linha(x1).disciplina === 'Literatura' && linha(x3).disciplina === 'Física');
 ok('Lote: texto-base e referência chegam', JSON.parse(linha(x1).dados)['texto-base'].includes('Texto-base fictício') && JSON.parse(linha(x1).dados).referencia.includes('Acesso em'));
+// ADM corrige a referência de uma questão do acervo ainda sem classificação (30/11/2026): grava; para APROVAR continua exigindo.
+{const d1 = JSON.parse(linha(x1).dados); const it1 = (await call('/api/adm/itens/' + x1, { token: tAdm })).data.item;
+const rp = await call('/api/adm/itens/' + x1, { method: 'PUT', token: tAdm, body: { dados: { ...d1, referencia: 'Disponível em: https://exemplo.test. Acesso em: 2 set. 2025.' }, versao: it1.versao_atual } });
+ok('ADM salva a correção de uma questão do acervo sem classificação', rp.status === 200 && rp.data.item.versao === it1.versao_atual + 1, JSON.stringify(rp.data));
+ok('A referência nova ficou na versão nova e a situação não mudou', /^Disponível em: https:\/\/exemplo\.test\.\s*Acesso em: 2 set\. 2025\.$/.test(JSON.parse(linha(x1).dados).referencia) && linha(x1).situacao === 'analise', JSON.parse(linha(x1).dados).referencia);
+const rq2 = await call('/api/adm/itens/' + x1, { method: 'PUT', token: tAdm, body: { dados: JSON.parse(linha(x1).dados), versao: it1.versao_atual + 1, aprovar: true } });
+ok('Aprovar sem classificação continua recusado', rq2.status === 400 && /dificuldade/i.test((rq2.data && rq2.data.error) || ''), JSON.stringify(rq2.data));
+ok('A recusa não criou versão nova', (await call('/api/adm/itens/' + x1, { token: tAdm })).data.item.versao_atual === it1.versao_atual + 1);}
 // a tela sobe a imagem antes (POST /api/adm/imagens) e manda o link assinado, como o editor do professor
 async function raw(path,{token,type='image/png',bytes}={}){const headers={Origin:ORIGIN,'Content-Type':type};if(token)headers.Authorization='Bearer '+token;
   const res=await worker.fetch(new Request('https://atlas-api.test'+path,{method:'POST',headers,body:bytes}),env);return {status:res.status,data:await res.json().catch(()=>null)}}

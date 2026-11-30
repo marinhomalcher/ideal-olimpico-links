@@ -1944,7 +1944,10 @@ async function rotasAdmItens(request, env, path, sessao) {
     if (body.versao !== item.versao_atual) throw new HttpError(409, 'A questão mudou desde que você a abriu. Busque de novo.');
     if ((await env.DB.prepare('SELECT retirada_id FROM itens WHERE id = ?').bind(item.id).first())?.retirada_id) throw new HttpError(409, 'Esta questão foi retirada junto com as do professor desligado. Para mexer nela, devolva-a em "Questões retiradas".');
     const aprovar = body.aprovar === true && item.situacao !== 'aprovado';
-    const grp = await gravacaoDoGrupo(env, item, await validarDadosComImagens(env, body.dados), await admUsuarioId(env), 'adm');
+    // Questão do acervo que ainda não foi classificada (o professor/supervisor faz isso) pode ser corrigida pelo ADM sem
+    // classificação, como o Supervisor já pode (30/11/2026: normalizar referências). Para APROVAR, a classificação continua exigida.
+    const atualAdm = JSON.parse((await env.DB.prepare('SELECT dados FROM item_versoes WHERE item_id = ? AND versao = ?').bind(item.id, item.versao_atual).first()).dados);
+    const grp = await gravacaoDoGrupo(env, item, await validarDadosComImagens(env, body.dados, { importacao: !aprovar && !classificacaoCompleta(atualAdm) }), await admUsuarioId(env), 'adm');
     const dados = grp.dados;
     if (aprovar) {
       if (item.disciplina === SEM_DISCIPLINA) throw new HttpError(409, 'Defina a disciplina da questão antes de aprovar.');
