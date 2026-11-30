@@ -242,11 +242,10 @@ await page.waitForTimeout(200);
 await page.evaluate(() => abrirInspecao(4));
 await page.waitForSelector('#insp:not([hidden])');
 await page.click('#i-tirar');
-await page.waitForFunction(() => document.querySelector('#insp').hidden);
+// com questões ainda por conferir, reprovar abre a próxima em vez de fechar
+await page.waitForFunction(() => document.querySelector('#i-tit').textContent.includes('05'));
 // a questão 1 virou "com aviso" ao ser editada; a 4 foi reprovada: sobram 2 com aviso e 2 manuais
 ok('Tela: "Reprovar" manda a questão para inserir à mão', (await page.textContent('#c-manual')) === '1' && (await page.textContent('#c-aviso')) === '3' && (await page.textContent('#c-direto')) === '2', [await page.textContent('#c-manual'), await page.textContent('#c-aviso'), await page.textContent('#c-direto')].join('/'));
-await page.evaluate(() => abrirInspecao(5));
-await page.waitForSelector('#insp:not([hidden])');
 ok('Tela: a inspeção avisa que a questão divide o texto com outra', (await page.textContent('#i-sub')).includes('grupo com a questão 06'), await page.textContent('#i-sub'));
 await page.click('#i-aprovar');
 await page.waitForFunction(() => document.querySelector('#i-tit').textContent.includes('06'));
