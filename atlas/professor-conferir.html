@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta name="atlas-versao" content="20261130h"><script src="atlas-versao.js?v=20261130h" defer></script>
+<meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ATLAS | Conferir questões</title>
+<script src="atlas-ferias.js?v=20261130h"></script><script src="auth.js?v=20261130h"></script>
+<style>
+/* Avaliar provas (etapa B da aprovação das provas, 28/11/2026; mockups aprov-p-lista.png e aprov-p-ver.png aprovados em 27/11/2026).
+   A questão é desenhada em IMAGEM (canvas) com marca-d'água "GRUPO IDEAL · uso interno" + código do professor: sem texto
+   selecionável, sem botão direito, sem imprimir. Isso inibe cópia; foto de tela não dá para impedir. */
+:root{--red:#98151d;--soft:#fbecef;--ink:#30282b;--muted:#70676b;--line:#e6dadd;--lar1:#f2a20c;--lar2:#e8500f;--verde:#14a38b;--verde2:#0e7a67}
+*{box-sizing:border-box}body{margin:0;background:#f7f5f5;color:var(--ink);font:15px/1.5 Arial,Helvetica,sans-serif}button{font:inherit;cursor:pointer}
+header{background:#fff;border-bottom:4px solid var(--red);padding:12px max(clamp(18px,4vw,52px),calc(50% - 946px));display:flex;justify-content:space-between;align-items:center;gap:16px}.brand{display:flex;align-items:center;gap:17px;color:var(--red);font-size:20px;font-weight:700;letter-spacing:.07em}.role{color:var(--muted);font-size:13px}.back-link{color:var(--red);font-weight:bold;text-decoration:none;margin-right:16px;white-space:nowrap}
+.shell{display:grid;grid-template-columns:210px minmax(0,1fr);max-width:1920px;margin:auto;min-height:80vh}aside{background:#fff;border-right:1px solid var(--line);padding:30px 14px}aside small{display:block;margin:0 12px 12px;color:#8b7b7f;letter-spacing:.13em;font-weight:bold}aside a{display:block;text-decoration:none;padding:11px 12px;border-radius:8px;color:var(--muted)}aside a.active{color:var(--red);background:var(--soft);font-weight:bold}
+main{min-width:0;padding:31px clamp(18px,3.5vw,42px) 70px}h1{font-size:29px;margin:8px 0 2px;line-height:1.1}main>p.lead{color:var(--muted);margin:0 0 25px}.panel{background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 6px 24px #44151a0a;padding:24px;margin-bottom:20px}.panel h2{font-size:17px;color:#6e2026;margin:0 0 12px}.hint{font-size:13px;color:#776c70;margin:8px 0 0}.notice{font-size:13px;background:#fff8eb;border:1px solid #eed7ae;border-radius:8px;padding:12px 14px;color:#6a573b;margin:0 0 15px}.notice.erro{background:#fff3f4;border-color:#dca8ad;color:#8c2028}[hidden]{display:none!important}
+.secondary{border:1.5px solid #e4d9dc;border-radius:999px;padding:9px 18px;background:#fff;color:#2a2326;font-weight:bold;text-decoration:none;display:inline-block}
+/* Lista */
+.cartao{position:relative;background:#fff;border:1px solid var(--line);border-radius:20px;box-shadow:0 4px 18px #2a232612;padding:20px 24px 20px 32px;margin:0 0 16px;display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:18px 28px;align-items:center;overflow:hidden}
+.cartao::before{content:"";position:absolute;left:0;top:0;bottom:0;width:10px;background:var(--cor,#f2a20c)}.cartao.pendente{--cor:#e8500f}.cartao.aprovou{--cor:#14a38b}.cartao.pediu{--cor:#f2a20c}.cartao.encerrado{--cor:#b9b0b3}
+.cartao h3{margin:0 0 3px;font-size:20px}.cartao .sub{color:var(--muted);font-size:13px}.barra{height:7px;border-radius:999px;background:#eee7e9;margin-top:12px;overflow:hidden}.barra i{display:block;height:100%;background:linear-gradient(90deg,var(--lar1),var(--lar2))}.cartao.aprovou .barra i{background:var(--verde)}
+.chip{display:inline-block;border-radius:999px;padding:5px 13px;font-size:13px;font-weight:bold;color:#fff;background:var(--lar2)}.chip.verde{background:var(--verde)}.chip.amarelo{background:var(--lar1)}.chip.cinza{background:#8c8286}.cartao .estado small{display:block;color:var(--muted);margin-top:6px;font-size:13px}
+.btn-laranja{border:0;border-radius:999px;padding:12px 26px;color:#fff;font-weight:bold;font-size:16px;background:linear-gradient(90deg,var(--lar1),var(--lar2));box-shadow:0 5px 14px #e8500f55}.btn-laranja:disabled{opacity:.5;cursor:not-allowed;box-shadow:none}
+.empty{color:var(--muted);padding:40px;text-align:center;background:#fff;border-radius:20px;border:1px dashed var(--line)}
+/* Visualizador */
+#ver-view{max-width:1760px;margin:auto;padding:26px clamp(18px,3vw,42px) 60px;user-select:none;-webkit-user-select:none}
+.ver-topo{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;margin-bottom:6px}.ver-topo h1{margin:0;font-size:26px}.ver-topo .sub{color:var(--muted);font-size:13px;margin:2px 0 0}
+.prazo{display:inline-block;border-radius:999px;padding:7px 16px;font-size:14px;font-weight:bold;color:#fff;background:var(--lar2)}.prazo.vermelho{background:#b21d27}.prazo.verde{background:var(--verde)}.prazo.cinza{background:#8c8286}.prazo.amarelo{background:var(--lar1)}
+.ver-grid{display:grid;grid-template-columns:minmax(0,1fr) 420px;gap:28px;align-items:start}@media(max-width:1100px){.ver-grid{grid-template-columns:1fr}}
+.nav{display:grid;grid-template-columns:68px minmax(0,1fr) 68px;align-items:center;gap:12px;margin:10px 0 18px}.seta{width:68px;height:68px;border:0;border-radius:50%;color:#fff;font-size:34px;line-height:1;background:linear-gradient(145deg,#e8506a,#98151d);box-shadow:0 8px 18px #98151d44}.seta:disabled{opacity:.35;cursor:not-allowed;box-shadow:none}
+.nav-meio{text-align:center}.qn{font-size:22px;font-weight:bold}.dots{display:flex;justify-content:center;gap:7px;flex-wrap:wrap;margin-top:8px}.dots button{width:14px;height:14px;border-radius:50%;border:0;padding:0;background:#ddd4d7}.dots button.visto{background:#c9bfc3}.dots button.ok{background:var(--verde)}.dots button.ped{background:var(--lar1)}.dots button.cur{box-shadow:0 0 0 3px #fff,0 0 0 5px #e8506a}
+.quadro{min-height:520px;padding:14px;position:relative}.quadro canvas{display:block;width:100%;height:auto;user-select:none;-webkit-user-drag:none;pointer-events:none}.carregando{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:15px}
+.opcoes{display:grid;grid-template-columns:1fr 1fr;gap:10px}.opcoes button{border-radius:999px;padding:13px 10px;font-weight:bold;font-size:16px;border:2px solid #e4d9dc;background:#fff;color:#2a2326}.btn-concordo.on{border-color:var(--verde);background:linear-gradient(90deg,var(--verde),var(--verde2));color:#fff;box-shadow:0 5px 14px #14a38b55}.btn-pedir.on{border-color:var(--lar2);background:#fff1e8;color:#b53a05}.opcoes button:disabled{opacity:.5;cursor:not-allowed}
+.tipos{display:flex;gap:8px;margin:14px 0 10px;flex-wrap:wrap}.tipos button{border:1.5px solid #e4d9dc;background:#fff;border-radius:999px;padding:7px 14px;font-weight:bold;font-size:13px}.tipos button.on{border-color:var(--lar2);background:linear-gradient(90deg,var(--lar1),var(--lar2));color:#fff}
+textarea#pedido-texto{width:100%;min-height:120px;border:1px solid #d8cdd0;border-radius:12px;padding:12px;font:inherit;resize:vertical;user-select:text;-webkit-user-select:text}#b-enviar-pedido{width:100%;margin-top:10px}
+.pedido-atual{margin-top:12px;background:#fff6e0;border:1.5px solid #f2a20c;border-radius:12px;padding:10px 14px;font-size:13px;color:#7a4a00}.pedido-atual b.pt{display:block;color:#b53a05;margin-bottom:6px}.pedido-atual.respondido{background:#f3effd;border-color:#7a4fd8;color:#3b2a6e}.pedido-atual.respondido b.pt{color:#5a35b8}.pedido-atual.adm{border-color:#98151d}
+.fio{border-left:4px solid #e4d9dc;padding:6px 10px;margin:6px 0;background:#fff;border-radius:0 10px 10px 0;font-size:13px;color:#2a2326}.fio b{display:block;font-size:11px;color:#7b7075;margin-bottom:2px}.fio.professor{border-left-color:#d9480f}.fio.supervisor{border-left-color:#4f5bd5}.fio.adm{border-left-color:#98151d}
+.pedido-atual .opcoes{margin-top:10px}.pedido-atual .opcoes button{font-size:14px;padding:11px 8px}.btn-aceito{border-color:var(--verde)!important;background:linear-gradient(90deg,var(--verde),var(--verde2))!important;color:#fff!important}
+#treplica-form{margin-top:10px}#treplica-texto{width:100%;min-height:90px;border:1px solid #d8cdd0;border-radius:12px;padding:10px;font:inherit;resize:vertical;user-select:text;-webkit-user-select:text}#b-enviar-treplica{width:100%;margin-top:8px;font-size:14px;padding:10px}
+.chip.roxo{background:#7a4fd8}.cartao.resp{--cor:#7a4fd8}.prazo.roxo{background:#7a4fd8}.dots button.resp{background:#7a4fd8}.btn-roxo{border:0;border-radius:999px;padding:12px 26px;color:#fff;font-weight:bold;font-size:16px;background:linear-gradient(90deg,#4f5bd5,#7a4fd8);box-shadow:0 5px 14px #7a4fd855}
+.resumo-aval{font-size:13px;color:var(--muted);margin:0 0 12px}#b-finalizar{width:100%;border-radius:999px;padding:12px;font-weight:bold;font-size:15px;border:1.5px solid #e4d9dc;background:#fff;color:#2a2326}#b-finalizar.pronto{border:0;color:#fff;background:linear-gradient(90deg,var(--verde),var(--verde2));box-shadow:0 5px 14px #14a38b55}#b-finalizar:disabled{opacity:.55;cursor:not-allowed}
+.aviso-sigilo{border:2px solid #f2a20c;background:#fff6e0;color:#7a4a00;border-radius:14px;padding:12px 16px;font-size:13px;font-weight:bold;margin-bottom:16px}
+.msg-final{background:#ecf7f0;border:1.5px solid #b9dfc6;color:#1f5f39;border-radius:12px;padding:12px 14px;font-size:14px;font-weight:bold;margin-top:12px}
+/* Forno: onde a questão é montada só para virar imagem; fica fora da vista e some logo depois */
+#forno-wrap{position:fixed;left:0;top:0;width:0;height:0;overflow:hidden;pointer-events:none}#forno{width:940px;background:#fff;padding:28px 34px;color:#1f1a1c;font:17px/1.6 Arial,Helvetica,sans-serif}
+#forno .qtit{font-weight:bold;font-size:17px;margin:0 0 10px;color:#1f1a1c}#forno .texto-titulo{font-weight:bold;margin:10px 0 4px}#forno .stem{text-align:justify;text-align-last:left;margin:0 0 10px}#forno .choice{margin:8px 0}#forno .ref-fonte{font-size:13px;color:#5c5054;margin:2px 0 10px}#forno .gab{margin:18px 0 0;font-size:14px;color:#6e2026;font-weight:bold}
+#forno img{display:block;max-width:100%;max-height:420px;height:auto;margin:10px 0}#forno table{border-collapse:collapse;margin:12px 0;max-width:100%}#forno td,#forno th{border:1px solid #a99498;padding:7px 10px;min-width:64px}
+#forno .atlas-equation{display:inline;vertical-align:baseline;white-space:nowrap}#forno .atlas-equation .katex{font-size:1.15em}#forno .atlas-equation[data-display="block"]{display:block;text-align:center;margin:10px 0}#forno .atlas-latex-document{white-space:pre-wrap}#forno img[style*="width"]{max-height:none!important;height:auto!important}
+@media print{body{display:none!important}}
+@media(max-width:740px){.shell{grid-template-columns:1fr}aside{border-right:0;border-bottom:1px solid var(--line)}.cartao{grid-template-columns:1fr}}
+</style>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css" integrity="sha384-WwGtaC6ywCHxA5cstpj/3+xIZvTez8dq2IcBQaXRkenHZ7FVVq1ZROtURwfbtTlG" crossorigin="anonymous">
+<link rel="icon" type="image/png" href="atlas-favicon.png"><link rel="stylesheet" href="atlas-marca.css?v=20261130h"><link rel="stylesheet" href="atlas-visual.css?v=20261130h"><style>
+.cont{display:flex;gap:12px;flex-wrap:wrap;margin:0 0 10px}
+.cont div{flex:1;min-width:140px;border:1px solid #e6dadd;border-radius:10px;padding:10px 14px;background:#fff}
+.cont b{display:block;font-size:24px}
+.barra{height:10px;background:#eadfe2;border-radius:999px;overflow:hidden;margin:0 0 6px}.barra i{display:block;height:100%;width:0;background:#1f7a3d}
+.obs{color:#70676b;font-size:13px}
+.filtros{display:flex;gap:8px;margin:12px 0}.filtros .f{border:1px solid #cbaeb2;background:#fff;color:#98151d;border-radius:999px;padding:5px 14px;cursor:pointer;font:inherit}.filtros .f.on{background:#98151d;color:#fff}
+.lista-tab{width:100%;border-collapse:collapse;font-size:14px;background:#fff;border:1px solid #e6dadd;border-radius:12px;overflow:hidden}
+.lista-tab th{text-align:left;font-size:12px;text-transform:uppercase;letter-spacing:.03em;color:#70676b;padding:8px 10px;border-bottom:2px solid #eadfe2}
+.lista-tab td{padding:9px 10px;border-top:1px solid #f0e6e8;vertical-align:middle}
+.selo{display:inline-block;white-space:nowrap;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:700;color:#fff}
+.selo.esperando{background:#c58a00}.selo.conferida{background:#1f7a3d}.selo.problema{background:#98151d}.selo.descarte{background:#98151d}
+.aviso-imp{background:#fff8e8;border:1px solid #ecd49a;border-left:5px solid #c58a00;border-radius:10px;padding:12px 15px;margin:0 0 16px;color:#4a3a12}
+.aviso-imp p{margin:3px 0}.aviso-imp b{color:#7a5200}
+.questao{border:1px solid #e6dadd;border-radius:10px;padding:16px 18px;background:#fdfcfc;line-height:1.55;max-width:900px}
+.questao p{text-align:justify;text-align-last:left}
+.questao img{max-width:560px;height:auto;display:block;margin:8px 0}
+.questao .ref-fonte{text-align:right}
+.acoes{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0 0}
+.acoes .v{background:#1f7a3d!important;border-color:#1f7a3d!important}
+.acoes .x{color:#98151d}
+.acoes .d{border-style:dashed}
+.motivo{border:1px solid #e3a9ad;border-left:5px solid #98151d;background:#fdeeee;border-radius:10px;padding:14px 16px;margin:14px 0 0;max-width:900px}
+.motivo label{display:block;font-weight:700;color:#6b1a20;margin:0 0 6px;font-size:13.5px}
+.motivo textarea{width:100%;border:1px solid #e3a9ad;border-radius:8px;padding:10px 12px;font:inherit;resize:vertical}
+.editar{border:1px solid #c9c9ea;background:#fbfbfe;border-radius:10px;padding:14px 16px;margin:14px 0 0;max-width:900px}
+.editar label{display:block;font-size:12.5px;font-weight:700;color:#5b4a4d;margin:12px 0 4px}
+.editar textarea,.editar select{width:100%;border:1px solid #d8cdd0;border-radius:8px;padding:10px 12px;font:inherit}
+.editar select{width:auto}
+.rich-editor{width:100%;min-height:90px;border:1px solid #d8cdd0;background:#fff;border-radius:8px;padding:10px 12px;outline:none;white-space:pre-wrap;overflow-wrap:anywhere}
+.rich-editor.long{min-height:145px}.rich-editor:focus{outline:3px solid #9b111a25;border-color:#98151d}
+.rich-editor img{max-width:100%;height:auto}
+.status.error{color:#a21923}
+.empty{color:#70676b;padding:18px 0}
+</style></head>
+<body class="vn vn-professor">
+<script>
+if(matchMedia('(pointer:coarse)').matches&&Math.min(screen.width,screen.height)<600){const m=document.createElement('main');m.id='celular-bloqueado';m.style.cssText='position:fixed;inset:0;z-index:2147483647;background:#fff;padding:15vh 24px 24px;text-align:center;font-family:system-ui,sans-serif;color:#2a2326;overflow:auto';m.innerHTML='<h1 style="font-size:22px;margin:0 0 10px">Área do professor só no tablet ou no computador</h1><p style="margin:0 0 20px;color:#6a5f63">No celular, só o perfil de supervisor pode entrar. Abra o ATLAS no tablet ou no computador.</p><a href="index.html" style="display:inline-block;background:#98151d;color:#fff;text-decoration:none;border-radius:999px;padding:12px 26px;font-weight:700">← Voltar ao início</a>';document.body.prepend(m)}
+</script>
+<header><div class="brand"><img class="brand-atlas" src="atlas-horizontal-escuro.png" alt="ATLAS"></div><div class="role"><a class="back-link" href="index.html">← Voltar ao início</a>Área do Professor · <strong id="professor-nome">Carregando…</strong> <button type="button" onclick="ATLAS_SAIR()" style="margin-left:12px;border:1px solid #cbaeb2;background:#fff;color:#98151d;border-radius:8px;padding:6px 10px;cursor:pointer">Sair</button></div><img class="ideal-dir" src="ideal-logo-hd.png" alt="Ideal 50 anos"></header>
+<div class="shell" id="lista-view">
+<aside><small>ÁREA DO PROFESSOR</small><a href="professor.html">Inserir questão</a><a href="professor-avaliar.html">Avaliar provas</a><a class="active" href="professor-conferir.html">Conferir questões <span class="badge" id="badge-n" hidden></span></a><a href="professor.html#resumo">Meu resumo</a></aside>
+<main>
+<h1>Questões para você conferir</h1>
+<p class="lead">São questões de provas antigas da escola, que o ATLAS leu do Word e ainda não foram classificadas. Você confere se o texto está certo antes de ir ao supervisor. As questões que você mesmo escreve continuam em "Inserir questão", e vão direto ao supervisor.</p>
+<p id="notice" class="notice" role="alert" hidden></p>
+<div class="cont" id="contagem" hidden>
+  <div><b id="c-esperando">0</b>esperando você</div>
+  <div><b id="c-conferida">0</b>você já conferiu</div>
+  <div><b id="c-problema">0</b>com problema</div>
+  <div><b id="c-descarte">0</b>pediu descarte</div>
+</div>
+<div class="barra" id="barra" hidden><i id="barra-i"></i></div>
+<p class="obs" id="progresso" hidden></p>
+<div class="filtros" id="filtros" hidden><button type="button" class="f on" data-f="esperando">Esperando você</button><button type="button" class="f" data-f="respondidas">Já conferidas</button><button type="button" class="f" data-f="todas">Todas</button></div>
+<div id="lista"><div class="empty">Carregando…</div></div>
+</main></div>
+
+<main id="ver-view" hidden>
+<button type="button" class="back" id="voltar">← Voltar à lista</button>
+<h1 id="q-tit">Conferir a questão</h1>
+<p class="lead" id="q-sub"></p>
+<div class="aviso-imp" id="q-avisos" hidden></div>
+<div class="questao" id="q-corpo"></div>
+<div class="acoes">
+  <button type="button" class="primary v" id="b-certa">✓ Está certa — mandar ao supervisor</button>
+  <button type="button" class="secondary" id="b-corrigir">✎ Corrigir e mandar</button>
+  <button type="button" class="secondary x" id="b-problema">⚠ Tem problema</button>
+  <button type="button" class="secondary d" id="b-descarte">🗑 Pedir para descartar</button>
+</div>
+<div class="motivo" id="q-motivo" hidden>
+  <label for="motivo-texto" id="motivo-rotulo"></label>
+  <textarea id="motivo-texto" rows="3" placeholder="Escreva para o supervisor o que você encontrou."></textarea>
+  <p class="obs" id="motivo-ajuda"></p>
+  <p class="status error" id="motivo-erro" role="alert"></p>
+  <div class="acoes"><button type="button" class="primary" id="motivo-ok">Enviar ao supervisor</button><button type="button" class="secondary" id="motivo-cancelar">Cancelar</button></div>
+</div>
+<div class="editar" id="q-editar" hidden>
+  <p class="obs">Conserte o que precisar. Para trocar uma imagem: clique nela, aperte Delete e cole a nova com Ctrl+V.</p>
+  <label for="texto-base">Texto de apoio</label><textarea id="texto-base" class="long"></textarea>
+  <label for="ed-referencia">Referência</label><textarea id="ed-referencia"></textarea>
+  <label for="comando">Enunciado</label><textarea id="comando" class="long"></textarea>
+  <label for="alt-a">Alternativa A</label><textarea id="alt-a"></textarea>
+  <label for="alt-b">Alternativa B</label><textarea id="alt-b"></textarea>
+  <label for="alt-c">Alternativa C</label><textarea id="alt-c"></textarea>
+  <label for="alt-d">Alternativa D</label><textarea id="alt-d"></textarea>
+  <label for="alt-e">Alternativa E</label><textarea id="alt-e"></textarea>
+  <label for="ed-gabarito">Gabarito</label><select id="ed-gabarito"><option>A</option><option>B</option><option>C</option><option>D</option><option>E</option></select>
+  <p class="status error" id="editar-erro" role="alert"></p>
+  <div class="acoes"><button type="button" class="primary" id="editar-ok">Salvar e mandar ao supervisor</button><button type="button" class="secondary" id="editar-cancelar">Cancelar</button></div>
+</div>
+<p class="obs" style="margin:14px 0 0">Em qualquer um dos quatro caminhos a questão segue para o supervisor, que faz a segunda checagem e classifica. Só o supervisor descarta.</p>
+</main>
+<dialog id="equation-dialog" aria-labelledby="eq-title"><h2 id="eq-title">Inserir equação</h2><label for="equation-input">Escreva a expressão em LaTeX</label><input id="equation-input" placeholder="Ex.: \frac{a}{b}"><div id="equation-preview" aria-label="Prévia da equação"></div><p id="equation-error" class="field-error" role="alert" hidden>Revise a expressão.</p><div class="modal-actions"><button type="button" class="secondary" onclick="this.closest('dialog').close()">Cancelar</button><button type="button" class="primary" id="equation-insert">Inserir</button></div></dialog>
+<p class="status" id="status" role="status" hidden></p>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js" integrity="sha384-a1WQdjRj162i159OYq041X6I4K8NenkrI09LlPmiHg0YOb7CR+wJOraXwK9abpnE" crossorigin="anonymous"></script>
+<script src="atlas-editor.js?v=20261130h"></script>
+<script>
+const $=s=>document.querySelector(s);
+function msg(el,texto,erro=false){if(!el)return;el.textContent=texto||'';el.hidden=!texto;el.classList.toggle('error',!!erro)}
+const SELO={esperando:'esperando você',conferida:'conferida',problema:'tem problema',descarte:'pediu descarte'};
+let LISTA=[],CONTA={},FILTRO='esperando',ATUAL=null,RICH=null;
+
+function atualizarResumo(){
+  const total=(CONTA.esperando||0)+(CONTA.conferida||0)+(CONTA.problema||0)+(CONTA.descarte||0);
+  const prontas=total-(CONTA.esperando||0);
+  for(const k of ['esperando','conferida','problema','descarte'])$('#c-'+k).textContent=CONTA[k]||0;
+  $('#contagem').hidden=!total;$('#filtros').hidden=!total;$('#barra').hidden=!total;$('#progresso').hidden=!total;
+  $('#barra-i').style.width=total?Math.round(prontas/total*100)+'%':'0';
+  $('#progresso').textContent=prontas+' de '+total+' conferidas. Sem prazo: dá para parar e voltar quando quiser, que o ATLAS guarda onde você estava.';
+  const b=$('#badge-n');if(b){b.textContent=CONTA.esperando||'';b.hidden=!CONTA.esperando}
+}
+function desenharLista(){
+  const box=$('#lista');box.replaceChildren();
+  const itens=LISTA.filter(i=>FILTRO==='todas'||(FILTRO==='esperando'?i.estado==='esperando':i.estado!=='esperando'));
+  document.querySelectorAll('.filtros .f').forEach(b=>b.classList.toggle('on',b.dataset.f===FILTRO));
+  if(!itens.length){const p=document.createElement('div');p.className='empty';
+    p.textContent=LISTA.length?'Nada aqui com esse filtro.':'Nenhuma questão para você conferir por enquanto.';box.append(p);return}
+  const t=document.createElement('table');t.className='lista-tab';
+  t.innerHTML='<thead><tr><th>Código</th><th>Questão</th><th>Avisos</th><th>Situação</th><th></th></tr></thead>';
+  const tb=document.createElement('tbody');
+  for(const i of itens){
+    const tr=document.createElement('tr');
+    const cel=t=>{const td=document.createElement('td');td.textContent=t;tr.append(td);return td};
+    cel(i.codigo).style.fontWeight='bold';
+    cel(i.comando||'');
+    cel(i.avisos?String(i.avisos):'—');
+    const ts=document.createElement('td');const s=document.createElement('span');
+    s.className='selo '+i.estado;s.textContent=SELO[i.estado]||i.estado;ts.append(s);tr.append(ts);
+    const ta=document.createElement('td');
+    if(i.estado==='esperando'){const b=document.createElement('button');b.type='button';b.className='secondary';b.textContent='Conferir';
+      b.addEventListener('click',()=>abrir(i.codigo));ta.append(b)}
+    else{ta.className='obs';ta.textContent=i.motivo?i.motivo.slice(0,80):'foi ao supervisor'}
+    tr.append(ta);tb.append(tr);
+  }
+  t.append(tb);box.append(t);
+}
+async function carregarLista(){
+  try{const d=await ATLAS_API('/api/itens/conferir');LISTA=d.itens||[];CONTA=d.contagem||{};}
+  catch(e){msg($('#notice'),e.message,true);return}
+  atualizarResumo();desenharLista();
+}
+async function abrir(codigo){
+  let d;try{({item:d}=await ATLAS_API('/api/itens/'+encodeURIComponent(codigo)))}catch(e){msg($('#notice'),e.message,true);return}
+  ATUAL=d;
+  $('#lista-view').hidden=true;$('#ver-view').hidden=false;
+  $('#q-tit').textContent='Conferir a questão '+d.codigo;
+  $('#q-sub').textContent=d.disciplina+' · gabarito '+(d.dados&&d.dados.gabarito||'?');
+  const cx=$('#q-avisos');cx.replaceChildren();
+  const avisos=d.avisos_importacao||[];cx.hidden=!avisos.length;
+  for(const a of avisos){const p=document.createElement('p');const b=document.createElement('b');b.textContent=(a.onde?a.onde+': ':'');
+    p.append(b,document.createTextNode(a.problema+(a.sugestao?' → '+a.sugestao:'')));cx.append(p)}
+  mostrarQuestao();
+  $('#q-motivo').hidden=true;$('#q-editar').hidden=true;
+  window.scrollTo(0,0);
+}
+function mostrarQuestao(){
+  const d=ATUAL&&ATUAL.dados||{};
+  $('#q-corpo').innerHTML=AtlasRich.textosHTML(d)+'<div class="stem">'+AtlasRich.clean(d.comando||'')+'</div>'+
+    ['a','b','c','d','e'].map(l=>'<div class="choice'+(d.gabarito===l.toUpperCase()?' certa':'')+'"><b>'+l.toUpperCase()+')</b> '+AtlasRich.clean(d['alt-'+l]||'')+AtlasRich.altRefHTML(d,l)+'</div>').join('');
+}
+function pedirMotivo(tipo){
+  $('#q-editar').hidden=true;
+  $('#motivo-rotulo').textContent=tipo==='descarte'?'Por que esta questão deve ser descartada?':'O que está errado nesta questão?';
+  $('#motivo-ajuda').textContent=tipo==='descarte'
+    ?'Você não apaga a questão: ela segue para o supervisor com o seu motivo em destaque. Ele descarta de vez ou conserta.'
+    :'A questão segue para o supervisor com o seu aviso em destaque.';
+  $('#motivo-texto').value='';$('#motivo-erro').textContent='';
+  $('#q-motivo').dataset.tipo=tipo;$('#q-motivo').hidden=false;$('#motivo-texto').focus();
+}
+async function responder(estado,motivo,dados){
+  const corpo={estado};if(motivo)corpo.motivo=motivo;if(dados)corpo.dados=dados;
+  try{await ATLAS_API('/api/itens/conferir/'+encodeURIComponent(ATUAL.codigo),{method:'POST',body:corpo})}
+  catch(e){return e.message}
+  return null;
+}
+async function enviarMotivo(){
+  const tipo=$('#q-motivo').dataset.tipo,texto=$('#motivo-texto').value.replace(/\s+/g,' ').trim();
+  if(!texto)return void($('#motivo-erro').textContent='Escreva o motivo para o supervisor.');
+  const b=$('#motivo-ok');b.disabled=true;const codigo=ATUAL.codigo;
+  const erro=await responder(tipo,texto);b.disabled=false;
+  if(erro)return void($('#motivo-erro').textContent=erro);
+  voltar('Questão '+codigo+' enviada ao supervisor.');
+}
+function abrirEdicao(){
+  if(!RICH)return;
+  $('#q-motivo').hidden=true;
+  const d=ATUAL.dados||{};
+  for(const id of ['texto-base','comando','alt-a','alt-b','alt-c','alt-d','alt-e'])RICH.write(id,d[id]||'');
+  $('#ed-referencia').value=d.referencia||'';$('#ed-gabarito').value=d.gabarito||'A';
+  $('#editar-erro').textContent='';$('#q-editar').hidden=false;$('#q-editar').scrollIntoView({block:'nearest'});
+}
+async function salvarEdicao(){
+  const falta=['comando','alt-a','alt-b','alt-c','alt-d','alt-e'].filter(id=>!RICH.valid(id));
+  if(falta.length)return void($('#editar-erro').textContent='Preencha: '+falta.map(f=>f==='comando'?'o enunciado':'a alternativa '+f.slice(-1).toUpperCase()).join(', ')+'.');
+  const dados={...ATUAL.dados};
+  for(const id of ['texto-base','comando','alt-a','alt-b','alt-c','alt-d','alt-e'])dados[id]=RICH.valid(id)?RICH.read(id):'';
+  dados.referencia=$('#ed-referencia').value.trim();dados.gabarito=$('#ed-gabarito').value;
+  const b=$('#editar-ok');b.disabled=true;const codigo=ATUAL.codigo;
+  const erro=await responder('conferida','',dados);b.disabled=false;
+  if(erro)return void($('#editar-erro').textContent=erro);
+  voltar('Questão '+codigo+' corrigida e enviada ao supervisor.');
+}
+function voltar(aviso){
+  ATUAL=null;$('#ver-view').hidden=true;$('#lista-view').hidden=false;
+  if(aviso)msg($('#notice'),aviso);
+  carregarLista();
+}
+$('#voltar').addEventListener('click',()=>voltar(''));
+$('#b-certa').addEventListener('click',async()=>{const b=$('#b-certa');b.disabled=true;const codigo=ATUAL.codigo;const erro=await responder('conferida','');b.disabled=false;
+  if(erro)return void msg($('#notice'),erro,true);voltar('Questão '+codigo+' enviada ao supervisor.')});
+$('#b-problema').addEventListener('click',()=>pedirMotivo('problema'));
+$('#b-descarte').addEventListener('click',()=>pedirMotivo('descarte'));
+$('#b-corrigir').addEventListener('click',abrirEdicao);
+$('#motivo-ok').addEventListener('click',enviarMotivo);
+$('#motivo-cancelar').addEventListener('click',()=>{$('#q-motivo').hidden=true});
+$('#editar-ok').addEventListener('click',salvarEdicao);
+$('#editar-cancelar').addEventListener('click',()=>{$('#q-editar').hidden=true});
+document.querySelectorAll('.filtros .f').forEach(b=>b.addEventListener('click',()=>{FILTRO=b.dataset.f;desenharLista()}));
+window.ATLAS_AUTH_READY.then(async u=>{
+  const n=$('#professor-nome');if(n)n.textContent=u.nome;
+  RICH=window.AtlasRich?AtlasRich.setup():null;
+  await carregarLista();
+});
+
+</script>
+</body></html>

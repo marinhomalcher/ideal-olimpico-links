@@ -1,0 +1,162 @@
+// Conferência do professor: a questão do acervo (sem classificação) passa por um professor
+// antes de ir ao supervisor. A escrita pelo próprio professor não passa.
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { DatabaseSync } from 'node:sqlite';
+import fs from 'node:fs';
+
+const REPO = fileURLToPath(new URL('../../../', import.meta.url));
+const worker = (await import(pathToFileURL(REPO + '_cloudflare/atlas-api/worker.js').href + '?' + Date.now())).default;
+const results = [];
+const ok = (name, cond, extra = '') => results.push([cond ? 'OK  ' : 'FALHOU', name, String(extra).slice(0, 180)]);
+
+const db = new DatabaseSync(':memory:');
+db.exec('PRAGMA foreign_keys = ON;');
+db.exec(fs.readFileSync(REPO + '_cloudflare/atlas-api/schema.sql', 'utf8'));
+function stmt(sql, args = []) {
+  return {
+    bind: (...a) => stmt(sql, a),
+    run: async () => { const r = db.prepare(sql).run(...args); return { meta: { last_row_id: Number(r.lastInsertRowid), changes: r.changes } }; },
+    first: async () => db.prepare(sql).get(...args) ?? null,
+    all: async () => ({ results: db.prepare(sql).all(...args) })
+  };
+}
+const DB = { prepare: sql => stmt(sql), batch: async list => { db.exec('BEGIN'); try { for (const s of list) await s.run(); db.exec('COMMIT'); } catch (e) { db.exec('ROLLBACK'); throw e; } } };
+const CLIENT = '432003570373-cscu1nvoldack2luihm9lnlsi9q2p115.apps.googleusercontent.com';
+const env = { ATLAS_HOJE_TESTE: '2026-11-30', DB, GOOGLE_CLIENT_ID: CLIENT, ADMIN_EMAIL: 'marinhomalcher@gmail.com', ATLAS_MAILER_URL: 'https://mailer.test/exec', ATLAS_MAILER_SECRET: 'segredo' };
+const mails = [];
+const r2store = new Map();
+env.IMAGENS = { put: async (k, b, o = {}) => { r2store.set(k, { bytes: new Uint8Array(typeof b === 'string' ? new TextEncoder().encode(b) : b), o }); }, get: async k => r2store.get(k) ? { body: r2store.get(k).bytes } : null, delete: async k => { r2store.delete(k); }, list: async ({ prefix = '' } = {}) => ({ objects: [...r2store].filter(([k]) => k.startsWith(prefix)).map(([key, v]) => ({ key, size: v.bytes.length })), truncated: false }) };
+
+db.exec(`INSERT INTO usuarios (nome,email,disciplina,papel) VALUES
+ ('Ana Geo','ana.geo@grupoideal.com.br','Geografia','professor'),
+ ('Bruno Geo','bruno.geo@grupoideal.com.br','Geografia','professor'),
+ ('Carla Geo','carla.geo@grupoideal.com.br','Geografia','professor'),
+ ('Sup Geo','sup.geo@grupoideal.com.br','Geografia','supervisor'),
+ ('Solo Soc','sup.soc@grupoideal.com.br','Sociologia','supervisor');`);
+
+const kp = await crypto.subtle.generateKey({ name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' }, true, ['sign', 'verify']);
+const jwk = await crypto.subtle.exportKey('jwk', kp.publicKey);
+const realFetch = globalThis.fetch;
+globalThis.fetch = async (url, opts) => {
+  if (String(url) === 'https://www.googleapis.com/oauth2/v3/certs') return new Response(JSON.stringify({ keys: [{ ...jwk, kid: 'teste1', alg: 'RS256', use: 'sig' }] }), { headers: { 'Content-Type': 'application/json' } });
+  if (String(url) === 'https://mailer.test/exec') { mails.push(JSON.parse(opts.body)); return new Response(JSON.stringify({ ok: true }), { headers: { 'Content-Type': 'application/json' } }); }
+  return realFetch(url, opts);
+};
+const b64u = b => Buffer.from(b).toString('base64url');
+async function jwt(claims = {}) {
+  const now = Math.floor(Date.now() / 1000);
+  const payload = { iss: 'https://accounts.google.com', aud: CLIENT, sub: '123', email: 'marinhomalcher@gmail.com', email_verified: true, name: 'Marinho', iat: now, exp: now + 3600, ...claims };
+  const head = b64u(JSON.stringify({ alg: 'RS256', kid: 'teste1', typ: 'JWT' })) + '.' + b64u(JSON.stringify(payload));
+  return head + '.' + b64u(new Uint8Array(await crypto.subtle.sign('RSASSA-PKCS1-v1_5', kp.privateKey, new TextEncoder().encode(head))));
+}
+const ORIGIN = 'https://idealolimpico.com.br';
+async function call(path, { method = 'GET', body, token } = {}) {
+  const headers = { Origin: ORIGIN };
+  if (token) headers.Authorization = 'Bearer ' + token;
+  if (body !== undefined) headers['Content-Type'] = 'application/json';
+  const res = await worker.fetch(new Request('https://atlas-api.test' + path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) }), env);
+  return { status: res.status, data: await res.json().catch(() => null) };
+}
+const ultimoCodigo = () => mails.at(-1)?.codigo;
+async function tok(email) { db.exec('DELETE FROM login_rate_limits'); await call('/api/login/codigo', { method: 'POST', body: { email } }); return (await call('/api/login/verificar', { method: 'POST', body: { email, codigo: ultimoCodigo() } })).data.token; }
+
+const tAdm = (await call('/api/adm/login', { method: 'POST', body: { credential: await jwt() } })).data.token;
+const tAna = await tok('ana.geo@grupoideal.com.br');
+const tBruno = await tok('bruno.geo@grupoideal.com.br');
+const tSup = await tok('sup.geo@grupoideal.com.br');
+ok('ADM, professores e supervisor entram', !!(tAdm && tAna && tBruno && tSup));
+
+const Q = cmd => ({ etapa: 'em', comando: '<p>' + cmd + '</p>', 'alt-a': '<p>um</p>', 'alt-b': '<p>dois</p>', 'alt-c': '<p>três</p>', 'alt-d': '<p>quatro</p>', 'alt-e': '<p>cinco</p>', gabarito: 'B' });
+
+// 7 questões do acervo em Geografia e 2 em Sociologia (sem professor)
+const codigos = [];
+for (let n = 1; n <= 7; n++) {
+  const r = await call('/api/adm/itens/enviar', { method: 'POST', token: tAdm, body: { disciplina: 'Geografia', dados: Q('Questão fictícia ' + n + ' do acervo'), avisos: n === 1 ? [{ onde: 'Imagem', problema: 'Conferir', sugestao: '', trecho: '' }] : [] } });
+  codigos.push(r.data.item.codigo);
+}
+await call('/api/adm/itens/enviar', { method: 'POST', token: tAdm, body: { disciplina: 'Sociologia', dados: Q('Questão fictícia de Sociologia') } });
+// uma questão escrita por um professor (classificada): não entra na conferência
+const rProf = await call('/api/itens', { method: 'POST', token: tAna, body: { dados: { ...Q('Questão fictícia escrita pela professora'), origem: 'autoral', dificuldade: 'Média', assunto: 'Relevo', bloom: 'Aplicar', tags: ['teste', 'automatico'] } } });
+ok('Professora envia a questão dela normalmente', rProf.status === 200, JSON.stringify(rProf.data).slice(0, 120));
+
+let r = await call('/api/adm/conferencia', { token: tAdm });
+ok('ADM vê o que há para distribuir, por disciplina', r.status === 200 && r.data.disciplinas.Geografia.a_distribuir === 7 && r.data.disciplinas.Geografia.professores.length === 3, JSON.stringify(r.data.disciplinas.Geografia || {}).slice(0, 160));
+ok('A questão escrita pela professora não entra na conferência', r.data.disciplinas.Geografia.a_distribuir === 7);
+ok('Disciplina sem professor aparece, mas sem ninguém para dividir', r.data.disciplinas.Sociologia.a_distribuir === 1 && r.data.disciplinas.Sociologia.professores.length === 0);
+
+r = await call('/api/adm/conferencia/previa', { method: 'POST', token: tAdm, body: { disciplina: 'Geografia' } });
+ok('Prévia divide em roda, o mais parelho possível', r.status === 200 && r.data.divisao.map(p => p.questoes).sort().join(',') === '2,2,3', JSON.stringify(r.data.divisao));
+
+r = await call('/api/adm/conferencia/distribuir', { method: 'POST', token: tAdm, body: { disciplina: 'Sociologia' } });
+ok('Sem professor, distribuir é recusado', r.status === 400, r.status);
+r = await call('/api/adm/conferencia/distribuir', { method: 'POST', token: tAdm, body: { disciplina: 'Geografia' } });
+ok('ADM distribui as 7 questões', r.status === 200 && r.data.distribuidas === 7, JSON.stringify(r.data));
+{
+  const porProf = db.prepare('SELECT professor_id, COUNT(*) n FROM conferencias GROUP BY professor_id').all();
+  ok('Cada professor recebe a sua parte', porProf.length === 3 && porProf.map(p => p.n).sort().join(',') === '2,2,3', JSON.stringify(porProf));
+}
+
+r = await call('/api/supervisor/fila?situacao=analise', { token: tSup });
+ok('Enquanto está com o professor, a questão não aparece na fila do supervisor',
+  !r.data.itens.some(i => codigos.includes(i.codigo)) && r.data.itens.some(i => i.codigo === rProf.data.item.codigo), JSON.stringify(r.data.itens.map(i => i.codigo)));
+
+r = await call('/api/itens/conferir', { token: tAna });
+const daAna = r.data.itens.map(i => i.codigo);
+ok('A professora vê só a parte dela', r.status === 200 && daAna.length >= 2 && daAna.every(c => codigos.includes(c)), JSON.stringify(r.data.contagem));
+ok('A fila do professor traz o resumo da questão e quantos avisos tem', r.data.itens.every(i => typeof i.comando === 'string') && r.data.itens.some(i => i.avisos > 0));
+
+r = await call('/api/itens/' + daAna[0], { token: tAna });
+ok('A professora abre a questão da conferência dela', r.status === 200 && r.data.item.em_conferencia === true, r.status);
+r = await call('/api/itens/' + daAna[0], { token: tBruno });
+ok('Outro professor não abre essa questão', r.status === 404, r.status);
+
+r = await call('/api/itens/conferir/' + daAna[0], { method: 'POST', token: tAna, body: { estado: 'conferida' } });
+ok('"Está certa" marca a conferência', r.status === 200 && r.data.item.estado === 'conferida', JSON.stringify(r.data));
+r = await call('/api/itens/conferir/' + daAna[0], { method: 'POST', token: tAna, body: { estado: 'conferida' } });
+ok('Não dá para conferir duas vezes', r.status === 409, r.status);
+r = await call('/api/itens/conferir/' + daAna[1], { method: 'POST', token: tAna, body: { estado: 'descarte' } });
+ok('Pedir descarte sem motivo é recusado', r.status === 400, r.status);
+r = await call('/api/itens/conferir/' + daAna[1], { method: 'POST', token: tAna, body: { estado: 'descarte', motivo: 'O gabarito não fecha com o texto.' } });
+ok('Pedido de descarte é guardado com o motivo', r.status === 200 && db.prepare('SELECT estado, motivo FROM conferencias c JOIN itens i ON i.id=c.item_id WHERE i.codigo=?').get(daAna[1]).motivo.includes('gabarito'), JSON.stringify(r.data));
+ok('A questão NÃO é descartada pelo professor', db.prepare('SELECT situacao FROM itens WHERE codigo=?').get(daAna[1]).situacao === 'analise');
+
+r = await call('/api/itens/conferir/' + daAna[0], { method: 'POST', token: tBruno, body: { estado: 'conferida' } });
+ok('Um professor não confere a questão do outro', r.status === 404, r.status);
+
+// corrigir e mandar
+const terceira = (await call('/api/itens/conferir', { token: tAna })).data.itens.find(i => i.estado === 'esperando');
+if (terceira) {
+  r = await call('/api/itens/conferir/' + terceira.codigo, { method: 'POST', token: tAna, body: { estado: 'conferida', dados: { ...Q('Enunciado corrigido pela professora'), gabarito: 'D' } } });
+  ok('"Corrigir e mandar" grava uma versão nova e conclui a conferência', r.status === 200 &&
+    db.prepare('SELECT versao_atual FROM itens WHERE codigo=?').get(terceira.codigo).versao_atual === 2 &&
+    JSON.parse(db.prepare('SELECT v.dados FROM itens i JOIN item_versoes v ON v.item_id=i.id AND v.versao=i.versao_atual WHERE i.codigo=?').get(terceira.codigo).dados).gabarito === 'D', JSON.stringify(r.data));
+  ok('A correção do professor não inventa classificação', !JSON.parse(db.prepare('SELECT v.dados FROM itens i JOIN item_versoes v ON v.item_id=i.id AND v.versao=i.versao_atual WHERE i.codigo=?').get(terceira.codigo).dados).assunto);
+}
+
+r = await call('/api/supervisor/fila?situacao=analise', { token: tSup });
+const naFila = r.data.itens.filter(i => codigos.includes(i.codigo));
+ok('Depois de conferida, a questão aparece para o supervisor', naFila.length >= 2, JSON.stringify(naFila.map(i => [i.codigo, i.conferencia_estado])));
+ok('O supervisor vê quem conferiu e o que achou', naFila.some(i => i.conferencia_estado === 'conferida' && i.conferida_por === 'Ana Geo') && naFila.some(i => i.conferencia_estado === 'descarte' && (i.conferencia_motivo || '').includes('gabarito')), JSON.stringify(naFila.map(i => [i.codigo, i.conferencia_estado, i.conferida_por])));
+
+r = await call('/api/adm/conferencia/professor/' + db.prepare("SELECT id FROM usuarios WHERE nome='Bruno Geo'").get().id, { method: 'DELETE', token: tAdm });
+ok('ADM devolve à fila a parte de quem não vai conferir', r.status === 200 && r.data.devolvidas >= 1, JSON.stringify(r.data));
+r = await call('/api/adm/conferencia', { token: tAdm });
+ok('O que foi devolvido volta a esperar distribuição', r.data.disciplinas.Geografia.a_distribuir >= 1, JSON.stringify(r.data.disciplinas.Geografia));
+
+r = await call('/api/itens/conferir', { token: tSup });
+ok('Supervisor não usa a tela de conferência', r.status === 403, r.status);
+r = await call('/api/adm/conferencia', { token: tAna });
+ok('Professora não entra na tela do ADM', r.status === 401 || r.status === 403, r.status);
+
+// telas
+const prof = fs.readFileSync(REPO + 'atlas/professor-conferir.html', 'utf8');
+ok('Tela do professor tem os quatro caminhos', ['b-certa', 'b-corrigir', 'b-problema', 'b-descarte'].every(id => prof.includes(id)));
+ok('Tela do professor pede o motivo na própria página, sem caixa do navegador', prof.includes('motivo-texto') && !/\b(alert|confirm|prompt)\(/.test(prof));
+ok('Tela do professor diz que só o supervisor descarta', prof.includes('Só o supervisor descarta'));
+const adm = fs.readFileSync(REPO + 'atlas/admin-conferir.html', 'utf8');
+ok('Tela do ADM explica a roda e a regra da classificação', adm.includes('em roda') && adm.includes('sem classificação'));
+ok('Menu do professor leva à conferência', fs.readFileSync(REPO + 'atlas/professor.html', 'utf8').includes('professor-conferir.html'));
+ok('Painel do ADM leva à distribuição', fs.readFileSync(REPO + 'adm/index.html', 'utf8').includes('admin-conferir.html'));
+
+for (const [s, n, e] of results) console.log(s, n, e ? '— ' + e : '');
+console.log(results.filter(r => r[0] !== 'OK  ').length + ' falha(s) de ' + results.length);
