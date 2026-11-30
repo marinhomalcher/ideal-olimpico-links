@@ -193,6 +193,7 @@ ok('Tela: o gabarito aparece marcado em verde', (await page.textContent('#i-alts
 await page.click('#i-editar');
 await page.waitForSelector('#i-edit:not([hidden])');
 ok('Tela: "Editar" abre os campos já preenchidos e trava os outros botões', (await page.textContent('#i-edit #comando')).includes('questão um') && await page.isDisabled('#i-aprovar'));
+ok('Tela: numa questão de um texto só, não aparecem os campos dos outros textos', await page.evaluate(() => document.querySelector('#lbl-texto-base').textContent === 'Texto de apoio' && [2,3,4,5].every(k => document.querySelector('#box-texto-' + k).hidden)));
 await page.evaluate(() => { document.querySelector('#i-edit #comando').innerHTML = '<p>Enunciado corrigido no teste</p>'; });
 await page.selectOption('#ed-gabarito', 'C');
 await page.click('#i-salvar');
@@ -213,6 +214,11 @@ await page.waitForSelector('#i-edit:not([hidden])');
 await page.evaluate(() => { document.querySelector('#i-edit #texto-base img').style.width = '45%'; });
 await page.click('#i-salvar');
 await page.waitForFunction(() => document.querySelector('#i-edit').hidden);
+ok('Tela: com dois textos, o Editar abre os dois, cada um com a sua referência', await page.evaluate(() => document.querySelector('#lbl-texto-base').textContent === 'Texto I'
+  && !document.querySelector('#box-texto-2').hidden && document.querySelector('#box-texto-3').hidden
+  && document.querySelector('#i-edit #texto-2').querySelectorAll('img').length === 1
+  && document.querySelector('#ref-2').value.includes('OUTRO AUTOR')));
+await page.evaluate(() => { document.querySelector('#i-edit #texto-2').innerHTML += '<p>Segundo texto trocado no teste</p>'; document.querySelector('#ref-2').value = 'FONTE NOVA, C. Exemplo, 2026.'; });
 ok('Tela: a largura escolhida no Editar continua valendo depois de salvar', await page.$eval('#i-base img', im => im.style.width === '45%'), await page.$eval('#i-base img', im => im.getAttribute('style')));
 // a questão 2 é aprovada com ressalva: o Supervisor recebe o aviso do ADM
 await page.click('#i-ressalva');
@@ -265,8 +271,9 @@ ok('Tela: a questão tirada do lote não foi enviada', !db.prepare("SELECT 1 FRO
 ok('Tela: a montada à mão chegou ao banco com o gabarito escolhido', !!db.prepare("SELECT 1 FROM item_versoes WHERE json_extract(dados,'$.comando') LIKE '%Montada à mão no teste%' AND json_extract(dados,'$.gabarito') = 'D'").get());
 const codTela = naTela.find(r => r.disciplina === 'Geografia').codigo;
 {const dTela = JSON.parse(db.prepare('SELECT v.dados FROM itens i JOIN item_versoes v ON v.item_id=i.id AND v.versao=i.versao_atual WHERE i.codigo=?').get(codTela).dados);
-ok('Tela: os dois textos de apoio chegam ao banco, cada um com a sua referência', (dTela.textos_extras || []).length === 1 && dTela.referencia.includes('exemplo.test/figura') && dTela.textos_extras[0].referencia.includes('OUTRO AUTOR'), JSON.stringify(dTela.textos_extras || []).slice(0, 120));
+ok('Tela: os dois textos de apoio chegam ao banco, cada um com a sua referência', (dTela.textos_extras || []).length === 1 && dTela.referencia.includes('exemplo.test/figura') && dTela.textos_extras[0].referencia.includes('FONTE NOVA'), JSON.stringify(dTela.textos_extras || []).slice(0, 120));
 ok('Tela: a imagem do segundo texto também virou arquivo do ATLAS', /atlas:img\/[0-9a-f]{32}/.test(dTela.textos_extras[0].texto) && !dTela.textos_extras[0].texto.includes('base64'), dTela.textos_extras[0].texto.slice(0, 90));}
+ok('Tela: o segundo texto corrigido no Editar é o que chega ao banco', dTela.textos_extras[0].texto.includes('trocado no teste') && dTela.textos_extras[0].referencia.includes('FONTE NOVA'), JSON.stringify(dTela.textos_extras[0]).slice(0, 120));
 {const avs = JSON.parse(db.prepare("SELECT detalhe FROM eventos WHERE acao='item_enviado' AND item_id=(SELECT id FROM itens WHERE codigo=?)").get(codTela).detalhe).avisos || [];
 ok('Tela: a ressalva do ADM chega ao Supervisor junto da questão', avs.some(a => a.onde === 'Ressalva do ADM' && a.problema.includes('pode estar cortada')), JSON.stringify(avs));}
 const avTela = JSON.parse(db.prepare("SELECT detalhe FROM eventos WHERE acao='item_enviado' AND item_id=(SELECT id FROM itens WHERE codigo=?)").get(codTela).detalhe).avisos;

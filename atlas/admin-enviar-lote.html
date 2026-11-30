@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
-<meta name="atlas-versao" content="20261130b"><script src="atlas-versao.js?v=20261130b" defer></script>
+<meta name="atlas-versao" content="20261130c"><script src="atlas-versao.js?v=20261130c" defer></script>
 <meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>ATLAS | Enviar lote de provas antigas (Administração)</title>
@@ -51,6 +51,7 @@
 .lote .insp-edit{border:1px solid #c9c9ea;border-radius:10px;padding:14px 16px;background:#fbfbfe;max-width:900px}
 .lote .insp-edit label{display:block;font-size:12.5px;font-weight:700;color:#5b4a4d;margin:12px 0 4px}
 .lote .insp-edit select{border:1px solid #d8cdd0;border-radius:8px;padding:8px 10px;font:inherit}
+.lote .insp-edit .texto-extra{border-top:1px solid #dcdcf0;margin:16px 0 0;padding:6px 0 0}
 .lote .insp-edit textarea{width:100%;min-height:62px;border:1px solid #d8cdd0;border-radius:8px;padding:10px 12px;font:inherit;resize:vertical}
 .lote .insp-edit .status.error{color:#a21923;margin:10px 0 0}
 .rich-editor{width:100%;min-height:90px;border:1px solid #d8cdd0;background:#fff;border-radius:8px;padding:10px 12px;outline:none;white-space:pre-wrap;overflow-wrap:anywhere}
@@ -61,7 +62,7 @@
 .lote .res h3{margin:0 0 6px}.lote .res ul{margin:4px 0 10px 18px;padding:0}
 </style>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css" integrity="sha384-WwGtaC6ywCHxA5cstpj/3+xIZvTez8dq2IcBQaXRkenHZ7FVVq1ZROtURwfbtTlG" crossorigin="anonymous">
-<link rel="icon" type="image/png" href="atlas-favicon.png"><link rel="stylesheet" href="atlas-marca.css?v=20261130b"><link rel="stylesheet" href="atlas-visual.css?v=20261130b"></head>
+<link rel="icon" type="image/png" href="atlas-favicon.png"><link rel="stylesheet" href="atlas-marca.css?v=20261130c"><link rel="stylesheet" href="atlas-visual.css?v=20261130c"></head>
 <body class="vn vn-adm">
 <header><div class="brand"><img class="brand-atlas" src="atlas-horizontal-claro.png" alt="ATLAS"></div><div class="role"><a class="back-link" href="../adm/#atlas">← Voltar ao painel</a><span id="user-box" class="user" hidden><span id="user-email"></span><button type="button" class="secondary" id="logout">Sair</button></span><span id="role-label">Área do Administrador</span></div><img class="ideal-dir" src="ideal-logo-hd.png" alt="Ideal 50 anos"></header>
 
@@ -94,8 +95,9 @@
 </div>
 <div class="insp-edit" id="i-edit" hidden>
 <p class="obs">Conserte o que precisar. <b>Para trocar uma imagem:</b> clique nela, aperte Delete e cole a nova com Ctrl+V.</p>
-<p class="obs" id="i-edit-extras" hidden></p><label for="texto-base">Texto de apoio</label><textarea id="texto-base" class="long" placeholder="Texto, gráfico ou imagem de apoio"></textarea>
+<label for="texto-base" id="lbl-texto-base">Texto de apoio</label><textarea id="texto-base" class="long" placeholder="Texto, gráfico ou imagem de apoio"></textarea>
 <label for="ed-referencia">Referência</label><textarea id="ed-referencia" placeholder="Fonte em estilo ENEM/INEP"></textarea>
+<div class="texto-extra" id="box-texto-2" hidden><label for="texto-2">Texto II</label><textarea id="texto-2" class="long"></textarea><label for="ref-2">Referência do texto II</label><textarea id="ref-2" placeholder="Fonte em estilo ENEM/INEP"></textarea></div><div class="texto-extra" id="box-texto-3" hidden><label for="texto-3">Texto III</label><textarea id="texto-3" class="long"></textarea><label for="ref-3">Referência do texto III</label><textarea id="ref-3" placeholder="Fonte em estilo ENEM/INEP"></textarea></div><div class="texto-extra" id="box-texto-4" hidden><label for="texto-4">Texto IV</label><textarea id="texto-4" class="long"></textarea><label for="ref-4">Referência do texto IV</label><textarea id="ref-4" placeholder="Fonte em estilo ENEM/INEP"></textarea></div><div class="texto-extra" id="box-texto-5" hidden><label for="texto-5">Texto V</label><textarea id="texto-5" class="long"></textarea><label for="ref-5">Referência do texto V</label><textarea id="ref-5" placeholder="Fonte em estilo ENEM/INEP"></textarea></div>
 <label for="comando">Enunciado</label><textarea id="comando" class="long" placeholder="O que o estudante deve responder"></textarea>
 <label for="alt-a">Alternativa A</label><textarea id="alt-a" aria-label="Alternativa A"></textarea><label for="alt-b">Alternativa B</label><textarea id="alt-b" aria-label="Alternativa B"></textarea><label for="alt-c">Alternativa C</label><textarea id="alt-c" aria-label="Alternativa C"></textarea><label for="alt-d">Alternativa D</label><textarea id="alt-d" aria-label="Alternativa D"></textarea><label for="alt-e">Alternativa E</label><textarea id="alt-e" aria-label="Alternativa E"></textarea><label for="ed-gabarito">Gabarito</label><select id="ed-gabarito"><option value="A">A</option><option value="B">B</option><option value="C">C</option><option value="D">D</option><option value="E">E</option></select>
 <p class="status error" id="i-edit-erro" role="alert"></p>
@@ -114,7 +116,7 @@
 <dialog id="equation-dialog" aria-labelledby="eq-title"><h2 id="eq-title">Inserir equação</h2><label for="equation-input">Escreva a expressão em LaTeX</label><input id="equation-input" placeholder="Ex.: rac{a}{b}"><p class="hint">Use \sen para seno em português. Dê dois cliques na equação para editar.</p><div id="equation-preview" aria-label="Prévia da equação"></div><p id="equation-error" class="field-error" role="alert" hidden>Revise a expressão: há um comando ou agrupamento inválido.</p><div class="modal-actions"><button type="button" class="secondary" onclick="this.closest('dialog').close()">Cancelar</button><button type="button" class="primary" id="equation-insert">Inserir</button></div></dialog>
 </main></div>
 <script src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js" integrity="sha384-a1WQdjRj162i159OYq041X6I4K8NenkrI09LlPmiHg0YOb7CR+wJOraXwK9abpnE" crossorigin="anonymous"></script>
-<script src="atlas-editor.js?v=20261130b"></script>
+<script src="atlas-editor.js?v=20261130c"></script>
 <script>
 const API='https://atlas-api.marinhomalcher.workers.dev',GOOGLE_CLIENT_ID='432003570373-cscu1nvoldack2luihm9lnlsi9q2p115.apps.googleusercontent.com',TOKEN_KEY='atlas_adm_token';
 const $=s=>document.querySelector(s);
@@ -284,9 +286,14 @@ function abrirEdicao(){
   if(ATUAL===null||!RICH)return;
   const q=LOTE.questoes.find(x=>x.n===ATUAL);if(!q)return;
   if(!q.dados)q.dados={etapa:'em',gabarito:'A','texto-base':q.previa||'',comando:'','alt-a':'','alt-b':'','alt-c':'','alt-d':'','alt-e':''};
-  const nExtras=((q.dados.textos_extras)||[]).length;
-  $('#i-edit-extras').hidden=!nExtras;
-  if(nExtras)$('#i-edit-extras').textContent='Esta questão tem '+(nExtras+1)+' textos de apoio. Aqui você edita só o primeiro; os outros vão como estão. Para mexer neles, use "Editar item" na tela do Supervisor, depois de enviar.';
+  const extras=(q.dados.textos_extras)||[];
+  $('#lbl-texto-base').textContent=extras.length?'Texto I':'Texto de apoio';
+  for(let k=2;k<=5;k++){
+    const t=extras[k-2];
+    $('#box-texto-'+k).hidden=!t;
+    if(RICH)RICH.write('texto-'+k,(t&&t.texto)||'');
+    $('#ref-'+k).value=(t&&t.referencia)||'';
+  }
   for(const id of CAMPOS_RICOS_LOTE)RICH.write(id,q.dados[id]||'');
   $('#ed-referencia').value=q.dados.referencia||'';
   $('#ed-gabarito').value=q.dados.gabarito||'A';
@@ -333,6 +340,14 @@ function salvarEdicao(){
   if(falta.length)return void($('#i-edit-erro').textContent='Preencha: '+falta.map(f=>f==='comando'?'o enunciado':'a alternativa '+f.slice(-1).toUpperCase()).join(', ')+'.');
   for(const id of CAMPOS_RICOS_LOTE)q.dados[id]=RICH.valid(id)?RICH.read(id):'';
   q.dados.referencia=$('#ed-referencia').value.trim();
+  const novosTextos=[];
+  for(let k=2;k<=5;k++){
+    if($('#box-texto-'+k).hidden)continue;
+    const texto=RICH.valid('texto-'+k)?RICH.read('texto-'+k):'';
+    const ref=$('#ref-'+k).value.trim();
+    if(texto)novosTextos.push({texto,referencia:ref});   // texto apagado leva a referência junto
+  }
+  if(novosTextos.length)q.dados.textos_extras=novosTextos;else delete q.dados.textos_extras;
   q.dados.gabarito=$('#ed-gabarito').value;
   q.titulo=(RICH.read('comando')||'').replace(/<[^>]*>/g,' ').replace(/&nbsp;/g,' ').replace(/\s+/g,' ').trim().slice(0,110)||q.titulo;
   if(q.situacao==='manual'){
@@ -437,6 +452,7 @@ function iniciarLote(){
   $('#conferir').addEventListener('click',()=>{const n=proximaPendente();abrirInspecao(n===undefined?(enviaveis()[0]||{}).n:n)});
   $('#i-fechar').addEventListener('click',fecharInspecao);
   RICH=window.AtlasRich?AtlasRich.setup():null;
+  if(RICH)for(let k=2;k<=5;k++)RICH.adicionar('texto-'+k);
   $('#i-ressalva').addEventListener('click',abrirRessalva);
   $('#ress-ok').addEventListener('click',confirmarRessalva);
   $('#ress-cancelar').addEventListener('click',fecharRessalva);
