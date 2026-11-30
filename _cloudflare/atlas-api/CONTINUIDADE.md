@@ -1,11 +1,12 @@
 # ATLAS — continuidade (para o assistente que pegar o trabalho)
 
-Atualizado em **28/11/2026**, depois do PR #175 (Claude). Responsável: **Marinho (João Marinho Malcher), Grupo Ideal**. O ADM é só ele.
+Atualizado em **30/11/2026**, depois do PR #197 (Claude). Responsável: **Marinho (João Marinho Malcher), Grupo Ideal**. O ADM é só ele.
 
-Estado no ar em 28/11/2026:
-- site na versão `20261128a` (CSS do ADM `adm-20261128`);
-- API com `schema 22`;
-- **48 suítes** passando (`testes/rodar.sh`).
+Estado no ar em 30/11/2026:
+- site na versão `20261130i`;
+- API com `schema 24`;
+- **52 suítes** passando (`testes/rodar.sh`);
+- banco de questões zerado em 29/11 e sendo abastecido pelas provas antigas (103 questões até agora).
 
 O que mudou de 15/11 a 28/11 está resumido na seção **5.1**. As decisões e sugestões do Marinho ficam fora do repositório, em `C:\ATLAS\SUGESTOES_VISUAL_ATLAS.md` e `C:\ATLAS\PONTAS_SOLTAS.md`.
 
@@ -41,11 +42,11 @@ O repositório é **público**: nada de segredo no código, **nenhuma planilha n
 2. **Fluxo:** branch nova a partir da `main` → commit → PR → testes passando (local e GitHub Actions) → **o próprio assistente faz o merge** (autorizado em 13/11/2026) → confere que está no ar → conta ao Marinho, passo a passo.
 3. **Mudou algo em `atlas/`:** rode `python3 _cloudflare/atlas-api/nova-versao.py AAAAMMDDx` (nova letra a cada entrega no dia). As páginas abertas se recarregam sozinhas.
 4. **Mudou o banco:**
-   - crie `migrations/00NN_*.sql`; a última é a **0016**, então a próxima é a 0017;
+   - crie `migrations/00NN_*.sql`; a última é a **0024**, então a próxima é a 0025;
    - acrescente o mesmo bloco no fim de `schema.sql` (`-- ---------- vN ----------`);
    - suba `meta.schema_versao`;
-   - atualize as verificações "Schema N" em `teste-adm`, `teste-login`, `teste-selecoes`, `teste-redacao-cadastros` e `teste-redacao-lotes`;
-   - crie um teste que aplique a migração sobre o schema anterior (ex.: `teste-redacao-correcao`, migração 0016).
+   - atualize as verificações "Schema N" em `teste-adm`, `teste-adm-hub`, `teste-alunos`, `teste-avaliacao-professor`, `teste-desempenho`, `teste-login`, `teste-provas`, `teste-selecoes`, `teste-redacao-cadastros`, `teste-redacao-encerrar-ano` e `teste-redacao-lotes`;
+   - crie um teste que aplique a migração sobre o schema anterior (ex.: `teste-avaliacao-professor`, migrações 0023 e 0024).
 
    **Aplicação:** o SQL entra sozinho no merge. O comando de implantação na Cloudflare é `npx wrangler d1 migrations apply atlas-teste --remote && npx wrangler deploy`. Se a migração falhar, nada é publicado.
 
@@ -94,7 +95,7 @@ cd _cloudflare/atlas-api/testes && ./rodar.sh            # todas
   - a prioridade é o **PC**; no celular, só não pode quebrar;
   - manter as cores do ATLAS: vinho no BQI e no ADM, azul-marinho na Redação.
 - **Excel:** números centralizados; arquivos revisados mantêm o mesmo nome.
-- **O banco está em TESTE.** Decidido: zerar **só o banco de questões** em **05/12/2026** (não antes; os professores estão em treinamento), com cópia antes, mantendo usuários, `meta`, `d1_migrations` e `backups/`. Confirmar o escopo com o Marinho no dia.
+- **O banco está em TESTE.** **Zerado em 29/11/2026** (o Marinho antecipou): saíram as questões, os grupos, as provas, as seleções, a Redação e os 1.976 alunos, e o Marinho apagou à mão os arquivos do R2 para não ficar imagem órfã. Ficaram usuários, `meta`, `d1_migrations` e `backups/`. Desde 30/11 o banco só tem o que entrou pelo lote das provas antigas.
 - **BQI:**
   - o Supervisor edita texto, tags, assunto, subtema e Bloom;
   - a dificuldade é da escola (só se preenche quando vazia);
@@ -122,7 +123,23 @@ cd _cloudflare/atlas-api/testes && ./rodar.sh            # todas
   - cartão "Força-tarefa" (classificador → `classificar.html`).
 - **Supervisor:**
   - fila com os selos "possível repetida", "CLASSIFICAR" e "pronta para aprovar";
-  - decisões, edição, conserto e "Devolver ao ADM".
+  - decisões, edição, conserto e "Devolver ao ADM";
+  - "Aviso da importação" (o que o ATLAS encontrou de estranho ao ler a prova) e a caixa "Primeira conferência" (quem conferiu e o que achou).
+- **Importar provas antigas do Word** (`atlas/admin-enviar-lote.html`, só ADM, 29 e 30/11/2026):
+  - o `.docx` é lido pelo `gerar_lote.py` (pasta do Marinho, fora do repositório) e vira um `.lote.json`; o padrão do Word está em `PADRAO_PROVA_WORD.md` e na skill `importar-prova`;
+  - gabarito pelo grifo amarelo, "Questão N" como marca, "TEXTO PARA AS QUESTÕES X E Y" vira grupo/testlet, referências no padrão ENEM;
+  - equação (MathType) sempre vai para a lista de inserção manual;
+  - o ADM vê questão por questão e usa Aprovar, Aprovar com ressalva, Editar (mesmo editor do professor, com "+ Adicionar outro texto") ou Reprovar;
+  - repetidas são detectadas antes e ficam escondidas, só no contador;
+  - o que o ATLAS estranhou vira **aviso**, que segue para o supervisor decidir — o Marinho não decide conteúdo.
+- **Primeira conferência pelo professor** (30/11/2026, PRs #196 e #197; tabela `conferencias`, schema 24):
+  - vale **só para questão sem classificação** (lote de provas antigas ou digitador); a escrita pelo professor continua indo direto ao supervisor;
+  - o ADM distribui em `atlas/admin-conferir.html`, **em roda** (um para cada professor e recomeça), sem prazo, nunca para quem escreveu a questão; o giro fica em `meta.giro_conferencia_<disciplina>`;
+  - o professor usa `atlas/professor-conferir.html`: está certa · corrigir e mandar · tem problema · pedir para descartar (com motivo). **Ele nunca descarta**: quem decide é o supervisor;
+  - enquanto está com o professor, a questão não aparece na fila do supervisor;
+  - disciplina sem professor (hoje Sociologia) vai direto ao supervisor;
+  - professor desativado, virado digitador ou mudado de disciplina devolve sozinho o que não conferiu; é só distribuir de novo;
+  - **não há aviso nem e-mail** para os professores (decisão de 30/11).
 - **Seleções para provas (`supervisor-selecoes.html`, PR #111), em três colunas com a questão exatamente no centro da tela.** Na edição, o menu lateral some e aparece "← Voltar às seleções".
   - **Centro:**
     - ⏮ ← "Questão N de M" → ⏭;
@@ -243,10 +260,13 @@ cd _cloudflare/atlas-api/testes && ./rodar.sh            # todas
    - condenar o lote inteiro;
    - relatório de tempo no ADM (por professor: turmas, tempo total e média).
 4. **BQI:**
-   - piloto de Matemática (ainda não começou);
-   - depois, zerar o banco quando o Marinho pedir.
-   - **Ideias:** importar provas do Word; `api.idealolimpico.com.br`; organização GitHub; BQI etapa 2 (resultados por planilha, taxa de acerto, que vai preencher o "% de acerto" já reservado nas telas).
-5. **Auditoria final** (o Marinho dispara, numa conversa nova): segurança com o Fable; limpeza com a lista `C:\ATLAS\PONTAS_SOLTAS.md`.
+   - **abastecer o banco com as provas antigas** (em andamento desde 29/11): 1MED e 1REG já entraram (103 questões, distribuídas aos professores em 30/11); seguir prova a prova com a skill `importar-prova`;
+   - as questões que precisam de MathType ficam numa lista para o Marinho inserir à mão;
+   - piloto de Matemática (ainda não começou).
+   - **Ideias:** `api.idealolimpico.com.br`; organização GitHub; BQI etapa 2 (resultados por planilha, taxa de acerto, que vai preencher o "% de acerto" já reservado nas telas).
+5. **"Ver como supervisor"** (pedido de 28/11, ainda não feito): o ADM entra como supervisor, professor ou Redação de qualquer área, **só leitura**, sem precisar se cadastrar na disciplina. É mexida em segurança: **fazer com o Fable**.
+6. **Diagramador, 2ª entrega:** PDF para os professores + gabarito (a 1ª, o Word do bimestre por e-mail, foi publicada em 24/11, PR #155).
+7. **Auditoria final** (o Marinho dispara, numa conversa nova): segurança com o Fable; limpeza com a lista `C:\ATLAS\PONTAS_SOLTAS.md`.
 
 ## 7. Integração com o portal de inscrições — decisões (15/11/2026)
 
