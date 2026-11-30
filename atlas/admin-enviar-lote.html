@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
-<meta name="atlas-versao" content="20261130d"><script src="atlas-versao.js?v=20261130d" defer></script>
+<meta name="atlas-versao" content="20261130e"><script src="atlas-versao.js?v=20261130e" defer></script>
 <meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>ATLAS | Enviar lote de provas antigas (Administração)</title>
@@ -15,7 +15,7 @@
 .lote .card{background:#fff;border:1px solid #e6dcdf;border-radius:12px;padding:16px 18px;margin:0 0 16px}
 .lote .arq{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.lote .arq .nome{font-weight:700}.lote .arq small,.lote .hint,.lote .obs{color:#6b5f62;font-size:13px}.lote .obs{margin:6px 0 16px}
 .lote .cont{display:flex;gap:12px;flex-wrap:wrap;margin:0 0 4px}.lote .cont div{flex:1;min-width:150px;border-radius:10px;padding:10px 14px;border:1px solid}
-.lote .cont b{display:block;font-size:26px}.lote .v{background:#eefaf2;border-color:#9fd3b0;color:#1f6a37}.lote .a{background:#fff8e8;border-color:#ecd49a;color:#7a5200}.lote .r{background:#fdeeee;border-color:#e3a9ad;color:#98151d}
+.lote .cont b{display:block;font-size:26px}.lote .v{background:#eefaf2;border-color:#9fd3b0;color:#1f6a37}.lote .a{background:#fff8e8;border-color:#ecd49a;color:#7a5200}.lote .r{background:#fdeeee;border-color:#e3a9ad;color:#98151d}.lote .b{background:#fdf1e8;border-color:#e8c3a2;color:#8a4b12}
 .lote table{width:100%;border-collapse:collapse;font-size:14px}.lote th{text-align:left;font-size:12px;text-transform:uppercase;letter-spacing:.03em;color:#6b5f62;padding:7px 9px;border-bottom:2px solid #eadfe2}
 .lote td{padding:8px 9px;border-top:1px solid #f0e6e8;vertical-align:top}.lote .dis{font-weight:700;white-space:nowrap}
 .lote th:nth-child(1),.lote td:nth-child(1),.lote th:nth-child(4),.lote td:nth-child(4),.lote th:nth-child(5),.lote td:nth-child(5){white-space:nowrap}
@@ -63,7 +63,7 @@
 .lote .res h3{margin:0 0 6px}.lote .res ul{margin:4px 0 10px 18px;padding:0}
 </style>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css" integrity="sha384-WwGtaC6ywCHxA5cstpj/3+xIZvTez8dq2IcBQaXRkenHZ7FVVq1ZROtURwfbtTlG" crossorigin="anonymous">
-<link rel="icon" type="image/png" href="atlas-favicon.png"><link rel="stylesheet" href="atlas-marca.css?v=20261130d"><link rel="stylesheet" href="atlas-visual.css?v=20261130d"></head>
+<link rel="icon" type="image/png" href="atlas-favicon.png"><link rel="stylesheet" href="atlas-marca.css?v=20261130e"><link rel="stylesheet" href="atlas-visual.css?v=20261130e"></head>
 <body class="vn vn-adm">
 <header><div class="brand"><img class="brand-atlas" src="atlas-horizontal-claro.png" alt="ATLAS"></div><div class="role"><a class="back-link" href="../adm/#atlas">← Voltar ao painel</a><span id="user-box" class="user" hidden><span id="user-email"></span><button type="button" class="secondary" id="logout">Sair</button></span><span id="role-label">Área do Administrador</span></div><img class="ideal-dir" src="ideal-logo-hd.png" alt="Ideal 50 anos"></header>
 
@@ -79,7 +79,7 @@
 <div class="card" id="box-arquivo"><label class="arq"><input type="file" id="arquivo" accept=".json,application/json"><span class="hint">Escolha o arquivo <b>.lote.json</b> da prova (gerado pela rotina de importação).</span></label></div>
 <div id="box-previa" hidden>
 <div class="card arq"><div><div class="nome" id="l-nome"></div><small id="l-sub"></small></div><button type="button" class="btn" id="trocar">Trocar arquivo</button></div>
-<div class="cont"><div class="v"><b id="c-direto">0</b>sobem direto, sem aviso</div><div class="a"><b id="c-aviso">0</b>sobem com aviso ao Supervisor</div><div class="r"><b id="c-manual">0</b>ficam para você inserir à mão</div></div>
+<div class="cont"><div class="v"><b id="c-direto">0</b>sobem direto, sem aviso</div><div class="a"><b id="c-aviso">0</b>sobem com aviso ao Supervisor</div><div class="r"><b id="c-manual">0</b>ficam para você inserir à mão</div><div class="b" id="box-repetidas" hidden><b id="c-repetida">0</b>já estão no banco</div></div>
 <p class="obs" id="obs-manual"></p>
 <div class="conf-topo"><div><b id="conf-n">0</b> de <b id="conf-total">0</b> conferidas</div><div class="barra"><i id="conf-barra"></i></div><button type="button" class="btn v" id="conferir">Conferir as questões, uma a uma</button></div>
 <div class="card insp" id="insp" hidden>
@@ -117,7 +117,7 @@
 <dialog id="equation-dialog" aria-labelledby="eq-title"><h2 id="eq-title">Inserir equação</h2><label for="equation-input">Escreva a expressão em LaTeX</label><input id="equation-input" placeholder="Ex.: rac{a}{b}"><p class="hint">Use \sen para seno em português. Dê dois cliques na equação para editar.</p><div id="equation-preview" aria-label="Prévia da equação"></div><p id="equation-error" class="field-error" role="alert" hidden>Revise a expressão: há um comando ou agrupamento inválido.</p><div class="modal-actions"><button type="button" class="secondary" onclick="this.closest('dialog').close()">Cancelar</button><button type="button" class="primary" id="equation-insert">Inserir</button></div></dialog>
 </main></div>
 <script src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js" integrity="sha384-a1WQdjRj162i159OYq041X6I4K8NenkrI09LlPmiHg0YOb7CR+wJOraXwK9abpnE" crossorigin="anonymous"></script>
-<script src="atlas-editor.js?v=20261130d"></script>
+<script src="atlas-editor.js?v=20261130e"></script>
 <script>
 const API='https://atlas-api.marinhomalcher.workers.dev',GOOGLE_CLIENT_ID='432003570373-cscu1nvoldack2luihm9lnlsi9q2p115.apps.googleusercontent.com',TOKEN_KEY='atlas_adm_token';
 const $=s=>document.querySelector(s);
@@ -155,14 +155,46 @@ function lerArquivo(file){
   rd.onerror=()=>status($('#app-status'),'Não foi possível ler o arquivo.',true);
   rd.onload=()=>{let j;try{j=JSON.parse(rd.result)}catch{return status($('#app-status'),'O arquivo não é um lote válido (JSON quebrado).',true)}
     if(!j||j.formato!=='atlas-lote-1'||!Array.isArray(j.questoes))return status($('#app-status'),'Esse arquivo não é um lote do ATLAS (esperado: formato atlas-lote-1).',true);
-    LOTE=j;RESULTADO={};FILTRO='todas';carregarConferidas();status($('#app-status'),'');mostrarPrevia()};
+    LOTE=j;RESULTADO={};FILTRO='todas';carregarConferidas();status($('#app-status'),'');mostrarPrevia();procurarRepetidas()};
   rd.readAsText(file,'utf-8');
 }
-function contar(){const c={direto:0,aviso:0,manual:0};for(const q of LOTE.questoes)c[q.situacao]=(c[q.situacao]||0)+1;return c}
+/* ---- Questões que já estão no banco (30/11/2026) ----
+   Provas do mesmo bimestre repetem questões. Em vez de descobrir isso só no envio, a tela
+   pergunta ao banco, assim que o arquivo é escolhido, quais daquele lote já existem. */
+const SITUACAO_BANCO={analise:'em análise',ajustes:'aguardando ajuste',aprovado:'aprovada',rascunho:'rascunho'};
+function semImagens(dados){
+  const limpo={...dados};
+  for(const k of Object.keys(limpo))if(typeof limpo[k]==='string')limpo[k]=limpo[k].replace(/src="data:image\/[^"]*"/g,'src=""');
+  if(Array.isArray(limpo.textos_extras))limpo.textos_extras=limpo.textos_extras.map(t=>({...t,texto:String((t&&t.texto)||'').replace(/src="data:image\/[^"]*"/g,'src=""')}));
+  return limpo;
+}
+async function procurarRepetidas(){
+  if(!LOTE)return;
+  const itens=LOTE.questoes.filter(q=>q.dados).map(q=>({n:q.n,disciplina:q.disciplina,dados:semImagens(q.dados)}));
+  if(!itens.length)return;
+  status($('#app-status'),'Vendo quais questões já estão no banco…');
+  try{
+    const d=await api('/api/adm/itens/repetidas',{method:'POST',body:{itens}});
+    let n=0;
+    for(const q of LOTE.questoes){
+      const achadas=d.repetidas[String(q.n)];
+      if(achadas&&achadas.length){q.repetida=achadas[0];n++}else delete q.repetida;
+    }
+    status($('#app-status'),n?(n+(n===1?' questão desta prova já está no banco e foi deixada de fora da conferência.':' questões desta prova já estão no banco e foram deixadas de fora da conferência.')):'Nenhuma questão desta prova está no banco ainda.');
+    mostrarPrevia();
+  }catch(e){
+    if(e.message==='__sessao__')return;
+    status($('#app-status'),'Não deu para conferir as repetidas agora ('+e.message+'). Dá para seguir: o ATLAS recusa a repetida na hora do envio.',true);
+  }
+}
+function contar(){const c={direto:0,aviso:0,manual:0,repetida:0};
+  for(const q of LOTE.questoes){if(q.repetida)c.repetida++;else c[q.situacao]=(c[q.situacao]||0)+1}
+  return c}
 function mostrarPrevia(){
   const c=contar();passo(2);$('#box-arquivo').hidden=true;$('#box-previa').hidden=false;
   $('#l-nome').textContent=LOTE.prova;$('#l-sub').textContent=LOTE.questoes.length+' questões lidas';
   $('#c-direto').textContent=c.direto;$('#c-aviso').textContent=c.aviso;$('#c-manual').textContent=c.manual;
+  $('#c-repetida').textContent=c.repetida;$('#box-repetidas').hidden=!c.repetida;
   $('#obs-manual').textContent=c.manual?('As '+c.manual+' (não lidas pela rotina ou reprovadas por você) saem em uma lista com o nome da prova e o número das questões.'):'Nenhuma questão para inserir à mão.';
   const n=c.direto+c.aviso,ap=LOTE.questoes.filter(q=>q.situacao!=='manual'&&CONFERIDA[q.n]).length;
   $('#conf-n').textContent=ap;$('#conf-total').textContent=n;$('#conf-barra').style.width=n?Math.round(ap/n*100)+'%':'0';
@@ -176,16 +208,20 @@ function mostrarPrevia(){
     const cel=(t,cls)=>{const td=document.createElement('td');if(cls)td.className=cls;td.textContent=t;tr.append(td);return td};
     cel(String(q.n).padStart(2,'0')).style.fontWeight='bold';cel(q.disciplina,'dis');cel(q.titulo||'');
     const ts=document.createElement('td');const tg=document.createElement('span');
-    if(r){tg.className='tag t-'+(r.ok?'ok':r.repetida?'rep':'erro');tg.textContent=r.ok?'enviada':r.repetida?'repetida':'erro'}else{tg.className='tag t-'+q.situacao;tg.textContent=SIT[q.situacao]||q.situacao}
+    if(r){tg.className='tag t-'+(r.ok?'ok':r.repetida?'rep':'erro');tg.textContent=r.ok?'enviada':r.repetida?'repetida':'erro'}
+    else if(q.repetida){tg.className='tag t-rep';tg.textContent='já está no banco'}
+    else{tg.className='tag t-'+q.situacao;tg.textContent=SIT[q.situacao]||q.situacao}
     ts.append(tg);tr.append(ts);
     const tc=document.createElement('td');
-    if(q.situacao==='manual'&&!q.previa)tc.textContent='—';
+    if(q.repetida)tc.textContent='—';
+    else if(q.situacao==='manual'&&!q.previa)tc.textContent='—';
     else if(CONFERIDA[q.n]){const g=document.createElement('span');g.className='tag '+(q.ressalva?'t-ress':'t-conf');g.textContent=q.ressalva?'⚠ com ressalva':'✓ aprovada';tc.append(g)}
     else{const bv=document.createElement('button');bv.type='button';bv.className='btn';bv.style.padding='4px 12px';bv.textContent='Ver';bv.addEventListener('click',()=>abrirInspecao(q.n));tc.append(bv)}
     if(q.editada){const e=document.createElement('span');e.className='tag t-edit';e.style.marginLeft='6px';e.textContent='editada';tc.append(e)}
     tr.append(tc);
     const m=document.createElement('td');
-    if(r){m.textContent=r.ok?('Código '+r.codigo+', em análise'+(r.grupo?' · grupo '+r.grupo:'')):r.msg}
+    if(q.repetida&&!r){m.textContent='Já está no banco como '+q.repetida.codigo+' ('+(SITUACAO_BANCO[q.repetida.situacao]||q.repetida.situacao)+'). Não será enviada de novo.'}
+    else if(r){m.textContent=r.ok?('Código '+r.codigo+', em análise'+(r.grupo?' · grupo '+r.grupo:'')):r.msg}
     else if(q.situacao==='manual')m.textContent=q.motivo||'';
     else if(q.situacao==='aviso'){const av=q.avisos||[];m.textContent=av.length+(av.length===1?' aviso: ':' avisos: ')+av.map(a=>a.onde+' — '+a.problema).join(' · ')}
     else m.textContent='Só texto';
@@ -252,8 +288,8 @@ function renderSeguro(htmlTexto,destino){
   };
   for(const no of doc.body.childNodes){const c=copia(no);if(c)destino.append(c)}
 }
-function enviaveis(){return LOTE?LOTE.questoes.filter(q=>q.situacao!=='manual'):[]}
-function visiveis(){return LOTE?LOTE.questoes.filter(q=>q.dados||q.previa):[]}
+function enviaveis(){return LOTE?LOTE.questoes.filter(q=>q.situacao!=='manual'&&!q.repetida):[]}
+function visiveis(){return LOTE?LOTE.questoes.filter(q=>(q.dados||q.previa)&&!q.repetida):[]}
 function proximaPendente(){const p=enviaveis().find(q=>!CONFERIDA[q.n]);return p?p.n:undefined}
 function abrirInspecao(n){
   if(n===undefined||!LOTE)return;
@@ -404,7 +440,7 @@ function tirarAtual(){
 }
 async function enviarTudo(){
   if(ENVIANDO||!LOTE)return;ENVIANDO=true;$('#enviar').disabled=true;$('#trocar').disabled=true;passo(3);$('#resultado').hidden=true;
-  const fila=LOTE.questoes.filter(q=>q.situacao!=='manual'&&CONFERIDA[q.n]&&!(RESULTADO[q.n]&&RESULTADO[q.n].ok));
+  const fila=LOTE.questoes.filter(q=>q.situacao!=='manual'&&!q.repetida&&CONFERIDA[q.n]&&!(RESULTADO[q.n]&&RESULTADO[q.n].ok));
   // questões que dividem o mesmo texto vão juntas, como um grupo (testlet) do ATLAS
   const porGrupo=new Map(),envios=[];
   for(const q of fila){if(!q.grupo){envios.push([q]);continue}

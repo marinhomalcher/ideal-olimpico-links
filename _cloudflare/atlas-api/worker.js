@@ -1134,6 +1134,29 @@ async function gravacaoDoGrupo(env, item, dadosJson, autorId, papel) {
 /* Grupo (testlet) vindo da importação de provas antigas: várias questões que dividem o mesmo texto.
    Igual ao envio simples do ADM — sem classificação, origem "Acervo Ideal", código provisório —, só que
    o texto fica no grupo e cada questão guarda os seus avisos. */
+/* Antes da conferência, a tela pergunta quais questões do lote já estão no banco.
+   A comparação é a mesma do envio (assinatura do texto, sem imagens), feita de uma vez para a prova inteira. */
+const MAX_LOTE_CONFERIR = 300;
+async function conferirRepetidasDoLote(env, request) {
+  const body = await readJson(request, MAX_ITEM_BYTES * 4);
+  const lista = Array.isArray(body.itens) ? body.itens : [];
+  if (lista.length > MAX_LOTE_CONFERIR) throw new HttpError(400, 'Mande no máximo ' + MAX_LOTE_CONFERIR + ' questões por vez.');
+  const disciplinas = new Set();
+  for (const it of lista) if (it && it.disciplina) disciplinas.add(limparDisciplina(it.disciplina));
+  for (const d of disciplinas) await preencherAssinaturas(env, d);
+  const repetidas = {};
+  for (const it of lista) {
+    if (!it || !it.dados || it.n === undefined) continue;
+    const assinatura = await assinaturaDe(it.dados);
+    if (!assinatura) continue;
+    const { results } = await env.DB.prepare(
+      "SELECT codigo, situacao FROM itens WHERE disciplina = ? AND assinatura = ? AND situacao <> 'descartado' ORDER BY id LIMIT 3"
+    ).bind(limparDisciplina(it.disciplina), assinatura).all();
+    if (results.length) repetidas[String(it.n)] = results;
+  }
+  return { ok: true, repetidas };
+}
+
 async function criarGrupoSemClassificacao(env, request, autorId, origemEnvio) {
   const body = await readJson(request, (MAX_ITEM_BYTES + 64 * 1024) * (MAX_ITENS_GRUPO + 1));
   const disciplina = limparDisciplina(body.disciplina);
@@ -2795,6 +2818,7 @@ async function rotasAdm(request, env, path) {
   if (path === '/api/adm/relatorio' && request.method === 'GET') return await relatorioProducao(env, new URL(request.url));
   if (path === '/api/adm/itens/enviar' && request.method === 'POST') return await enviarSemClassificacao(env, request, await admUsuarioId(env), 'adm');
   if (path === '/api/adm/itens/grupo' && request.method === 'POST') return await criarGrupoSemClassificacao(env, request, await admUsuarioId(env), 'adm');
+  if (path === '/api/adm/itens/repetidas' && request.method === 'POST') return await conferirRepetidasDoLote(env, request);
   const retiradas = await rotasRetiradas(request, env, path, sessao);
   if (retiradas) return retiradas;
   const desempenhoAdm = await rotaDesempenhoAdm(request, env, path, { hojeSP, readJson, registrar, sessao });
