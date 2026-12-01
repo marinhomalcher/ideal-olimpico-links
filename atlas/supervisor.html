@@ -117,7 +117,7 @@ function montarRepetida(item){const box=document.querySelector('#rep-cmp');if(!b
   const f=document.createElement('form');f.className='adjust-form';f.id='rep-form';f.hidden=true;
   const prof=item.autor_tipo==='professor';
   const h=document.createElement('p');h.innerHTML='<strong>Descartar por repetição</strong>';
-  const e=document.createElement('p');e.textContent='A questão '+item.codigo+' sai da fila'+(prof?' e '+(item.autor||'o professor')+' recebe o aviso para enviar outra no lugar.':'.');
+  const e=document.createElement('p');e.textContent='A questão '+item.codigo+' sai da fila'+(prof?' e o professor'+(item.autor?' ('+item.autor+')':'')+' recebe o aviso para enviar outra no lugar.':'.');
   const m=document.createElement('div');m.className='rep-msg';m.textContent=prof?'Mensagem (e-mail e "Minhas questões"): "Sua questão '+item.codigo+' foi descartada porque já existe no banco como '+r0.codigo+'. Envie outra questão no lugar desta."':'Fica registrado: repetida de '+r0.codigo+'.';
   const l=document.createElement('label');l.htmlFor='rep-obs';l.textContent=prof?'Observação para o professor (opcional)':'Observação (opcional)';
   const ta=document.createElement('textarea');ta.id='rep-obs';ta.maxLength=1500;ta.placeholder='Ex.: pode ser sobre o mesmo assunto, com outra abordagem.';
