@@ -51,7 +51,7 @@ ${'abcde'.split('').map(l => `<div class="alt"><strong>${l.toUpperCase()}</stron
 <div style="margin-top:17px"><label for="resolucao">Resolução (opcional)</label><textarea id="resolucao" class="long" placeholder="Digite ou cole a resolução"></textarea></div></section>
 <section class="panel"><h2>4. Conferir e enviar</h2>
 <div id="es-resumo" class="validation-summary" role="alert" hidden></div>
-<div id="es-repetida" class="repetida-box" hidden role="alertdialog"><strong>Atenção: possível questão repetida</strong><p id="es-repetida-texto"></p><div class="actions"><button type="button" class="secondary" id="es-rep-cancelar">Não enviar</button><button type="button" class="primary" id="es-rep-enviar">Enviar mesmo assim</button></div></div>
+<div id="es-repetida" class="repetida-box" hidden role="alertdialog"><strong>Esta questão parece já estar no banco</strong><p id="es-repetida-texto"></p><div id="es-repetida-comparar"></div><div class="actions"><button type="button" class="secondary" id="es-rep-cancelar">Não enviar</button><button type="button" class="primary" id="es-rep-enviar">Enviar mesmo assim</button></div></div>
 <div id="es-previa" class="preview" hidden></div>
 <div class="actions"><button type="button" class="secondary" id="es-visualizar">Visualizar questão</button><button type="submit" class="primary" id="es-enviar">Enviar para o Supervisor</button></div>
 <p class="status" id="es-status" role="status">A questão vai para o Supervisor da disciplina, que faz a classificação antes de aprovar.</p>
@@ -127,7 +127,7 @@ ${'abcde'.split('').map(l => `<div class="alt"><strong>${l.toUpperCase()}</stron
         area.scrollIntoView({ behavior: 'smooth', block: 'start' });
       } catch (e) {
         confirmarRepetida = false;
-        if (e.dados && e.dados.repetidas) { $('#es-repetida-texto').textContent = e.message + ' Confira se não é a mesma questão antes de enviar.'; $('#es-repetida').hidden = false; $('#es-repetida').scrollIntoView({ behavior: 'smooth', block: 'center' }); status.textContent = 'Envio pausado: possível questão repetida.'; }
+        if (e.dados && e.dados.repetidas) { const r0 = e.dados.repetidas[0], cmp = $('#es-repetida-comparar'); cmp.replaceChildren(); $('#es-repetida-texto').textContent = r0 && window.AtlasRepetidas ? 'Ela é muito parecida com a questão ' + r0.codigo + ' (' + (AtlasRepetidas.nomeSituacao[r0.situacao] || r0.situacao) + '): ' + AtlasRepetidas.rotulo(r0) + '. Confira antes de enviar.' : e.message + ' Confira se não é a mesma questão antes de enviar.'; if (r0 && r0.dados && window.AtlasRepetidas) cmp.append(AtlasRepetidas.painel(coletar(), r0.dados, { tituloMinha: 'Esta', tituloOutra: r0.codigo + ' · no banco' })); $('#es-repetida').hidden = false; $('#es-repetida').scrollIntoView({ behavior: 'smooth', block: 'center' }); status.textContent = 'Envio pausado: possível questão repetida.'; }
         else if (e.message !== '__sessao__') status.textContent = e.message;
       } finally { btn.disabled = false; }
     });
