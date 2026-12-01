@@ -231,6 +231,14 @@ ok('Tela: sem conferir, o botão de enviar fica travado', await page.isDisabled(
 await page.click('#conferir');
 await page.waitForSelector('#insp:not([hidden])');
 ok('Tela: a inspeção mostra a questão com o texto, o comando e as 5 alternativas', (await page.textContent('#i-base')).includes('Texto-base fictício da tela') && (await page.textContent('#i-cmd')).includes('questão um') && (await page.$$('#i-alts li')).length === 5);
+ok('Tela: a equação aparece desenhada na inspeção, não como código',
+  await page.evaluate(()=>{const d=document.createElement('div');
+    renderSeguro('<p>Entao <span class="atlas-equation" data-latex="S_{A}">S_{A}</span> vale</p>',d);
+    const eq=d.querySelector('.atlas-equation');
+    const desenho=eq&&eq.querySelector('.katex-html');
+    return !!desenho && !desenho.textContent.includes('_')}),
+  await page.evaluate(()=>{const d=document.createElement('div');
+    renderSeguro('<p><span class="atlas-equation" data-latex="S_{A}">S_{A}</span></p>',d);return d.innerHTML.slice(0,120)}));
 ok('Tela: o gabarito aparece marcado em verde', (await page.textContent('#i-alts li.certa')).includes('B'), await page.textContent('#i-alts li.certa'));
 await page.click('#i-editar');
 await page.waitForSelector('#i-edit:not([hidden])');

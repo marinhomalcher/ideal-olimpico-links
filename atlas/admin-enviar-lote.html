@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
-<meta name="atlas-versao" content="20261130j"><script src="atlas-versao.js?v=20261130j" defer></script>
+<meta name="atlas-versao" content="20261130k"><script src="atlas-versao.js?v=20261130k" defer></script>
 <meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>ATLAS | Enviar lote de provas antigas (Administração)</title>
@@ -35,6 +35,7 @@
 .lote .insp-avisos{background:#fff8e8;border:1px solid #ecd49a;border-left:5px solid #c58a00;border-radius:10px;padding:10px 14px;margin:0 0 14px;color:#4a3a12;font-size:13.5px}
 .lote .insp-avisos p{margin:3px 0}.lote .insp-avisos b{color:#7a5200}
 .lote .insp-q{border:1px solid #e6dcdf;border-radius:10px;padding:16px 18px;line-height:1.55;background:#fdfcfc;max-width:900px}
+.lote .atlas-equation{display:inline;vertical-align:baseline;white-space:nowrap}.lote .atlas-equation .katex{font-size:1.15em}
 .lote .insp-q p:not(.ref):not(.texto-tit),.lote .insp-q .cmd{text-align:justify;text-align-last:left}   /* como sai no Word do Diagramador */
 .lote .insp-q img{max-width:100%;height:auto;display:block;margin:8px 0}
 .lote .insp-q>div>p{margin:0 0 10px}.lote .insp-q .cmd p{margin:0}
@@ -62,7 +63,7 @@
 .lote .res h3{margin:0 0 6px}.lote .res ul{margin:4px 0 10px 18px;padding:0}
 </style>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css" integrity="sha384-WwGtaC6ywCHxA5cstpj/3+xIZvTez8dq2IcBQaXRkenHZ7FVVq1ZROtURwfbtTlG" crossorigin="anonymous">
-<link rel="icon" type="image/png" href="atlas-favicon.png"><link rel="stylesheet" href="atlas-marca.css?v=20261130j"><link rel="stylesheet" href="atlas-visual.css?v=20261130j"></head>
+<link rel="icon" type="image/png" href="atlas-favicon.png"><link rel="stylesheet" href="atlas-marca.css?v=20261130k"><link rel="stylesheet" href="atlas-visual.css?v=20261130k"></head>
 <body class="vn vn-adm">
 <header><div class="brand"><img class="brand-atlas" src="atlas-horizontal-claro.png" alt="ATLAS"></div><div class="role"><a class="back-link" href="../adm/#atlas">← Voltar ao painel</a><span id="user-box" class="user" hidden><span id="user-email"></span><button type="button" class="secondary" id="logout">Sair</button></span><span id="role-label">Área do Administrador</span></div><img class="ideal-dir" src="ideal-logo-hd.png" alt="Ideal 50 anos"></header>
 
@@ -117,7 +118,7 @@
 <dialog id="equation-dialog" aria-labelledby="eq-title"><h2 id="eq-title">Inserir equação</h2><label for="equation-input">Escreva a expressão em LaTeX</label><input id="equation-input" placeholder="Ex.: rac{a}{b}"><p class="hint">Para um expoente solto (cm², H₂O) não precisa de equação: use <strong>Ctrl + .</strong> para sobrescrito e <strong>Ctrl + ,</strong> para subscrito, direto no texto. Use \sen para seno em português. Dê dois cliques na equação para editar.</p><div id="equation-preview" aria-label="Prévia da equação"></div><p id="equation-error" class="field-error" role="alert" hidden>Revise a expressão: há um comando ou agrupamento inválido.</p><div class="modal-actions"><button type="button" class="secondary" onclick="this.closest('dialog').close()">Cancelar</button><button type="button" class="primary" id="equation-insert">Inserir</button></div></dialog>
 </main></div>
 <script src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js" integrity="sha384-a1WQdjRj162i159OYq041X6I4K8NenkrI09LlPmiHg0YOb7CR+wJOraXwK9abpnE" crossorigin="anonymous"></script>
-<script src="atlas-editor.js?v=20261130j"></script>
+<script src="atlas-editor.js?v=20261130k"></script>
 <script>
 const API='https://atlas-api.marinhomalcher.workers.dev',GOOGLE_CLIENT_ID='432003570373-cscu1nvoldack2luihm9lnlsi9q2p115.apps.googleusercontent.com',TOKEN_KEY='atlas_adm_token';
 const $=s=>document.querySelector(s);
@@ -286,6 +287,12 @@ function renderSeguro(htmlTexto,destino){
       const w=/(?:^|;)\s*width\s*:\s*([\d.]+(?:%|px))/i.exec(no.getAttribute('style')||'');
       if(w)im.style.width=w[1];else im.style.maxWidth='560px';
       return im}
+    // equação: desenha a fórmula a partir do LaTeX, como o Editar e as telas do Supervisor já fazem
+    if(no.tagName==='SPAN'&&no.classList.contains('atlas-equation')){
+      const latex=no.getAttribute('data-latex')||no.textContent||'';
+      const formula=document.createElement('span');formula.className='atlas-equation';formula.dataset.latex=latex;
+      try{formula.innerHTML=AtlasRich.mathMarkup(latex);}catch{formula.textContent=latex;}
+      return formula}
     const el=document.createElement(no.tagName.toLowerCase());
     for(const f of no.childNodes){const c=copia(f);if(c)el.append(c)}
     return el;
