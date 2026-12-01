@@ -37,7 +37,7 @@
     const wrapper=document.createElement('span');wrapper.className='atlas-latex-document';wrapper.append(parse());return wrapper}
   function looksLikeLatex(text){return CMD_TEXTO.test(text)||text.includes('\\(')||text.includes('\\[')||/\$\$[\s\S]+?\$\$|\$[^$\n]+\$/.test(text)||delimitarMatematica(text)!==String(text??'').replace(/\r\n?/g,'\n')}
   function widthPct(value){const m=String(value||'').match(/^(\d{1,3}(?:\.\d+)?)%$/);if(!m)return 0;return Math.max(10,Math.min(100,Math.round(Number(m[1]))))}
-  function clean(html){const template=document.createElement('template');template.innerHTML=String(html||'');const allowed=new Set(['P','DIV','BR','B','STRONG','I','EM','U','UL','OL','LI','TABLE','TBODY','THEAD','TR','TD','TH']);
+  function clean(html){const template=document.createElement('template');template.innerHTML=String(html||'');const allowed=new Set(['P','DIV','BR','B','STRONG','I','EM','U','SUP','SUB','UL','OL','LI','TABLE','TBODY','THEAD','TR','TD','TH']);
     function scrub(node){if(node.nodeType===Node.TEXT_NODE)return document.createTextNode(node.textContent);if(node.nodeType!==Node.ELEMENT_NODE)return null;
       if(node.matches('script,style,iframe,svg,object,form'))return null;
       if(node.tagName==='IMG'){if(!/^data:image\/(png|jpeg|webp);base64,[a-z0-9+/=]+$/i.test(node.getAttribute('src')||'')&&!/^https:\/\/atlas-api\.marinhomalcher\.workers\.dev\/img\/[0-9a-f]{32}\?e=\d{1,12}&s=[0-9a-f]{64}$/.test(node.getAttribute('src')||''))return null;const img=document.createElement('img');img.src=node.getAttribute('src');img.alt=node.getAttribute('alt')||'Imagem da questão';const w=widthPct(node.style.width);if(w)img.style.width=w+'%';return img}
@@ -73,6 +73,17 @@ function limparColado(t){return String(t||'').replace(/\r\n?/g,'\n').split('\n')
         e.preventDefault();let text=clipboard.getData('text/plain');if(!text){showPasteError(editor);return}
         if(['texto-base','comando','alt-a','alt-b','alt-c','alt-d','alt-e'].includes(editor.id)){const p=separarAlternativas(text);if(p){const preencher=(ed,t)=>{ed.replaceChildren();if(looksLikeLatex(t)){try{ed.append(latexDocument(t));return}catch{}}ed.innerHTML=oldText(limparColado(t))};'abcde'.split('').forEach((l,i)=>{const ed=editors.get('alt-'+l);if(ed){preencher(ed,p.alts[i]);if(ed.nextElementSibling?.classList.contains('paste-feedback'))ed.nextElementSibling.remove()}});if(p.antes){if(editor.id.startsWith('alt-')){const cmd=editors.get('comando');if(cmd&&!cmd.textContent.trim())preencher(cmd,p.antes)}else text=p.antes}const st=document.getElementById('status');if(st)st.textContent='Alternativas A a E preenchidas a partir do texto colado (as letras foram retiradas).';editors.get('alt-e')?.dispatchEvent(new Event('input',{bubbles:true}));if(!p.antes||editor.id.startsWith('alt-'))return}if(editor.id.startsWith('alt-'))text=tirarLetra(text)}text=limparColado(text);if(looksLikeLatex(text)){try{insert(latexDocument(text),editor,range);if(editor.nextElementSibling?.classList.contains('paste-feedback'))editor.nextElementSibling.remove();return}catch(error){document.execCommand('insertText',false,text);showLatexPasteError(editor,error.message);return}}document.execCommand('insertText',false,text);if(editor.nextElementSibling?.classList.contains('paste-feedback'))editor.nextElementSibling.remove();if(htmlTemImg)avisar(editor,'O texto foi colado. A imagem que estava junto não entra pelo mesmo Ctrl+V: copie e cole a imagem separadamente.')});
       editor.addEventListener('drop',e=>e.preventDefault());editor.addEventListener('dblclick',e=>{const node=e.target.closest('.atlas-equation');if(node){active=editor;openEquation(node)}});
+      // Sobrescrito e subscrito (cm², H₂O). Ctrl+. e Ctrl+, são os do Google Docs e sempre funcionam;
+      // os do Word (Ctrl+Shift++ e Ctrl+=) também valem onde o navegador não os usa para o zoom.
+      editor.addEventListener('keydown',e=>{
+        if(!(e.ctrlKey||e.metaKey)||e.altKey)return;
+        const alto=e.key==='.'||(e.shiftKey&&(e.key==='+'||e.key==='='));
+        const baixo=e.key===','||(!e.shiftKey&&e.key==='=');
+        if(!alto&&!baixo)return;
+        e.preventDefault();active=editor;
+        document.execCommand(alto?'superscript':'subscript');
+        editor.dispatchEvent(new Event('input',{bubbles:true}));
+      });
       }
     for(const id of ids)registrar(id);
     document.addEventListener('selectionchange',()=>{const sel=getSelection();if(!sel.rangeCount)return;for(const ed of editors.values())if(ed.contains(sel.anchorNode)){active=ed;savedRange=sel.getRangeAt(0).cloneRange();break}});

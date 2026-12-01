@@ -151,6 +151,19 @@ await colarMisto('#alt-b',{texto:'\\(x^2 - 4x + 4 = 0\\)',html:null,png:false});
 ok('Formato \\(…\\) também', (await page.$$('#alt-b .atlas-equation')).length===1, await page.innerHTML('#alt-b'));
 await colarMisto('#alt-c',{texto:'x^2 - 4x + 4 = 0',html:null,png:false});
 ok('Alternativa só com fórmula sem $ também vira equação', (await page.$$('#alt-c .atlas-equation')).length===1, (await page.$$('#alt-c .atlas-equation')).length+' '+await page.innerHTML('#alt-c'));
+// Sobrescrito e subscrito pelo teclado (cm², H₂O) — Ctrl+. e Ctrl+, , como no Google Docs
+await page.evaluate(()=>{const e=document.getElementById('comando');e.focus();e.replaceChildren(document.createTextNode('area de 2916 cm2'))});
+await page.evaluate(()=>{const e=document.getElementById('comando');const r=document.createRange();const t=e.firstChild;
+  r.setStart(t,t.textContent.length-1);r.setEnd(t,t.textContent.length);const s=getSelection();s.removeAllRanges();s.addRange(r)});
+await page.keyboard.press('Control+Period');
+ok('Ctrl+. deixa o texto em sobrescrito', (await page.innerHTML('#comando')).includes('<sup>2</sup>'), await page.innerHTML('#comando'));
+ok('O sobrescrito sobrevive à limpeza do editor',
+  await page.evaluate(()=>AtlasRich.clean('<p>cm<sup>2</sup> e H<sub>2</sub>O</p>')==='<p>cm<sup>2</sup> e H<sub>2</sub>O</p>'),
+  await page.evaluate(()=>AtlasRich.clean('<p>cm<sup>2</sup> e H<sub>2</sub>O</p>')));
+await page.evaluate(()=>{const e=document.getElementById('comando');e.replaceChildren(document.createTextNode('H2O'));
+  const r=document.createRange(),t=e.firstChild;r.setStart(t,1);r.setEnd(t,2);const s=getSelection();s.removeAllRanges();s.addRange(r)});
+await page.keyboard.press('Control+Comma');
+ok('Ctrl+, deixa o texto em subscrito', (await page.innerHTML('#comando')).includes('<sub>2</sub>'), await page.innerHTML('#comando'));
 ok('Sem erros de JavaScript', errors.length===0, errors.join(' | '));
 await browser.close(); server.close();
 for (const x of results) console.log(x.join(' | '));

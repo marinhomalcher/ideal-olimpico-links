@@ -4,9 +4,11 @@
   let catalogoPromessa = null;
   function carregar() {
     if (!catalogoPromessa) {
+      const versao = document.querySelector('meta[name="atlas-versao"]')?.content || '';
+      const comVersao = arquivo => arquivo + (versao ? '?v=' + encodeURIComponent(versao) : '');
       catalogoPromessa = Promise.all([
-        fetch('catalogo-assuntos.json').then(r => { if (!r.ok) throw Error('Catálogo indisponível'); return r.json(); }),
-        fetch('catalogo-literatura.json').then(r => (r.ok ? r.json() : null)).catch(() => null)
+        fetch(comVersao('catalogo-assuntos.json')).then(r => { if (!r.ok) throw Error('Catálogo indisponível'); return r.json(); }),
+        fetch(comVersao('catalogo-literatura.json')).then(r => (r.ok ? r.json() : null)).catch(() => null)
       ]).then(([cat, lit]) => ({ ...(lit?.disciplines || {}), ...cat.disciplines }))
         .catch(e => { catalogoPromessa = null; throw e; });
     }

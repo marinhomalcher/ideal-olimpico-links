@@ -193,6 +193,32 @@ ok('Supervisor não usa a tela de conferência', r.status === 403, r.status);
 r = await call('/api/adm/conferencia', { token: tAna });
 ok('Professora não entra na tela do ADM', r.status === 401 || r.status === 403, r.status);
 
+// o expoente escrito no editor (cm², H₂O) tem de chegar inteiro ao banco
+{
+  const comSup = { ...Q('Uma área de 2916 cm<sup>2</sup> e um copo de H<sub>2</sub>O'), origem: 'autoral',
+                   dificuldade: 'Média', assunto: 'Áreas', bloom: 'Aplicar', tags: ['teste', 'automatico'] };
+  const envio = await call('/api/itens', { method: 'POST', token: tAna, body: { dados: comSup } });
+  const guardado = db.prepare('SELECT v.dados FROM itens i JOIN item_versoes v ON v.item_id=i.id AND v.versao=i.versao_atual WHERE i.codigo=?').get(envio.data.item.codigo);
+  ok('O sobrescrito e o subscrito chegam inteiros ao banco',
+    envio.status === 200 && JSON.parse(guardado.dados).comando.includes('<sup>2</sup>') && JSON.parse(guardado.dados).comando.includes('<sub>2</sub>'),
+    JSON.parse(guardado.dados).comando.slice(0, 90));
+}
+
+// catálogo de Geografia revisto pelos professores (30/11/2026)
+{
+  const cat = JSON.parse(fs.readFileSync(REPO + 'atlas/catalogo-assuntos.json', 'utf8')).disciplines.Geografia;
+  ok('Geografia: entraram os subtemas novos',
+    !!cat['Brasil']['Geopolítica']['Formação Territorial'] && !!cat['Geral']['Questões Ambientais']['Biomas'] &&
+    !!cat['Geral']['Física']['Geomorfologia'] && !!cat['Geral']['Econômica']['Modos de Produção'],
+    Object.keys(cat['Geral']['Questões Ambientais']).join(', '));
+  ok('Geografia: saíram os que os professores tiraram',
+    !cat['Geral']['Temática'] && !cat['Brasil']['Econômica']['Blocos Econômicos'] && !cat['Geral']['Física']['Relevo'],
+    Object.keys(cat['Geral']).join(', '));
+  ok('O catálogo é buscado com a versão da página (senão o navegador serve a árvore velha)',
+    fs.readFileSync(REPO + 'atlas/atlas-classificacao.js', 'utf8').includes("comVersao('catalogo-assuntos.json')") &&
+    fs.readFileSync(REPO + 'atlas/professor.html', 'utf8').includes("catalogo-assuntos.json?v="));
+}
+
 // telas
 const prof = fs.readFileSync(REPO + 'atlas/professor-conferir.html', 'utf8');
 ok('Tela do professor tem os quatro caminhos', ['b-certa', 'b-corrigir', 'b-problema', 'b-descarte'].every(id => prof.includes(id)));
