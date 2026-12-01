@@ -193,6 +193,17 @@ ok('Supervisor não usa a tela de conferência', r.status === 403, r.status);
 r = await call('/api/adm/conferencia', { token: tAna });
 ok('Professora não entra na tela do ADM', r.status === 401 || r.status === 403, r.status);
 
+// o expoente escrito no editor (cm², H₂O) tem de chegar inteiro ao banco
+{
+  const comSup = { ...Q('Uma área de 2916 cm<sup>2</sup> e um copo de H<sub>2</sub>O'), origem: 'autoral',
+                   dificuldade: 'Média', assunto: 'Áreas', bloom: 'Aplicar', tags: ['teste', 'automatico'] };
+  const envio = await call('/api/itens', { method: 'POST', token: tAna, body: { dados: comSup } });
+  const guardado = db.prepare('SELECT v.dados FROM itens i JOIN item_versoes v ON v.item_id=i.id AND v.versao=i.versao_atual WHERE i.codigo=?').get(envio.data.item.codigo);
+  ok('O sobrescrito e o subscrito chegam inteiros ao banco',
+    envio.status === 200 && JSON.parse(guardado.dados).comando.includes('<sup>2</sup>') && JSON.parse(guardado.dados).comando.includes('<sub>2</sub>'),
+    JSON.parse(guardado.dados).comando.slice(0, 90));
+}
+
 // telas
 const prof = fs.readFileSync(REPO + 'atlas/professor-conferir.html', 'utf8');
 ok('Tela do professor tem os quatro caminhos', ['b-certa', 'b-corrigir', 'b-problema', 'b-descarte'].every(id => prof.includes(id)));
