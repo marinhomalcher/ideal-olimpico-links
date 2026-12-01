@@ -22,7 +22,7 @@ ATLAS = banco de questões (BQI) do Grupo Ideal + módulo de **Redação** (corr
 |---|---|
 | Telas | https://idealolimpico.com.br/atlas/ (GitHub Pages; pasta `atlas/`) |
 | Servidor | Cloudflare Worker `atlas-api` (`worker.js`, `redacao-*.js`, `pessoas.js`), publicado sozinho a cada merge na `main` |
-| Banco | Cloudflare D1 `atlas-teste` (será o oficial). **Schema v22** |
+| Banco | Cloudflare D1 `atlas-teste` (será o oficial). **Schema v25** |
 | Arquivos | R2 `atlas-imagens`: `img/` (imagens das questões), `redacao/` (PDFs originais, privados), `backups/` (cópia diária do D1 às 3h17 de Brasília, guarda 60) |
 | E-mails | Microsoft Graph como `olimpiadas@grupoideal.com.br`; reserva: Apps Script (`ATLAS_MAILER_URL`) |
 | Portal de inscrições | mesmo repositório (`index.html`, `inscricoes/`; a homologação `teste-inscricoes/` foi apagada em 28/11/2026) — **NÃO MEXER** (exceção futura: só o "MEU DESEMPENHO", §7) |
@@ -42,11 +42,11 @@ O repositório é **público**: nada de segredo no código, **nenhuma planilha n
 2. **Fluxo:** branch nova a partir da `main` → commit → PR → testes passando (local e GitHub Actions) → **o próprio assistente faz o merge** (autorizado em 13/11/2026) → confere que está no ar → conta ao Marinho, passo a passo.
 3. **Mudou algo em `atlas/`:** rode `python3 _cloudflare/atlas-api/nova-versao.py AAAAMMDDx` (nova letra a cada entrega no dia). As páginas abertas se recarregam sozinhas.
 4. **Mudou o banco:**
-   - crie `migrations/00NN_*.sql`; a última é a **0024**, então a próxima é a 0025;
+   - crie `migrations/00NN_*.sql`; a última é a **0025**, então a próxima é a 0026;
    - acrescente o mesmo bloco no fim de `schema.sql` (`-- ---------- vN ----------`);
    - suba `meta.schema_versao`;
    - atualize as verificações "Schema N" em `teste-adm`, `teste-adm-hub`, `teste-alunos`, `teste-avaliacao-professor`, `teste-desempenho`, `teste-login`, `teste-provas`, `teste-selecoes`, `teste-redacao-cadastros`, `teste-redacao-encerrar-ano` e `teste-redacao-lotes`;
-   - crie um teste que aplique a migração sobre o schema anterior (ex.: `teste-avaliacao-professor`, migrações 0023 e 0024).
+   - crie um teste que aplique a migração sobre o schema anterior (ex.: `teste-avaliacao-professor`, migrações 0023, 0024 e 0025).
 
    **Aplicação:** o SQL entra sozinho no merge. O comando de implantação na Cloudflare é `npx wrangler d1 migrations apply atlas-teste --remote && npx wrangler deploy`. Se a migração falhar, nada é publicado.
 
@@ -118,11 +118,12 @@ cd _cloudflare/atlas-api/testes && ./rodar.sh            # todas
   - editor com imagens (R2) e LaTeX;
   - vários textos de apoio, fonte por alternativa e formato na prova;
   - colar alternativas;
-  - aviso de repetida;
+  - aviso de repetida, com a questão do banco lado a lado e as diferenças grifadas; "Descartada por repetição" em Minhas questões, com o botão "Enviar outra questão";
   - Meu resumo;
   - cartão "Força-tarefa" (classificador → `classificar.html`).
 - **Supervisor:**
-  - fila com os selos "possível repetida", "CLASSIFICAR" e "pronta para aprovar";
+  - fila com os selos "Repetida? N%" / "Parecida", "CLASSIFICAR" e "pronta para aprovar";
+  - na questão suspeita: comparação lado a lado, **Descartar por repetição** (o professor recebe e-mail e pedido para enviar outra) e **Não é repetida** (a dupla não é mais apontada);
   - decisões, edição, conserto e "Devolver ao ADM";
   - "Aviso da importação" (o que o ATLAS encontrou de estranho ao ler a prova) e a caixa "Primeira conferência" (quem conferiu e o que achou).
 - **Importar provas antigas do Word** (`atlas/admin-enviar-lote.html`, só ADM, 29 e 30/11/2026):
@@ -130,8 +131,16 @@ cd _cloudflare/atlas-api/testes && ./rodar.sh            # todas
   - gabarito pelo grifo amarelo, "Questão N" como marca, "TEXTO PARA AS QUESTÕES X E Y" vira grupo/testlet, referências no padrão ENEM;
   - equação (MathType) sempre vai para a lista de inserção manual;
   - o ADM vê questão por questão e usa Aprovar, Aprovar com ressalva, Editar (mesmo editor do professor, com "+ Adicionar outro texto") ou Reprovar;
-  - repetidas são detectadas antes e ficam escondidas, só no contador;
+  - repetidas são detectadas antes (com margem) e ficam escondidas, só no contador; as "parecidas" aparecem na conferência, lado a lado, para o ADM decidir;
   - o que o ATLAS estranhou vira **aviso**, que segue para o supervisor decidir — o Marinho não decide conteúdo.
+- **Questões repetidas com margem** (01/12/2026, migração 0025, schema 25; regra em `semelhanca.js`, teste `teste-repetidas.mjs`):
+  - **repetida** = enunciado (texto-base + textos extras + comando) com 60% ou mais em comum (pares de palavras, sobre o menor) **e** pelo menos 3 das 5 alternativas iguais em qualquer ordem ("1,0 hora" = "1 hora"); alternativas só de fórmula/imagem nas duas → enunciado **e** comando ≥ 60%. Equações, imagens, acentos, pontuação e referência ficam fora;
+  - **parecida** = as 5 alternativas iguais (60 letras ou mais) com enunciado diferente; não trava o envio, só aparece ao supervisor e no lote;
+  - medida no banco real (01/12/2026): 340 repetidas com enunciado 89–100% igual; as novas, no máximo 50%; mesmo texto com outra pergunta não é apontado;
+  - envio do professor/digitador/ADM/grupo: 409 só para repetida (com o texto da outra para comparar); "Enviar assim mesmo" (`confirmar_repetida`) grava a suspeita nas duas pontas;
+  - colunas `itens.busca` (índice), `suspeita_id`/`suspeita` (fila), `repetida_de_id` (descarte por repetição) e tabela `repetidas_ignoradas`; toda edição zera a `assinatura` e `preencherIndices` recalcula índice e suspeita;
+  - rotas: `POST /api/supervisor/itens/:cod/decisao` com `repetida_de`; `POST /api/supervisor/itens/:cod/nao-repetida {outra}`;
+  - a rotina de importação usa a mesma regra em `importar-provas/semelhanca.py` (fora do repositório).
 - **Primeira conferência pelo professor** (30/11/2026, PRs #196 e #197; tabela `conferencias`, schema 24):
   - vale **só para questão sem classificação** (lote de provas antigas ou digitador); a escrita pelo professor continua indo direto ao supervisor;
   - o ADM distribui em `atlas/admin-conferir.html`, **em roda** (um para cada professor e recomeça), sem prazo, nunca para quem escreveu a questão; o giro fica em `meta.giro_conferencia_<disciplina>`;

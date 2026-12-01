@@ -105,11 +105,11 @@ ok('Schema 25', r.data.schema === '25', r.data.schema);
   m.exec(SQL.split('-- ---------- v23 ----------')[0]); m.exec(fs.readFileSync(REPO + '_cloudflare/atlas-api/migrations/0023_avaliacao_votos.sql', 'utf8'));
   ok('Migração 0023 cria avaliacao_votos sobre o schema 22 e marca a versão 23', m.prepare("SELECT COUNT(*) AS n FROM sqlite_master WHERE name = 'avaliacao_votos'").get().n === 1 && m.prepare("SELECT valor FROM meta WHERE chave = 'schema_versao'").get().valor === '23');
   m.exec(fs.readFileSync(REPO + '_cloudflare/atlas-api/migrations/0024_conferencia_professor.sql', 'utf8'));
-  ok('Migração 0024 cria conferencias sobre o schema 23 e marca a versão 24', m.prepare("SELECT COUNT(*) AS n FROM sqlite_master WHERE name = 'conferencias'").get().n === 1 && m.prepare("SELECT valor FROM meta WHERE chave = 'schema_versao'").get().valor === '24'); }
+  ok('Migração 0024 cria conferencias sobre o schema 23 e marca a versão 24', m.prepare("SELECT COUNT(*) AS n FROM sqlite_master WHERE name = 'conferencias'").get().n === 1 && m.prepare("SELECT valor FROM meta WHERE chave = 'schema_versao'").get().valor === '24');
   m.exec(fs.readFileSync(REPO + '_cloudflare/atlas-api/migrations/0025_repetidas_margem.sql', 'utf8'));
   ok('Migração 0025 acrescenta as colunas das repetidas e a tabela repetidas_ignoradas sobre o schema 24 e marca a versão 25',
     ['busca','suspeita_id','suspeita','repetida_de_id'].every(c => m.prepare("SELECT COUNT(*) AS n FROM pragma_table_info('itens') WHERE name = ?").get(c).n === 1) &&
-    m.prepare("SELECT COUNT(*) AS n FROM sqlite_master WHERE name = 'repetidas_ignoradas'").get().n === 1 && m.prepare("SELECT valor FROM meta WHERE chave = 'schema_versao'").get().valor === '25');
+    m.prepare("SELECT COUNT(*) AS n FROM sqlite_master WHERE name = 'repetidas_ignoradas'").get().n === 1 && m.prepare("SELECT valor FROM meta WHERE chave = 'schema_versao'").get().valor === '25'); }
 ok('Cópia de segurança inclui as tabelas da aprovação (etapas A e B)', /'professor_series', 'dias_nao_uteis', 'avaliacao_professores', 'avaliacao_visualizacoes', 'avaliacao_pedidos', 'avaliacao_mensagens', 'avaliacao_votos'/.test(fs.readFileSync(REPO + '_cloudflare/atlas-api/worker.js', 'utf8')));
 
 // ---- e-mail de aviso: só o aviso, sem a prova ----
