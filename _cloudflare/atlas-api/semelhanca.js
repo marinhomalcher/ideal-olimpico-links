@@ -8,7 +8,9 @@
 //               E pelo menos 3 das 5 alternativas iguais (em qualquer ordem).
 //               Se as alternativas não têm texto (só equação ou imagem) nas duas:
 //               enunciado E comando com 60% ou mais em comum.
-//   PARECIDA  = 4 ou 5 alternativas iguais, mas o enunciado é outro: o Supervisor decide.
+//   PARECIDA  = as 5 alternativas iguais (e com texto de verdade: 60 letras ou mais somadas), mas o enunciado
+//               é outro. Não trava o envio: aparece para o Supervisor e no lote do ADM, que decidem.
+//               Alternativas genéricas ("I e II", "0, 1, 2, 3, 4") não contam.
 //
 // Não basta o texto-base ser igual: várias questões usam o mesmo texto com perguntas diferentes.
 // Ficam de fora: equações, imagens, formatação, acentos, pontuação, maiúsculas e a referência.
@@ -96,7 +98,8 @@ export function alternativasParecidas(x, y) {
 }
 
 function preparar(ind) {
-  return { ...ind, pe: pares(ind.e), pc: pares(ind.c), comTexto: ind.a.filter(Boolean).length };
+  return { ...ind, pe: pares(ind.e), pc: pares(ind.c), comTexto: ind.a.filter(Boolean).length,
+    letras: ind.a.reduce((n, a) => n + a.replace(/ /g, '').length, 0) };
 }
 
 export function comparar(x, y) {
@@ -111,7 +114,7 @@ export function comparar(x, y) {
 export function veredito(x, y, c) {
   if (x.comTexto >= 3 && y.comTexto >= 3) {
     if (c.enunciado >= MARGEM && c.alternativas >= 3) return 'repetida';
-    if (c.alternativas >= 4) return 'parecida';
+    if (c.alternativas === 5 && x.letras >= 60 && y.letras >= 60) return 'parecida';
     return null;
   }
   if (c.enunciado >= MARGEM && c.comando >= MARGEM) return 'repetida';

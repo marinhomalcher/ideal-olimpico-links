@@ -1041,7 +1041,8 @@ async function repetidasDe(env, disciplina, dados, excluirId = null, { comDados 
   const lista = cands || await candidatosDe(env, disciplina);
   const ign = excluirId ? ((await ignoradas(env, [excluirId])).get(excluirId) || new Set()) : new Set();
   const achadas = procurar(dados, lista, { excluirId, ignorar: ign });
-  if (comDados && achadas[0]) achadas[0].dados = await dadosParaComparar(env, achadas[0].id);
+  const prim = achadas.find(a => a.tipo === 'repetida') || achadas[0];
+  if (comDados && prim) prim.dados = await dadosParaComparar(env, prim.id);
   return achadas;
 }
 const semId = lista => lista.map(({ id, ...r }) => r);
@@ -1100,7 +1101,7 @@ async function enviarSemClassificacao(env, request, autorId, origemEnvio) {
   // Importação de prova antiga (só o ADM): questionamentos da leitura automática para o Supervisor decidir.
   const avisos = origemEnvio === 'adm' ? limparAvisosImportacao(body.avisos) : [];
   const achadas = await repetidasDe(env, disciplina, dadosObj, null, { comDados: body.confirmar_repetida !== true });
-  if (body.confirmar_repetida !== true && achadas.length) throw erroRepetida(achadas);
+  if (body.confirmar_repetida !== true && achadas.some(a => a.tipo === 'repetida')) throw erroRepetida(achadas.filter(a => a.tipo === 'repetida'));
   for (let tentativa = 0; tentativa < 10; tentativa++) {
     const codigo = await sortearCodigoLivre(env, LETRA_PROVISORIA);
     try {
@@ -1268,7 +1269,7 @@ async function criarGrupoSemClassificacao(env, request, autorId, origemEnvio) {
   for (const c of completos) achadasG.push(await repetidasDe(env, disciplina, c, null, { cands: candsG }));
   if (body.confirmar_repetida !== true) {
     const todas = [];
-    for (const lista of achadasG) for (const r of lista) if (!todas.some(t => t.codigo === r.codigo)) todas.push(r);
+    for (const lista of achadasG) for (const r of lista) if (r.tipo === 'repetida' && !todas.some(t => t.codigo === r.codigo)) todas.push(r);
     if (todas.length) throw erroRepetida(todas);
   }
   for (let tentativa = 0; tentativa < 10; tentativa++) {
@@ -1326,11 +1327,10 @@ async function criarGrupo(request, env, user) {
   for (const c of completos) achadasG.push(await repetidasDe(env, user.disciplina, c, null, { cands: candsG }));
   if (body.confirmar_repetida !== true) {
     const todas = [];
-    for (const lista of achadasG) for (const r of lista) if (!todas.some(t => t.codigo === r.codigo)) todas.push(r);
+    for (const lista of achadasG) for (const r of lista) if (r.tipo === 'repetida' && !todas.some(t => t.codigo === r.codigo)) todas.push(r);
     if (todas.length) {
-      const ord = todas.sort((a, b) => (a.tipo === b.tipo ? 0 : a.tipo === 'repetida' ? -1 : 1));
-      ord[0].dados = await dadosParaComparar(env, ord[0].id);
-      throw erroRepetida(ord);
+      todas[0].dados = await dadosParaComparar(env, todas[0].id);
+      throw erroRepetida(todas);
     }
   }
   for (let tentativa = 0; tentativa < 10; tentativa++) {
@@ -1379,7 +1379,7 @@ async function rotasItens(request, env, path) {
     const dadosObj = JSON.parse(dados);
     const assinatura = await assinaturaDe(dadosObj);
     const achadas = await repetidasDe(env, user.disciplina, dadosObj, null, { comDados: body.confirmar_repetida !== true });
-    if (body.confirmar_repetida !== true && achadas.length) throw erroRepetida(achadas);
+    if (body.confirmar_repetida !== true && achadas.some(a => a.tipo === 'repetida')) throw erroRepetida(achadas.filter(a => a.tipo === 'repetida'));
     for (let tentativa = 0; tentativa < 10; tentativa++) {
       const codigo = await sortearCodigoLivre(env, user.disciplina);
       try {
