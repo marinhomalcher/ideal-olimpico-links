@@ -85,8 +85,8 @@ function updateSubthemes(){const tree=catalogo[disc.value]?.[assunto.value]||{};
 function updateLevel4(){const tree=catalogo[disc.value]?.[assunto.value]?.[subtema.value]||{};const items=children(tree);document.querySelector('#nivel4-row').hidden=!items.length;fill(nivel4,items,'Selecione o detalhamento');updateLevel5()}
 function updateLevel5(){const tree=catalogo[disc.value]?.[assunto.value]?.[subtema.value]?.[nivel4.value]||{};const items=children(tree);document.querySelector('#nivel5-row').hidden=!items.length;fill(nivel5,items,'Selecione o detalhamento adicional')}
 Promise.all([
-  fetch('catalogo-assuntos.json').then(response=>{if(!response.ok)throw Error('Catálogo indisponível');return response.json()}),
-  fetch('catalogo-literatura.json').then(response=>response.ok?response.json():null).catch(()=>null),
+  fetch('catalogo-assuntos.json?v='+(document.querySelector('meta[name="atlas-versao"]')?.content||'')).then(response=>{if(!response.ok)throw Error('Catálogo indisponível');return response.json()}),
+  fetch('catalogo-literatura.json?v='+(document.querySelector('meta[name="atlas-versao"]')?.content||'')).then(response=>response.ok?response.json():null).catch(()=>null),
   window.ATLAS_AUTH_READY
 ]).then(([catalog,literatura,usuario])=>{
   loggedUser=usuario;

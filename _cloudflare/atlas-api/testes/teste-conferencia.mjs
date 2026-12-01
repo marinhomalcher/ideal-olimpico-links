@@ -204,6 +204,21 @@ ok('Professora não entra na tela do ADM', r.status === 401 || r.status === 403,
     JSON.parse(guardado.dados).comando.slice(0, 90));
 }
 
+// catálogo de Geografia revisto pelos professores (30/11/2026)
+{
+  const cat = JSON.parse(fs.readFileSync(REPO + 'atlas/catalogo-assuntos.json', 'utf8')).disciplines.Geografia;
+  ok('Geografia: entraram os subtemas novos',
+    !!cat['Brasil']['Geopolítica']['Formação Territorial'] && !!cat['Geral']['Questões Ambientais']['Biomas'] &&
+    !!cat['Geral']['Física']['Geomorfologia'] && !!cat['Geral']['Econômica']['Modos de Produção'],
+    Object.keys(cat['Geral']['Questões Ambientais']).join(', '));
+  ok('Geografia: saíram os que os professores tiraram',
+    !cat['Geral']['Temática'] && !cat['Brasil']['Econômica']['Blocos Econômicos'] && !cat['Geral']['Física']['Relevo'],
+    Object.keys(cat['Geral']).join(', '));
+  ok('O catálogo é buscado com a versão da página (senão o navegador serve a árvore velha)',
+    fs.readFileSync(REPO + 'atlas/atlas-classificacao.js', 'utf8').includes("comVersao('catalogo-assuntos.json')") &&
+    fs.readFileSync(REPO + 'atlas/professor.html', 'utf8').includes("catalogo-assuntos.json?v="));
+}
+
 // telas
 const prof = fs.readFileSync(REPO + 'atlas/professor-conferir.html', 'utf8');
 ok('Tela do professor tem os quatro caminhos', ['b-certa', 'b-corrigir', 'b-problema', 'b-descarte'].every(id => prof.includes(id)));
