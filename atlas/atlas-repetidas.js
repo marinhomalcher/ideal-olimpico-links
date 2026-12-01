@@ -16,7 +16,8 @@
 .atlas-rep-selo{display:inline-block;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:bold;background:#fde2d6;color:#a8320a}
 .atlas-rep-selo.cinza{background:#eee6e8;color:#5b5054}
 .atlas-rep-selo.amarelo{background:#fff2c2;color:#7a5a00}
-.atlas-rep-nota{font-size:12px;color:#70676b;margin:6px 0 0}`;
+.atlas-rep-nota{font-size:12px;color:#70676b;margin:6px 0 0}
+.repetida-box .atlas-rep-nota{color:#fff3ec}`;
   if (!document.getElementById('atlas-repetidas-css')) {
     const st = document.createElement('style'); st.id = 'atlas-repetidas-css'; st.textContent = css; document.head.append(st);
   }
