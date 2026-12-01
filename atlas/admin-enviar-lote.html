@@ -290,9 +290,9 @@ function renderSeguro(htmlTexto,destino){
     // equação: desenha a fórmula a partir do LaTeX, como o Editar e as telas do Supervisor já fazem
     if(no.tagName==='SPAN'&&no.classList.contains('atlas-equation')){
       const latex=no.getAttribute('data-latex')||no.textContent||'';
-      const eq=document.createElement('span');eq.className='atlas-equation';eq.dataset.latex=latex;
-      try{eq.innerHTML=AtlasRich.mathMarkup(latex)}catch{eq.textContent=latex}
-      return eq}
+      const formula=document.createElement('span');formula.className='atlas-equation';formula.dataset.latex=latex;
+      try{formula.innerHTML=AtlasRich.mathMarkup(latex);}catch{formula.textContent=latex;}
+      return formula}
     const el=document.createElement(no.tagName.toLowerCase());
     for(const f of no.childNodes){const c=copia(f);if(c)el.append(c)}
     return el;

@@ -235,7 +235,8 @@ ok('Tela: a equação aparece desenhada na inspeção, não como código',
   await page.evaluate(()=>{const d=document.createElement('div');
     renderSeguro('<p>Entao <span class="atlas-equation" data-latex="S_{A}">S_{A}</span> vale</p>',d);
     const eq=d.querySelector('.atlas-equation');
-    return !!eq && !!eq.querySelector('.katex') && !d.textContent.includes('S_{A}')}),
+    const desenho=eq&&eq.querySelector('.katex-html');
+    return !!desenho && !desenho.textContent.includes('_')}),
   await page.evaluate(()=>{const d=document.createElement('div');
     renderSeguro('<p><span class="atlas-equation" data-latex="S_{A}">S_{A}</span></p>',d);return d.innerHTML.slice(0,120)}));
 ok('Tela: o gabarito aparece marcado em verde', (await page.textContent('#i-alts li.certa')).includes('B'), await page.textContent('#i-alts li.certa'));
