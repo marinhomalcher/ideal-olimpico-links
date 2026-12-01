@@ -105,7 +105,17 @@ function limparColado(t){return String(t||'').replace(/\r\n?/g,'\n').split('\n')
     handle.addEventListener('pointerdown',e=>{if(!selImg)return;e.preventDefault();handle.setPointerCapture(e.pointerId);const ed=selImg.closest('.rich-editor');drag={x:e.clientX,w:selImg.getBoundingClientRect().width,area:Math.max(ed.clientWidth-24,1),ed}});
     handle.addEventListener('pointermove',e=>{if(!drag)return;const pct=Math.max(10,Math.min(100,Math.round((drag.w+e.clientX-drag.x)/drag.area*100)));selImg.style.width=pct+'%';place()});
     const endDrag=()=>{if(!drag)return;const ed=drag.ed;drag=null;ed.dispatchEvent(new Event('input',{bubbles:true}))};handle.addEventListener('pointerup',endDrag);handle.addEventListener('pointercancel',endDrag);
-    document.addEventListener('keydown',e=>{if(!selImg||!(e.target.closest?.('.rich-editor')))return;if(e.altKey&&(e.key==='ArrowLeft'||e.key==='ArrowRight')){e.preventDefault();const cur=widthPct(selImg.style.width)||100;selImg.style.width=Math.max(10,Math.min(100,cur+(e.key==='ArrowRight'?5:-5)))+'%';place();selImg.closest('.rich-editor').dispatchEvent(new Event('input',{bubbles:true}))}});
+    document.addEventListener('keydown',e=>{if(!selImg)return;
+      // Delete ou Backspace apaga a imagem escolhida. O clique na imagem não deixa cursor nenhum
+      // no texto, então sem isto a tecla não tinha o que apagar.
+      if(e.key==='Delete'||e.key==='Backspace'){
+        if(e.target!==document.body&&!e.target.closest?.('.rich-editor'))return;
+        const alvo=selImg,ed=alvo.closest('.rich-editor');
+        e.preventDefault();hideHandle();alvo.remove();
+        if(ed){ed.focus();ed.dispatchEvent(new Event('input',{bubbles:true}))}
+        return}
+      if(!e.target.closest?.('.rich-editor'))return;
+      if(e.altKey&&(e.key==='ArrowLeft'||e.key==='ArrowRight')){e.preventDefault();const cur=widthPct(selImg.style.width)||100;selImg.style.width=Math.max(10,Math.min(100,cur+(e.key==='ArrowRight'?5:-5)))+'%';place();selImg.closest('.rich-editor').dispatchEvent(new Event('input',{bubbles:true}))}});
     if(!document.getElementById('atlas-img-style')){const st=document.createElement('style');st.id='atlas-img-style';st.textContent='.atlas-img-handle{position:absolute;width:18px;height:18px;background:#98151d;border:2px solid #fff;border-radius:4px;box-shadow:0 1px 4px #0006;cursor:nwse-resize;z-index:50;touch-action:none}.atlas-img-badge{position:absolute;background:#98151dd9;color:#fff;font:bold 11px Arial,sans-serif;padding:2px 6px;border-radius:4px;z-index:50;pointer-events:none}.rich-editor img.atlas-img-selected{outline:2px solid #98151d;outline-offset:2px}.rich-editor img{cursor:pointer}';document.head.append(st)}
     const eqDialog=document.getElementById('equation-dialog'),eqInput=document.getElementById('equation-input'),eqPreview=document.getElementById('equation-preview');let editedEquation=null;
     function openEquation(node){editedEquation=node;document.getElementById('eq-title').textContent='Editar equação';document.getElementById('equation-insert').textContent='Salvar';eqInput.value=node.dataset.latex||'';updateEquationPreview();eqDialog.showModal();eqInput.focus()}

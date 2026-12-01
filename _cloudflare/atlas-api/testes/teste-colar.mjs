@@ -151,6 +151,19 @@ await colarMisto('#alt-b',{texto:'\\(x^2 - 4x + 4 = 0\\)',html:null,png:false});
 ok('Formato \\(…\\) também', (await page.$$('#alt-b .atlas-equation')).length===1, await page.innerHTML('#alt-b'));
 await colarMisto('#alt-c',{texto:'x^2 - 4x + 4 = 0',html:null,png:false});
 ok('Alternativa só com fórmula sem $ também vira equação', (await page.$$('#alt-c .atlas-equation')).length===1, (await page.$$('#alt-c .atlas-equation')).length+' '+await page.innerHTML('#alt-c'));
+// Apagar a figura: clicar nela e teclar Delete
+await page.evaluate(()=>{const e=document.getElementById('comando');
+  const p1=document.createElement('p');p1.textContent='antes';
+  const p2=document.createElement('p');const img=document.createElement('img');
+  img.alt='Imagem da questão';
+  img.src='data:image/png;base64,'+'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+  p2.append(img);const p3=document.createElement('p');p3.textContent='depois';
+  e.replaceChildren(p1,p2,p3)});
+await page.click('#comando img');
+ok('A figura fica marcada ao clicar', (await page.$$('#comando img.atlas-img-selected')).length===1);
+await page.keyboard.press('Delete');
+ok('Delete apaga a figura escolhida', (await page.$$('#comando img')).length===0 && (await page.textContent('#comando')).includes('depois'), await page.innerHTML('#comando'));
+
 // Sobrescrito e subscrito pelo teclado (cm², H₂O) — Ctrl+. e Ctrl+, , como no Google Docs
 await page.evaluate(()=>{const e=document.getElementById('comando');e.focus();e.replaceChildren(document.createTextNode('area de 2916 cm2'))});
 await page.evaluate(()=>{const e=document.getElementById('comando');const r=document.createRange();const t=e.firstChild;
