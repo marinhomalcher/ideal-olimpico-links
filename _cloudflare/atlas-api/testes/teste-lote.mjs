@@ -163,6 +163,19 @@ ok('Repetidas: a que ninguém mandou não aparece', !r.data.repetidas['9']);
 ok('Repetidas: acha também a que foi enviada dentro de um grupo', !!r.data.repetidas['10'], JSON.stringify(r.data.repetidas['10'] || null));
 ok('Repetidas: a imagem não entra na comparação', (await call('/api/adm/itens/repetidas', { method: 'POST', token: tAdm, body: { itens: [
   { n: 1, disciplina: 'Literatura', dados: { ...lote.questoes[0].dados, 'texto-base': lote.questoes[0].dados['texto-base'] + '<p><img src=""></p>' } } ] } })).data.repetidas['1'] !== undefined);
+// a questão que "fica para você inserir à mão" vai sem alternativas separadas: a tela manda o texto
+// em bloco (campo "comparar" do arquivo) e o ATLAS acha as alternativas da outra dentro dele (01/12/2026)
+const TEXTO_BLOCO = '<p>Texto fictício sobre o Antigo Regime e as revoluções do século XVIII na Europa.</p>';
+const LONGAS = { 'alt-a': '<p>monarquia absolutista francesa</p>', 'alt-b': '<p>república parlamentar inglesa</p>', 'alt-c': '<p>império colonial português</p>', 'alt-d': '<p>federação suíça moderna</p>', 'alt-e': '<p>confederação alemã</p>' };
+r = await call('/api/adm/itens/enviar', { method: 'POST', token: tAdm, body: { disciplina: 'História', avisos: [], dados: Q('O regime que o texto descreve é a', { 'texto-base': TEXTO_BLOCO, ...LONGAS }) } });
+const xBloco = r.data.item.codigo;
+const emBloco = (alts) => ({ 'texto-base': TEXTO_BLOCO + '<p>O regime que o texto descreve é a</p>' + alts.map((a, k) => '<p>' + 'abcde'[k] + ') ' + a + '</p>').join(''),
+  comando: '<p>Disponível em: http://exemplo.test. Acesso em: 1 jan. 2026.</p>' });
+r = await call('/api/adm/itens/repetidas', { method: 'POST', token: tAdm, body: { itens: [
+  { n: 58, disciplina: 'História', dados: emBloco(['monarquia absolutista francesa', 'república parlamentar inglesa', 'império colonial português', 'federação suíça moderna', 'confederação alemã']) },
+  { n: 59, disciplina: 'História', dados: emBloco(['cidade-estado grega', 'califado de Córdoba', 'xogunato japonês', 'reino de Gana', 'império asteca']) } ] } });
+ok('Repetidas: a manual que veio em bloco também é achada no banco', r.data.repetidas['58'] && r.data.repetidas['58'][0].codigo === xBloco, JSON.stringify(r.data.repetidas).slice(0, 200));
+ok('Repetidas: bloco com o mesmo texto mas outras alternativas não é dada como repetida', !r.data.repetidas['59'], JSON.stringify(r.data.repetidas['59'] || null));
 r = await call('/api/adm/itens/repetidas', { method: 'POST', body: { itens: [] } });
 ok('Repetidas: sem login do ADM é recusado', r.status === 401 || r.status === 403, r.status);
 r = await call('/api/adm/itens/repetidas', { method: 'POST', token: tAdm, body: { itens: Array.from({ length: 301 }, (_, k) => ({ n: k, disciplina: 'Literatura', dados: Q('x' + k) })) } });
