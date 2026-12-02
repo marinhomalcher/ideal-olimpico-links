@@ -192,6 +192,10 @@ const loteTela = {
     { n: 2, disciplina: 'Geografia', situacao: 'aviso', titulo: 'Fictícia com imagem', dados: Q('Enunciado fictício da questão dois', { 'texto-base': '<p><img src="data:image/png;base64,' + PNG + '"></p>', referencia: 'Disponível em: http://exemplo.test/figura. Acesso em: 1 jan. 2026.',
       textos_extras: [{ texto: '<p>Segundo texto fictício, com imagem.</p><p><img src="data:image/png;base64,' + PNG + '"></p>', referencia: 'OUTRO AUTOR, B. Exemplo. Belém: Editora, 2026.' }] }), avisos: [{ onde: 'Imagem', problema: 'Recortada do Word', sugestao: 'Conferir se está legível', trecho: '' }] },
     { n: 3, disciplina: 'Matemática', situacao: 'manual', titulo: 'Fictícia manual', motivo: 'equação do MathType', previa: '<p>Enunciado fictício da questão três, com equação.</p>' },
+    // manual (sem gabarito) que JÁ está no banco: tem de ser reconhecida, senão o ADM a insere à toa
+    { n: 8, disciplina: 'História', situacao: 'manual', titulo: 'Manual que já está no banco', motivo: 'gabarito não encontrado (sem marca de pincel e sem a linha "Gabarito:")',
+      previa: '<p>Primeira questão fictícia do grupo</p>',
+      comparar: { ...Q('Primeira questão fictícia do grupo', { gabarito: '' }), 'texto-base': TEXTO_GRUPO['texto-base'], referencia: TEXTO_GRUPO.referencia } },
     { n: 4, disciplina: 'Filosofia', situacao: 'direto', titulo: 'Fictícia para tirar do lote', dados: Q('Enunciado fictício da questão quatro'), avisos: [] },
     { n: 5, disciplina: 'Biologia', situacao: 'direto', titulo: 'Fictícia que divide o texto', grupo: 'g05', dados: Q('Enunciado fictício da questão cinco', { 'texto-base': '<p>Texto fictício dividido pelas questões cinco e seis.</p>', referencia: 'FONTE FICTÍCIA, B. Exemplo, 2026.' }), avisos: [] },
     { n: 6, disciplina: 'Biologia', situacao: 'direto', titulo: 'A outra que divide o texto', grupo: 'g05', dados: Q('Enunciado fictício da questão seis', { 'texto-base': '<p>Texto fictício dividido pelas questões cinco e seis.</p>', referencia: 'FONTE FICTÍCIA, B. Exemplo, 2026.' }), avisos: [] },
@@ -208,7 +212,7 @@ ok('Tela: abre direto no passo 1 (escolher o arquivo)', await page.isVisible('#a
 await page.setInputFiles('#arquivo', { name: 'PROVA_DA_TELA.lote.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(loteTela), 'utf8') });
 await page.waitForSelector('#box-previa:not([hidden])');
 await page.waitForSelector('#box-repetidas:not([hidden])');
-ok('Tela: avisa, antes da conferência, o que já está no banco', (await page.textContent('#c-repetida')) === '1' && (await page.textContent('#app-status')).includes('já está no banco'), await page.textContent('#app-status'));
+ok('Tela: avisa, antes da conferência, o que já está no banco', (await page.textContent('#c-repetida')) === '2' && (await page.textContent('#app-status')).includes('já estão no banco'), await page.textContent('#app-status'));
 ok('Tela: a repetida nem aparece na tabela', !(await page.textContent('#tbody')).includes('Já está no banco') && !(await page.$$eval('#tbody tr', ls => ls.some(l => l.children[0].textContent.trim() === '07'))));
 ok('Tela: o filtro "já no banco" mostra quais são', await page.evaluate(async () => { document.querySelector('#f-repetida').click(); await new Promise(r => setTimeout(r, 120));
   const ls = [...document.querySelectorAll('#tbody tr')]; const so7 = ls.length === 1 && ls[0].children[0].textContent.trim() === '07';
@@ -225,6 +229,10 @@ ok('Tela: o filtro "só as diretas" mostra só elas, e a conferência anda dentr
     await new Promise(r => setTimeout(r, 120));
     return soDiretas && naFila;
   }));
+ok('Tela: a manual que já está no banco sai da conta das manuais e da lista para baixar',
+  (await page.textContent('#c-manual')) === '1' &&
+  await page.evaluate(()=>!document.querySelector('#tbody').textContent.includes('Manual que já está no banco')),
+  await page.textContent('#c-manual'));
 ok('Tela: prévia conta direto, com aviso e manual', (await page.textContent('#c-direto')) === '4' && (await page.textContent('#c-aviso')) === '1' && (await page.textContent('#c-manual')) === '1',
   [await page.textContent('#c-direto'), await page.textContent('#c-aviso'), await page.textContent('#c-manual')].join('/'));
 ok('Tela: sem conferir, o botão de enviar fica travado', await page.isDisabled('#enviar') && (await page.textContent('#conf-n')) === '0', await page.textContent('#enviar'));
