@@ -11,6 +11,7 @@ import { rotaPessoasPlanilha } from './pessoas-planilha.js';
 import { rotaAlunosAdm, rotaAlunosPortal } from './alunos.js';
 import { rotaCalendarioAdm } from './calendario.js';
 import { rotaProvasAdm, provaDaSelecao, provasAbertasDaDisciplina, provaParaNovaSelecao, ligarSelecao, desligarSelecao, fecharProvaSeCompleta, aoDevolverSelecao, entregarProva } from './provas.js';
+import { indiceDe, procurar } from './semelhanca.js';
 import { abrirAvaliacao, resumoAvaliacao, rotaAvaliacoesProfessor, rotaAvaliacoesSupervisor, rotaAvaliacoesAdm } from './avaliacoes.js';
 // Administração: login "Entrar com Google", liberado SOMENTE para o e-mail em ADMIN_EMAIL.
 // Professores e Supervisores: login por código no e-mail institucional.
@@ -910,13 +911,17 @@ async function usuarioDaSessao(request, env) {
   return user;
 }
 
+// Suspeita de repetida que ainda vale: a outra questão não foi descartada e a dupla não foi marcada como "não é repetida".
+const SQL_SUSPEITA_VALE = "(i.suspeita_id IS NOT NULL AND EXISTS (SELECT 1 FROM itens rr WHERE rr.id = i.suspeita_id AND rr.situacao <> 'descartado') " +
+  "AND NOT EXISTS (SELECT 1 FROM repetidas_ignoradas ig WHERE ig.a_id = min(i.id, i.suspeita_id) AND ig.b_id = max(i.id, i.suspeita_id)))";
 const SQL_RESUMO_ITEM =
   'SELECT i.id, i.codigo, i.disciplina, i.situacao, i.versao_atual, i.criado_em, i.atualizado_em, i.grupo_id, i.ordem_grupo, (SELECT gg.codigo FROM grupos gg WHERE gg.id = i.grupo_id) AS grupo_codigo, ' +
   'u.nome AS autor, json_extract(v.dados, \'$.assunto\') AS assunto, json_extract(v.dados, \'$.tags\') AS tags, (v.autor_id <> i.autor_id AND ue.papel = \'supervisor\') AS editada_supervisor, (v.autor_id <> i.autor_id AND ue.papel = \'adm\') AS corrigida_adm, ' +
   '(SELECT r.motivo FROM revisoes r WHERE r.item_id = i.id ORDER BY r.id DESC LIMIT 1) AS ultimo_motivo, ' +
   '(COALESCE(json_extract(v.dados, \'$.assunto\'), \'\') = \'\' OR COALESCE(json_extract(v.dados, \'$.bloom\'), \'\') = \'\' OR COALESCE(json_extract(v.dados, \'$.dificuldade\'), \'\') = \'\' OR ((u.papel = \'adm\' OR u.digitador = 1) AND json_array_length(COALESCE(json_extract(v.dados, \'$.tags\'), \'[]\')) < 2)) AS classificar, ' +
   '(CASE WHEN u.papel = \'adm\' THEN \'adm\' WHEN u.digitador = 1 THEN \'digitador\' ELSE \'professor\' END) AS autor_tipo, ' +
-  '(i.assinatura IS NOT NULL AND i.assinatura <> \'\' AND EXISTS (SELECT 1 FROM itens rr WHERE rr.disciplina = i.disciplina AND rr.assinatura = i.assinatura AND rr.id <> i.id AND rr.situacao <> \'descartado\')) AS tem_repetida, ' +
+  SQL_SUSPEITA_VALE + ' AS tem_repetida, (CASE WHEN ' + SQL_SUSPEITA_VALE + ' THEN i.suspeita END) AS suspeita, ' +
+  '(SELECT rr.codigo FROM itens rr WHERE rr.id = i.suspeita_id) AS suspeita_codigo, (SELECT rd.codigo FROM itens rd WHERE rd.id = i.repetida_de_id) AS repetida_de, ' +
   '(SELECT r.decisao FROM revisoes r WHERE r.item_id = i.id ORDER BY r.id DESC LIMIT 1) AS ultima_decisao, ' +
   '(SELECT uc.nome FROM eventos ec JOIN usuarios uc ON uc.id = ec.usuario_id WHERE ec.item_id = i.id AND ec.acao = \'item_classificado\' ORDER BY ec.id DESC LIMIT 1) AS classificada_por, ' +
   '(SELECT COALESCE(json_array_length(json_extract(ea.detalhe, \'$.avisos\')), 0) FROM eventos ea WHERE ea.item_id = i.id AND ea.acao = \'item_enviado\' ORDER BY ea.id LIMIT 1) AS avisos_importacao ' +
@@ -943,8 +948,9 @@ function podeVer(user, item, autorId, conferindo = false) {
 }
 
 // ---------- questões repetidas ----------
-// Assinatura = SHA-256 do texto-base + comando + alternativas, sem formatação, acentos, pontuação e espaços.
-// Imagens não entram (só o texto). Questão só com imagens fica sem assinatura (não dá para comparar).
+// Desde 01/12/2026 a comparação é com MARGEM (semelhanca.js): enunciado com 60% ou mais em comum E pelo menos
+// 3 das 5 alternativas iguais. A assinatura (SHA-256 do texto) continua só como marca de "índice desatualizado":
+// toda edição põe assinatura = NULL, e preencherIndices recalcula a assinatura, o índice (busca) e a suspeita.
 function textoPlano(html) {
   return String(html || '')
     .replace(/<span class="katex-mathml">[\s\S]*?<\/span>/g, ' ')
@@ -955,44 +961,114 @@ function textoPlano(html) {
 }
 async function assinaturaDe(dados) {
   const partes = ['texto-base', 'comando', 'alt-a', 'alt-b', 'alt-c', 'alt-d', 'alt-e'].map(c => textoPlano(dados && dados[c]));
-  // Textos II, III... entram junto do texto I (questões antigas, sem textos extras, mantêm a mesma assinatura).
   if (dados && Array.isArray(dados.textos_extras)) partes[0] += dados.textos_extras.map(t => textoPlano(t && t.texto)).join('');
   if (!partes.slice(1).join('')) return '';
   return sha256Hex(partes.join('|'));
 }
-// Calcula a assinatura das questões da disciplina que ainda não têm (novas colunas ou texto alterado).
-async function preencherAssinaturas(env, disciplina) {
+const buscaDe = dados => JSON.stringify(indiceDe(dados));
+const suspeitaDe = a => a ? JSON.stringify({ tipo: a.tipo, enunciado: a.enunciado, alternativas: a.alternativas }) : null;
+
+// Duplas que o Supervisor disse que não são repetidas: Map(id -> Set(ids)).
+async function ignoradas(env, ids) {
+  const m = new Map();
+  if (!ids.length) return m;
+  const q = ids.map(() => '?').join(',');
+  const { results } = await env.DB.prepare('SELECT a_id, b_id FROM repetidas_ignoradas WHERE a_id IN (' + q + ') OR b_id IN (' + q + ')').bind(...ids, ...ids).all();
+  for (const r of results) {
+    if (!m.has(r.a_id)) m.set(r.a_id, new Set());
+    if (!m.has(r.b_id)) m.set(r.b_id, new Set());
+    m.get(r.a_id).add(r.b_id); m.get(r.b_id).add(r.a_id);
+  }
+  return m;
+}
+
+// Questões com que comparar: as da disciplina (ou o banco todo, para "Sem disciplina"), fora as descartadas.
+async function candidatosDe(env, disciplina) {
+  if (disciplina === SEM_DISCIPLINA) {
+    const { results: ds } = await env.DB.prepare('SELECT DISTINCT disciplina FROM itens').all();
+    for (const d of ds) await preencherIndices(env, d.disciplina);
+    return (await env.DB.prepare("SELECT id, codigo, situacao, busca FROM itens WHERE situacao <> 'descartado' AND busca IS NOT NULL").all()).results;
+  }
+  await preencherIndices(env, disciplina);
+  return (await env.DB.prepare("SELECT id, codigo, situacao, busca FROM itens WHERE disciplina = ? AND situacao <> 'descartado' AND busca IS NOT NULL").bind(disciplina).all()).results;
+}
+
+// Recalcula assinatura, índice e suspeita das questões da disciplina que mudaram (ou que nunca tiveram índice).
+// A suspeita é a dupla mais parecida; a outra questão da dupla, se ainda não tinha suspeita, passa a apontar para esta.
+async function preencherIndices(env, disciplina) {
   const { results } = await env.DB.prepare(
-    'SELECT i.id, i.grupo_id, v.dados FROM itens i JOIN item_versoes v ON v.item_id = i.id AND v.versao = i.versao_atual ' +
-    'WHERE i.disciplina = ? AND i.assinatura IS NULL LIMIT 300'
+    'SELECT i.id, i.grupo_id, i.situacao, v.dados FROM itens i JOIN item_versoes v ON v.item_id = i.id AND v.versao = i.versao_atual ' +
+    'WHERE i.disciplina = ? AND (i.assinatura IS NULL OR i.busca IS NULL) LIMIT 300'
   ).bind(disciplina).all();
-  const ops = [];
+  if (!results.length) return;
+  const novos = [];
   for (const r of results) {
     const inj = await injetarGrupo(env, r.grupo_id, JSON.parse(r.dados));
-    ops.push(env.DB.prepare('UPDATE itens SET assinatura = ? WHERE id = ?').bind(await assinaturaDe(inj.dados), r.id));
+    novos.push({ id: r.id, situacao: r.situacao, dadosInj: inj.dados, busca: buscaDe(inj.dados), assinatura: await assinaturaDe(inj.dados) });
   }
+  const ops = novos.map(n => env.DB.prepare('UPDATE itens SET assinatura = ?, busca = ? WHERE id = ?').bind(n.assinatura, n.busca, n.id));
   for (let k = 0; k < ops.length; k += 50) await env.DB.batch(ops.slice(k, k + 50));
-}
-async function repetidasDe(env, disciplina, assinatura, excluirId = null) {
-  if (!assinatura) return [];
-  if (disciplina === SEM_DISCIPLINA) {   // sem disciplina: compara com o banco todo
-    const { results } = await env.DB.prepare(
-      "SELECT codigo, situacao FROM itens WHERE assinatura = ? AND situacao <> 'descartado' AND id IS NOT ? ORDER BY id LIMIT 10"
-    ).bind(assinatura, excluirId).all();
-    return results;
+  const cands = (await env.DB.prepare("SELECT id, codigo, situacao, busca, suspeita_id FROM itens WHERE disciplina = ? AND situacao <> 'descartado' AND busca IS NOT NULL").bind(disciplina).all()).results;
+  const ign = await ignoradas(env, novos.map(n => n.id));
+  const semSuspeita = new Set(cands.filter(c => !c.suspeita_id).map(c => c.id));
+  const ops2 = [];
+  for (const n of novos) {
+    if (n.situacao === 'descartado') continue;
+    const a = procurar(n.dadosInj, cands, { excluirId: n.id, ignorar: ign.get(n.id) || new Set(), limite: 1 })[0];
+    ops2.push(env.DB.prepare('UPDATE itens SET suspeita_id = ?, suspeita = ? WHERE id = ?').bind(a ? a.id : null, suspeitaDe(a), n.id));
+    if (a && semSuspeita.has(a.id) && !(ign.get(a.id) || new Set()).has(n.id)) {
+      semSuspeita.delete(a.id);
+      ops2.push(env.DB.prepare('UPDATE itens SET suspeita_id = ?, suspeita = ? WHERE id = ? AND suspeita_id IS NULL').bind(n.id, suspeitaDe(a), a.id));
+    }
   }
-  await preencherAssinaturas(env, disciplina);
-  const { results } = await env.DB.prepare(
-    "SELECT codigo, situacao FROM itens WHERE disciplina = ? AND assinatura = ? AND situacao <> 'descartado' AND id IS NOT ? ORDER BY id LIMIT 10"
-  ).bind(disciplina, assinatura, excluirId).all();
-  return results;
+  for (let k = 0; k < ops2.length; k += 50) await env.DB.batch(ops2.slice(k, k + 50));
 }
+
+// Texto da outra questão, para o professor e o Supervisor verem lado a lado (sem classificação nem autor).
+async function dadosParaComparar(env, itemId) {
+  const r = await env.DB.prepare('SELECT i.grupo_id, v.dados FROM itens i JOIN item_versoes v ON v.item_id = i.id AND v.versao = i.versao_atual WHERE i.id = ?').bind(itemId).first();
+  if (!r) return null;
+  const d = (await injetarGrupo(env, r.grupo_id, JSON.parse(r.dados))).dados;
+  const out = {};
+  for (const k of ['texto-base', 'comando', 'alt-a', 'alt-b', 'alt-c', 'alt-d', 'alt-e', 'gabarito']) out[k] = d[k] ?? '';
+  out.textos_extras = Array.isArray(d.textos_extras) ? d.textos_extras.map(t => ({ texto: (t && t.texto) || '' })) : [];
+  return out;
+}
+
+// Repetidas e parecidas de uma questão (dados já com o texto do grupo): [{id, codigo, situacao, tipo, enunciado, alternativas}],
+// a mais parecida primeiro. Com comDados, a primeira leva o texto para a comparação lado a lado.
+async function repetidasDe(env, disciplina, dados, excluirId = null, { comDados = false, cands = null } = {}) {
+  const lista = cands || await candidatosDe(env, disciplina);
+  const ign = excluirId ? ((await ignoradas(env, [excluirId])).get(excluirId) || new Set()) : new Set();
+  const achadas = procurar(dados, lista, { excluirId, ignorar: ign });
+  const prim = achadas.find(a => a.tipo === 'repetida') || achadas[0];
+  if (comDados && prim) prim.dados = await dadosParaComparar(env, prim.id);
+  return achadas;
+}
+const semId = lista => lista.map(({ id, ...r }) => r);
 function erroRepetida(repetidas) {
   const nomes = { analise: 'em análise', ajustes: 'aguardando ajuste', aprovado: 'aprovada', rascunho: 'rascunho' };
-  const e = new HttpError(409, 'Esta questão parece igual a outra que já está no banco: ' +
+  const e = new HttpError(409, (repetidas[0].tipo === 'repetida' ? 'Esta questão parece já estar no banco: ' : 'Esta questão é parecida com outra do banco: ') +
     repetidas.map(r => r.codigo + ' (' + (nomes[r.situacao] || r.situacao) + ')').join(', ') + '.');
-  e.extra = { repetidas };
+  e.extra = { repetidas: semId(repetidas) };
   return e;
+}
+// Ao gravar uma questão nova: a suspeita dela e, na outra questão da dupla (se ainda não tinha), a suspeita de volta.
+function opsSuspeita(env, codigoNovo, achadas) {
+  const a = achadas[0];
+  if (!a) return [];
+  return [
+    env.DB.prepare('UPDATE itens SET suspeita_id = ?, suspeita = ? WHERE codigo = ?').bind(a.id, suspeitaDe(a), codigoNovo),
+    env.DB.prepare('UPDATE itens SET suspeita_id = (SELECT id FROM itens WHERE codigo = ?), suspeita = ? WHERE id = ? AND suspeita_id IS NULL').bind(codigoNovo, suspeitaDe(a), a.id)
+  ];
+}
+// Antes de apagar uma questão de vez: sai das duplas e das suspeitas.
+function opsEsquecerRepetidas(env, id) {
+  return [
+    env.DB.prepare('DELETE FROM repetidas_ignoradas WHERE a_id = ? OR b_id = ?').bind(id, id),
+    env.DB.prepare('UPDATE itens SET suspeita_id = NULL, suspeita = NULL WHERE suspeita_id = ?').bind(id),
+    env.DB.prepare('UPDATE itens SET repetida_de_id = NULL WHERE repetida_de_id = ?').bind(id)
+  ];
 }
 
 // ---------- envio de questões sem classificação (ADM e digitador) ----------
@@ -1020,22 +1096,22 @@ async function enviarSemClassificacao(env, request, autorId, origemEnvio) {
   entrada.origem = 'acervo'; entrada.tags = [];
   if (!entrada.etapa) entrada.etapa = 'em';
   const dados = await validarDadosComImagens(env, entrada, { importacao: true });
-  const assinatura = await assinaturaDe(JSON.parse(dados));
+  const dadosObj = JSON.parse(dados);
+  const assinatura = await assinaturaDe(dadosObj);
   // Importação de prova antiga (só o ADM): questionamentos da leitura automática para o Supervisor decidir.
   const avisos = origemEnvio === 'adm' ? limparAvisosImportacao(body.avisos) : [];
-  if (body.confirmar_repetida !== true) {
-    const repetidas = await repetidasDe(env, disciplina, assinatura);
-    if (repetidas.length) throw erroRepetida(repetidas);
-  }
+  const achadas = await repetidasDe(env, disciplina, dadosObj, null, { comDados: body.confirmar_repetida !== true });
+  if (body.confirmar_repetida !== true && achadas.some(a => a.tipo === 'repetida')) throw erroRepetida(achadas.filter(a => a.tipo === 'repetida'));
   for (let tentativa = 0; tentativa < 10; tentativa++) {
     const codigo = await sortearCodigoLivre(env, LETRA_PROVISORIA);
     try {
       await env.DB.batch([
-        env.DB.prepare("INSERT INTO itens (codigo, disciplina, autor_id, situacao, versao_atual, assinatura) VALUES (?, ?, ?, 'analise', 1, ?)")
-          .bind(codigo, disciplina, autorId, assinatura),
+        env.DB.prepare("INSERT INTO itens (codigo, disciplina, autor_id, situacao, versao_atual, assinatura, busca) VALUES (?, ?, ?, 'analise', 1, ?, ?)")
+          .bind(codigo, disciplina, autorId, assinatura, buscaDe(dadosObj)),
         env.DB.prepare('INSERT INTO item_versoes (item_id, versao, dados, autor_id) SELECT id, 1, ?, ? FROM itens WHERE codigo = ?').bind(dados, autorId, codigo),
         env.DB.prepare("INSERT INTO eventos (usuario_id, acao, item_id, detalhe) SELECT ?, 'item_enviado', id, ? FROM itens WHERE codigo = ?")
-          .bind(autorId, JSON.stringify({ codigo, versao: 1, sem_classificacao: true, por: origemEnvio, ...(avisos.length ? { avisos } : {}) }), codigo)
+          .bind(autorId, JSON.stringify({ codigo, versao: 1, sem_classificacao: true, por: origemEnvio, ...(avisos.length ? { avisos } : {}) }), codigo),
+        ...opsSuspeita(env, codigo, achadas)
       ]);
       return { ok: true, item: { codigo, disciplina, situacao: 'analise' } };
     } catch (error) {
@@ -1139,7 +1215,8 @@ async function gravacaoDoGrupo(env, item, dadosJson, autorId, papel) {
    Igual ao envio simples do ADM — sem classificação, origem "Acervo Ideal", código provisório —, só que
    o texto fica no grupo e cada questão guarda os seus avisos. */
 /* Antes da conferência, a tela pergunta quais questões do lote já estão no banco.
-   A comparação é a mesma do envio (assinatura do texto, sem imagens), feita de uma vez para a prova inteira. */
+   A comparação é a mesma do envio (com margem, sem imagens nem equações), feita de uma vez para a prova inteira.
+   Cada questão volta com a lista de repetidas/parecidas; a parecida leva o texto da outra para a comparação. */
 const MAX_LOTE_CONFERIR = 300;
 async function conferirRepetidasDoLote(env, request) {
   const body = await readJson(request, MAX_ITEM_BYTES * 4);
@@ -1147,16 +1224,15 @@ async function conferirRepetidasDoLote(env, request) {
   if (lista.length > MAX_LOTE_CONFERIR) throw new HttpError(400, 'Mande no máximo ' + MAX_LOTE_CONFERIR + ' questões por vez.');
   const disciplinas = new Set();
   for (const it of lista) if (it && it.disciplina) disciplinas.add(limparDisciplina(it.disciplina));
-  for (const d of disciplinas) await preencherAssinaturas(env, d);
+  const cands = new Map();
+  for (const d of disciplinas) cands.set(d, await candidatosDe(env, d));
   const repetidas = {};
   for (const it of lista) {
-    if (!it || !it.dados || it.n === undefined) continue;
-    const assinatura = await assinaturaDe(it.dados);
-    if (!assinatura) continue;
-    const { results } = await env.DB.prepare(
-      "SELECT codigo, situacao FROM itens WHERE disciplina = ? AND assinatura = ? AND situacao <> 'descartado' ORDER BY id LIMIT 3"
-    ).bind(limparDisciplina(it.disciplina), assinatura).all();
-    if (results.length) repetidas[String(it.n)] = results;
+    if (!it || !it.dados || it.n === undefined || !it.disciplina) continue;
+    const achadas = await repetidasDe(env, null, it.dados, null, { cands: cands.get(limparDisciplina(it.disciplina)) || [] });
+    if (!achadas.length) continue;
+    if (achadas[0].tipo === 'parecida') achadas[0].dados = await dadosParaComparar(env, achadas[0].id);
+    repetidas[String(it.n)] = semId(achadas.slice(0, 3));
   }
   return { ok: true, repetidas };
 }
@@ -1170,7 +1246,7 @@ async function criarGrupoSemClassificacao(env, request, autorId, origemEnvio) {
   if (lista.length < MIN_ITENS_GRUPO || lista.length > MAX_ITENS_GRUPO) {
     throw new HttpError(400, 'Um grupo precisa ter de ' + MIN_ITENS_GRUPO + ' a ' + MAX_ITENS_GRUPO + ' questões.');
   }
-  const dadosItens = [], assinaturas = [], avisosItens = [];
+  const dadosItens = [], assinaturas = [], avisosItens = [], completos = [];
   for (let k = 0; k < lista.length; k++) {
     const entrada = { ...((lista[k] || {}).dados || {}), 'texto-base': '', referencia: '', textos_extras: [], layout: textoGrupo.layout };
     for (const campo of ['assunto', 'subtema', 'nivel4', 'nivel5', 'bloom', 'dificuldade', 'fonte']) entrada[campo] = '';
@@ -1181,15 +1257,19 @@ async function criarGrupoSemClassificacao(env, request, autorId, origemEnvio) {
       const d = JSON.parse(dj);
       dadosItens.push(dj);
       assinaturas.push(await assinaturaDe({ ...d, 'texto-base': textoGrupo['texto-base'], textos_extras: textoGrupo.textos_extras }));
+      completos.push({ ...d, 'texto-base': textoGrupo['texto-base'], textos_extras: textoGrupo.textos_extras });
       avisosItens.push(origemEnvio === 'adm' ? limparAvisosImportacao((lista[k] || {}).avisos) : []);
     } catch (error) {
       if (error instanceof HttpError) throw new HttpError(error.status, 'Questão ' + (k + 1) + ' do grupo: ' + error.message);
       throw error;
     }
   }
+  const candsG = await candidatosDe(env, disciplina);
+  const achadasG = [];
+  for (const c of completos) achadasG.push(await repetidasDe(env, disciplina, c, null, { cands: candsG }));
   if (body.confirmar_repetida !== true) {
     const todas = [];
-    for (const a of assinaturas) for (const r of await repetidasDe(env, disciplina, a)) if (!todas.some(t => t.codigo === r.codigo)) todas.push(r);
+    for (const lista of achadasG) for (const r of lista) if (r.tipo === 'repetida' && !todas.some(t => t.codigo === r.codigo)) todas.push(r);
     if (todas.length) throw erroRepetida(todas);
   }
   for (let tentativa = 0; tentativa < 10; tentativa++) {
@@ -1203,8 +1283,9 @@ async function criarGrupoSemClassificacao(env, request, autorId, origemEnvio) {
       env.DB.prepare('INSERT INTO grupo_versoes (grupo_id, versao, dados, autor_id) SELECT id, 1, ?, ? FROM grupos WHERE codigo = ?').bind(textoJson, autorId, codigoGrupo)
     ];
     lista2.forEach((codigo, k) => ops.push(
-      env.DB.prepare("INSERT INTO itens (codigo, disciplina, autor_id, situacao, versao_atual, grupo_id, ordem_grupo, assinatura) SELECT ?, ?, ?, 'analise', 1, id, ?, ? FROM grupos WHERE codigo = ?")
-        .bind(codigo, disciplina, autorId, k + 1, assinaturas[k], codigoGrupo),
+      env.DB.prepare("INSERT INTO itens (codigo, disciplina, autor_id, situacao, versao_atual, grupo_id, ordem_grupo, assinatura, busca) SELECT ?, ?, ?, 'analise', 1, id, ?, ?, ? FROM grupos WHERE codigo = ?")
+        .bind(codigo, disciplina, autorId, k + 1, assinaturas[k], buscaDe(completos[k]), codigoGrupo),
+      ...opsSuspeita(env, codigo, achadasG[k]),
       env.DB.prepare('INSERT INTO item_versoes (item_id, versao, dados, autor_id) SELECT id, 1, ?, ? FROM itens WHERE codigo = ?').bind(dadosItens[k], autorId, codigo),
       env.DB.prepare("INSERT INTO eventos (usuario_id, acao, item_id, detalhe) SELECT ?, 'item_enviado', id, ? FROM itens WHERE codigo = ?")
         .bind(autorId, JSON.stringify({ codigo, versao: 1, sem_classificacao: true, por: origemEnvio, grupo: codigoGrupo, ...(avisosItens[k].length ? { avisos: avisosItens[k] } : {}) }), codigo)
@@ -1226,7 +1307,7 @@ async function criarGrupo(request, env, user) {
   if (lista.length < MIN_ITENS_GRUPO || lista.length > MAX_ITENS_GRUPO) {
     throw new HttpError(400, 'Um grupo precisa ter de ' + MIN_ITENS_GRUPO + ' a ' + MAX_ITENS_GRUPO + ' questões.');
   }
-  const dadosItens = [], assinaturas = [];
+  const dadosItens = [], assinaturas = [], completos = [];
   const textoGrupo = JSON.parse(textoJson);
   for (let k = 0; k < lista.length; k++) {
     try {
@@ -1235,15 +1316,22 @@ async function criarGrupo(request, env, user) {
       const d = JSON.parse(dj);
       dadosItens.push(JSON.stringify(d));
       assinaturas.push(await assinaturaDe({ ...d, 'texto-base': textoGrupo['texto-base'], textos_extras: textoGrupo.textos_extras }));
+      completos.push({ ...d, 'texto-base': textoGrupo['texto-base'], textos_extras: textoGrupo.textos_extras });
     } catch (error) {
       if (error instanceof HttpError) throw new HttpError(error.status, 'Questão ' + (k + 1) + ' do grupo: ' + error.message);
       throw error;
     }
   }
+  const candsG = await candidatosDe(env, user.disciplina);
+  const achadasG = [];
+  for (const c of completos) achadasG.push(await repetidasDe(env, user.disciplina, c, null, { cands: candsG }));
   if (body.confirmar_repetida !== true) {
     const todas = [];
-    for (const a of assinaturas) for (const r of await repetidasDe(env, user.disciplina, a)) if (!todas.some(t => t.codigo === r.codigo)) todas.push(r);
-    if (todas.length) throw erroRepetida(todas);
+    for (const lista of achadasG) for (const r of lista) if (r.tipo === 'repetida' && !todas.some(t => t.codigo === r.codigo)) todas.push(r);
+    if (todas.length) {
+      todas[0].dados = await dadosParaComparar(env, todas[0].id);
+      throw erroRepetida(todas);
+    }
   }
   for (let tentativa = 0; tentativa < 10; tentativa++) {
     const codigoGrupo = gerarCodigoGrupo(user.disciplina);
@@ -1255,8 +1343,9 @@ async function criarGrupo(request, env, user) {
       env.DB.prepare('INSERT INTO grupo_versoes (grupo_id, versao, dados, autor_id) SELECT id, 1, ?, ? FROM grupos WHERE codigo = ?').bind(textoJson, user.id, codigoGrupo)
     ];
     lista2.forEach((codigo, k) => ops.push(
-      env.DB.prepare("INSERT INTO itens (codigo, disciplina, autor_id, situacao, versao_atual, grupo_id, ordem_grupo, assinatura) SELECT ?, ?, ?, 'analise', 1, id, ?, ? FROM grupos WHERE codigo = ?")
-        .bind(codigo, user.disciplina, user.id, k + 1, assinaturas[k], codigoGrupo),
+      env.DB.prepare("INSERT INTO itens (codigo, disciplina, autor_id, situacao, versao_atual, grupo_id, ordem_grupo, assinatura, busca) SELECT ?, ?, ?, 'analise', 1, id, ?, ?, ? FROM grupos WHERE codigo = ?")
+        .bind(codigo, user.disciplina, user.id, k + 1, assinaturas[k], buscaDe(completos[k]), codigoGrupo),
+      ...opsSuspeita(env, codigo, achadasG[k]),
       env.DB.prepare('INSERT INTO item_versoes (item_id, versao, dados, autor_id) SELECT id, 1, ?, ? FROM itens WHERE codigo = ?').bind(dadosItens[k], user.id, codigo),
       env.DB.prepare("INSERT INTO eventos (usuario_id, acao, item_id, detalhe) SELECT ?, 'item_enviado', id, ? FROM itens WHERE codigo = ?")
         .bind(user.id, JSON.stringify({ codigo, versao: 1, grupo: codigoGrupo }), codigo)
@@ -1287,21 +1376,21 @@ async function rotasItens(request, env, path) {
     const body = await readJson(request, MAX_ITEM_BYTES + 64 * 1024);
     const dados = await validarDadosComImagens(env, body.dados);
     exigirTags(dados);
-    const assinatura = await assinaturaDe(JSON.parse(dados));
-    if (body.confirmar_repetida !== true) {
-      const repetidas = await repetidasDe(env, user.disciplina, assinatura);
-      if (repetidas.length) throw erroRepetida(repetidas);
-    }
+    const dadosObj = JSON.parse(dados);
+    const assinatura = await assinaturaDe(dadosObj);
+    const achadas = await repetidasDe(env, user.disciplina, dadosObj, null, { comDados: body.confirmar_repetida !== true });
+    if (body.confirmar_repetida !== true && achadas.some(a => a.tipo === 'repetida')) throw erroRepetida(achadas.filter(a => a.tipo === 'repetida'));
     for (let tentativa = 0; tentativa < 10; tentativa++) {
       const codigo = await sortearCodigoLivre(env, user.disciplina);
       try {
         await env.DB.batch([
-          env.DB.prepare("INSERT INTO itens (codigo, disciplina, autor_id, situacao, versao_atual, assinatura) VALUES (?, ?, ?, 'analise', 1, ?)")
-            .bind(codigo, user.disciplina, user.id, assinatura),
+          env.DB.prepare("INSERT INTO itens (codigo, disciplina, autor_id, situacao, versao_atual, assinatura, busca) VALUES (?, ?, ?, 'analise', 1, ?, ?)")
+            .bind(codigo, user.disciplina, user.id, assinatura, buscaDe(dadosObj)),
           env.DB.prepare('INSERT INTO item_versoes (item_id, versao, dados, autor_id) SELECT id, 1, ?, ? FROM itens WHERE codigo = ?')
             .bind(dados, user.id, codigo),
           env.DB.prepare("INSERT INTO eventos (usuario_id, acao, item_id, detalhe) SELECT ?, 'item_enviado', id, ? FROM itens WHERE codigo = ?")
-            .bind(user.id, JSON.stringify({ codigo, versao: 1 }), codigo)
+            .bind(user.id, JSON.stringify({ codigo, versao: 1, ...(achadas.length ? { repetida_confirmada: achadas[0].codigo } : {}) }), codigo),
+          ...opsSuspeita(env, codigo, achadas)
         ]);
         return { ok: true, item: { codigo, situacao: 'analise', versao: 1, disciplina: user.disciplina } };
       } catch (error) {
@@ -1359,7 +1448,7 @@ async function rotasItens(request, env, path) {
     ).bind(item.id).all();
     const { id, grupo_id, ...resumo } = item;
     const inj = await injetarGrupo(env, grupo_id, JSON.parse(versao.dados));
-    const repetidas = await repetidasDe(env, item.disciplina, await assinaturaDe(inj.dados), item.id);
+    const repetidas = item.situacao === 'descartado' ? [] : semId(await repetidasDe(env, item.disciplina, inj.dados, item.id, { comDados: user.papel === 'supervisor' }));
     return { ok: true, item: { ...resumo, dados: inj.dados, grupo: inj.grupo, repetidas, revisoes, versoes, consertos, classificacao: await classificacaoDe(env, item.id), e_autor: autorId === user.id,
       // Os avisos da importação só aparecem enquanto a questão está em análise ou em ajuste; depois ficam só no histórico.
       avisos_importacao: ['analise', 'ajustes'].includes(item.situacao) ? await avisosImportacaoDe(env, item.id) : [], em_conferencia: confere } };
@@ -1409,7 +1498,7 @@ async function rotasSupervisor(request, env, path, url) {
   if (path === '/api/supervisor/fila' && request.method === 'GET') {
     const situacao = url.searchParams.get('situacao') || 'analise';
     if (!['analise', 'ajustes', 'aprovado', 'descartado'].includes(situacao)) throw new HttpError(400, 'Situação inválida.');
-    await preencherAssinaturas(env, user.disciplina);
+    await preencherIndices(env, user.disciplina);
     // Questões do ADM/digitador já classificadas pela força-tarefa vêm primeiro ("Pronta para aprovar").
     // Enquanto está na mão do professor (primeira conferência), a questão não aparece aqui.
     const { results } = await env.DB.prepare(SQL_RESUMO_ITEM + "WHERE i.disciplina = ? AND i.situacao = ? " +
@@ -1484,6 +1573,26 @@ async function rotasSupervisor(request, env, path, url) {
     return await devolverAoAdm(env, user, item, body.versao);
   }
 
+  // "Não é repetida" (01/12/2026): o Supervisor olhou as duas lado a lado e decidiu que são questões diferentes.
+  // A dupla fica gravada e não é mais apontada; a suspeita das duas é recalculada sem ela.
+  const naoRep = path.match(/^\/api\/supervisor\/itens\/([A-Z]\d{7})\/nao-repetida$/);
+  if (naoRep && request.method === 'POST') {
+    const item = await itemPorCodigo(env, naoRep[1]);
+    if (item.disciplina !== user.disciplina) throw new HttpError(404, 'Questão não encontrada.');
+    const body = await readJson(request);
+    const outra = await itemPorCodigo(env, String(body.outra || ''));
+    if (outra.disciplina !== user.disciplina || outra.id === item.id) throw new HttpError(400, 'A outra questão não é desta disciplina.');
+    const [a, b] = item.id < outra.id ? [item.id, outra.id] : [outra.id, item.id];
+    await env.DB.batch([
+      env.DB.prepare('INSERT OR IGNORE INTO repetidas_ignoradas (a_id, b_id, usuario_id) VALUES (?, ?, ?)').bind(a, b, user.id),
+      env.DB.prepare('UPDATE itens SET assinatura = NULL WHERE id IN (?, ?)').bind(a, b),
+      env.DB.prepare("INSERT INTO eventos (usuario_id, acao, item_id, detalhe) VALUES (?, 'repetida_ignorada', ?, ?)")
+        .bind(user.id, item.id, JSON.stringify({ codigo: item.codigo, outra: outra.codigo }))
+    ]);
+    await preencherIndices(env, user.disciplina);
+    return { ok: true };
+  }
+
   const match = path.match(/^\/api\/supervisor\/itens\/([A-Z]\d{7})\/decisao$/);
   if (match && request.method === 'POST') {
     const item = await itemPorCodigo(env, match[1]);
@@ -1491,6 +1600,17 @@ async function rotasSupervisor(request, env, path, url) {
     const body = await readJson(request);
     const decisao = body.decisao;
     if (!['aprovar', 'ajuste', 'descartar'].includes(decisao)) throw new HttpError(400, 'Decisão inválida.');
+    // Descarte por repetição (01/12/2026): o motivo é escrito pelo sistema; a observação do Supervisor é opcional.
+    let repetidaDe = null;
+    if (decisao === 'descartar' && body.repetida_de) {
+      repetidaDe = await itemPorCodigo(env, String(body.repetida_de));
+      if (repetidaDe.disciplina !== item.disciplina || repetidaDe.id === item.id || repetidaDe.situacao === 'descartado') {
+        throw new HttpError(400, 'A questão indicada como original não serve: precisa ser outra questão da disciplina que não esteja descartada.');
+      }
+      const obs = String(body.motivo ?? '').trim();
+      if (obs.length > 1500) throw new HttpError(400, 'A observação está longa demais.');
+      body.motivo = 'Repetida: já existe no banco como ' + repetidaDe.codigo + '. Envie outra questão no lugar desta.' + (obs ? ' Observação: ' + obs : '');
+    }
     const motivo = String(body.motivo ?? '').trim();
     if (decisao === 'ajuste' && (motivo.length < 3 || motivo.length > 2000)) throw new HttpError(400, 'Descreva o ajuste necessário.');
     if (decisao === 'descartar' && (motivo.length < 3 || motivo.length > 2000)) throw new HttpError(400, 'Informe o motivo do descarte.');
@@ -1515,8 +1635,8 @@ async function rotasSupervisor(request, env, path, url) {
       if (await env.DB.prepare('SELECT 1 AS x FROM itens WHERE codigo = ?').bind(codigoFinal).first()) codigoFinal = await sortearCodigoLivre(env, item.disciplina);
     }
     const alterado = await env.DB.prepare(
-      "UPDATE itens SET situacao = ?, codigo = ?, atualizado_em = strftime('%Y-%m-%dT%H:%M:%SZ','now') WHERE id = ? AND situacao IN " + situacoesValidas + " AND versao_atual = ? RETURNING id"
-    ).bind(nova, codigoFinal, item.id, item.versao_atual).first();
+      "UPDATE itens SET situacao = ?, codigo = ?, repetida_de_id = ?, atualizado_em = strftime('%Y-%m-%dT%H:%M:%SZ','now') WHERE id = ? AND situacao IN " + situacoesValidas + " AND versao_atual = ? RETURNING id"
+    ).bind(nova, codigoFinal, repetidaDe ? repetidaDe.id : null, item.id, item.versao_atual).first();
     if (!alterado) throw new HttpError(409, 'Esta questão já foi analisada.');
     if (codigoFinal !== item.codigo) {
       await env.DB.prepare("INSERT INTO eventos (usuario_id, acao, item_id, detalhe) VALUES (?, 'codigo_definitivo', ?, ?)")
@@ -1527,13 +1647,15 @@ async function rotasSupervisor(request, env, path, url) {
       env.DB.prepare('INSERT INTO revisoes (item_id, versao, supervisor_id, decisao, motivo) VALUES (?, ?, ?, ?, ?)')
         .bind(item.id, item.versao_atual, user.id, decisao, motivo || null),
       env.DB.prepare('INSERT INTO eventos (usuario_id, acao, item_id, detalhe) VALUES (?, ?, ?, ?)')
-        .bind(user.id, { aprovar: 'item_aprovado', ajuste: 'item_ajuste_solicitado', descartar: 'item_descartado' }[decisao], item.id, JSON.stringify({ codigo: item.codigo, versao: item.versao_atual }))
+        .bind(user.id, { aprovar: 'item_aprovado', ajuste: 'item_ajuste_solicitado', descartar: 'item_descartado' }[decisao], item.id, JSON.stringify({ codigo: item.codigo, versao: item.versao_atual, ...(repetidaDe ? { repetida_de: repetidaDe.codigo } : {}) }))
     ]);
     const autorInfo = await emailDoAutor(env, item.id);
-    const frase = { aprovar: 'foi aprovada pelo Supervisor', ajuste: 'precisa de ajuste', descartar: 'foi descartada pelo Supervisor' }[decisao];
+    const frase = repetidaDe ? 'foi descartada por repetição' : { aprovar: 'foi aprovada pelo Supervisor', ajuste: 'precisa de ajuste', descartar: 'foi descartada pelo Supervisor' }[decisao];
     if (item.autor_tipo === 'professor') avisar(env, autorInfo.email, 'ATLAS: a questão ' + item.codigo + ' ' + frase,
       'Olá, ' + (autorInfo.nome || 'professor(a)') + '.\n\nA sua questão ' + item.codigo + ' ' + frase + '.' +
-      (motivo ? '\n\nMotivo: ' + motivo : '') + (decisao === 'ajuste' ? '\n\nAbra o ATLAS, vá em "Minhas questões" e clique em "Corrigir".' : '') +
+      (repetidaDe ? '\n\nEla já existe no banco como ' + repetidaDe.codigo + '. Envie outra questão no lugar desta: abra o ATLAS, vá em "Minhas questões" e clique em "Enviar outra questão".' +
+        (String(body.motivo).includes(' Observação: ') ? '\n\nObservação do Supervisor: ' + String(body.motivo).split(' Observação: ').slice(1).join(' Observação: ') : '')
+        : (motivo ? '\n\nMotivo: ' + motivo : '')) + (decisao === 'ajuste' ? '\n\nAbra o ATLAS, vá em "Minhas questões" e clique em "Corrigir".' : '') +
       '\n\n' + LINK_ATLAS);
     return { ok: true, item: { codigo: item.codigo, situacao: nova } };
   }
@@ -1544,7 +1666,7 @@ async function rotasSupervisor(request, env, path, url) {
 async function devolverAoAdm(env, user, item, versao) {
   if (versao !== item.versao_atual) throw new HttpError(409, 'A questão mudou desde que você a abriu. Volte e abra de novo.');
   const alterado = await env.DB.prepare(
-    "UPDATE itens SET disciplina = ?, atualizado_em = strftime('%Y-%m-%dT%H:%M:%SZ','now') WHERE id = ? AND situacao = 'analise' AND disciplina = ? AND versao_atual = ? RETURNING id"
+    "UPDATE itens SET disciplina = ?, assinatura = NULL, suspeita_id = NULL, suspeita = NULL, atualizado_em = strftime('%Y-%m-%dT%H:%M:%SZ','now') WHERE id = ? AND situacao = 'analise' AND disciplina = ? AND versao_atual = ? RETURNING id"
   ).bind(SEM_DISCIPLINA, item.id, user.disciplina, item.versao_atual).first();
   if (!alterado) throw new HttpError(409, 'Esta questão acabou de ser alterada.');
   await env.DB.batch([
@@ -1724,7 +1846,7 @@ async function detalheCompleto(env, item) {
   ).bind(item.id).all();
   const { id, grupo_id, ...resumo } = item;
   const inj = await injetarGrupo(env, grupo_id, JSON.parse(versao.dados));
-  const repetidas = await repetidasDe(env, item.disciplina, await assinaturaDe(inj.dados), item.id);
+  const repetidas = item.situacao === 'descartado' ? [] : semId(await repetidasDe(env, item.disciplina, inj.dados, item.id, { comDados: true }));
   return { ...resumo, dados: inj.dados, grupo: inj.grupo, repetidas, revisoes, versoes, consertos, classificacao, autor_id: autor.autor_id };
 }
 
@@ -1834,7 +1956,7 @@ async function rotasAdmItens(request, env, path, sessao) {
     const disciplina = limparDisciplina(body.disciplina);
     if (item.disciplina !== SEM_DISCIPLINA || item.situacao !== 'analise') throw new HttpError(409, 'Esta questão já tem disciplina.');
     const alterado = await env.DB.prepare(
-      "UPDATE itens SET disciplina = ?, atualizado_em = strftime('%Y-%m-%dT%H:%M:%SZ','now') WHERE id = ? AND disciplina = ? AND situacao = 'analise' RETURNING id"
+      "UPDATE itens SET disciplina = ?, assinatura = NULL, suspeita_id = NULL, suspeita = NULL, atualizado_em = strftime('%Y-%m-%dT%H:%M:%SZ','now') WHERE id = ? AND disciplina = ? AND situacao = 'analise' RETURNING id"
     ).bind(disciplina, item.id, SEM_DISCIPLINA).first();
     if (!alterado) throw new HttpError(409, 'Esta questão acabou de ser alterada.');
     await env.DB.prepare("INSERT INTO eventos (usuario_id, acao, item_id, detalhe) VALUES (?, 'disciplina_definida', ?, ?)")
@@ -1898,6 +2020,7 @@ async function rotasAdmItens(request, env, path, sessao) {
         env.DB.prepare('DELETE FROM revisoes WHERE item_id = ?').bind(id),
         env.DB.prepare('DELETE FROM consertos WHERE item_id = ?').bind(id),
         env.DB.prepare('DELETE FROM item_versoes WHERE item_id = ?').bind(id),
+        ...opsEsquecerRepetidas(env, id),
         env.DB.prepare('DELETE FROM itens WHERE id = ?').bind(id),
         env.DB.prepare("INSERT INTO eventos (usuario_id, acao, detalhe) VALUES (?, 'questao_excluida', ?)").bind(admId,
           JSON.stringify({ adm: sessao.email, codigo: a.codigo, disciplina: a.disciplina, situacao: a.situacao, autor_id: a.autor_id, retirada: a.retirada_id || null, rascunhos: [...rascunhos], grupo: grupoId ? item.grupo_codigo || grupoId : null, versoes }))
@@ -1924,7 +2047,7 @@ async function rotasAdmItens(request, env, path, sessao) {
       throw new HttpError(409, 'O prazo de ' + DIAS_DESFAZER_DESCARTE + ' dias para desfazer este descarte já terminou.');
     }
     const alterado = await env.DB.prepare(
-      "UPDATE itens SET situacao = 'analise', atualizado_em = strftime('%Y-%m-%dT%H:%M:%SZ','now') WHERE id = ? AND situacao = 'descartado' RETURNING id"
+      "UPDATE itens SET situacao = 'analise', repetida_de_id = NULL, assinatura = NULL, atualizado_em = strftime('%Y-%m-%dT%H:%M:%SZ','now') WHERE id = ? AND situacao = 'descartado' RETURNING id"
     ).bind(item.id).first();
     if (!alterado) throw new HttpError(409, 'Esta questão acabou de ser alterada.');
     const admId = await admUsuarioId(env);
@@ -2407,7 +2530,7 @@ async function rotasSelecoesAdm(request, env, path, url, sessao) {
 // Guarda as tabelas de conteúdo e cadastro; não guarda sessões nem códigos de login.
 // As imagens já ficam no R2 e não são copiadas de novo.
 const TABELAS_BACKUP = ['meta', 'usuarios', 'retiradas', 'grupos', 'grupo_versoes', 'itens', 'item_versoes', 'revisoes', 'consertos', 'reservas', 'selecoes', 'selecao_itens', 'eventos',
-  'redacao_turmas', 'redacao_alunos', 'redacao_equipe', 'redacao_professor_turmas', 'redacao_digitalizador_unidades', 'redacao_importacoes', 'redacao_lotes', 'redacao_paginas', 'redacao_correcoes', 'coordenadores', 'redacao_envios', 'desempenho_documentos', 'desempenho_gabaritos', 'alunos', 'provas', 'prova_disciplinas', 'professor_series', 'dias_nao_uteis', 'avaliacao_professores', 'avaliacao_visualizacoes', 'avaliacao_pedidos', 'avaliacao_mensagens', 'avaliacao_votos'];
+  'redacao_turmas', 'redacao_alunos', 'redacao_equipe', 'redacao_professor_turmas', 'redacao_digitalizador_unidades', 'redacao_importacoes', 'redacao_lotes', 'redacao_paginas', 'redacao_correcoes', 'coordenadores', 'redacao_envios', 'desempenho_documentos', 'desempenho_gabaritos', 'alunos', 'provas', 'prova_disciplinas', 'professor_series', 'dias_nao_uteis', 'avaliacao_professores', 'avaliacao_visualizacoes', 'avaliacao_pedidos', 'avaliacao_mensagens', 'avaliacao_votos', 'repetidas_ignoradas'];
 const MANTER_BACKUPS = 60;
 
 async function fazerBackup(env, origem) {
@@ -2961,6 +3084,7 @@ async function rotasRetiradas(request, env, path, sessao) {
     ops.push(env.DB.prepare('DELETE FROM revisoes WHERE item_id = ?').bind(i.id));
     ops.push(env.DB.prepare('DELETE FROM consertos WHERE item_id = ?').bind(i.id));
     ops.push(env.DB.prepare('DELETE FROM item_versoes WHERE item_id = ?').bind(i.id));
+    ops.push(...opsEsquecerRepetidas(env, i.id));
     ops.push(env.DB.prepare('DELETE FROM itens WHERE id = ?').bind(i.id));
   }
   for (const g of [...new Set(apagar.map(i => i.grupo_id).filter(Boolean))]) {

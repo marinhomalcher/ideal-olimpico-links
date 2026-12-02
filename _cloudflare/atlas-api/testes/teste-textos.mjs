@@ -104,7 +104,9 @@ ok('Texto II vazio com referência: recusado', r.status===400);
 r=await call('/api/itens',{method:'POST',token:tEdi,body:{dados:{...base,'texto-base':T1,textos_extras:[{texto:T2}]},confirmar_repetida:false}});
 ok('Mesma questão (com o mesmo Texto II) é detectada como repetida', r.status===409);
 r=await call('/api/itens',{method:'POST',token:tEdi,body:{dados:{...base,'texto-base':T1,textos_extras:[{texto:'<p>Um texto II diferente</p>'}]},confirmar_repetida:false}});
-ok('Texto II diferente não é repetida', r.status===200, r.data?.error);
+ok('Mesmo Texto I, comando e alternativas com outro Texto II: ainda é repetida (margem, 01/12/2026)', r.status===409, r.data?.error);
+r=await call('/api/itens',{method:'POST',token:tEdi,body:{dados:{...base,'texto-base':T1,textos_extras:[{texto:'<p>Um texto II diferente</p>'}],comando:'<p>Com base nos dois textos, qual é a ideia que os aproxima?</p>','alt-a':'A crítica ao poder','alt-b':'A defesa da guerra','alt-c':'O elogio ao governo','alt-d':'A ironia sobre o povo','alt-e':'A neutralidade do autor'},confirmar_repetida:false}});
+ok('Mesmo Texto I com outra pergunta e outras alternativas não é repetida', r.status===200, r.data?.error);
 // grupo com 2 textos e largura total
 r=await call('/api/itens/grupo',{method:'POST',token:tEdi,body:{texto:{'texto-base':T1,referencia:'Ref 1',textos_extras:[{texto:T2,referencia:'Ref 2'}],layout:'pagina'},itens:[{...base,comando:'G1'},{...base,comando:'G2',layout:'coluna'}],confirmar_repetida:true}});
 ok('Grupo com Texto II e largura total', r.status===200, r.data?.error);

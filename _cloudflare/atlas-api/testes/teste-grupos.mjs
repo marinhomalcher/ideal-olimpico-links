@@ -160,7 +160,9 @@ ok('Com confirmação, a repetida é enviada', r.status===200);
 r=await call('/api/itens/'+rp2,{token:tMarcio});
 ok('Supervisor vê o aviso de repetida no detalhe', r.data.item.repetidas.some(x=>x.codigo===rp1));
 r=await call('/api/itens',{method:'POST',token:tEdi,body:{dados:{...igual,'alt-e':'Outra alternativa'}}});
-ok('Questão com uma alternativa diferente não é tratada como repetida', r.status===200);
+ok('Mesmo enunciado com uma alternativa trocada (4 de 5 iguais) é repetida (margem, 01/12/2026)', r.status===409 && r.data.repetidas?.[0]?.tipo==='repetida', r.status);
+r=await call('/api/itens',{method:'POST',token:tEdi,body:{dados:{...igual,comando:'Qual estado brasileiro tem Belém como capital e fica no Norte?','alt-a':'Pará','alt-b':'Amazonas','alt-c':'Acre','alt-d':'Amapá','alt-e':'Roraima'}}});
+ok('Mesmo texto com outra pergunta e outras alternativas não é repetida', r.status===200, r.status+' '+JSON.stringify(r.data).slice(0,160));
 db.exec('UPDATE itens SET assinatura=NULL');
 r=await call('/api/itens',{method:'POST',token:tEdi,body:{dados:{...igual}}});
 ok('Questões antigas (sem assinatura) também são comparadas', r.status===409 && r.data.repetidas.length>=2);
@@ -224,9 +226,9 @@ const linhaG=page.locator('#list tr',{hasText:GT}).first();
 ok('Tela Sup: fila mostra o grupo', await linhaG.count()>0);
 await linhaG.locator('button').click();await page.waitForSelector('#details:not([hidden])');
 const det=await page.textContent('#item-content');
-ok('Tela Sup: detalhe mostra o grupo e o texto compartilhado', det.includes('Grupo '+GT) && det.includes('Gonçalves Dias') && det.includes('possível questão repetida'));
-await page.locator('.alerta-repetida').screenshot({path:S+'alerta.png'});
-const codRep=await page.$eval('.alerta-repetida .cod-rep',b=>b.dataset.cod);await page.click('.alerta-repetida .cod-rep');await page.waitForFunction(c=>document.querySelector('#item-content').textContent.includes(c+' (versão')||document.querySelector('#item-content .meta').textContent.includes(c),codRep);
+ok('Tela Sup: detalhe mostra o grupo e o texto compartilhado', det.includes('Grupo '+GT) && det.includes('Gonçalves Dias') && det.includes('parece repetida de'));
+await page.locator('#rep-cmp').screenshot({path:S+'alerta.png'});
+const codRep=await page.$eval('#rep-cmp .atlas-rep-selo.cinza',b=>b.textContent.split(' ')[0]);await page.click('#rep-cmp .cod-rep');await page.waitForFunction(c=>document.querySelector('#item-content').textContent.includes(c+' (versão')||document.querySelector('#item-content .meta').textContent.includes(c),codRep);
 ok('Tela Sup: clicar no código abre a outra questão', (await page.textContent('#item-content .meta')).includes(codRep));
 
 // seleção pela tela com o grupo

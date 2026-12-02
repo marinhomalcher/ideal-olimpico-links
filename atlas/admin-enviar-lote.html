@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
-<meta name="atlas-versao" content="20261130l"><script src="atlas-versao.js?v=20261130l" defer></script>
+<meta name="atlas-versao" content="20261201a"><script src="atlas-versao.js?v=20261201a" defer></script>
 <meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>ATLAS | Enviar lote de provas antigas (Administração)</title>
@@ -20,7 +20,7 @@
 .lote td{padding:8px 9px;border-top:1px solid #f0e6e8;vertical-align:top}.lote .dis{font-weight:700;white-space:nowrap}
 .lote th:nth-child(1),.lote td:nth-child(1),.lote th:nth-child(4),.lote td:nth-child(4),.lote th:nth-child(5),.lote td:nth-child(5){white-space:nowrap}
 .lote td:nth-child(3){min-width:220px}
-.lote .tag{display:inline-block;white-space:nowrap;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:700;color:#fff}.lote .tag.t-direto{background:#1f7a3d}.lote .tag.t-aviso{background:#c58a00}.lote .tag.t-manual,.lote .tag.t-erro{background:#98151d}.lote .tag.t-ok{background:#2e4b8f}.lote .tag.t-rep{background:#d9480f}
+.lote .tag{display:inline-block;white-space:nowrap;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:700;color:#fff}.lote .tag.t-direto{background:#1f7a3d}.lote .tag.t-aviso{background:#c58a00}.lote .tag.t-manual,.lote .tag.t-erro{background:#98151d}.lote .tag.t-ok{background:#2e4b8f}.lote .tag.t-parecida{background:#fff2c2;color:#7a5a00}.t-rep{background:#d9480f}
 .lote .acoes{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:0 0 16px}
 .lote .btn{border-radius:999px;padding:10px 20px;font-weight:700;white-space:nowrap;border:1px solid #cbaeb2;background:#fff;color:#98151d;cursor:pointer}.lote .btn.p{background:linear-gradient(90deg,#5b5bd6,#7a4fd6);color:#fff;border:0}.lote .btn[disabled]{opacity:.5;cursor:default}
 .lote .nota{background:#eef1fb;border:1px solid #c3cdea;border-left:4px solid #2e4b8f;border-radius:9px;padding:10px 14px;color:#23396b;font-size:13.5px;margin:0 0 16px}
@@ -63,7 +63,7 @@
 .lote .res h3{margin:0 0 6px}.lote .res ul{margin:4px 0 10px 18px;padding:0}
 </style>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css" integrity="sha384-WwGtaC6ywCHxA5cstpj/3+xIZvTez8dq2IcBQaXRkenHZ7FVVq1ZROtURwfbtTlG" crossorigin="anonymous">
-<link rel="icon" type="image/png" href="atlas-favicon.png"><link rel="stylesheet" href="atlas-marca.css?v=20261130l"><link rel="stylesheet" href="atlas-visual.css?v=20261130l"></head>
+<link rel="icon" type="image/png" href="atlas-favicon.png"><link rel="stylesheet" href="atlas-marca.css?v=20261201a"><link rel="stylesheet" href="atlas-visual.css?v=20261201a"></head>
 <body class="vn vn-adm">
 <header><div class="brand"><img class="brand-atlas" src="atlas-horizontal-claro.png" alt="ATLAS"></div><div class="role"><a class="back-link" href="../adm/#atlas">← Voltar ao painel</a><span id="user-box" class="user" hidden><span id="user-email"></span><button type="button" class="secondary" id="logout">Sair</button></span><span id="role-label">Área do Administrador</span></div><img class="ideal-dir" src="ideal-logo-hd.png" alt="Ideal 50 anos"></header>
 
@@ -118,7 +118,8 @@
 <dialog id="equation-dialog" aria-labelledby="eq-title"><h2 id="eq-title">Inserir equação</h2><label for="equation-input">Escreva a expressão em LaTeX</label><input id="equation-input" placeholder="Ex.: rac{a}{b}"><p class="hint">Para um expoente solto (cm², H₂O) não precisa de equação: use <strong>Ctrl + .</strong> para sobrescrito e <strong>Ctrl + ,</strong> para subscrito, direto no texto. Use \sen para seno em português. Dê dois cliques na equação para editar.</p><div id="equation-preview" aria-label="Prévia da equação"></div><p id="equation-error" class="field-error" role="alert" hidden>Revise a expressão: há um comando ou agrupamento inválido.</p><div class="modal-actions"><button type="button" class="secondary" onclick="this.closest('dialog').close()">Cancelar</button><button type="button" class="primary" id="equation-insert">Inserir</button></div></dialog>
 </main></div>
 <script src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js" integrity="sha384-a1WQdjRj162i159OYq041X6I4K8NenkrI09LlPmiHg0YOb7CR+wJOraXwK9abpnE" crossorigin="anonymous"></script>
-<script src="atlas-editor.js?v=20261130l"></script>
+<script src="atlas-editor.js?v=20261201a"></script>
+<script src="atlas-repetidas.js?v=20261201a"></script>
 <script>
 const API='https://atlas-api.marinhomalcher.workers.dev',GOOGLE_CLIENT_ID='432003570373-cscu1nvoldack2luihm9lnlsi9q2p115.apps.googleusercontent.com',TOKEN_KEY='atlas_adm_token';
 const $=s=>document.querySelector(s);
@@ -179,7 +180,8 @@ async function procurarRepetidas(){
     let n=0;
     for(const q of LOTE.questoes){
       const achadas=d.repetidas[String(q.n)];
-      if(achadas&&achadas.length){q.repetida=achadas[0];n++}else delete q.repetida;
+      delete q.repetida;delete q.parecida;
+      if(achadas&&achadas.length){if(achadas[0].tipo==='parecida')q.parecida=achadas[0];else{q.repetida=achadas[0];n++}}
     }
     status($('#app-status'),n?(n+(n===1?' questão desta prova já está no banco e foi deixada de fora da conferência.':' questões desta prova já estão no banco e foram deixadas de fora da conferência.')):'Nenhuma questão desta prova está no banco ainda.');
     mostrarPrevia();
@@ -215,6 +217,7 @@ function mostrarPrevia(){
     const ts=document.createElement('td');const tg=document.createElement('span');
     if(r){tg.className='tag t-'+(r.ok?'ok':r.repetida?'rep':'erro');tg.textContent=r.ok?'enviada':r.repetida?'repetida':'erro'}
     else if(q.repetida){tg.className='tag t-rep';tg.textContent='já está no banco'}
+    else if(q.parecida&&!CONFERIDA[q.n]){tg.className='tag t-parecida';tg.textContent='parecida · decidir'}
     else{tg.className='tag t-'+q.situacao;tg.textContent=SIT[q.situacao]||q.situacao}
     ts.append(tg);tr.append(ts);
     const tc=document.createElement('td');
@@ -225,7 +228,8 @@ function mostrarPrevia(){
     if(q.editada){const e=document.createElement('span');e.className='tag t-edit';e.style.marginLeft='6px';e.textContent='editada';tc.append(e)}
     tr.append(tc);
     const m=document.createElement('td');
-    if(q.repetida&&!r){m.textContent='Já está no banco como '+q.repetida.codigo+' ('+(SITUACAO_BANCO[q.repetida.situacao]||q.repetida.situacao)+'). Não será enviada de novo.'}
+    if(q.repetida&&!r){m.textContent='Já está no banco como '+q.repetida.codigo+' ('+(SITUACAO_BANCO[q.repetida.situacao]||q.repetida.situacao)+(q.repetida.enunciado!==undefined?'; '+AtlasRepetidas.rotulo(q.repetida):'')+'). Não será enviada de novo.'}
+    else if(q.parecida&&!r){m.textContent='Parecida com '+q.parecida.codigo+' ('+AtlasRepetidas.rotulo(q.parecida)+'): compare na conferência e decida.'}
     else if(r){m.textContent=r.ok?('Código '+r.codigo+', em análise'+(r.grupo?' · grupo '+r.grupo:'')):r.msg}
     else if(q.situacao==='manual')m.textContent=q.motivo||'';
     else if(q.situacao==='aviso'){const av=q.avisos||[];m.textContent=av.length+(av.length===1?' aviso: ':' avisos: ')+av.map(a=>a.onde+' — '+a.problema).join(' · ')}
@@ -316,7 +320,8 @@ function abrirInspecao(n){
   const cm=$('#i-manual');cm.replaceChildren();cm.hidden=!manual;
   if(manual){const t=document.createElement('b');t.textContent='Esta questão não entra automaticamente';const p2=document.createElement('p');p2.style.margin='3px 0 0';
     p2.textContent='Motivo: '+(q.motivo||'')+'. Abaixo está o que a rotina leu na prova. Você pode montá-la aqui pelo botão Editar, ou deixar para inserir à mão depois.';cm.append(t,p2)}
-  const cx=$('#i-avisos');cx.replaceChildren();const av=q.avisos||[];cx.hidden=!av.length;
+  const cx=$('#i-avisos');cx.replaceChildren();const av=q.avisos||[];cx.hidden=!av.length&&!q.parecida;
+  if(q.parecida){const t=document.createElement('p');const b=document.createElement('b');b.textContent='Parecida com '+q.parecida.codigo+': ';t.append(b,'as 5 alternativas são iguais, mas o enunciado é outro. Se for a mesma questão, reprove; se for diferente, aprove.');cx.append(t);if(q.parecida.dados&&q.dados)cx.append(AtlasRepetidas.painel(q.dados,q.parecida.dados,{tituloMinha:'Questão '+String(q.n).padStart(2,'0')+' · desta prova',tituloOutra:q.parecida.codigo+' · no banco',rep:q.parecida}))}
   for(const a of av){const p3=document.createElement('p');const b=document.createElement('b');b.textContent=(a.onde?a.onde+': ':'');p3.append(b,document.createTextNode(a.problema+(a.sugestao?' → '+a.sugestao:'')));cx.append(p3)}
   const d=q.dados||{};
   montarTextos($('#i-base'),manual?null:d,manual?(q.previa||''):null);

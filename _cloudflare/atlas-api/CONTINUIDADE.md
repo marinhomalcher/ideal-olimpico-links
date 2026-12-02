@@ -22,7 +22,7 @@ ATLAS = banco de questões (BQI) do Grupo Ideal + módulo de **Redação** (corr
 |---|---|
 | Telas | https://idealolimpico.com.br/atlas/ (GitHub Pages; pasta `atlas/`) |
 | Servidor | Cloudflare Worker `atlas-api` (`worker.js`, `redacao-*.js`, `pessoas.js`), publicado sozinho a cada merge na `main` |
-| Banco | Cloudflare D1 `atlas-teste` (será o oficial). **Schema v22** |
+| Banco | Cloudflare D1 `atlas-teste` (será o oficial). **Schema v25** |
 | Arquivos | R2 `atlas-imagens`: `img/` (imagens das questões), `redacao/` (PDFs originais, privados), `backups/` (cópia diária do D1 às 3h17 de Brasília, guarda 60) |
 | E-mails | Microsoft Graph como `olimpiadas@grupoideal.com.br`; reserva: Apps Script (`ATLAS_MAILER_URL`) |
 | Portal de inscrições | mesmo repositório (`index.html`, `inscricoes/`; a homologação `teste-inscricoes/` foi apagada em 28/11/2026) — **NÃO MEXER** (exceção futura: só o "MEU DESEMPENHO", §7) |
@@ -42,11 +42,11 @@ O repositório é **público**: nada de segredo no código, **nenhuma planilha n
 2. **Fluxo:** branch nova a partir da `main` → commit → PR → testes passando (local e GitHub Actions) → **o próprio assistente faz o merge** (autorizado em 13/11/2026) → confere que está no ar → conta ao Marinho, passo a passo.
 3. **Mudou algo em `atlas/`:** rode `python3 _cloudflare/atlas-api/nova-versao.py AAAAMMDDx` (nova letra a cada entrega no dia). As páginas abertas se recarregam sozinhas.
 4. **Mudou o banco:**
-   - crie `migrations/00NN_*.sql`; a última é a **0024**, então a próxima é a 0025;
+   - crie `migrations/00NN_*.sql`; a última é a **0025**, então a próxima é a 0026;
    - acrescente o mesmo bloco no fim de `schema.sql` (`-- ---------- vN ----------`);
    - suba `meta.schema_versao`;
    - atualize as verificações "Schema N" em `teste-adm`, `teste-adm-hub`, `teste-alunos`, `teste-avaliacao-professor`, `teste-desempenho`, `teste-login`, `teste-provas`, `teste-selecoes`, `teste-redacao-cadastros`, `teste-redacao-encerrar-ano` e `teste-redacao-lotes`;
-   - crie um teste que aplique a migração sobre o schema anterior (ex.: `teste-avaliacao-professor`, migrações 0023 e 0024).
+   - crie um teste que aplique a migração sobre o schema anterior (ex.: `teste-avaliacao-professor`, migrações 0023, 0024 e 0025).
 
    **Aplicação:** o SQL entra sozinho no merge. O comando de implantação na Cloudflare é `npx wrangler d1 migrations apply atlas-teste --remote && npx wrangler deploy`. Se a migração falhar, nada é publicado.
 
