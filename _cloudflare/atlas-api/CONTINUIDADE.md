@@ -118,12 +118,11 @@ cd _cloudflare/atlas-api/testes && ./rodar.sh            # todas
   - editor com imagens (R2) e LaTeX;
   - vários textos de apoio, fonte por alternativa e formato na prova;
   - colar alternativas;
-  - aviso de repetida, com a questão do banco lado a lado e as diferenças grifadas; "Descartada por repetição" em Minhas questões, com o botão "Enviar outra questão";
+  - aviso de repetida;
   - Meu resumo;
   - cartão "Força-tarefa" (classificador → `classificar.html`).
 - **Supervisor:**
-  - fila com os selos "Repetida? N%" / "Parecida", "CLASSIFICAR" e "pronta para aprovar";
-  - na questão suspeita: comparação lado a lado, **Descartar por repetição** (o professor recebe e-mail e pedido para enviar outra) e **Não é repetida** (a dupla não é mais apontada);
+  - fila com os selos "possível repetida", "CLASSIFICAR" e "pronta para aprovar";
   - decisões, edição, conserto e "Devolver ao ADM";
   - "Aviso da importação" (o que o ATLAS encontrou de estranho ao ler a prova) e a caixa "Primeira conferência" (quem conferiu e o que achou).
 - **Importar provas antigas do Word** (`atlas/admin-enviar-lote.html`, só ADM, 29 e 30/11/2026):
@@ -131,16 +130,8 @@ cd _cloudflare/atlas-api/testes && ./rodar.sh            # todas
   - gabarito pelo grifo amarelo, "Questão N" como marca, "TEXTO PARA AS QUESTÕES X E Y" vira grupo/testlet, referências no padrão ENEM;
   - equação (MathType) sempre vai para a lista de inserção manual;
   - o ADM vê questão por questão e usa Aprovar, Aprovar com ressalva, Editar (mesmo editor do professor, com "+ Adicionar outro texto") ou Reprovar;
-  - repetidas são detectadas antes (com margem) e ficam escondidas, só no contador; as "parecidas" aparecem na conferência, lado a lado, para o ADM decidir;
+  - repetidas são detectadas antes e ficam escondidas, só no contador;
   - o que o ATLAS estranhou vira **aviso**, que segue para o supervisor decidir — o Marinho não decide conteúdo.
-- **Questões repetidas com margem** (01/12/2026, migração 0025, schema 25; regra em `semelhanca.js`, teste `teste-repetidas.mjs`):
-  - **repetida** = enunciado (texto-base + textos extras + comando) com 60% ou mais em comum (pares de palavras, sobre o menor) **e** pelo menos 3 das 5 alternativas iguais em qualquer ordem ("1,0 hora" = "1 hora"); alternativas só de fórmula/imagem nas duas → enunciado **e** comando ≥ 60%. Equações, imagens, acentos, pontuação e referência ficam fora;
-  - **parecida** = as 5 alternativas iguais (60 letras ou mais) com enunciado diferente; não trava o envio, só aparece ao supervisor e no lote;
-  - medida no banco real (01/12/2026): 340 repetidas com enunciado 89–100% igual; as novas, no máximo 50%; mesmo texto com outra pergunta não é apontado;
-  - envio do professor/digitador/ADM/grupo: 409 só para repetida (com o texto da outra para comparar); "Enviar assim mesmo" (`confirmar_repetida`) grava a suspeita nas duas pontas;
-  - colunas `itens.busca` (índice), `suspeita_id`/`suspeita` (fila), `repetida_de_id` (descarte por repetição) e tabela `repetidas_ignoradas`; toda edição zera a `assinatura` e `preencherIndices` recalcula índice e suspeita;
-  - rotas: `POST /api/supervisor/itens/:cod/decisao` com `repetida_de`; `POST /api/supervisor/itens/:cod/nao-repetida {outra}`;
-  - a rotina de importação usa a mesma regra em `importar-provas/semelhanca.py` (fora do repositório).
 - **Primeira conferência pelo professor** (30/11/2026, PRs #196 e #197; tabela `conferencias`, schema 24):
   - vale **só para questão sem classificação** (lote de provas antigas ou digitador); a escrita pelo professor continua indo direto ao supervisor;
   - o ADM distribui em `atlas/admin-conferir.html`, **em roda** (um para cada professor e recomeça), sem prazo, nunca para quem escreveu a questão; o giro fica em `meta.giro_conferencia_<disciplina>`;
