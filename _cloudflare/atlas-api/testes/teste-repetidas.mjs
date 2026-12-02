@@ -112,6 +112,19 @@ ok('Regra: alternativas genéricas iguais ("I e II", números) não bastam', ver
 ok('Regra: alternativas só de fórmula: decide pelo enunciado e pelo comando',
   ver(Q({ 'alt-a': '<span class="atlas-equation" data-latex="x^2">x</span>', 'alt-b': '<span class="atlas-equation" data-latex="x^3">x</span>', 'alt-c': '', 'alt-d': '', 'alt-e': '' }),
     Q({ 'alt-a': '<span class="atlas-equation" data-latex="y">y</span>', 'alt-b': '', 'alt-c': '', 'alt-d': '', 'alt-e': '' })) === 'repetida');
+// Questão que "fica para inserir à mão": o texto veio em bloco, com as alternativas dentro dele (01/12/2026)
+const BLOCO = (alts, cmd = 'A principal molécula produzida nesse processo é o') => ({ etapa: 'em',
+  'texto-base': TB + '<p>' + cmd + '</p>' + alts.map((a, k) => '<p>' + 'abcde'[k] + ') ' + a + '</p>').join(''),
+  comando: '<p>Disponível em: https://exemplo.test. Acesso em: 1 jan. 2026.</p>' });
+const CINCO = ['NADPH.', 'ATP.', 'glicogênio.', 'amido.', 'oxigênio.'];
+ok('Regra: questão em bloco é reconhecida pelas alternativas da outra dentro do texto', ver(BLOCO(CINCO), Q()) === 'repetida');
+ok('Regra: …e também quando a que está no banco é a do bloco', ver(Q(), BLOCO(CINCO)) === 'repetida');
+ok('Regra: bloco com o mesmo texto mas outras alternativas não é repetida',
+  ver(BLOCO(['hemácia madura.', 'fibra muscular cardíaca.', 'célula da epiderme.', 'neurônio sensorial.', 'adipócito.'], 'Que célula tem mais mitocôndrias?'), Q()) === null);
+ok('Regra: no bloco, alternativas curtas demais não bastam ("um", "dois", "três")',
+  ver(BLOCO(['um', 'dois', 'três', 'quatro', 'cinco']), Q({ 'alt-a': 'um', 'alt-b': 'dois', 'alt-c': 'três', 'alt-d': 'quatro', 'alt-e': 'cinco' })) === null);
+ok('Regra: bloco de outra questão, com alternativas iguais, não é repetida',
+  ver(BLOCO(CINCO, 'Em qual organela acontece a fotossíntese nas plantas verdes?'), Q({ 'texto-base': '<p>O cloroplasto guarda a clorofila, pigmento que capta a luz do sol nas folhas das plantas.</p>' })) === null);
 ok('Regra: fórmula com os spans do KaTeX dentro não deixa sobra de texto', M.palavras('<p>Valor <span class="atlas-equation" data-latex="x"><span class="katex"><span>x</span><span>2</span></span></span> final</p>').join(' ') === 'valor final');
 
 // ===== servidor =====

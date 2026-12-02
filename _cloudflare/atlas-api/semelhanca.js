@@ -8,6 +8,9 @@
 //               E pelo menos 3 das 5 alternativas iguais (em qualquer ordem).
 //               Se as alternativas não têm texto (só equação ou imagem) nas duas:
 //               enunciado E comando com 60% ou mais em comum.
+//               Se só uma das duas tem as alternativas separadas (a outra veio em bloco, das que
+//               ficam para inserir à mão): enunciado em comum E 3 das 5 alternativas achadas
+//               dentro do bloco, somando 25 letras ou mais.
 //   PARECIDA  = as 5 alternativas iguais (e com texto de verdade: 60 letras ou mais somadas), mas o enunciado
 //               é outro. Não trava o envio: aparece para o Supervisor e no lote do ADM, que decidem.
 //               Alternativas genéricas ("I e II", "0, 1, 2, 3, 4") não contam.
@@ -111,14 +114,31 @@ export function comparar(x, y) {
   return { enunciado: emComum(x.pe, y.pe), comando: emComum(x.pc, y.pc), alternativas: iguais };
 }
 
+// Uma das duas veio em bloco: a questão que "fica para inserir à mão" porque as alternativas não
+// foram separadas do texto (estão dentro de imagens, por exemplo). Aí as alternativas da outra são
+// procuradas dentro do bloco: 3 das 5 achadas, com o enunciado em comum, é a mesma questão.
+// Alternativa curta ("I e II", "dez") não conta, e as achadas têm de somar 25 letras: texto curto
+// aparece em qualquer lugar.
+const MIN_LETRAS_ALT = 4, MIN_LETRAS_ACHADAS = 25;
+function dentroDoTexto(bloco, outra) {
+  const e = ' ' + bloco.e + ' ';
+  let n = 0, letras = 0;
+  for (const a of outra.a) {
+    const tam = a ? a.replace(/ /g, '').length : 0;
+    if (tam >= MIN_LETRAS_ALT && e.includes(' ' + a + ' ')) { n++; letras += tam; }
+  }
+  return n >= 3 && letras >= MIN_LETRAS_ACHADAS;
+}
+
 export function veredito(x, y, c) {
   if (x.comTexto >= 3 && y.comTexto >= 3) {
     if (c.enunciado >= MARGEM && c.alternativas >= 3) return 'repetida';
     if (c.alternativas === 5 && x.letras >= 60 && y.letras >= 60) return 'parecida';
     return null;
   }
-  if (c.enunciado >= MARGEM && c.comando >= MARGEM) return 'repetida';
-  return null;
+  if (c.enunciado < MARGEM) return null;
+  const noBloco = y.comTexto >= 3 ? dentroDoTexto(x, y) : x.comTexto >= 3 ? dentroDoTexto(y, x) : false;
+  return (noBloco || c.comando >= MARGEM) ? 'repetida' : null;
 }
 
 // candidatos: [{ id, codigo, situacao, busca (JSON do índice) }]. Devolve as repetidas primeiro, depois as parecidas,
