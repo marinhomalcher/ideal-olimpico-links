@@ -168,9 +168,10 @@ export async function fecharProvaSeCompleta(env, provaId, h) {
   if (r.ok) await env.DB.prepare("UPDATE provas SET situacao = 'enviada', enviada_em = ?, enviada_para = ?, aviso = NULL, atualizado_em = ? WHERE id = ?").bind(t, JSON.stringify(r.para), t, prova.id).run();
   else await env.DB.prepare("UPDATE provas SET situacao = 'fechada', aviso = ?, atualizado_em = ? WHERE id = ?").bind(r.aviso, t, prova.id).run();
   await h.registrar(env, r.ok ? 'prova_enviada' : 'prova_fechada', { prova: prova.id, para: r.para, aviso: r.aviso });
-  h.avisar(env, env.ADMIN_EMAIL, 'ATLAS: prova ' + nomeProva(prova) + ' fechada' + (r.ok ? ' e enviada ao Diagramador' : ' — e-mail NÃO enviado'),
-    'Todas as disciplinas da prova ' + nomeProva(prova) + ' (' + prova.bimestre + 'º bimestre de ' + prova.ano + ', aplicação em ' + dataBR(prova.aplicacao) + ') finalizaram as seleções.\n\n' +
-    (r.ok ? 'O caderno em Word foi enviado para: ' + r.para.join(', ') + '.' : r.aviso) + '\n\n' + LINK_ATLAS + 'admin-avaliacoes.html', true);
+  // Sem e-mail ao ADM: a prova que foi ao Diagramador vira um aviso nas Pendências; a que NÃO foi já aparece lá
+  // como pendência (situação "fechada"), até ele reenviar.
+  if (r.ok) await h.avisoAdm(env, 'prova', 'Prova ' + nomeProva(prova) + ' fechada e enviada ao Diagramador',
+    'Todas as disciplinas finalizaram as seleções (' + prova.bimestre + 'º bimestre de ' + prova.ano + ', aplicação em ' + dataBR(prova.aplicacao) + '). Caderno em Word enviado para: ' + r.para.join(', ') + '.', 'admin-avaliacoes.html');
   return { fechada: true, enviada: r.ok };
 }
 /* Devolução de uma seleção pelo ADM: a prova fechada (ainda sem e-mail) volta a aberta; a já enviada não pode ser devolvida. */

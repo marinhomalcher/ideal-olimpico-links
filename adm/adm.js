@@ -61,6 +61,8 @@
     $('#admEmail').textContent = email || '';
     abrirAba(abaDoEndereco(), false);
     conferirDesempenho();
+    // Pendências do ADM (no lugar dos e-mails): o mesmo quadro da área do Administrador do ATLAS.
+    if (window.AtlasPendencias) window.AtlasPendencias.montar($('#pendencias'), { api, base: '../atlas/' });
   }
 
   // Abas: a escolhida fica no endereço (#atlas), para favorito e para voltar do navegador.

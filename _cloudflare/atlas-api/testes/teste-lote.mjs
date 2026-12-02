@@ -182,7 +182,7 @@ r = await call('/api/adm/itens/repetidas', { method: 'POST', token: tAdm, body: 
 ok('Repetidas: lote grande demais é recusado', r.status === 400, r.status);
 
 // ---- as páginas ----
-const html = fs.readFileSync(REPO + 'atlas/admin-enviar-lote.html', 'utf8');
+const html = fs.readFileSync(REPO + 'atlas/admin-enviar-lote.html', 'utf8') + fs.readFileSync(REPO + 'atlas/atlas-lote.js', 'utf8');   // a tela é a página mais o arquivo que ela divide com o digitador
 ok('Página: aceita o formato atlas-lote-1 e envia pelo mesmo caminho do ADM', html.includes("'atlas-lote-1'") && html.includes("/api/adm/itens/enviar"));
 ok('Página: não usa alert/confirm e não escreve HTML com texto da prova', !/\b(alert|confirm)\(/.test(html) && !/innerHTML\s*=\s*[^;]*(q\.|r\.|LOTE)/.test(html));
 ok('Página de envio simples tem o atalho para o lote', fs.readFileSync(REPO + 'atlas/admin-enviar.html', 'utf8').includes('admin-enviar-lote.html'));

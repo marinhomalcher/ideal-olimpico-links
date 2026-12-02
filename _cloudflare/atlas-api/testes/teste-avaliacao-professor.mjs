@@ -100,7 +100,7 @@ const qQ = await aprovada({ assunto: 'Estequiometria', comando: 'Mols e massa mo
 const itemId = codigo => db.prepare('SELECT id FROM itens WHERE codigo = ?').get(codigo).id;
 
 let r = await call('/api/saude');
-ok('Schema 25', r.data.schema === '25', r.data.schema);
+ok('Schema 26', r.data.schema === '26', r.data.schema);
 { const m = new DatabaseSync(':memory:');
   m.exec(SQL.split('-- ---------- v23 ----------')[0]); m.exec(fs.readFileSync(REPO + '_cloudflare/atlas-api/migrations/0023_avaliacao_votos.sql', 'utf8'));
   ok('Migração 0023 cria avaliacao_votos sobre o schema 22 e marca a versão 23', m.prepare("SELECT COUNT(*) AS n FROM sqlite_master WHERE name = 'avaliacao_votos'").get().n === 1 && m.prepare("SELECT valor FROM meta WHERE chave = 'schema_versao'").get().valor === '23');
@@ -139,7 +139,7 @@ ok('Versões das questões congeladas ao abrir a avaliação', db.prepare('SELEC
 ok('Prova continua aberta: nada foi ao Diagramador', db.prepare('SELECT situacao FROM provas WHERE id = ?').get(P1).situacao === 'aberta');
 const avisos = mails.slice(n0).filter(m => /aguardando a sua aprovação/.test(m.assunto));
 ok('E-mail de aviso para Edi e Telma, sem a prova dentro (nem o texto das questões)', avisos.length === 2 && avisos.map(m => m.email).sort().join() === 'edi.franco@grupoideal.com.br,telma.paes@grupoideal.com.br' && avisos.every(m => !m.texto.includes(TEXTO_SECRETO) && !m.texto.includes('Álvares') && m.texto.includes('professor-avaliar.html')), avisos.map(m => m.email).join());
-ok('ADM avisado de que a seleção está em avaliação', mails.slice(n0).some(m => m.email === 'marinhomalcher@gmail.com' && /em avaliação pelos professores/.test(m.assunto)));
+ok('ADM avisado nas Pendências (sem e-mail) de que a seleção está em avaliação', !mails.slice(n0).some(m => m.email === 'marinhomalcher@gmail.com') && !!db.prepare("SELECT 1 FROM adm_avisos WHERE titulo LIKE '%em avaliação pelos professores%' AND visto_em IS NULL").get());
 ok('avisado_em gravado para cada professor', db.prepare('SELECT COUNT(*) AS n FROM avaliacao_professores WHERE selecao_id = ? AND avisado_em IS NOT NULL').get(s1).n === 2);
 
 // ---- seleção travada enquanto avaliam ----

@@ -24,9 +24,9 @@ window.ATLAS_AUTH_READY = (async () => {
   }
   if (response.status === 423 && data?.ferias) { window.ATLAS_FERIAS(data.reabre, false); return new Promise(() => {}); }
   if (!response.ok || data?.ok !== true || !data.usuario) return fail();
-  // Digitador só usa a página de digitação; os outros não usam a página do digitador.
-  const naPaginaDigitador = /\/digitador\.html$/.test(location.pathname);
-  if (data.usuario.papel === 'digitador' && !naPaginaDigitador) { location.replace('digitador.html'); return new Promise(() => {}); }
+  // Digitador só usa as duas páginas dele (lote e digitação); os outros não usam as páginas do digitador.
+  const naPaginaDigitador = /\/digitador(-lote)?\.html$/.test(location.pathname);
+  if (data.usuario.papel === 'digitador' && !naPaginaDigitador) { location.replace('digitador-lote.html'); return new Promise(() => {}); }
   if (data.usuario.papel !== 'digitador' && naPaginaDigitador) { location.replace(data.usuario.papel === 'supervisor' ? 'supervisor.html' : 'professor.html'); return new Promise(() => {}); }
   // Professor que tentar abrir a área do Supervisor vai para a sua própria área (sem perder o login).
   if (perfil === 'Supervisor' && data.usuario.papel !== 'supervisor') {

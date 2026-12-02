@@ -173,7 +173,7 @@ r = await responder(s2, ped2, 'mantido', 'A lista de treino não trouxe o gabari
 ok('Supervisor mantém de novo: respondido, rodada 2', r.status === 200 && r.data.pedido.estado === 'respondido' && r.data.pedido.rodada === 2);
 n0 = mails.length;
 r = await aceite(s2, ped2, tEdi, false, 'Mantenho o pedido de troca.'); await espera();
-ok('Segunda recusa: impasse vai ao ADM (estado "adm"), ADM avisado', r.status === 200 && r.data.pedido.estado === 'adm' && mails.slice(n0).some(m => m.email === 'marinhomalcher@gmail.com' && /impasse/.test(m.assunto)), JSON.stringify(r.data.pedido).slice(0, 200));
+ok('Segunda recusa: impasse vai ao ADM (estado "adm"), ADM avisado', r.status === 200 && r.data.pedido.estado === 'adm' && !mails.slice(n0).some(m => m.email === 'marinhomalcher@gmail.com') && (await call('/api/adm/pendencias', { token: tAdm })).data.pendencias.some(p => p.tipo === 'impasse' && p.pede === 'decisao'), JSON.stringify(r.data.pedido).slice(0, 200));
 r = await call('/api/adm/avaliacoes/impasses', { token: tAdm });
 ok('ADM lista o impasse com nomes, prova, questão e as 5 mensagens', r.status === 200 && r.data.impasses.length === 1 && r.data.impasses[0].professor === 'Edi Franco' && r.data.impasses[0].supervisor === 'Márcio Alex' && r.data.impasses[0].n === 1 && r.data.impasses[0].mensagens.length === 5 && /2ª série · MED/.test(r.data.impasses[0].prova), JSON.stringify(r.data.impasses[0]).slice(0, 300));
 r = await call('/api/adm/avaliacoes/pedidos/' + ped2 + '/decidir', { method: 'POST', token: tAdm, body: { decisao: 'manter', texto: '' } });

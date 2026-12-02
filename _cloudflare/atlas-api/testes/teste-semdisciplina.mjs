@@ -133,7 +133,7 @@ let cods=r.data.itens.map(i=>i.codigo);
 ok('Fila do Supervisor de Matemática tem as X de Matemática e não a sem disciplina', cods.includes(xMat)&&cods.includes(xAdm)&&!cods.includes(xSem), cods.join(','));
 {const fa=r.data.itens.find(i=>i.codigo===xAv),fd=r.data.itens.find(i=>i.codigo===xDigAv),fp=r.data.itens.find(i=>i.codigo===mProf);
 ok('Avisos: fila do supervisor conta 2 avisos', fa&&fa.avisos_importacao===2, JSON.stringify(fa));
-ok('Avisos: digitador e professor não têm avisos', fd&&fd.avisos_importacao===0&&fp&&fp.avisos_importacao===0, JSON.stringify([fd&&fd.avisos_importacao,fp&&fp.avisos_importacao]));}
+ok('Avisos: os do digitador valem (ele envia lotes desde 02/12/2026); professor não tem avisos', fd&&fd.avisos_importacao===2&&fp&&fp.avisos_importacao===0, JSON.stringify([fd&&fd.avisos_importacao,fp&&fp.avisos_importacao]));}
 r=await call('/api/itens/'+xAv,{token:tSupMat});
 ok('Avisos: detalhe devolve os avisos com o trecho', r.data.item.avisos_importacao.length===2&&r.data.item.avisos_importacao[0].trecho==='três'&&r.data.item.avisos_importacao[0].sugestao==='dura cerca de três séculos', JSON.stringify(r.data.item.avisos_importacao));
 r=await call('/api/supervisor/fila?situacao=analise',{token:tMarcio});
@@ -212,7 +212,7 @@ const page=await ctx.newPage(); const errors=[]; page.on('pageerror',e=>errors.p
 const paste=(sel,text)=>page.evaluate(([sel,text])=>{const el=document.querySelector(sel);el.focus();const dt=new DataTransfer();dt.setData('text/plain',text);el.dispatchEvent(new ClipboardEvent('paste',{clipboardData:dt,bubbles:true,cancelable:true}))},[sel,text]);
 async function loginVia(card,user){db.exec('DELETE FROM login_rate_limits');await page.goto('https://idealolimpico.com.br/atlas/');await page.evaluate(()=>{try{sessionStorage.clear();localStorage.clear()}catch{}}).catch(()=>{});await page.goto('https://idealolimpico.com.br/atlas/');await page.click(`[data-role="${card}"]`);await page.fill('#email',user);await page.click('#loginButton');await page.waitForSelector('#code-step:not([hidden])');await page.fill('#code',lastCode());await page.click('#verifyButton')}
 // digitador: "Não sei a disciplina"
-await loginVia('Professor','helio.santos');await page.waitForURL(/digitador\.html/);await page.waitForSelector('#es-form');
+await loginVia('Professor','helio.santos');await page.waitForURL(/digitador-lote\.html/);await page.click('.abas-dig a[href="digitador.html"]');await page.waitForURL(/digitador\.html/);await page.waitForSelector('#es-form');
 ok('Tela Dig: lista tem "Não sei a disciplina (o ADM define)"', (await page.$$eval('#es-disciplina option',o=>o.map(x=>x.textContent))).includes('Não sei a disciplina (o ADM define)'));
 await page.selectOption('#es-disciplina','Sem disciplina');
 await paste('#comando','Questão digitada sem saber a matéria');await paste('#alt-a','A) um\nB) dois\nC) três\nD) quatro\nE) cinco');await page.selectOption('#es-gabarito','C');

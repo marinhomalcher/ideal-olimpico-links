@@ -212,8 +212,10 @@ const page=await ctx.newPage(); const errors=[]; page.on('pageerror',e=>errors.p
 const paste=(sel,text)=>page.evaluate(([sel,text])=>{const el=document.querySelector(sel);el.focus();const dt=new DataTransfer();dt.setData('text/plain',text);el.dispatchEvent(new ClipboardEvent('paste',{clipboardData:dt,bubbles:true,cancelable:true}))},[sel,text]);
 // --- digitador ---
 db.exec('DELETE FROM login_rate_limits');await page.goto('https://idealolimpico.com.br/atlas/');await page.click('[data-role="Professor"]');await page.fill('#email','helio.santos');await page.click('#loginButton');await page.waitForSelector('#code-step:not([hidden])');await page.fill('#code',lastCode());await page.click('#verifyButton');
-await page.waitForURL(/digitador\.html/);await page.waitForSelector('#es-form');
-ok('Tela: digitador cai direto na página de digitação', page.url().endsWith('digitador.html'));
+await page.waitForURL(/digitador-lote\.html/);
+ok('Tela: digitador cai direto na área do lote (02/12/2026)', page.url().endsWith('digitador-lote.html'));
+await page.click('.abas-dig a[href="digitador.html"]');await page.waitForURL(/digitador\.html/);await page.waitForSelector('#es-form');
+ok('Tela: a aba "Enviar questões" abre a página de digitação', page.url().endsWith('digitador.html'));
 await page.click('#es-enviar');await page.waitForTimeout(150);
 ok('Tela Dig: sem dados, pede disciplina e campos', (await page.textContent('#es-resumo')).includes('Disciplina'));
 ok('Tela Dig: não há campos de origem, fonte nem tags', !(await page.$('#es-origem'))&&!(await page.$('#es-fonte'))&&!(await page.$('#es-tags')));
@@ -237,8 +239,8 @@ await paste('#comando','Um corpo cai.\nQual a aceleração?');await paste('#alt-
 await page.click('#es-enviar');await page.waitForSelector('#es-previa:not([hidden])');await page.click('#es-enviar');await page.waitForSelector('#es-repetida:not([hidden])');
 ok('Tela Dig: alerta de repetida aparece', true);
 await page.click('#es-rep-cancelar');
-await page.goto('https://idealolimpico.com.br/atlas/professor.html');await page.waitForURL(/digitador\.html/);
-ok('Tela: digitador que abre professor.html volta para a digitação', true);
+await page.goto('https://idealolimpico.com.br/atlas/professor.html');await page.waitForURL(/digitador-lote\.html/);
+ok('Tela: digitador que abre professor.html volta para a área dele', true);
 // --- ADM: enviar ---
 await page.goto('https://idealolimpico.com.br/atlas/admin-enviar.html');await page.evaluate(t=>sessionStorage.setItem('atlas_adm_token',t),tAdm);await page.reload();
 await page.waitForSelector('#es-form');

@@ -51,7 +51,7 @@ async function api(path, method = 'GET', body, token = 'adm-token') {
 async function madrugada() { const ctx = { p: [], waitUntil(x) { this.p.push(x); } }; await worker.scheduled({ cron: '17 6 * * *' }, env, ctx); await Promise.all(ctx.p); }
 const conta = (sql, ...a) => db.prepare(sql).get(...a).n;
 
-ok('Schema 25', db.prepare("SELECT valor FROM meta WHERE chave='schema_versao'").get().valor === '25');
+ok('Schema 26', db.prepare("SELECT valor FROM meta WHERE chave='schema_versao'").get().valor === '26');
 
 /* ---------- dados fictícios do ano 2026 ---------- */
 let r = await api('/api/adm/redacao/turmas');
@@ -140,8 +140,8 @@ const evento = db.prepare("SELECT detalhe FROM eventos WHERE acao = 'redacao_ano
 const det = evento.length === 1 ? JSON.parse(evento[0].detalhe) : null;
 /* as 3 antigas saem; a cópia diária daquela madrugada também, quando não cai no mesmo segundo (mesmo nome) da nova */
 ok('Evento "redacao_ano_encerrado" registra o relatório completo', det && det.ano === 2026 && det.data === '2026-12-31' && det.apagados.paginas === 1600 && det.apagados.correcoes === 800 && det.apagados.lotes === 8 && det.apagados.pdfs === pdfs && det.apagados.alunos === 40 && det.apagados.turmas === 15 && det.apagados.vinculos === 1 && det.apagados.eventos >= 2 && det.copias_removidas >= 3 && det.copia, JSON.stringify(det));
-const mail = mails.find(m => /Redação encerrado/.test(m.assunto));
-ok('ADM recebe o relatório por e-mail', mail && mail.email === 'adm@example.com' && /ano 2026 da Redação em 31\/12\/2026/.test(mail.texto) && /folhas: 1\.600/.test(mail.texto) && /correções \(notas\): 800/.test(mail.texto) && /PDFs no armazenamento: 708/.test(mail.texto) && /Cópias anteriores apagadas: [34]/.test(mail.texto) && /continuam cadastrados/.test(mail.texto), JSON.stringify(mail));
+const mail = db.prepare("SELECT titulo, texto FROM adm_avisos WHERE tipo = 'redacao'").get();   // o relatório fica nas Pendências do ADM; nenhum e-mail
+ok('ADM recebe o relatório nas Pendências, sem e-mail', mail && !mails.some(m => /Redação encerrado/.test(m.assunto || '')) && /Redação encerrado/.test(mail.titulo) && /ano 2026 da Redação em 31\/12\/2026/.test(mail.texto) && /folhas: 1\.600/.test(mail.texto) && /correções \(notas\): 800/.test(mail.texto) && /PDFs no armazenamento: 708/.test(mail.texto) && /Cópias anteriores apagadas: [34]/.test(mail.texto) && /continuam cadastrados/.test(mail.texto), JSON.stringify(mail));
 
 /* ---------- o que precisa ter ficado ---------- */
 ok('Cadastros permanentes intactos: usuários, equipe, unidades dos digitalizadores e coordenadores', conta('SELECT COUNT(*) AS n FROM usuarios') === antes.usuarios && conta('SELECT COUNT(*) AS n FROM redacao_equipe') === antes.equipe && conta('SELECT COUNT(*) AS n FROM redacao_digitalizador_unidades') === antes.unidades && conta('SELECT COUNT(*) AS n FROM coordenadores') === antes.coordenadores);
@@ -149,12 +149,12 @@ r = await api('/api/adm/redacao/equipe');
 ok('Professora continua cadastrada, agora sem turma', r.status === 200 && r.data.equipe.some(x => x.id === profId && x.funcao === 'professor' && x.turmas.length === 0), JSON.stringify(r.data.equipe));
 r = await api('/api/redacao/sessao', 'GET', undefined, 'prof-token');
 ok('Professora ainda entra na Redação', r.status === 200 && r.data.usuario.turmas.length === 0, r.data.error);
-ok('Schema continua 22', db.prepare("SELECT valor FROM meta WHERE chave='schema_versao'").get().valor === '25');
+ok('Schema continua 26', db.prepare("SELECT valor FROM meta WHERE chave='schema_versao'").get().valor === '26');
 
 /* ---------- rodar de novo não faz nada ---------- */
 const c1 = await contagens(env, 2026);
 ok('Meu desempenho: documentos de 2026 apagados e a pasta 2026 do SharePoint também', conta('SELECT COUNT(*) AS n FROM desempenho_documentos') === 0 && det?.apagados.desempenho === 3 && det?.sharepoint === true && graph.some(g => g === 'DELETE https://graph.microsoft.com/v1.0/sites/site-teste/drive/root:/2026'), JSON.stringify(graph));
-ok('E-mail do relatório cita os mapas e espelhos', /mapas e espelhos do Meu desempenho: 3/.test(mail?.texto || ''));
+ok('O relatório cita os mapas e espelhos', /mapas e espelhos do Meu desempenho: 3/.test(db.prepare("SELECT texto FROM adm_avisos WHERE tipo = 'redacao' ORDER BY id DESC").get()?.texto || ''));
 ok('Depois, não há mais nada de 2026', Object.values(c1).every(v => v === 0), JSON.stringify(c1));
 const mailsAntes = mails.length, copiasAntes = [...objetos.keys()].filter(k => k.startsWith('backups/')).length;
 await madrugada();

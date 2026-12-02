@@ -6,7 +6,7 @@
 // de redação do ano. Também o "Meu desempenho" do ano: os documentos no banco e a pasta <ano> no
 // SharePoint dos resultados (mapas de desempenho e espelhos). Professoras, digitalizadores, coordenadores e usuários continuam cadastrados.
 // No fim faz uma cópia de segurança nova (já sem redação), apaga as anteriores, registra o evento
-// "redacao_ano_encerrado" e manda o relatório por e-mail ao ADM.
+// "redacao_ano_encerrado" e deixa o relatório nas Pendências do ADM (sem e-mail).
 // Se não houver nada do ano para apagar, não faz nada (nem e-mail), então pode rodar mais de uma vez.
 import { apagarAnoSharePoint } from './desempenho.js';
 const LOTE_LINHAS = 500;      // linhas apagadas por comando
@@ -103,7 +103,7 @@ function textoRelatorio(relatorio) {
 }
 
 /* Chamada pela rotina agendada. Só age em 31/12; em qualquer outro dia volta sem fazer nada. */
-export async function encerrarAnoAutomatico(env, { hojeSP, registrar, fazerBackup, listarBackups, avisar }) {
+export async function encerrarAnoAutomatico(env, { hojeSP, registrar, fazerBackup, listarBackups, avisoAdm }) {
   const hoje = hojeSP(env);
   if (!hoje.endsWith('-12-31')) return null;
   const ano = Number(hoje.slice(0, 4));
@@ -125,6 +125,6 @@ export async function encerrarAnoAutomatico(env, { hojeSP, registrar, fazerBacku
   }
   const relatorio = { ano, data: hoje, apagados, sharepoint, copia: copia?.nome || null, copias_removidas };
   await registrar(env, 'redacao_ano_encerrado', relatorio);
-  if (env.ADMIN_EMAIL) avisar(env, env.ADMIN_EMAIL, 'ATLAS: ano ' + ano + ' da Redação encerrado', textoRelatorio(relatorio), true);
+  if (avisoAdm) await avisoAdm(env, 'redacao', 'Ano ' + ano + ' da Redação encerrado', textoRelatorio(relatorio), 'redacao-admin.html');
   return relatorio;
 }
