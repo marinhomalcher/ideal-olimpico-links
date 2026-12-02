@@ -117,7 +117,7 @@ ok('Professor não pede conserto', r.status===403);
 r=await call('/api/supervisor/itens/'+cA+'/conserto',{method:'POST',token:tMarcio,body:{motivo:'x'}});
 ok('Pedido sem descrição recusado', r.status===400);
 n0=mails.length; r=await call('/api/supervisor/itens/'+cA+'/conserto',{method:'POST',token:tMarcio,body:{motivo:'Erro de digitação na C'}}); await espera();
-ok('Supervisor pede conserto; ADM é avisado', r.status===200 && mails.length===n0+1 && mails.at(-1).email==='marinhomalcher@gmail.com', r.data?.error);
+ok('Supervisor pede conserto; o ADM vê nas Pendências, sem e-mail', r.status===200 && mails.length===n0 && (await call('/api/adm/pendencias',{token:tAdm})).data.pendencias.some(p=>p.tipo==='conserto'), r.data?.error);
 r=await call('/api/supervisor/itens/'+cA+'/conserto',{method:'POST',token:tMarcio,body:{motivo:'De novo'}});
 ok('Só um pedido pendente por questão', r.status===409);
 r=await call('/api/itens/'+cA,{token:tMarcio});

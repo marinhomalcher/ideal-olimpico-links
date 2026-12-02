@@ -305,9 +305,7 @@ export async function rotaAvaliacoesProfessor(request, env, path, user, h) {
       env.DB.prepare("INSERT INTO avaliacao_mensagens (pedido_id, autor, tipo, texto, criado_em) VALUES (?, 'professor', 'treplica', ?, ?)").bind(pedido.id, texto, t)
     ]);
     await h.registrar(env, 'avaliacao_impasse', { selecao: av.selecao_id, pedido: pedido.id, questao: q.codigo }, user.id);
-    h.avisar(env, env.ADMIN_EMAIL, 'ATLAS: impasse na prova ' + s.nome + ' (' + s.disciplina + ', questão ' + (q.n || q.codigo) + ') — decisão do ADM',
-      'Depois da tréplica, professor e supervisor de ' + s.disciplina + ' não chegaram a acordo sobre a questão ' + (q.n || q.codigo) + ' da seleção #' + s.id + ' (' + s.nome + ').\n\n' +
-      'Decida em Avaliações: ' + LINK_ATLAS + 'admin-avaliacoes.html', true);
+    // o ADM vê o impasse no quadro de Pendências (vem do estado "adm" do pedido); nada de e-mail
     return { ok: true, pedido: pedidoPublico({ ...pedido, estado: 'adm', prazo_em: null, atualizado_em: t }, await mensagensDoPedido(env, pedido.id)) };
   }
 

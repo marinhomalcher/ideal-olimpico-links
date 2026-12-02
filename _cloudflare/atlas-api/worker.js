@@ -1098,8 +1098,8 @@ async function enviarSemClassificacao(env, request, autorId, origemEnvio) {
   const dados = await validarDadosComImagens(env, entrada, { importacao: true });
   const dadosObj = JSON.parse(dados);
   const assinatura = await assinaturaDe(dadosObj);
-  // Importação de prova antiga (só o ADM): questionamentos da leitura automática para o Supervisor decidir.
-  const avisos = origemEnvio === 'adm' ? limparAvisosImportacao(body.avisos) : [];
+  // Importação de prova antiga (lote do ADM ou do digitador): questionamentos da leitura automática para o Supervisor decidir.
+  const avisos = limparAvisosImportacao(body.avisos);
   const achadas = await repetidasDe(env, disciplina, dadosObj, null, { comDados: body.confirmar_repetida !== true });
   if (body.confirmar_repetida !== true && achadas.some(a => a.tipo === 'repetida')) throw erroRepetida(achadas.filter(a => a.tipo === 'repetida'));
   for (let tentativa = 0; tentativa < 10; tentativa++) {
@@ -1258,7 +1258,7 @@ async function criarGrupoSemClassificacao(env, request, autorId, origemEnvio) {
       dadosItens.push(dj);
       assinaturas.push(await assinaturaDe({ ...d, 'texto-base': textoGrupo['texto-base'], textos_extras: textoGrupo.textos_extras }));
       completos.push({ ...d, 'texto-base': textoGrupo['texto-base'], textos_extras: textoGrupo.textos_extras });
-      avisosItens.push(origemEnvio === 'adm' ? limparAvisosImportacao((lista[k] || {}).avisos) : []);
+      avisosItens.push(limparAvisosImportacao((lista[k] || {}).avisos));
     } catch (error) {
       if (error instanceof HttpError) throw new HttpError(error.status, 'Questão ' + (k + 1) + ' do grupo: ' + error.message);
       throw error;
@@ -1364,6 +1364,10 @@ async function rotasItens(request, env, path) {
   const user = await usuarioDaSessao(request, env);
   if (user.papel === 'digitador') {
     if (path === '/api/itens/digitador' && request.method === 'POST') return await enviarSemClassificacao(env, request, user.id, 'digitador');
+    // Lote de provas antigas (02/12/2026): o digitador confere e envia como o ADM. Eliminar e distribuir continuam só com o ADM.
+    if (path === '/api/itens/digitador/grupo' && request.method === 'POST') return await criarGrupoSemClassificacao(env, request, user.id, 'digitador');
+    if (path === '/api/itens/digitador/repetidas' && request.method === 'POST') return await conferirRepetidasDoLote(env, request);
+    if (path === '/api/itens/digitador/pendencias' && request.method === 'POST') return await sincronizarPendenciasDoLote(env, request, user.id);
     if (path === '/api/itens/meus' && request.method === 'GET') {
       const { results } = await env.DB.prepare(SQL_RESUMO_ITEM + 'WHERE i.autor_id = ? ORDER BY i.id DESC LIMIT 300').bind(user.id).all();
       return { ok: true, itens: results.map(({ id, grupo_id, tags, ...r }) => ({ ...r, tags: tags ? JSON.parse(tags) : [] })) };
@@ -1557,9 +1561,7 @@ async function rotasSupervisor(request, env, path, url) {
       env.DB.prepare("INSERT INTO eventos (usuario_id, acao, item_id, detalhe) VALUES (?, 'conserto_solicitado', ?, ?)")
         .bind(user.id, item.id, JSON.stringify({ codigo: item.codigo }))
     ]);
-    avisar(env, env.ADMIN_EMAIL, 'ATLAS: pedido de conserto da questão ' + item.codigo,
-      user.nome + ' (Supervisor de ' + user.disciplina + ') pediu um conserto na questão ' + item.codigo + ':\n\n' + motivo + '\n\n' + LINK_ATLAS + 'admin-questoes.html');
-    return { ok: true };
+    return { ok: true };   // o ADM vê o pedido no quadro de Pendências (sem e-mail)
   }
 
   // Devolver ao ADM: questão do ADM ou do digitador que não é desta disciplina. Sem sugestão nem motivo.
@@ -1775,6 +1777,8 @@ async function rotasClassificar(request, env, path) {
 function avisar(env, para, assunto, texto, forcar, html = null) {
   // forcar: lembretes ao próprio ADM saem mesmo com os avisos aos professores desligados. html: versão colorida (só pela Microsoft).
   if (env.ATLAS_AVISOS_ATIVOS !== '1' && !forcar) return;
+  // O ADM não recebe NENHUM e-mail do ATLAS (decisão de 02/12/2026): os avisos dele ficam nas Pendências.
+  if (para && env.ADMIN_EMAIL && String(para).toLowerCase() === String(env.ADMIN_EMAIL).toLowerCase()) return;
   if (!para || (!microsoftConfigurado(env) && (!env.ATLAS_MAILER_URL || !env.ATLAS_MAILER_SECRET))) {
     console.warn('ATLAS aviso não enviado: configuração ou destinatário ausente.');
     return;
@@ -1795,6 +1799,13 @@ function avisar(env, para, assunto, texto, forcar, html = null) {
   if (env.__ctx && typeof env.__ctx.waitUntil === 'function') env.__ctx.waitUntil(envio);
 }
 const LINK_ATLAS = 'https://idealolimpico.com.br/atlas/';
+// Aviso ao ADM dentro do ATLAS (quadro de Pendências), no lugar do e-mail. Nunca derruba a ação que o gerou.
+async function avisoAdm(env, tipo, titulo, texto = '', link = '') {
+  try {
+    await env.DB.prepare('INSERT INTO adm_avisos (tipo, titulo, texto, link) VALUES (?, ?, ?, ?)')
+      .bind(String(tipo).slice(0, 40), String(titulo).slice(0, 300), String(texto).slice(0, 4000), String(link).slice(0, 300)).run();
+  } catch (e) { console.warn('ATLAS aviso ao ADM não gravado:', e && e.message); }
+}
 
 async function emailDoAutor(env, itemId) {
   const row = await env.DB.prepare('SELECT u.email, u.nome FROM itens i JOIN usuarios u ON u.id = i.autor_id WHERE i.id = ?').bind(itemId).first();
@@ -2361,9 +2372,9 @@ async function rotasSelecoesSupervisor(request, env, path, url, user) {
       await ligarSelecao(env, prova.id, user.disciplina, sel.id);
       const aberta = await abrirAvaliacao(env, sel, prova, ajudantesAvaliacao(env));
       if (aberta) {
-        avisar(env, env.ADMIN_EMAIL, 'ATLAS: ' + user.disciplina + ' finalizou a seleção da prova ' + NOME_SERIE(prova.serie) + ' ' + prova.tipo + ' (em avaliação pelos professores)',
+        await avisoAdm(env, 'selecao', user.disciplina + ' finalizou a seleção da prova ' + NOME_SERIE(prova.serie) + ' ' + prova.tipo + ' (em avaliação pelos professores)',
           user.nome + ' (Supervisor de ' + user.disciplina + ') finalizou a seleção #' + sel.id + ' com ' + itens.length + ' questões para a prova ' + NOME_SERIE(prova.serie) + ' ' + prova.tipo +
-          ' (' + prova.bimestre + 'º bimestre). ' + aberta.professores + ' professor(es) da ' + NOME_SERIE(prova.serie) + ' foram avisados; prazo até ' + aberta.prazo_em.slice(0, 10).split('-').reverse().join('/') + '.\n\n' + LINK_ATLAS + 'admin-avaliacoes.html');
+          ' (' + prova.bimestre + 'º bimestre). ' + aberta.professores + ' professor(es) da ' + NOME_SERIE(prova.serie) + ' foram avisados; prazo até ' + aberta.prazo_em.slice(0, 10).split('-').reverse().join('/') + '.', 'admin-avaliacoes.html');
         return { ok: true, selecao: { id: sel.id, situacao: 'rascunho', fase: 'avaliacao' }, avaliacao: aberta };
       }
     }
@@ -2378,15 +2389,15 @@ async function rotasSelecoesSupervisor(request, env, path, url, user) {
     await registrar(env, 'selecao_enviada', { selecao: sel.id, total: itens.length, prova: sel.prova_id }, user.id);
     if (prova) {
       await ligarSelecao(env, prova.id, user.disciplina, sel.id);
-      avisar(env, env.ADMIN_EMAIL, 'ATLAS: ' + user.disciplina + ' finalizou a seleção da prova ' + NOME_SERIE(prova.serie) + ' ' + prova.tipo,
+      await avisoAdm(env, 'selecao', user.disciplina + ' finalizou a seleção da prova ' + NOME_SERIE(prova.serie) + ' ' + prova.tipo,
         user.nome + ' (Supervisor de ' + user.disciplina + ') finalizou a seleção #' + sel.id + ' com ' + itens.length + ' questões para a prova ' + NOME_SERIE(prova.serie) + ' ' + prova.tipo +
-        ' (' + prova.bimestre + 'º bimestre).\n\n' + LINK_ATLAS + 'admin-avaliacoes.html');
+        ' (' + prova.bimestre + 'º bimestre).', 'admin-avaliacoes.html');
       const f = await fecharProvaSeCompleta(env, prova.id, ajudantesProvas(env));
       return { ok: true, selecao: { id: sel.id, situacao: 'enviada' }, prova_fechada: !!f.fechada, prova_enviada: !!f.enviada, faltam: f.faltam || [] };
     }
-    avisar(env, env.ADMIN_EMAIL, 'ATLAS: seleção de ' + user.disciplina + ' recebida (' + NOME_SERIE(sel.serie) + ' ' + sel.tipo + ')',
+    await avisoAdm(env, 'selecao', 'Seleção de ' + user.disciplina + ' recebida (' + NOME_SERIE(sel.serie) + ' ' + sel.tipo + ')',
       user.nome + ' (Supervisor de ' + user.disciplina + ') enviou a seleção #' + sel.id + (sel.titulo ? ' — ' + sel.titulo : '') +
-      ', com ' + itens.length + ' questões para a ' + NOME_SERIE(sel.serie) + ' ' + sel.tipo + '.\n\n' + LINK_ATLAS + 'admin-selecoes.html?id=' + sel.id);
+      ', com ' + itens.length + ' questões para a ' + NOME_SERIE(sel.serie) + ' ' + sel.tipo + '.', 'admin-selecoes.html?id=' + sel.id);
     return { ok: true, selecao: { id: sel.id, situacao: 'enviada' } };
   }
   throw new HttpError(404, 'Rota indisponível.');
@@ -2461,10 +2472,10 @@ async function aplicarSelecao(env, sel) {
 }
 // Ajudantes que o módulo das provas usa (fechamento, Word, e-mail, aplicação).
 function ajudantesAvaliacao(env) {
-  return { readJson, registrar, avisar, injetarGrupo, supervisorDaDisciplina, hojeSP: () => hojeSP(env) };
+  return { readJson, registrar, avisar, avisoAdm, injetarGrupo, supervisorDaDisciplina, hojeSP: () => hojeSP(env) };
 }
 function ajudantesProvas(env, sessao = null) {
-  return { readJson, registrar, sessao, hojeSP: () => hojeSP(env), DISCIPLINAS, itensDaSelecao, aplicarSelecao, avisar, enviarEmailComAnexos,
+  return { readJson, registrar, sessao, hojeSP: () => hojeSP(env), DISCIPLINAS, itensDaSelecao, aplicarSelecao, avisar, avisoAdm, enviarEmailComAnexos,
     hmacHex, segredo: () => segredoImagens(env) };
 }
 async function rotasSelecoesAdm(request, env, path, url, sessao) {
@@ -3097,16 +3108,135 @@ async function rotasRetiradas(request, env, path, sessao) {
   await env.DB.batch(ops);
   return { ok: true, retirada: resumoRetirada(env, await retiradaPorId(env, r.id)) };
 }
-// Rotina diária: prazo vencido → e-mail ao ADM (uma vez por prazo).
+// Rotina diária: prazo vencido → entra nas Pendências do ADM (sem e-mail); aqui só fica a marca de que o prazo foi visto.
 async function lembrarRetiradas(env) {
   const { results } = await env.DB.prepare("SELECT r.id, r.total, r.prazo_em, r.criado_em, u.nome FROM retiradas r JOIN usuarios u ON u.id = r.usuario_id WHERE r.situacao = 'ativa' AND r.prazo_em <= ? AND r.aviso_enviado_em IS NULL").bind(hojeSP(env)).all();
   for (const r of results) {
-    avisar(env, env.ADMIN_EMAIL, 'ATLAS: confirmar exclusão definitiva das questões de ' + r.nome,
-      'As ' + r.total + ' questões autorais de ' + r.nome + ' foram retiradas do banco em ' + r.criado_em.slice(0, 10).split('-').reverse().join('/') +
-      ' e o prazo para desfazer terminou.\n\nEntre na Administração do ATLAS (Professores e disciplinas → Questões retiradas) e escolha: excluir definitivamente, devolver ao banco ou adiar a decisão por mais ' + MESES_ADIAR + ' meses.\n\nNada é apagado sem a sua confirmação.\n\n' + LINK_ATLAS + 'admin.html', true);
     await env.DB.prepare("UPDATE retiradas SET aviso_enviado_em = strftime('%Y-%m-%dT%H:%M:%SZ','now') WHERE id = ?").bind(r.id).run();
   }
   return results.length;
+}
+
+// ---------- pendências do ADM e questões do lote que não foram ao banco (02/12/2026) ----------
+// O ADM não recebe e-mail: tudo o que pede a atenção dele aparece num quadro, ao abrir o ATLAS.
+// Parte vem do estado do banco (conserto pendente, impasse, prova fechada sem envio, retirada com prazo vencido,
+// questões do lote para inserir à mão); parte são avisos gravados em adm_avisos, que somem com "Marcar como visto".
+const MOTIVOS_ELIMINAR = ['Questão com erro grave', 'Fora do padrão da escola', 'Conteúdo desatualizado', 'Outro'];
+const umaLinha = (v, max) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, max);
+function provaDoLote(v) {
+  const prova = umaLinha(v, 120);
+  if (!prova) throw new HttpError(400, 'Informe a prova do lote.');
+  return prova;
+}
+function numeroDaQuestao(v) {
+  const n = Number(v);
+  if (!Number.isInteger(n) || n < 1 || n > 999) throw new HttpError(400, 'Número de questão inválido.');
+  return n;
+}
+/* A tela do lote manda a lista das questões que ficaram para inserir à mão (as que a rotina não leu e as
+   reprovadas na conferência). O que saiu da lista (foi montada e enviada, ou já está no banco) deixa de ser pendência.
+   Cada pessoa só mexe nas que ela mesma registrou. Devolve os números eliminados pelo ADM, para a tela escondê-los. */
+async function sincronizarPendenciasDoLote(env, request, autorId) {
+  const body = await readJson(request, 256 * 1024);
+  const prova = provaDoLote(body.prova);
+  const lista = Array.isArray(body.itens) ? body.itens : [];
+  if (lista.length > 300) throw new HttpError(400, 'Mande no máximo 300 questões por vez.');
+  const novos = new Map();
+  for (const it of lista) {
+    if (!it) continue;
+    const n = numeroDaQuestao(it.n);
+    if (!novos.has(n)) novos.set(n, { n, disciplina: umaLinha(it.disciplina, 60), tipo: it.tipo === 'reprovada' ? 'reprovada' : 'manual', motivo: umaLinha(it.motivo, 300) });
+  }
+  const { results: atuais } = await env.DB.prepare('SELECT id, n, tipo, autor_id, resolvida_em FROM lote_pendencias WHERE prova = ?').bind(prova).all();
+  const ops = [];
+  for (const a of atuais) {
+    if (a.tipo === 'eliminada' || a.resolvida_em || novos.has(a.n)) continue;
+    if (a.autor_id !== autorId) continue;   // cada um só desfaz o que registrou: o ADM abrir o lote não apaga o que o digitador reprovou
+    ops.push(env.DB.prepare("DELETE FROM lote_pendencias WHERE id = ? AND tipo <> 'eliminada' AND resolvida_em IS NULL").bind(a.id));
+  }
+  const existentes = new Set(atuais.map(a => a.n));
+  for (const p of novos.values()) {
+    if (existentes.has(p.n)) continue;
+    ops.push(env.DB.prepare('INSERT INTO lote_pendencias (prova, n, disciplina, tipo, motivo, autor_id) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT (prova, n) DO NOTHING')
+      .bind(prova, p.n, p.disciplina, p.tipo, p.motivo, autorId));
+  }
+  for (let k = 0; k < ops.length; k += 50) await env.DB.batch(ops.slice(k, k + 50));
+  return { ok: true, eliminadas: atuais.filter(a => a.tipo === 'eliminada').map(a => a.n).sort((x, y) => x - y) };
+}
+const dataBRcurta = iso => String(iso || '').slice(0, 10).split('-').reverse().join('/');
+async function listarPendenciasAdm(env) {
+  const pendencias = [];
+  const { results: lote } = await env.DB.prepare(
+    "SELECT p.id, p.prova, p.n, p.disciplina, p.tipo, p.motivo, p.criado_em, u.nome, CASE WHEN u.papel = 'adm' THEN 'adm' ELSE 'digitador' END AS por " +
+    "FROM lote_pendencias p JOIN usuarios u ON u.id = p.autor_id WHERE p.tipo IN ('manual','reprovada') AND p.resolvida_em IS NULL ORDER BY p.prova, p.n LIMIT 500").all();
+  const porProva = new Map();
+  for (const r of lote) { if (!porProva.has(r.prova)) porProva.set(r.prova, []); porProva.get(r.prova).push(r); }
+  for (const [prova, itens] of porProva) {
+    const dig = [...new Set(itens.filter(i => i.por === 'digitador' && i.tipo === 'reprovada').map(i => i.nome))];
+    pendencias.push({ chave: 'lote:' + prova, tipo: 'lote', pede: 'acao', icone: 'mao',
+      titulo: itens.length + (itens.length === 1 ? ' questão para inserir à mão' : ' questões para inserir à mão'),
+      sub: prova + (dig.length ? ' · reprovadas por ' + dig.join(', ') : '') + ' · ' + itens.map(i => 'Q' + String(i.n).padStart(2, '0')).join(', '),
+      botao: 'Abrir lista',
+      itens: itens.map(i => ({ id: i.id, n: i.n, disciplina: i.disciplina, tipo: i.tipo, motivo: i.motivo, por: i.por === 'adm' ? 'você' : i.nome, em: i.criado_em })) });
+  }
+  const { results: consertos } = await env.DB.prepare(
+    "SELECT c.id, c.motivo, i.codigo, i.disciplina FROM consertos c JOIN itens i ON i.id = c.item_id WHERE c.situacao = 'pendente' ORDER BY c.id LIMIT 100").all();
+  for (const c of consertos) pendencias.push({ chave: 'conserto:' + c.id, tipo: 'conserto', pede: 'acao', icone: 'conserto',
+    titulo: 'Pedido de conserto da questão ' + c.codigo, sub: 'Supervisor de ' + c.disciplina + ' · "' + umaLinha(c.motivo, 160) + '"', botao: 'Abrir', link: 'admin-questoes.html' });
+  const { results: impasses } = await env.DB.prepare(
+    "SELECT p.id, i.codigo, s.disciplina, s.serie, s.tipo FROM avaliacao_pedidos p JOIN itens i ON i.id = p.item_id JOIN selecoes s ON s.id = p.selecao_id WHERE p.estado = 'adm' ORDER BY p.id LIMIT 100").all();
+  for (const p of impasses) pendencias.push({ chave: 'impasse:' + p.id, tipo: 'impasse', pede: 'decisao', icone: 'impasse',
+    titulo: 'Impasse na avaliação da prova ' + NOME_SERIE(p.serie) + ' ' + p.tipo, sub: p.disciplina + ' · questão ' + p.codigo + ' · professor e supervisor discordam', botao: 'Decidir', link: 'admin-avaliacoes.html' });
+  const { results: fechadas } = await env.DB.prepare("SELECT id, serie, tipo, aviso FROM provas WHERE situacao = 'fechada' ORDER BY id LIMIT 50").all();
+  for (const p of fechadas) pendencias.push({ chave: 'prova:' + p.id, tipo: 'prova', pede: 'acao', icone: 'prova',
+    titulo: 'Prova ' + NOME_SERIE(p.serie) + ' ' + p.tipo + ' fechada, mas o caderno NÃO foi ao Diagramador', sub: umaLinha(p.aviso, 200) || 'Reenvie em Avaliações.', botao: 'Abrir', link: 'admin-avaliacoes.html' });
+  const { results: retiradas } = await env.DB.prepare(
+    "SELECT r.id, r.total, r.prazo_em, u.nome FROM retiradas r JOIN usuarios u ON u.id = r.usuario_id WHERE r.situacao = 'ativa' AND r.prazo_em <= ? ORDER BY r.prazo_em LIMIT 50").bind(hojeSP(env)).all();
+  for (const r of retiradas) pendencias.push({ chave: 'retirada:' + r.id, tipo: 'retirada', pede: 'decisao', icone: 'retirada',
+    titulo: 'Decidir a exclusão definitiva das ' + r.total + ' questões de ' + r.nome, sub: 'O prazo para desfazer terminou em ' + dataBRcurta(r.prazo_em) + '. Nada é apagado sem a sua confirmação.', botao: 'Decidir', link: 'admin.html' });
+  const { results: avisos } = await env.DB.prepare('SELECT id, tipo, titulo, texto, link, criado_em FROM adm_avisos WHERE visto_em IS NULL ORDER BY id DESC LIMIT 50').all();
+  for (const a of avisos) pendencias.push({ chave: 'aviso:' + a.id, tipo: 'aviso', pede: 'aviso', icone: a.tipo, aviso_id: a.id,
+    titulo: a.titulo, sub: dataBRcurta(a.criado_em) + (a.texto ? ' · ' + a.texto : ''), botao: 'Marcar como visto', link: a.link || '' });
+  const { results: eliminadas } = await env.DB.prepare(
+    "SELECT id, prova, n, disciplina, motivo, detalhe, criado_em FROM lote_pendencias WHERE tipo = 'eliminada' ORDER BY id DESC LIMIT 200").all();
+  return { ok: true, total: pendencias.length, pendencias, eliminadas };
+}
+async function rotasPendenciasAdm(request, env, path, sessao) {
+  if (path === '/api/adm/pendencias' && request.method === 'GET') return await listarPendenciasAdm(env);
+  if (path === '/api/adm/lote/pendencias' && request.method === 'POST') return await sincronizarPendenciasDoLote(env, request, await admUsuarioId(env));
+  if (path === '/api/adm/lote/eliminar' && request.method === 'POST') {
+    // Só o ADM elimina: a questão não vai ao banco nem para inserir à mão; fica o registro, com o motivo.
+    const body = await readJson(request, 16 * 1024);
+    const prova = provaDoLote(body.prova), n = numeroDaQuestao(body.n);
+    const motivo = umaLinha(body.motivo, 80), detalhe = umaLinha(body.detalhe, 400);
+    if (!MOTIVOS_ELIMINAR.includes(motivo)) throw new HttpError(400, 'Escolha o motivo da eliminação.');
+    if (motivo === 'Outro' && detalhe.length < 3) throw new HttpError(400, 'Explique o motivo da eliminação.');
+    const autor = await admUsuarioId(env);
+    await env.DB.prepare(
+      "INSERT INTO lote_pendencias (prova, n, disciplina, tipo, motivo, detalhe, autor_id) VALUES (?, ?, ?, 'eliminada', ?, ?, ?) " +
+      "ON CONFLICT (prova, n) DO UPDATE SET tipo = 'eliminada', disciplina = excluded.disciplina, motivo = excluded.motivo, detalhe = excluded.detalhe, " +
+      "autor_id = excluded.autor_id, criado_em = strftime('%Y-%m-%dT%H:%M:%SZ','now'), resolvida_em = NULL")
+      .bind(prova, n, umaLinha(body.disciplina, 60), motivo, detalhe, autor).run();
+    await registrar(env, 'lote_questao_eliminada', { adm: sessao.email, prova, n, motivo, detalhe }, autor);
+    return { ok: true };
+  }
+  const m = path.match(/^\/api\/adm\/pendencias\/(lote|avisos)\/(\d+)\/(resolver|desfazer|visto)$/);
+  if (m && request.method === 'POST') {
+    const id = Number(m[2]);
+    let feito = null;
+    if (m[1] === 'lote' && m[3] === 'resolver') {
+      feito = await env.DB.prepare("UPDATE lote_pendencias SET resolvida_em = strftime('%Y-%m-%dT%H:%M:%SZ','now') WHERE id = ? AND tipo IN ('manual','reprovada') AND resolvida_em IS NULL RETURNING prova, n").bind(id).first();
+      if (feito) await registrar(env, 'lote_pendencia_resolvida', { adm: sessao.email, prova: feito.prova, n: feito.n });
+    } else if (m[1] === 'lote' && m[3] === 'desfazer') {
+      feito = await env.DB.prepare("DELETE FROM lote_pendencias WHERE id = ? AND tipo = 'eliminada' RETURNING prova, n").bind(id).first();
+      if (feito) await registrar(env, 'lote_eliminacao_desfeita', { adm: sessao.email, prova: feito.prova, n: feito.n });
+    } else if (m[1] === 'avisos' && m[3] === 'visto') {
+      feito = await env.DB.prepare("UPDATE adm_avisos SET visto_em = strftime('%Y-%m-%dT%H:%M:%SZ','now') WHERE id = ? AND visto_em IS NULL RETURNING id").bind(id).first();
+    } else throw new HttpError(404, 'Rota indisponível.');
+    if (!feito) throw new HttpError(404, 'Esta pendência não existe mais.');
+    return { ok: true };
+  }
+  return null;
 }
 
 // ---------- rotas da Administração ----------
@@ -3141,6 +3271,8 @@ async function rotasAdm(request, env, path) {
   if (path === '/api/adm/itens/enviar' && request.method === 'POST') return await enviarSemClassificacao(env, request, await admUsuarioId(env), 'adm');
   if (path === '/api/adm/itens/grupo' && request.method === 'POST') return await criarGrupoSemClassificacao(env, request, await admUsuarioId(env), 'adm');
   if (path === '/api/adm/itens/repetidas' && request.method === 'POST') return await conferirRepetidasDoLote(env, request);
+  const pendenciasAdm = await rotasPendenciasAdm(request, env, path, sessao);
+  if (pendenciasAdm) return pendenciasAdm;
   const retiradas = await rotasRetiradas(request, env, path, sessao);
   if (retiradas) return retiradas;
   const desempenhoAdm = await rotaDesempenhoAdm(request, env, path, { hojeSP, readJson, registrar, sessao });
@@ -3260,7 +3392,7 @@ export default {
       try {
         await fazerBackup(env, 'automatico');
         /* 31/12: encerramento automático do ano da Redação (política de privacidade; apaga dados do ano e manda o relatório ao ADM) */
-        await encerrarAnoAutomatico(env, { hojeSP, registrar, fazerBackup, listarBackups, avisar });
+        await encerrarAnoAutomatico(env, { hojeSP, registrar, fazerBackup, listarBackups, avisoAdm });
         await limparAlunosVirada(env, hojeSP, registrar);
       } catch (error) { console.error('ATLAS backup, encerramento ou virada da Redação falhou:', error && error.message); }
     })());

@@ -114,7 +114,7 @@ const mats=[];for(let k=0;k<4;k++)mats.push(await aprovada({assunto:'Funções',
 const fiss=[];for(let k=0;k<2;k++)fiss.push(await aprovada({assunto:'Cinemática',comando:'Questão de física '+k},tProfFis,tSupFis));
 const dataAplic=ANO+'-12-18';
 let r=await call('/api/saude');
-ok('Schema 25', r.data.schema==='25', r.data.schema);
+ok('Schema 26', r.data.schema==='26', r.data.schema);
 
 // ===== ADM: formato da prova =====
 r=await call('/api/adm/provas',{method:'POST',token:tMarcio,body:{}});
@@ -169,7 +169,7 @@ ok('Trava: não finaliza com mais questões', r.status===409 && /1 questões a m
 await call('/api/supervisor/selecoes/'+sMat,{method:'PUT',token:tSupMat,body:{itens:mats.slice(0,3)}});
 let n0=mails.length;
 r=await call('/api/supervisor/selecoes/'+sMat+'/enviar',{method:'POST',token:tSupMat,body:{}}); await espera();
-ok('Finaliza com a quantidade exata; prova segue aberta (falta Física); ADM avisado', r.status===200 && r.data.prova_fechada===false && r.data.faltam.join()==='Física' && mails.length===n0+1 && /finalizou a seleção/.test(mails.at(-1).texto), JSON.stringify(r.data)+' '+mails.at(-1)?.assunto);
+ok('Finaliza com a quantidade exata; prova segue aberta (falta Física); ADM avisado', r.status===200 && r.data.prova_fechada===false && r.data.faltam.join()==='Física' && mails.length===n0 && !!db.prepare("SELECT 1 FROM adm_avisos WHERE tipo='selecao' AND titulo LIKE '%finalizou a seleção%'").get(), JSON.stringify(r.data)+' '+mails.at(-1)?.assunto);
 r=await call('/api/adm/provas/'+P1,{method:'PUT',token:tAdm,body:fmt({disciplinas:[{disciplina:'Matemática',quantidade:5},{disciplina:'Física',quantidade:2}]})});
 ok('ADM não muda a quantidade de disciplina já finalizada', r.status===409, r.data.error);
 r=await call('/api/adm/provas/'+P1,{method:'PUT',token:tAdm,body:fmt({disciplinas:[{disciplina:'Física',quantidade:2}]})});
@@ -204,7 +204,7 @@ const prova1=db.prepare('SELECT * FROM provas WHERE id=?').get(P1);
 ok('Última disciplina fecha a prova: Word no R2, e-mail ao Diagramador, situação "enviada"', r.status===200 && r.data.prova_fechada===true && r.data.prova_enviada===true && prova1.situacao==='enviada' && !!prova1.arquivo && JSON.parse(prova1.enviada_para).join()==='diagramador.teste@grupoideal.com.br', JSON.stringify({r:r.data,p:{s:prova1.situacao,a:prova1.arquivo,e:prova1.enviada_para}}));
 const mDiag=mails.find(m=>m.email==='diagramador.teste@grupoideal.com.br');
 ok('E-mail ao Diagramador: assunto com a prova, texto com disciplinas, quantidade e link do Word', !!mDiag && /2ª série · MED · Simulado ENEM · 2º dia/.test(mDiag.assunto) && /Física 2, Matemática 3/.test(mDiag.texto) && /numeradas de 91 a 95/.test(mDiag.texto) && /https:\/\/atlas-api\.marinhomalcher\.workers\.dev\/provas\/\d+\/[^?\s]+\?e=\d+&s=[0-9a-f]{64}/.test(mDiag.texto), mDiag?.texto?.slice(0,300));
-ok('ADM avisado do fechamento', mails.some(m=>m.email==='marinhomalcher@gmail.com' && /fechada e enviada ao Diagramador/.test(m.assunto)));
+ok('ADM avisado do fechamento nas Pendências (sem e-mail)', !mails.some(m=>m.email==='marinhomalcher@gmail.com') && !!db.prepare("SELECT 1 FROM adm_avisos WHERE titulo LIKE '%fechada e enviada ao Diagramador%'").get());
 const docx=r2store.get(prova1.arquivo)?.bytes;
 ok('Word no R2 é um .docx (ZIP) com o nome certo', !!docx && docx[0]===0x50 && docx[1]===0x4b && prova1.arquivo.endsWith('Prova_2MED_4BIM_ENEM_2DIA_'+ANO+'.docx'), prova1.arquivo);
 // lê o document.xml de dentro do ZIP (sem biblioteca: entradas "stored" ou "deflate")
