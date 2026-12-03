@@ -87,6 +87,10 @@ ok('Matemática não mostra o professor nem os assuntos de Literatura', r.data.p
 const html = fs.readFileSync(REPO + 'atlas/admin-questoes.html', 'utf8');
 ok('A tela tem "Escolha a disciplina" e o filtro de subtema', html.includes('<option value="">Escolha a disciplina</option>') && html.includes('id="f-subtema"'));
 ok('Assunto e subtema nascem desligados e dependem do anterior', html.includes('id="f-assunto" aria-label="Assunto" disabled') && html.includes('id="f-subtema" aria-label="Subtema" disabled') && html.includes("DEPENDENTES={disciplina:['#f-professor','#f-assunto','#f-subtema'],assunto:['#f-subtema']}"));
+// Questão do acervo sem classificação: o ADM corrige e salva sem classificar; para aprovar continua exigindo (02/12/2026)
+ok('Editar: a classificação só é exigida para aprovar ou quando a questão já era classificada',
+  html.includes("if(classifEdit&&(aprovar||jaClassificada)){const falta=classifEdit.faltando()") &&
+  html.includes('const jaClassificada=!!(current.dados&&(current.dados.assunto||current.dados.bloom||current.dados.dificuldade));'));
 
 for (const x of results) console.log(x.join(' | '));
 const bad = results.filter(x => x[0] !== 'OK  ').length; console.log(bad ? `\n${bad} FALHA(S)` : `\nTODOS OS TESTES PASSARAM (${results.length})`); process.exit(bad ? 1 : 0);
