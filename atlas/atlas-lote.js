@@ -125,7 +125,7 @@ async function sincronizarPendencias(){
       if(comAdm.has(q.n)&&!q.eliminada&&!/^reprovada/.test(q.motivo||'')){reprovar(q,'reprovada na conferência; está com o ADM para consertar');mudou=true}
     }
     if(mudou)guardarConferidas();
-    if(mudou){const qa=ATUAL===null?null:LOTE.questoes.find(x=>x.n===ATUAL);if(ATUAL!==null&&(!qa||qa.eliminada||(!qa.dados&&!qa.previa)))fecharInspecao();mostrarPrevia()}
+    if(mudou){const qa=ATUAL===null?null:LOTE.questoes.find(x=>x.n===ATUAL);if(ATUAL!==null&&(!qa||qa.eliminada||(!qa.dados&&!qa.previa&&qa.situacao!=='manual')))fecharInspecao();mostrarPrevia()}
   }catch(e){if(e.message!=='__sessao__')console.warn('Pendências do lote não gravadas:',e.message)}
 }
 /* ---- Eliminar (só o ADM): a questão não entra no banco nem vai para inserir à mão ---- */
@@ -204,9 +204,8 @@ function mostrarPrevia(){
     ts.append(tg);tr.append(ts);
     const tc=document.createElement('td');
     if(q.repetida||q.eliminada)tc.textContent='—';
-    else if(q.situacao==='manual'&&!q.previa)tc.textContent='—';
     else if(CONFERIDA[q.n]){const g=document.createElement('span');g.className='tag '+(q.ressalva?'t-ress':'t-conf');g.textContent=q.ressalva?'⚠ com ressalva':'✓ aprovada';tc.append(g)}
-    else{const bv=document.createElement('button');bv.type='button';bv.className='btn';bv.style.padding='4px 12px';bv.textContent='Ver';bv.addEventListener('click',()=>abrirInspecao(q.n));tc.append(bv)}
+    else{const bv=document.createElement('button');bv.type='button';bv.className='btn';bv.style.padding='4px 12px';bv.textContent=q.situacao==='manual'&&!q.previa?'Montar':'Ver';bv.addEventListener('click',()=>abrirInspecao(q.n));tc.append(bv)}
     if(q.editada){const e=document.createElement('span');e.className='tag t-edit';e.style.marginLeft='6px';e.textContent='editada';tc.append(e)}
     tr.append(tc);
     const m=document.createElement('td');
@@ -290,14 +289,14 @@ function renderSeguro(htmlTexto,destino){
   for(const no of doc.body.childNodes){const c=copia(no);if(c)destino.append(c)}
 }
 function enviaveis(){return LOTE?LOTE.questoes.filter(q=>q.situacao!=='manual'&&!q.repetida&&!q.eliminada):[]}
-function visiveis(){return LOTE?LOTE.questoes.filter(q=>(q.dados||q.previa)&&!q.repetida&&!q.eliminada):[]}
+function visiveis(){return LOTE?LOTE.questoes.filter(q=>(q.dados||q.previa||q.situacao==='manual')&&!q.repetida&&!q.eliminada):[]}
 // Com um filtro de situação ligado, a conferência anda só dentro dele (dá para despachar
 // primeiro as que sobem direto e deixar as com aviso para depois).
-function paraConferir(){return enviaveis().filter(q=>FILTRO==='direto'?q.situacao==='direto':FILTRO==='aviso'?q.situacao==='aviso':true)}
+function paraConferir(){if(FILTRO==='manual')return visiveis().filter(q=>q.situacao==='manual');return enviaveis().filter(q=>FILTRO==='direto'?q.situacao==='direto':FILTRO==='aviso'?q.situacao==='aviso':true)}
 function proximaPendente(){const p=paraConferir().find(q=>!CONFERIDA[q.n]);return p?p.n:undefined}
 function abrirInspecao(n){
   if(n===undefined||!LOTE)return;
-  const q=LOTE.questoes.find(x=>x.n===n);if(!q||(!q.dados&&!q.previa))return;
+  const q=LOTE.questoes.find(x=>x.n===n);if(!q||q.eliminada||q.repetida||(!q.dados&&!q.previa&&q.situacao!=='manual'))return;
   ATUAL=n;fecharEdicao();fecharEliminar();fecharReprovar();const l=visiveis(),pos=l.findIndex(x=>x.n===n),manual=q.situacao==='manual';
   $('#insp').hidden=false;
   $('#i-tit').textContent='Questão '+String(q.n).padStart(2,'0')+' — '+q.disciplina;
@@ -305,7 +304,7 @@ function abrirInspecao(n){
     +(q.grupo?' · grupo com a questão '+LOTE.questoes.filter(x=>x.grupo===q.grupo&&x.n!==q.n).map(x=>String(x.n).padStart(2,'0')).join(', '):'');
   const cm=$('#i-manual');cm.replaceChildren();cm.hidden=!manual;
   if(manual){const t=document.createElement('b');t.textContent='Esta questão não entra automaticamente';const p2=document.createElement('p');p2.style.margin='3px 0 0';
-    p2.textContent='Motivo: '+(q.motivo||'')+'. Abaixo está o que a rotina leu na prova. Você pode montá-la aqui pelo botão Editar, ou deixar '+(CFG.adm?'para inserir à mão depois.':'como está: ela vai para o ADM inserir.');cm.append(t,p2)}
+    p2.textContent='Motivo: '+(q.motivo||'')+'. '+(q.previa||q.dados?'Abaixo está o conteúdo disponível da questão. ':'O lote não trouxe o conteúdo desta questão. Copie o enunciado e as alternativas do Word para montá-la aqui. ')+'Você pode usar o botão Montar esta questão, ou deixar '+(CFG.adm?'para inserir à mão depois.':'como está: ela vai para o ADM inserir.');cm.append(t,p2)}
   if(LOTE.conserto&&LOTE.info&&!manual){cm.hidden=false;const c=LOTE.info;
     const t=document.createElement('b');t.textContent='Mandada por '+c.por+' para consertar'+(c.total?' · questão '+c.n+' de '+c.total:'');
     const p1=document.createElement('p');p1.style.margin='3px 0 0';p1.textContent='Motivo do digitador: '+c.motivo;
@@ -314,11 +313,11 @@ function abrirInspecao(n){
   if(q.parecida){const t=document.createElement('p');const b=document.createElement('b');b.textContent='Parecida com '+q.parecida.codigo+': ';t.append(b,'as 5 alternativas são iguais, mas o enunciado é outro. Se for a mesma questão, reprove; se for diferente, aprove.');cx.append(t);if(q.parecida.dados&&q.dados)cx.append(AtlasRepetidas.painel(q.dados,q.parecida.dados,{tituloMinha:'Questão '+String(q.n).padStart(2,'0')+' · desta prova',tituloOutra:q.parecida.codigo+' · no banco',rep:q.parecida}))}
   for(const a of av){const p3=document.createElement('p');const b=document.createElement('b');b.textContent=(a.onde?a.onde+': ':'');p3.append(b,document.createTextNode(a.problema+(a.sugestao?' → '+a.sugestao:'')));cx.append(p3)}
   const d=q.dados||{};
-  montarTextos($('#i-base'),manual?null:d,manual?(q.previa||''):null);
+  montarTextos($('#i-base'),d,manual&&!q.dados?(q.previa||''):null);
   $('#i-ref').textContent='';
-  renderSeguro(manual?'':d.comando,$('#i-cmd'));
+  renderSeguro(d.comando||'',$('#i-cmd'));
   const ol=$('#i-alts');ol.replaceChildren();
-  if(!manual)for(const L of 'ABCDE'){const li=document.createElement('li');if(d.gabarito===L)li.className='certa';
+  if(!manual||q.dados)for(const L of 'ABCDE'){const li=document.createElement('li');if(d.gabarito===L)li.className='certa';
     const b=document.createElement('span');b.className='let';b.textContent=L+')';const sp=document.createElement('span');sp.className='txt';renderSeguro(d['alt-'+L.toLowerCase()],sp);li.append(b,sp);ol.append(li)}
   $('#i-aprovar').disabled=manual;$('#i-ressalva').disabled=manual;$('#i-tirar').disabled=manual;
   $('#i-aprovar').textContent=CONFERIDA[q.n]?'Já aprovada — ver a próxima':'✓ Aprovar e ver a próxima';
