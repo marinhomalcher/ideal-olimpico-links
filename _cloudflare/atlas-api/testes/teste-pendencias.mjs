@@ -149,6 +149,18 @@ ok('A tela do digitador fica sabendo quais o ADM eliminou (e não as traz de vol
 const idElim = db.prepare("SELECT id FROM lote_pendencias WHERE prova='PROVA_X' AND n=24").get().id;
 r = await call('/api/adm/pendencias/lote/' + idElim + '/desfazer', { method: 'POST', token: tAdm, body: {} });
 ok('Eliminadas: o ADM pode desfazer', r.status === 200 && !db.prepare('SELECT 1 FROM lote_pendencias WHERE id=?').get(idElim));
+{ // "Marcar como visto": sai do quadro, mas a questão continua eliminada (02/12/2026)
+  const id24 = db.prepare("SELECT id FROM lote_pendencias WHERE prova='PROVA_X' AND n=9 AND tipo='eliminada'").get()?.id;   // a 24 foi desfeita logo acima
+  let v = await call('/api/adm/pendencias/lote/' + id24 + '/visto', { method: 'POST', token: tAdm, body: {} });
+  const lista = (await call('/api/adm/pendencias', { token: tAdm })).data;
+  ok('Eliminada vista: sai do quadro e continua eliminada', v.status === 200 && !lista.eliminadas.some(e => e.id === id24) && db.prepare('SELECT tipo FROM lote_pendencias WHERE id=?').get(id24)?.tipo === 'eliminada', JSON.stringify(lista.eliminadas));
+  v = await call('/api/adm/lote/pendencias', { method: 'POST', token: tAdm, body: { prova: 'PROVA_X', itens: [] } });
+  ok('Eliminada vista: a tela do lote continua escondendo a questão', v.status === 200 && (v.data.eliminadas || []).includes(9), JSON.stringify(v.data));
+  v = await call('/api/adm/pendencias/eliminadas/visto', { method: 'POST', token: tAdm, body: {} });
+  ok('"Marcar todas como vistas": o quadro das eliminadas fica vazio', v.status === 200 && (await call('/api/adm/pendencias', { token: tAdm })).data.eliminadas.length === 0, JSON.stringify(v.data));
+  v = await call('/api/adm/pendencias/eliminadas/visto', { method: 'POST', body: {} });
+  ok('"Marcar todas como vistas": sem login do ADM é recusado', v.status === 401 || v.status === 403, v.status);
+}
 const idY = db.prepare("SELECT id FROM lote_pendencias WHERE prova='PROVA_Y' AND n=3").get().id;
 r = await call('/api/adm/pendencias/lote/' + idY + '/resolver', { method: 'POST', token: tAdm, body: {} });
 ok('"Já inseri": a questão sai das pendências', r.status === 200 && !(await call('/api/adm/pendencias', { token: tAdm })).data.pendencias.some(p => p.chave === 'lote:PROVA_Y'));

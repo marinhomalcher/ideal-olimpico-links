@@ -85,17 +85,23 @@ window.AtlasPendencias = (function () {
         if (d.eliminadas.length) {
           const det = el('details', 'pend-elim');
           det.append(el('summary', '', 'Questões eliminadas dos lotes (' + d.eliminadas.length + ') — registro'));
+          // "Marcar como visto": a eliminação continua valendo; a questão só sai deste quadro (02/12/2026)
+          const todas = el('button', 'pend-btn leve', 'Marcar todas como vistas'); todas.type = 'button';
+          todas.addEventListener('click', () => agir(todas, '/api/adm/pendencias/eliminadas/visto'));
+          const topo = el('p', 'pend-nota'); topo.append(todas); det.append(topo);
           const ul = el('ul', 'pend-lista');
           for (const e of d.eliminadas) {
             const li = el('li');
             li.append(el('span', '', e.prova + ' · ' + q2(e.n) + ' · ' + (e.disciplina || '—') + ' · ' + e.motivo + (e.detalhe ? ' — ' + e.detalhe : '') + ' · ' + dataBR(e.criado_em)));
+            const vis = el('button', 'pend-btn leve', 'Marcar como visto'); vis.type = 'button';
+            vis.addEventListener('click', () => agir(vis, '/api/adm/pendencias/lote/' + e.id + '/visto'));
             const des = el('button', 'pend-btn leve', 'Desfazer'); des.type = 'button';
             des.addEventListener('click', () => agir(des, '/api/adm/pendencias/lote/' + e.id + '/desfazer'));
-            li.append(des); ul.append(li);
+            li.append(vis, des); ul.append(li);
           }
           det.append(ul); box.append(det);
         }
-        box.append(el('p', 'pend-nota', 'Os que pedem ação só saem da lista quando a ação é feita. Os avisos saem com "Marcar como visto". Nenhum e-mail é enviado a você.'));
+        box.append(el('p', 'pend-nota', 'Os que pedem ação só saem da lista quando a ação é feita. Os avisos e as eliminadas saem com "Marcar como visto" (a eliminada continua eliminada). Nenhum e-mail é enviado a você.'));
       }
       caixa.append(box);
     }

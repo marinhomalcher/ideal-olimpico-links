@@ -3230,7 +3230,8 @@ async function listarPendenciasAdm(env) {
   for (const a of avisos) pendencias.push({ chave: 'aviso:' + a.id, tipo: 'aviso', pede: 'aviso', icone: a.tipo, aviso_id: a.id,
     titulo: a.titulo, sub: dataBRcurta(a.criado_em) + (a.texto ? ' · ' + a.texto : ''), botao: 'Marcar como visto', link: a.link || '' });
   const { results: eliminadas } = await env.DB.prepare(
-    "SELECT id, prova, n, disciplina, motivo, detalhe, criado_em FROM lote_pendencias WHERE tipo = 'eliminada' ORDER BY id DESC LIMIT 200").all();
+    // Eliminada "vista" (resolvida_em preenchido) sai do quadro, mas continua eliminada e registrada (02/12/2026).
+    "SELECT id, prova, n, disciplina, motivo, detalhe, criado_em FROM lote_pendencias WHERE tipo = 'eliminada' AND resolvida_em IS NULL ORDER BY id DESC LIMIT 200").all();
   return { ok: true, total: pendencias.length, pendencias, eliminadas };
 }
 async function rotasPendenciasAdm(request, env, path, sessao) {
@@ -3252,6 +3253,11 @@ async function rotasPendenciasAdm(request, env, path, sessao) {
     await registrar(env, 'lote_questao_eliminada', { adm: sessao.email, prova, n, motivo, detalhe }, autor);
     return { ok: true };
   }
+  if (path === '/api/adm/pendencias/eliminadas/visto' && request.method === 'POST') {
+    const r = await env.DB.prepare("UPDATE lote_pendencias SET resolvida_em = strftime('%Y-%m-%dT%H:%M:%SZ','now') WHERE tipo = 'eliminada' AND resolvida_em IS NULL").run();
+    await registrar(env, 'lote_eliminadas_vistas', { adm: sessao.email, quantas: r.meta.changes });
+    return { ok: true, vistas: r.meta.changes };
+  }
   const m = path.match(/^\/api\/adm\/pendencias\/(lote|avisos)\/(\d+)\/(resolver|desfazer|visto)$/);
   if (m && request.method === 'POST') {
     const id = Number(m[2]);
@@ -3262,6 +3268,9 @@ async function rotasPendenciasAdm(request, env, path, sessao) {
     } else if (m[1] === 'lote' && m[3] === 'desfazer') {
       feito = await env.DB.prepare("DELETE FROM lote_pendencias WHERE id = ? AND tipo = 'eliminada' RETURNING prova, n").bind(id).first();
       if (feito) await registrar(env, 'lote_eliminacao_desfeita', { adm: sessao.email, prova: feito.prova, n: feito.n });
+    } else if (m[1] === 'lote' && m[3] === 'visto') {
+      // a eliminação continua valendo (a tela do lote segue escondendo a questão); só sai do quadro
+      feito = await env.DB.prepare("UPDATE lote_pendencias SET resolvida_em = strftime('%Y-%m-%dT%H:%M:%SZ','now') WHERE id = ? AND tipo = 'eliminada' AND resolvida_em IS NULL RETURNING prova, n").bind(id).first();
     } else if (m[1] === 'avisos' && m[3] === 'visto') {
       feito = await env.DB.prepare("UPDATE adm_avisos SET visto_em = strftime('%Y-%m-%dT%H:%M:%SZ','now') WHERE id = ? AND visto_em IS NULL RETURNING id").bind(id).first();
     } else throw new HttpError(404, 'Rota indisponível.');
