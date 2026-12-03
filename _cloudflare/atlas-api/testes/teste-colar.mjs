@@ -161,6 +161,10 @@ await page.evaluate(()=>{const e=document.getElementById('comando');
   e.replaceChildren(p1,p2,p3)});
 await page.click('#comando img');
 ok('A figura fica marcada ao clicar', (await page.$$('#comando img.atlas-img-selected')).length===1);
+await page.evaluate(()=>{window.__imagemCopiada=false;Object.defineProperty(navigator.clipboard,'write',{configurable:true,value:async items=>{window.__imagemCopiada=items.length===1&&items[0].types.includes('image/png')}})});
+await page.keyboard.press('Control+c');
+await page.waitForFunction(()=>window.__imagemCopiada);
+ok('Ctrl+C copia a imagem selecionada em PNG',await page.evaluate(()=>window.__imagemCopiada));
 await page.keyboard.press('Delete');
 ok('Delete apaga a figura escolhida', (await page.$$('#comando img')).length===0 && (await page.textContent('#comando')).includes('depois'), await page.innerHTML('#comando'));
 
@@ -177,6 +181,9 @@ await page.evaluate(()=>{const e=document.getElementById('comando');e.replaceChi
   const r=document.createRange(),t=e.firstChild;r.setStart(t,1);r.setEnd(t,2);const s=getSelection();s.removeAllRanges();s.addRange(r)});
 await page.keyboard.press('Control+Comma');
 ok('Ctrl+, deixa o texto em subscrito', (await page.innerHTML('#comando')).includes('<sub>2</sub>'), await page.innerHTML('#comando'));
+const quimica='C<sub>62,75%</sub> H<sub>7,19%</sub> N<sub>9,15%</sub> O<sub>20,92%</sub>';
+await page.evaluate(html=>{const ed=document.getElementById('alt-a');ed.focus();ed.replaceChildren();const data=new DataTransfer();data.setData('text/plain','C62,75% H7,19% N9,15% O20,92%');data.setData('text/html','<p>'+html+'<script>alert(1)</script></p>');ed.dispatchEvent(new ClipboardEvent('paste',{bubbles:true,cancelable:true,clipboardData:data}))},quimica);
+ok('Colagem HTML preserva os quatro percentuais em subscrito e remove script',await page.evaluate(html=>AtlasRich.clean(document.getElementById('alt-a').innerHTML)==='<p>'+html+'</p>',quimica),await page.innerHTML('#alt-a'));
 ok('Sem erros de JavaScript', errors.length===0, errors.join(' | '));
 await browser.close(); server.close();
 for (const x of results) console.log(x.join(' | '));

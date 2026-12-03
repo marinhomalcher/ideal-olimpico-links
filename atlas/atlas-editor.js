@@ -67,10 +67,22 @@ function limparColado(t){return String(t||'').replace(/\r\n?/g,'\n').split('\n')
   function formatarReferencia(v){return String(v||'').replace(/\r\n?/g,'\n').replace(/[ \t\u00a0]*\n?[ \t\u00a0]*(Acesso em\s*:)/gi,'\n$1').replace(/[ \t\u00a0]+$/gm,'').replace(/^\n+/,'').trim()}
   function ligarRef(c){if(!c||c.dataset.refFmt)return;c.dataset.refFmt='1';const fmt=()=>{const n=formatarReferencia(c.value);if(n!==c.value){c.value=n;c.dispatchEvent(new Event('input',{bubbles:true}))}};c.addEventListener('blur',fmt);c.addEventListener('paste',()=>setTimeout(fmt,0))}
   function ligarReferencias(){for(const id of ['referencia','es-referencia'])ligarRef(document.getElementById(id))}
+  let copiarImagem=null;
   function setup(){ligarReferencias();const editors=new Map();let active=null,savedRange=null;
     function registrar(id){const textarea=document.getElementById(id);if(!textarea||editors.has(id))return;const editor=document.createElement('div');editor.id=id;editor.className='rich-editor'+(textarea.classList.contains('long')?' long':'');editor.contentEditable='true';editor.setAttribute('role','textbox');editor.setAttribute('aria-multiline','true');editor.setAttribute('aria-label',textarea.getAttribute('aria-label')||document.querySelector(`label[for="${id}"]`)?.textContent||id);editor.dataset.placeholder=textarea.placeholder||'Digite ou cole o conteúdo';textarea.replaceWith(editor);editors.set(id,editor);editor.addEventListener('focus',()=>active=editor);editor.addEventListener('click',()=>active=editor);
       editor.addEventListener('paste',e=>{const clipboard=e.clipboardData;if(!clipboard)return;const selection=getSelection(),range=selection?.rangeCount&&editor.contains(selection.anchorNode)?selection.getRangeAt(0).cloneRange():savedRange?.cloneRange();const plain=clipboard.getData('text/plain')||'',html=clipboard.getData('text/html')||'';const items=Array.from(clipboard.items||[]),aceitas=['image/png','image/jpeg','image/webp'];const imageItem=items.find(item=>item.kind==='file'&&aceitas.includes(item.type))||items.find(item=>item.kind==='file'&&item.type.startsWith('image/'));const picture=imageItem?.getAsFile()||Array.from(clipboard.files||[]).find(file=>file.type.startsWith('image/'));let htmlImg=null,htmlTemImg=false;if(html){const doc=new DOMParser().parseFromString(html,'text/html');htmlImg=doc.querySelector('img[src^="data:image/"]')?.src||null;htmlTemImg=!!doc.querySelector('img')}if(!plain.trim()){if(picture){e.preventDefault();active=editor;addImage(picture,editor,range);return}if(htmlImg){e.preventDefault();active=editor;fetch(htmlImg).then(response=>response.blob()).then(blob=>addImage(blob,editor,range)).catch(()=>showPasteError(editor));return}}
-        e.preventDefault();let text=clipboard.getData('text/plain');if(!text){showPasteError(editor);return}
+        e.preventDefault();let text=clipboard.getData('text/plain');if(!text&&!html){showPasteError(editor);return}
+        // A colagem HTML com subscrito/sobrescrito passa pela mesma lista restrita de clean().
+        // Sem essas marcas, mantém o tratamento antigo de texto simples e LaTeX.
+        if(html&&/<\/?(?:sub|sup)\b/i.test(html)){
+          const safe=clean(html),box=document.createElement('div');box.innerHTML=safe;
+          const frag=document.createDocumentFragment();while(box.firstChild)frag.append(box.firstChild);
+          const sel=getSelection(),at=range&&editor.contains(range.commonAncestorContainer)?range:document.createRange();
+          if(!range||!editor.contains(at.commonAncestorContainer)){at.selectNodeContents(editor);at.collapse(false)}
+          at.deleteContents();const last=frag.lastChild;at.insertNode(frag);
+          if(last){at.setStartAfter(last);at.collapse(true);sel.removeAllRanges();sel.addRange(at)}
+          editor.dispatchEvent(new Event('input',{bubbles:true}));return;
+        }
         if(['texto-base','comando','alt-a','alt-b','alt-c','alt-d','alt-e'].includes(editor.id)){const p=separarAlternativas(text);if(p){const preencher=(ed,t)=>{ed.replaceChildren();if(looksLikeLatex(t)){try{ed.append(latexDocument(t));return}catch{}}ed.innerHTML=oldText(limparColado(t))};'abcde'.split('').forEach((l,i)=>{const ed=editors.get('alt-'+l);if(ed){preencher(ed,p.alts[i]);if(ed.nextElementSibling?.classList.contains('paste-feedback'))ed.nextElementSibling.remove()}});if(p.antes){if(editor.id.startsWith('alt-')){const cmd=editors.get('comando');if(cmd&&!cmd.textContent.trim())preencher(cmd,p.antes)}else text=p.antes}const st=document.getElementById('status');if(st)st.textContent='Alternativas A a E preenchidas a partir do texto colado (as letras foram retiradas).';editors.get('alt-e')?.dispatchEvent(new Event('input',{bubbles:true}));if(!p.antes||editor.id.startsWith('alt-'))return}if(editor.id.startsWith('alt-'))text=tirarLetra(text)}text=limparColado(text);if(looksLikeLatex(text)){try{insert(latexDocument(text),editor,range);if(editor.nextElementSibling?.classList.contains('paste-feedback'))editor.nextElementSibling.remove();return}catch(error){document.execCommand('insertText',false,text);showLatexPasteError(editor,error.message);return}}document.execCommand('insertText',false,text);if(editor.nextElementSibling?.classList.contains('paste-feedback'))editor.nextElementSibling.remove();if(htmlTemImg)avisar(editor,'O texto foi colado. A imagem que estava junto não entra pelo mesmo Ctrl+V: copie e cole a imagem separadamente.')});
       editor.addEventListener('drop',e=>e.preventDefault());editor.addEventListener('dblclick',e=>{const node=e.target.closest('.atlas-equation');if(node){active=editor;openEquation(node)}});
       // Sobrescrito e subscrito (cm², H₂O). Ctrl+. e Ctrl+, são os do Google Docs e sempre funcionam;
@@ -106,6 +118,10 @@ function limparColado(t){return String(t||'').replace(/\r\n?/g,'\n').split('\n')
     handle.addEventListener('pointermove',e=>{if(!drag)return;const pct=Math.max(10,Math.min(100,Math.round((drag.w+e.clientX-drag.x)/drag.area*100)));selImg.style.width=pct+'%';place()});
     const endDrag=()=>{if(!drag)return;const ed=drag.ed;drag=null;ed.dispatchEvent(new Event('input',{bubbles:true}))};handle.addEventListener('pointerup',endDrag);handle.addEventListener('pointercancel',endDrag);
     document.addEventListener('keydown',e=>{if(!selImg)return;
+      if((e.ctrlKey||e.metaKey)&&!e.altKey&&e.key.toLowerCase()==='c'){
+        if(e.target!==document.body&&!e.target.closest?.('.rich-editor'))return;
+        const sel=getSelection();if(sel&&!sel.isCollapsed)return;
+        e.preventDefault();const ed=selImg.closest('.rich-editor');copiarImagem(selImg).then(()=>avisar(ed,'Imagem copiada. Cole com Ctrl+V.')).catch(err=>{console.error('Copiar imagem',err);avisar(ed,'Não foi possível copiar a imagem.')});return}
       // Delete ou Backspace apaga a imagem escolhida. O clique na imagem não deixa cursor nenhum
       // no texto, então sem isto a tecla não tinha o que apagar.
       if(e.key==='Delete'||e.key==='Backspace'){
@@ -120,7 +136,7 @@ function limparColado(t){return String(t||'').replace(/\r\n?/g,'\n').split('\n')
     const eqDialog=document.getElementById('equation-dialog'),eqInput=document.getElementById('equation-input'),eqPreview=document.getElementById('equation-preview');let editedEquation=null;
     function openEquation(node){editedEquation=node;document.getElementById('eq-title').textContent='Editar equação';document.getElementById('equation-insert').textContent='Salvar';eqInput.value=node.dataset.latex||'';updateEquationPreview();eqDialog.showModal();eqInput.focus()}
     function updateEquationPreview(){const latex=limparDelimitadores(eqInput.value),valid=!!latex&&mathValid(latex);eqPreview.innerHTML=latex?mathMarkup(latex):'';document.getElementById('equation-error').hidden=!latex||valid;document.getElementById('equation-insert').disabled=!valid}eqInput.addEventListener('input',updateEquationPreview);document.getElementById('equation-insert').addEventListener('click',()=>{const latex=limparDelimitadores(eqInput.value);if(!latex||!mathValid(latex)){eqInput.focus();return}if(editedEquation){editedEquation.replaceWith(equation(latex));active.dispatchEvent(new Event('input',{bubbles:true}))}else insert(equation(latex));eqDialog.close()});
-    return {adicionar:id=>registrar(id),remover:id=>{if(active===editors.get(id))active=null;editors.delete(id)},read:id=>clean(editors.get(id).innerHTML),write:(id,html)=>{editors.get(id).innerHTML=clean(html)},valid:id=>{const e=editors.get(id);return !!(e.textContent.trim()||e.querySelector('img,table,.atlas-equation'))},clear:()=>{for(const e of editors.values())e.replaceChildren();active=null;savedRange=null}};
+    return {adicionar:id=>registrar(id),remover:id=>{if(active===editors.get(id))active=null;editors.delete(id)},subscript:()=>{const ed=active,sel=getSelection();if(!ed||!sel?.rangeCount||sel.isCollapsed||!ed.contains(sel.anchorNode)||!ed.contains(sel.focusNode))return false;ed.focus();document.execCommand('subscript');ed.dispatchEvent(new Event('input',{bubbles:true}));return true},read:id=>clean(editors.get(id).innerHTML),write:(id,html)=>{editors.get(id).innerHTML=clean(html)},valid:id=>{const e=editors.get(id);return !!(e.textContent.trim()||e.querySelector('img,table,.atlas-equation'))},clear:()=>{for(const e of editors.values())e.replaceChildren();active=null;savedRange=null}};
   }
 
   // ---------- vários textos-base, fonte nas alternativas e formato (1 ou 2 colunas) ----------
@@ -197,6 +213,7 @@ function limparColado(t){return String(t||'').replace(/\r\n?/g,'\n').split('\n')
       const png=await new Promise((res,rej)=>c.toBlob(b=>b?res(b):rej(new Error('canvas')),'image/png'));
       await navigator.clipboard.write([new ClipboardItem({'image/png':png})]);
     }
+    copiarImagem=copiar;
     function aviso(x,y,texto,erro){const a=document.createElement('div');a.className='atlas-img-aviso'+(erro?' erro':'');a.setAttribute('role','status');a.textContent=texto;a.style.left=x+'px';a.style.top=y+'px';document.body.append(a);setTimeout(()=>a.remove(),erro?6000:1800)}
     document.addEventListener('contextmenu',e=>{const img=e.target.closest?.('img');if(!img||!img.matches(SEL))return;e.preventDefault();fechar();alvo=img;
       const x=e.pageX,y=e.pageY;menu=document.createElement('div');menu.className='atlas-img-menu';menu.setAttribute('role','menu');
