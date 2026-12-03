@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
-<meta name="atlas-versao" content="20261202b"><script src="atlas-versao.js?v=20261202b" defer></script>
+<meta name="atlas-versao" content="20261202d"><script src="atlas-versao.js?v=20261202d" defer></script>
 <meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>ATLAS | Distribuir aos professores (Administração)</title>
@@ -11,7 +11,12 @@
 .question .stem+.choice,.preview .stem+.choice{margin-top:1.1em}
 </style>
 <style>.status.error{color:#a21923}</style>
-<style>.lote .passos{display:flex;gap:10px;margin:0 0 18px;flex-wrap:wrap}.lote .passo{background:#f3eeef;border-radius:999px;padding:5px 14px;font-size:13px;color:#6b5f62}.lote .passo.on{background:#98151d;color:#fff;font-weight:700}
+<style>.lote .abas{display:flex;gap:8px;margin:0 0 16px;flex-wrap:wrap}.lote .aba{border:1px solid #d9c9cd;background:#fff;color:#98151d;border-radius:999px;padding:7px 16px;font-weight:700;font-size:14px;cursor:pointer}.lote .aba.on{background:#98151d;color:#fff;border-color:#98151d}
+.lote .resumo{display:flex;gap:12px;margin:0 0 16px;flex-wrap:wrap}.lote .resumo div{flex:1;min-width:150px;background:#fff;border:1px solid #e6dcdf;border-radius:12px;padding:12px 16px}.lote .resumo b{display:block;font-size:26px;color:#98151d}.lote .resumo span{font-size:13px;color:#6b5f62}
+.lote .disc{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:0 0 4px}.lote .disc h3{margin:0;font-size:17px}.lote .disc small{color:#6b5f62;font-size:13px}
+.lote td.n{font-weight:700}.lote td.zero{color:#b4232c;font-weight:700}.lote .and{display:flex;align-items:center;gap:8px}.lote .and .barra{width:220px;max-width:100%}.lote .and .barra i{background:#2f8a52}.lote .pct{font-size:12px;color:#6b5f62}
+.lote .prob{display:inline-block;background:#fff4e0;color:#8a5a00;border-radius:999px;padding:1px 8px;font-size:12px;font-weight:700;margin:0 4px 2px 0}
+.lote .passos{display:flex;gap:10px;margin:0 0 18px;flex-wrap:wrap}.lote .passo{background:#f3eeef;border-radius:999px;padding:5px 14px;font-size:13px;color:#6b5f62}.lote .passo.on{background:#98151d;color:#fff;font-weight:700}
 .lote .card{background:#fff;border:1px solid #e6dcdf;border-radius:12px;padding:16px 18px;margin:0 0 16px}
 .lote .arq{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.lote .arq .nome{font-weight:700}.lote .arq small,.lote .hint,.lote .obs{color:#6b5f62;font-size:13px}.lote .obs{margin:6px 0 16px}
 .lote .cont{display:flex;gap:12px;flex-wrap:wrap;margin:0 0 4px}.lote .cont div{flex:1;min-width:150px;border-radius:10px;padding:10px 14px;border:1px solid}
@@ -63,7 +68,7 @@
 .lote .res h3{margin:0 0 6px}.lote .res ul{margin:4px 0 10px 18px;padding:0}
 </style>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css" integrity="sha384-WwGtaC6ywCHxA5cstpj/3+xIZvTez8dq2IcBQaXRkenHZ7FVVq1ZROtURwfbtTlG" crossorigin="anonymous">
-<link rel="icon" type="image/png" href="atlas-favicon.png"><link rel="stylesheet" href="atlas-marca.css?v=20261202b"><link rel="stylesheet" href="atlas-visual.css?v=20261202b"></head>
+<link rel="icon" type="image/png" href="atlas-favicon.png"><link rel="stylesheet" href="atlas-marca.css?v=20261202d"><link rel="stylesheet" href="atlas-visual.css?v=20261202d"></head>
 <body class="vn vn-adm">
 <header><div class="brand"><img class="brand-atlas" src="atlas-horizontal-claro.png" alt="ATLAS"></div><div class="role"><a class="back-link" href="../adm/#atlas">← Voltar ao painel</a><span id="user-box" class="user" hidden><span id="user-email"></span><button type="button" class="secondary" id="logout">Sair</button></span><span id="role-label">Área do Administrador</span></div><img class="ideal-dir" src="ideal-logo-hd.png" alt="Ideal 50 anos"></header>
 
@@ -77,13 +82,21 @@
 <div class="nota">Só entram aqui as questões que chegaram <strong>sem classificação</strong> — as de provas antigas, enviadas por você ou pelos digitadores. Questão escrita por um professor continua indo direto ao supervisor, como sempre foi.</div>
 <p class="status" id="app-status" role="status"></p>
 <div class="lote">
+<div class="abas" role="tablist"><button type="button" class="aba on" id="aba-dist" role="tab">Distribuir</button><button type="button" class="aba" id="aba-and" role="tab">Andamento dos professores</button></div>
+<div id="vista-and" hidden>
+  <div class="resumo" id="and-resumo"></div>
+  <div id="and-lista"></div>
+  <p class="hint">Em cada disciplina, de quem conferiu mais para quem conferiu menos. "Conferiu" = conferiu e classificou: a questão já seguiu para o supervisor.</p>
+</div>
+<div id="vista-dist">
 <div class="card"><table><thead><tr><th>Disciplina</th><th>Esperando divisão</th><th>Professores</th><th>Já distribuídas</th><th></th></tr></thead><tbody id="tb-disc"></tbody></table></div>
 <div class="toolbar" style="margin:0 0 16px"><button type="button" class="btn" id="recarregar">Atualizar</button></div>
-<div id="previa" hidden>
-  <h3 id="previa-tit" style="margin:18px 0 6px"></h3>
-  <div class="card"><table><thead><tr><th>Professor</th><th>Questões</th><th></th></tr></thead><tbody id="tb-previa"></tbody></table></div>
-  <div class="nota">Ninguém recebe questão que ele mesmo escreveu. Sem prazo: é mutirão. Se alguém não puder conferir, você redistribui a parte dele depois. Professor desativado no cadastro devolve sozinho o que ainda não conferiu — é só distribuir de novo.</div>
-  <div class="acoes"><button type="button" class="btn p" id="b-distribuir">Distribuir</button><button type="button" class="btn" id="b-cancelar">Cancelar</button></div>
+<div class="nota">Ninguém recebe questão que ele mesmo escreveu. Sem prazo: é mutirão. Se alguém não puder conferir, você redistribui a parte dele depois. Professor desativado no cadastro devolve sozinho o que ainda não conferiu — é só distribuir de novo.</div>
+<div id="ficou" hidden>
+  <h3 id="ficou-tit" style="margin:18px 0 6px"></h3>
+  <div class="card"><table><thead><tr><th>Professor</th><th>Recebeu agora</th><th>Esperando com ele</th><th></th></tr></thead><tbody id="tb-ficou"></tbody></table></div>
+  <div class="acoes"><button type="button" class="btn" id="b-fechar">Fechar</button></div>
+</div>
 </div>
 </div>
 </main></div>
@@ -124,7 +137,7 @@ $('#logout').addEventListener('click',async()=>{try{await api('/api/adm/sair',{m
 (async()=>{if(!getToken())return showLogin();try{const s=await api('/api/adm/sessao');await showApp(s.email)}catch(e){if(e.message!=='__sessao__')showLogin(e.message)}})();
 /* ---- ADM: distribuir as questões do acervo aos professores (30/11/2026) ---- */
 const ESTADOS={esperando:'esperando o professor',conferida:'conferidas',problema:'com problema',descarte:'pediram descarte'};
-let DISCIPLINAS={},PREVIA=null;
+let DISCIPLINAS={};
 function linhaDisciplina(nome,d){
   const tr=document.createElement('tr');
   const cel=(t,cls)=>{const td=document.createElement('td');if(cls)td.className=cls;td.textContent=t;tr.append(td);return td};
@@ -136,8 +149,9 @@ function linhaDisciplina(nome,d){
   const ta=document.createElement('td');
   if(!d.a_distribuir){ta.className='obs';ta.textContent='nada a distribuir'}
   else if(!d.professores.length){const s=document.createElement('span');s.className='tag t-sup';s.textContent='sem professor: vai direto ao supervisor';ta.append(s)}
-  else{const b=document.createElement('button');b.type='button';b.className='btn';b.textContent='Ver a divisão';
-    b.addEventListener('click',()=>verPrevia(nome));ta.append(b)}
+  else{const b=document.createElement('button');b.type='button';b.className='btn p';
+    b.textContent='Distribuir '+d.a_distribuir+(d.a_distribuir===1?' questão':' questões');
+    b.addEventListener('click',()=>distribuir(nome,b));ta.append(b)}
   tr.append(ta);return tr;
 }
 async function carregar(){
@@ -151,37 +165,77 @@ async function carregar(){
     td.textContent='Nenhuma questão do acervo esperando conferência.';tr.append(td);tb.append(tr);return}
   for(const n of nomes)tb.append(linhaDisciplina(n,DISCIPLINAS[n]));
 }
-async function verPrevia(disciplina){
-  status($('#app-status'),'Montando a divisão…');
-  try{PREVIA=await api('/api/adm/conferencia/previa',{method:'POST',body:{disciplina}})}
-  catch(e){if(e.message!=='__sessao__')status($('#app-status'),e.message,true);return}
-  status($('#app-status'),'');
-  $('#previa').hidden=false;
-  $('#previa-tit').textContent=PREVIA.disciplina+', como ficaria';
-  const tb=$('#tb-previa');tb.replaceChildren();
-  const maior=Math.max(1,...PREVIA.divisao.map(p=>p.questoes));
-  for(const p of PREVIA.divisao){
+/* Distribuir direto, sem prévia (02/12/2026, pedido do Marinho): o botão da linha distribui, e o quadro de baixo
+   aparece depois mostrando como ficou — quanto cada professor recebeu agora e quanto tem esperando. */
+async function distribuir(disciplina,botao){
+  botao.disabled=true;status($('#app-status'),'Distribuindo '+disciplina+'…');
+  try{const d=await api('/api/adm/conferencia/distribuir',{method:'POST',body:{disciplina}});
+    status($('#app-status'),d.distribuidas+(d.distribuidas===1?' questão distribuída':' questões distribuídas')+' entre '+d.professores+' professores de '+d.disciplina+'.');
+    mostrarComoFicou(d);await carregar();}
+  catch(e){if(e.message!=='__sessao__')status($('#app-status'),e.message,true);botao.disabled=false}
+}
+function mostrarComoFicou(d){
+  $('#ficou-tit').textContent=d.disciplina+', como ficou';
+  const tb=$('#tb-ficou');tb.replaceChildren();
+  const lista=d.divisao||[];
+  const maior=Math.max(1,...lista.map(p=>p.esperando));
+  for(const p of lista){
     const tr=document.createElement('tr');
     const td1=document.createElement('td');td1.textContent=p.nome;
-    const td2=document.createElement('td');td2.textContent=String(p.questoes);td2.style.fontWeight='bold';
-    const td3=document.createElement('td');const barra=document.createElement('div');barra.className='barra';
-    const i=document.createElement('i');i.style.width=Math.round(p.questoes/maior*100)+'%';barra.append(i);td3.append(barra);
-    tr.append(td1,td2,td3);tb.append(tr);
+    const td2=document.createElement('td');td2.textContent=String(p.agora);td2.style.fontWeight='bold';
+    const td3=document.createElement('td');td3.textContent=String(p.esperando);
+    const td4=document.createElement('td');const barra=document.createElement('div');barra.className='barra';
+    const i=document.createElement('i');i.style.width=Math.round(p.esperando/maior*100)+'%';barra.append(i);td4.append(barra);
+    tr.append(td1,td2,td3,td4);tb.append(tr);
   }
-  $('#b-distribuir').textContent='Distribuir '+PREVIA.questoes+(PREVIA.questoes===1?' questão':' questões')+' de '+PREVIA.disciplina;
-  $('#previa').scrollIntoView({block:'nearest'});
+  $('#ficou').hidden=false;
+  $('#ficou').scrollIntoView({block:'nearest'});
 }
-async function distribuir(){
-  if(!PREVIA)return;
-  const b=$('#b-distribuir');b.disabled=true;status($('#app-status'),'Distribuindo…');
-  try{const d=await api('/api/adm/conferencia/distribuir',{method:'POST',body:{disciplina:PREVIA.disciplina}});
-    status($('#app-status'),d.distribuidas+(d.distribuidas===1?' questão distribuída':' questões distribuídas')+' entre '+d.professores+' professores de '+d.disciplina+'.');
-    $('#previa').hidden=true;PREVIA=null;await carregar();}
-  catch(e){if(e.message!=='__sessao__')status($('#app-status'),e.message,true)}
-  finally{b.disabled=false}
+$('#b-fechar').addEventListener('click',()=>{$('#ficou').hidden=true});
+/* Andamento dos professores (02/12/2026, mockup aprovado): recebeu, conferiu, faltam e o que apontaram. */
+function aba(qual){
+  $('#aba-dist').classList.toggle('on',qual==='dist');$('#aba-and').classList.toggle('on',qual==='and');
+  $('#vista-dist').hidden=qual!=='dist';$('#vista-and').hidden=qual!=='and';
+  if(qual==='and')carregarAndamento();
 }
-$('#b-distribuir').addEventListener('click',distribuir);
-$('#b-cancelar').addEventListener('click',()=>{$('#previa').hidden=true;PREVIA=null});
+$('#aba-dist').addEventListener('click',()=>aba('dist'));
+$('#aba-and').addEventListener('click',()=>aba('and'));
+const pct=(a,b)=>b?Math.round(a/b*100):0;
+async function carregarAndamento(){
+  status($('#app-status'),'Lendo o andamento…');
+  let d;try{d=await api('/api/adm/conferencia/andamento')}
+  catch(e){if(e.message!=='__sessao__')status($('#app-status'),e.message,true);return}
+  status($('#app-status'),'');
+  const ds=d.disciplinas||[];
+  const tot=k=>ds.reduce((t,x)=>t+x[k],0);
+  const resumo=$('#and-resumo');resumo.replaceChildren();
+  for(const [num,txt] of [[tot('recebeu'),'questões com os professores'],[tot('conferiu'),'já conferidas e classificadas'],[pct(tot('conferiu'),tot('recebeu'))+'%','do total'],[tot('problema')+tot('descarte'),'com problema ou pedido de descarte']]){
+    const c=document.createElement('div');const b=document.createElement('b');b.textContent=String(num);const sp=document.createElement('span');sp.textContent=txt;c.append(b,sp);resumo.append(c);
+  }
+  const lista=$('#and-lista');lista.replaceChildren();
+  if(!ds.length){const p=document.createElement('p');p.className='obs';p.textContent='Nenhuma questão distribuída ainda.';lista.append(p);return}
+  for(const x of ds){
+    const card=document.createElement('div');card.className='card';
+    const cab=document.createElement('div');cab.className='disc';
+    const h=document.createElement('h3');h.textContent=x.disciplina;
+    const sm=document.createElement('small');sm.textContent=x.conferiu+' de '+x.recebeu+' conferidas ('+pct(x.conferiu,x.recebeu)+'%)';
+    cab.append(h,sm);card.append(cab);
+    const t=document.createElement('table');t.innerHTML='<thead><tr><th>Professor</th><th>Recebeu</th><th>Conferiu</th><th>Faltam</th><th>Andamento</th><th></th></tr></thead>';
+    const tb=document.createElement('tbody');
+    for(const p of x.professores){
+      const tr=document.createElement('tr');
+      const td=(txt,cls)=>{const c=document.createElement('td');if(cls)c.className=cls;c.textContent=txt;tr.append(c);return c};
+      td(p.nome);td(String(p.recebeu),'n');td(String(p.conferiu),p.conferiu?'n':'zero');td(String(p.esperando),'n');
+      const ta=document.createElement('td');const and=document.createElement('div');and.className='and';
+      const barra=document.createElement('div');barra.className='barra';const i=document.createElement('i');i.style.width=pct(p.conferiu,p.recebeu)+'%';barra.append(i);
+      const pc=document.createElement('span');pc.className='pct';pc.textContent=pct(p.conferiu,p.recebeu)+'%';and.append(barra,pc);ta.append(and);tr.append(ta);
+      const tp=document.createElement('td');
+      for(const [k,rot] of [['problema',' com problema'],['descarte',' pediu descarte']])if(p[k]){const s=document.createElement('span');s.className='prob';s.textContent=p[k]+(k==='descarte'&&p[k]>1?' pediram descarte':rot);tp.append(s)}
+      tr.append(tp);tb.append(tr);
+    }
+    t.append(tb);card.append(t);lista.append(card);
+  }
+}
 $('#recarregar').addEventListener('click',carregar);
 
 </script>
