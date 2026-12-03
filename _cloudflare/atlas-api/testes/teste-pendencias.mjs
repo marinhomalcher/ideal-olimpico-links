@@ -202,6 +202,41 @@ ok('Pendências: supervisor não vê', r.status === 401 || r.status === 403, r.s
 ok('Código: nenhuma chamada de e-mail para o ADMIN_EMAIL', !/avisar\(\s*env\s*,\s*env\.ADMIN_EMAIL/.test(src));
 ok('Código: o envio de avisos recusa o endereço do ADM', /String\(para\)\.toLowerCase\(\) === String\(env\.ADMIN_EMAIL\)\.toLowerCase\(\)\) return;/.test(src)); }
 
+// ---- questão para consertar: o digitador manda a questão inteira, com o motivo (02/12/2026) ----
+const MOTIVO_Z = 'a figura saiu cortada e não consegui ver o ângulo';
+const corpoZ = extra => ({ prova: 'PROVA_Z', n: 7, total: 70, disciplina: 'Física', motivo: MOTIVO_Z, arquivo: 'PROVA_Z', avisos: [{ onde: 'Imagem', problema: 'Figura pode estar cortada', sugestao: '', trecho: '' }], ...extra });
+r = await call('/api/itens/digitador/consertar', { method: 'POST', token: tAna, body: corpoZ({ dados: Q('Enunciado fictício para consertar', { 'texto-base': '<p><img src="data:image/png;base64,' + PNG + '"></p>' }) }) });
+ok('Consertar: imagem que não foi guardada no ATLAS (data URI) é recusada', r.status === 400 && /não foi guardada/.test(r.data.error || r.data.erro || JSON.stringify(r.data)), JSON.stringify(r.data));
+const upZ = await (await worker.fetch(new Request('https://atlas-api.test/api/imagens', { method: 'POST', headers: { Origin: ORIGIN, Authorization: 'Bearer ' + tAna, 'Content-Type': 'image/png' }, body: Buffer.from(PNG, 'base64') }), env)).json();
+const dadosZ = Q('Enunciado fictício para consertar', { 'texto-base': '<p>Bloco fictício no plano inclinado.</p><p><img src="' + upZ.url + '"></p>' });
+r = await call('/api/itens/digitador/consertar', { method: 'POST', token: tAna, body: corpoZ({ dados: dadosZ, motivo: 'oi' }) });
+ok('Consertar: sem motivo de verdade é recusado', r.status === 400, r.status);
+r = await call('/api/itens/digitador/consertar', { method: 'POST', token: tAna, body: corpoZ({ dados: { ...dadosZ, comando: '<p onclick="x()">oi</p>' } }) });
+ok('Consertar: conteúdo proibido é recusado', r.status === 400, r.status);
+r = await call('/api/itens/digitador/consertar', { method: 'POST', token: tEdi, body: corpoZ({ dados: dadosZ }) });
+ok('Consertar: professor comum não usa a rota', r.status >= 400, r.status);
+r = await call('/api/itens/digitador/consertar', { method: 'POST', body: corpoZ({ dados: dadosZ }) });
+ok('Consertar: sem login é recusado', r.status === 401 || r.status === 403, r.status);
+r = await call('/api/itens/digitador/consertar', { method: 'POST', token: tAna, body: corpoZ({ dados: dadosZ }) });
+const linhaZ = db.prepare("SELECT * FROM lote_pendencias WHERE prova='PROVA_Z' AND n=7").get();
+ok('Consertar: a questão fica guardada inteira, com o motivo, sem data URI e sem link (só atlas:img)', r.status === 200 && linhaZ && linhaZ.tipo === 'reprovada' && linhaZ.motivo === MOTIVO_Z && linhaZ.total === 70 && linhaZ.autor_id === anaId
+  && /atlas:img\/[0-9a-f]{32}/.test(linhaZ.dados) && !/data:image|https:/.test(linhaZ.dados) && JSON.parse(linhaZ.avisos).length === 1, JSON.stringify(r.data) + ' ' + String(linhaZ && linhaZ.dados).slice(0, 120));
+r = await call('/api/adm/pendencias', { token: tAdm });
+const pz = r.data.pendencias.find(p => p.chave === 'consertar:' + linhaZ.id);
+ok('Pendências: vira "Questão para consertar", com a prova, o número, quem mandou e o motivo', pz && pz.tipo === 'consertar' && pz.titulo === 'Questão para consertar' && pz.sub.includes('PROVA_Z · Q07 · Física · enviada por Ana Lima')
+  && pz.conserto.motivo === MOTIVO_Z && pz.conserto.total === 70 && pz.conserto.por === 'Ana Lima' && pz.link === 'admin-enviar-lote.html?consertar=' + linhaZ.id, JSON.stringify(pz).slice(0, 300));
+ok('Pendências: traz a questão montada (gabarito e imagem com link assinado) e o caminho do Word', pz.conserto.dados.gabarito === 'B' && /https:\/\/atlas-api\.marinhomalcher\.workers\.dev\/img\/[0-9a-f]{32}\?e=\d+&s=[0-9a-f]{64}/.test(pz.conserto.dados['texto-base'])
+  && pz.conserto.arquivo === 'INSERIR QUESTÕES ATLAS\\Ana Lima\\PROVA_Z.docx', pz.conserto.arquivo);
+ok('Pendências: a questão para consertar não entra na lista "para inserir à mão"', !r.data.pendencias.some(p => p.chave === 'lote:PROVA_Z'));
+r = await call('/api/itens/digitador/pendencias', { method: 'POST', token: tAna, body: { prova: 'PROVA_Z', itens: [] } });
+ok('Consertar: reabrir o lote não apaga a questão que está com o ADM, e a tela fica sabendo', !!db.prepare("SELECT 1 FROM lote_pendencias WHERE id=?").get(linhaZ.id) && JSON.stringify(r.data.com_adm) === '[7]' && r.data.resolvidas.length === 0, JSON.stringify(r.data));
+r = await call('/api/adm/pendencias/lote/' + linhaZ.id, { token: tAna });
+ok('Consertar: o digitador não lê a pendência pela rota do ADM', r.status === 401 || r.status === 403, r.status);
+r = await call('/api/adm/pendencias/lote/' + linhaZ.id, { token: tAdm });
+ok('Consertar: o ADM abre a questão para editar', r.status === 200 && r.data.conserto.n === 7 && r.data.conserto.dados.comando.includes('para consertar'), JSON.stringify(r.data).slice(0, 160));
+r = await call('/api/itens/digitador', { method: 'POST', token: tAna, body: { disciplina: 'Física', dados: Q('Outra fictícia da digitadora tentando fechar a pendência'), avisos: [], pendencia: linhaZ.id } });
+ok('Consertar: o envio do digitador NÃO resolve pendência (só o do ADM)', r.status === 200 && db.prepare("SELECT resolvida_em FROM lote_pendencias WHERE id=?").get(linhaZ.id).resolvida_em === null);
+
 // ================= telas =================
 const server = http.createServer(async (req, res) => { const chunks = []; for await (const c of req) chunks.push(c); const request = new Request('https://atlas-api.test' + req.url, { method: req.method, headers: req.headers, body: ['GET', 'HEAD', 'OPTIONS'].includes(req.method) ? undefined : Buffer.concat(chunks) }); const response = await worker.fetch(request, env); res.writeHead(response.status, Object.fromEntries(response.headers)); res.end(Buffer.from(await response.arrayBuffer())); }).listen(8798);
 const K = S + 'katexpkg/package/dist/';
@@ -216,7 +251,7 @@ const loteTela = {
   formato: 'atlas-lote-1', prova: 'PROVA_DO_DIGITADOR', manuais: [{ n: 3, disciplina: 'Matemática', motivo: 'equação do MathType' }],
   questoes: [
     { n: 1, disciplina: 'Literatura', situacao: 'direto', titulo: 'Fictícia um', dados: Q('Enunciado fictício da questão um do digitador', { 'texto-base': '<p>Texto-base fictício</p><p><img src="data:image/png;base64,' + PNG + '"></p>', referencia: 'Disponível em: http://exemplo.test. Acesso em: 1 jan. 2026.' }), avisos: [] },
-    { n: 2, disciplina: 'Geografia', situacao: 'direto', titulo: 'Fictícia dois', dados: Q('Enunciado fictício da questão dois do digitador'), avisos: [] },
+    { n: 2, disciplina: 'Geografia', situacao: 'direto', titulo: 'Fictícia dois', dados: Q('Enunciado fictício da questão dois do digitador', { 'texto-base': '<p>Figura fictícia da dois</p><p><img src="data:image/png;base64,' + PNG + '"></p>', 'alt-a': '<p><span class="atlas-equation" data-latex="x^2">x^2</span></p>' }), avisos: [] },
     { n: 3, disciplina: 'Matemática', situacao: 'manual', titulo: 'Fictícia manual', motivo: 'equação do MathType', previa: '<p>Enunciado fictício da questão três, com equação.</p>' },
     { n: 4, disciplina: 'Filosofia', situacao: 'direto', titulo: 'Fictícia quatro', dados: Q('Enunciado fictício da questão quatro do digitador'), avisos: [] },
     { n: 5, disciplina: 'Química', situacao: 'direto', titulo: 'Fictícia cinco', dados: Q('Enunciado fictício da questão cinco do digitador'), avisos: [] }
@@ -238,12 +273,19 @@ ok('Tela Dig: confere as repetidas e conta o lote', (await page.textContent('#c-
 await page.waitForFunction(() => true); await page.waitForTimeout(300);
 ok('Tela Dig: a manual da rotina já foi para as pendências do ADM', db.prepare("SELECT tipo, autor_id FROM lote_pendencias WHERE prova='PROVA_DO_DIGITADOR' AND n=3").get()?.autor_id === anaId);
 await page.click('#conferir'); await page.waitForSelector('#insp:not([hidden])');
-ok('Tela Dig: o botão diz que a reprovada vai para o ADM', (await page.textContent('#i-tirar')).includes('vai para o ADM inserir'), await page.textContent('#i-tirar'));
+ok('Tela Dig: o botão diz que a reprovada vai para o ADM', (await page.textContent('#i-tirar')).includes('mandar ao ADM'), await page.textContent('#i-tirar'));
 await foto(page, '1-digitador-lote');
 await page.click('#i-aprovar');
 await page.waitForFunction(() => document.querySelector('#i-tit').textContent.includes('02'));
-await page.click('#i-tirar'); await page.waitForTimeout(300);
-ok('Tela Dig: reprovar manda a questão para o ADM na hora', db.prepare("SELECT tipo FROM lote_pendencias WHERE prova='PROVA_DO_DIGITADOR' AND n=2").get()?.tipo === 'reprovada' && (await page.textContent('#c-manual')) === '2');
+await page.click('#i-tirar'); await page.waitForSelector('#i-repr:not([hidden])');
+await page.click('#repr-ok'); await page.waitForTimeout(100);
+ok('Tela Dig: reprovar pede o motivo antes de mandar', (await page.textContent('#repr-erro')).includes('não conseguiu ajustar') && !db.prepare("SELECT 1 FROM lote_pendencias WHERE prova='PROVA_DO_DIGITADOR' AND n=2").get());
+await foto(page, '5-digitador-reprovar');
+await page.fill('#repr-texto', 'A figura fictícia saiu cortada e não consegui ajustar.'); await page.click('#repr-ok');
+await page.waitForFunction(() => /mandada ao Administrador/.test(document.querySelector('#app-status').textContent));
+const linha2 = db.prepare("SELECT * FROM lote_pendencias WHERE prova='PROVA_DO_DIGITADOR' AND n=2").get();
+ok('Tela Dig: reprovar manda a questão inteira para o ADM na hora, com o motivo', linha2?.tipo === 'reprovada' && linha2.motivo.includes('saiu cortada') && linha2.total === 5 && linha2.arquivo === 'PROVA_DO_DIGITADOR' && (await page.textContent('#c-manual')) === '2', JSON.stringify(linha2).slice(0, 200));
+ok('Tela Dig: a imagem da questão reprovada subiu para o ATLAS (nada de data URI no banco)', /atlas:img\/[0-9a-f]{32}/.test(linha2.dados) && !/data:image/.test(linha2.dados) && linha2.dados.includes('atlas-equation'));
 await page.click('#i-editar'); await page.waitForSelector('#i-edit:not([hidden])');
 await page.evaluate(() => { RICH.write('comando', 'Enunciado fictício da quatro, corrigido pela digitadora'); });
 await page.click('#i-salvar'); await page.waitForTimeout(150);
@@ -274,20 +316,20 @@ await padm.waitForSelector('#box-previa:not([hidden])');
 await padm.waitForSelector('#box-repetidas:not([hidden])');
 ok('Tela ADM: as que a digitadora já enviou aparecem como "já estão no banco"', (await padm.textContent('#c-repetida')) === '2' /* a 1 e a 5; a 4 foi corrigida por ela e o texto mudou */, await padm.textContent('#c-repetida'));
 ok('Tela ADM: a reprovada pela digitadora continua pendente depois de o ADM abrir o lote', !!db.prepare("SELECT 1 FROM lote_pendencias WHERE prova='PROVA_DO_DIGITADOR' AND n=2 AND tipo='reprovada'").get());
-await padm.evaluate(() => { LOTE.questoes.find(q => q.n === 2).situacao = 'direto'; LOTE.questoes.find(q => q.n === 2).dados = { etapa: 'em', comando: '<p>Refeita no teste para eliminar</p>', 'alt-a': '<p>um</p>', 'alt-b': '<p>dois</p>', 'alt-c': '<p>três</p>', 'alt-d': '<p>quatro</p>', 'alt-e': '<p>cinco</p>', gabarito: 'A' }; LOTE.manuais = LOTE.manuais.filter(m => m.n !== 2); mostrarPrevia(); abrirInspecao(2); });
+await padm.evaluate(() => { abrirInspecao(4); });;
 ok('Tela ADM: o botão "Eliminar — não entra no banco" existe', await padm.isVisible('#i-eliminar') && (await padm.textContent('#i-eliminar')).includes('não entra no banco'));
 await padm.click('#i-eliminar'); await padm.waitForSelector('#i-elim:not([hidden])');
-ok('Tela ADM: eliminar pede o motivo, numa lista', (await padm.$$eval('input[name="elim-motivo"]', rs => rs.map(x => x.value).join('|'))) === 'Questão com erro grave|Fora do padrão da escola|Conteúdo desatualizado|Outro' && (await padm.textContent('#elim-tit')).includes('02'));
+ok('Tela ADM: eliminar pede o motivo, numa lista', (await padm.$$eval('input[name="elim-motivo"]', rs => rs.map(x => x.value).join('|'))) === 'Questão com erro grave|Fora do padrão da escola|Conteúdo desatualizado|Outro' && (await padm.textContent('#elim-tit')).includes('04'));
 await foto(padm, '2-adm-eliminar');
 await padm.check('input[name="elim-motivo"][value="Outro"]'); await padm.click('#elim-ok'); await padm.waitForTimeout(100);
 ok('Tela ADM: "Outro" sem explicação não elimina', (await padm.textContent('#elim-erro')).includes('Explique') && await padm.isVisible('#i-elim'));
 await padm.fill('#elim-detalhe', 'A prova inteira está sem o zero antes da vírgula.'); await padm.click('#elim-ok');
 await padm.waitForFunction(() => /eliminada/.test(document.querySelector('#app-status').textContent));
-ok('Tela ADM: a eliminada sai da conferência e aparece marcada na tabela', (await padm.$$eval('#tbody tr', ls => ls.filter(l => l.children[0].textContent.trim() === '02').map(l => l.children[3].textContent.trim()).join(''))) === 'eliminada' && await padm.evaluate(() => enviaveis().every(q => q.n !== 2)));
-ok('Tela ADM: a eliminação ficou gravada com o motivo', (() => { const l = db.prepare("SELECT tipo, motivo, detalhe FROM lote_pendencias WHERE prova='PROVA_DO_DIGITADOR' AND n=2").get(); return l.tipo === 'eliminada' && l.motivo === 'Outro' && l.detalhe.includes('zero antes'); })());
+ok('Tela ADM: a eliminada sai da conferência e aparece marcada na tabela', (await padm.$$eval('#tbody tr', ls => ls.filter(l => l.children[0].textContent.trim() === '04').map(l => l.children[3].textContent.trim()).join(''))) === 'eliminada' && await padm.evaluate(() => enviaveis().every(q => q.n !== 4)));
+ok('Tela ADM: a eliminação ficou gravada com o motivo', (() => { const l = db.prepare("SELECT tipo, motivo, detalhe FROM lote_pendencias WHERE prova='PROVA_DO_DIGITADOR' AND n=4").get(); return l.tipo === 'eliminada' && l.motivo === 'Outro' && l.detalhe.includes('zero antes'); })());
 await padm.setInputFiles('#arquivo', []); await padm.click('#trocar'); await padm.setInputFiles('#arquivo', arquivoLote); await padm.waitForSelector('#box-previa:not([hidden])');
 await padm.waitForFunction(() => typeof LOTE === 'object' && LOTE && LOTE.questoes.some(q => q.eliminada));
-ok('Tela ADM: ao recarregar o lote, a eliminada continua fora', await padm.evaluate(() => LOTE.questoes.find(q => q.n === 2).eliminada === true && visiveis().every(q => q.n !== 2)));
+ok('Tela ADM: ao recarregar o lote, a eliminada continua fora', await padm.evaluate(() => LOTE.questoes.find(q => q.n === 4).eliminada === true && visiveis().every(q => q.n !== 4)));
 ok('Tela ADM (lote): sem erros de JavaScript', errosAdm.length === 0, errosAdm.join(' | '));
 
 // --- ADM: o quadro de Pendências na área do Administrador ---
@@ -310,11 +352,69 @@ await padm.waitForFunction(() => !document.querySelector('.pend-linha[data-tipo=
 ok('Área do ADM: "Marcar como visto" some com o aviso', !!db.prepare("SELECT 1 FROM adm_avisos WHERE titulo LIKE 'Seleção de Literatura%' AND visto_em IS NOT NULL").get());
 await padm.click('.pend-elim summary');
 ok('Área do ADM: as eliminadas ficam num registro, com o motivo e o "Desfazer"', (await padm.textContent('.pend-elim')).includes('PROVA_DO_DIGITADOR') && (await padm.textContent('.pend-elim')).includes('zero antes') && (await padm.textContent('.pend-elim')).includes('Desfazer'), (await padm.textContent('.pend-elim')).slice(0, 200));
+// --- Questão para consertar: ver a questão e a prova ali mesmo; editar e enviar ao banco ---
+const SEL2 = '.pend-linha[data-tipo="consertar"]:has-text("PROVA_DO_DIGITADOR")';
+ok('Área do ADM: a reprovada pela digitadora aparece como "Questão para consertar"', (await padm.textContent(SEL2)).includes('Questão para consertar') && (await padm.textContent(SEL2)).includes('PROVA_DO_DIGITADOR · Q02 · Geografia · enviada por Ana Lima'), await padm.textContent(SEL2));
+await padm.click(SEL2 + ' button.pend-btn'); const AB = '.pend-aberta[data-conserto="' + linha2.id + '"]'; await padm.waitForSelector(AB);
+await padm.waitForSelector(AB + ' .katex', { timeout: 10000 }).catch(() => {});
+const txAb = await padm.textContent(AB);
+ok('Consertar: mostra a prova, "2 de 5", a disciplina e quem mandou', (await padm.$$eval(AB + ' .pend-origem div', ds => ds.map(d => d.textContent).join('|'))) === 'ProvaPROVA_DO_DIGITADOR|Questão2 de 5|DisciplinaGeografia|Quem mandouAna Lima', await padm.textContent(AB + ' .pend-origem'));
+ok('Consertar: o motivo do digitador aparece em destaque', (await padm.textContent(AB + ' .pend-motivo')) === 'Motivo do digitador: A figura fictícia saiu cortada e não consegui ajustar.', await padm.textContent(AB + ' .pend-motivo'));
+ok('Consertar: mostra o caminho do Word na pasta do digitador, com "Copiar o caminho"', (await padm.textContent(AB + ' .pend-arq code')) === 'INSERIR QUESTÕES ATLAS\\Ana Lima\\PROVA_DO_DIGITADOR.docx' && (await padm.textContent(AB + ' .pend-arq button')) === 'Copiar o caminho', await padm.textContent(AB + ' .pend-arq'));
+ok('Consertar: a questão aparece montada, com a imagem e o gabarito marcado', txAb.includes('Enunciado fictício da questão dois do digitador') && (await padm.textContent(AB + ' li.certa')).replace(/\s+/g, ' ').includes('B)dois— gabarito') && (await padm.$$eval(AB + ' .pend-questao li', ls => ls.length)) === 5
+  && /^https:\/\/atlas-api\.marinhomalcher\.workers\.dev\/img\/[0-9a-f]{32}\?/.test(await padm.getAttribute(AB + ' .pend-questao img', 'src')), (await padm.textContent(AB + ' .pend-questao')).slice(0, 200));
+ok('Consertar: a equação é desenhada (KaTeX carregado só quando precisa)', (await padm.$$eval(AB + ' .pend-questao .katex', xs => xs.length)) >= 1);
+ok('Consertar: os três botões do mockup', (await padm.$$eval(AB + ' > .pend-acoes .pend-btn', bs => bs.map(b => b.textContent).join('|'))) === 'Editar e enviar ao banco|Eliminar — não entra no banco|Deixar para depois');
+await foto(padm, '6-adm-consertar');
+await padm.click(AB + ' > .pend-acoes button:has-text("Eliminar")'); await padm.waitForSelector(AB + ' .pend-elimina');
+ok('Consertar: Eliminar pede o motivo, na mesma lista do lote', (await padm.$$eval(AB + ' .pend-elimina input[type=radio]', rs => rs.map(x => x.value).join('|'))) === 'Questão com erro grave|Fora do padrão da escola|Conteúdo desatualizado|Outro');
+await padm.check(AB + ' .pend-elimina input[value="Outro"]'); await padm.click(AB + ' .pend-elimina button.pend-btn'); await padm.waitForTimeout(100);
+ok('Consertar: "Outro" sem explicação não elimina', (await padm.textContent(AB + ' .pend-elimina .pend-erro')).includes('Explique') && db.prepare("SELECT tipo FROM lote_pendencias WHERE id=?").get(linha2.id).tipo === 'reprovada');
+await padm.click(AB + ' > .pend-acoes button:has-text("Deixar para depois")'); await padm.waitForFunction(() => !document.querySelector('.pend-aberta'));
+ok('Consertar: "Deixar para depois" fecha e a pendência continua', (await padm.textContent(SEL2 + ' button.pend-btn')) === 'Abrir' && db.prepare("SELECT resolvida_em FROM lote_pendencias WHERE id=?").get(linha2.id).resolvida_em === null);
+// eliminar de verdade a da PROVA_Z2 (criada só para isto)
+await call('/api/itens/digitador/consertar', { method: 'POST', token: tAna, body: corpoZ({ prova: 'PROVA_Z2', n: 3, dados: dadosZ }) });
+await padm.reload(); const SELZ2 = '.pend-linha[data-tipo="consertar"]:has-text("PROVA_Z2")'; await padm.waitForSelector(SELZ2);
+await padm.click(SELZ2 + ' button.pend-btn'); await padm.click('.pend-aberta > .pend-acoes button:has-text("Eliminar")'); await padm.click('.pend-elimina button.pend-btn');
+await padm.waitForFunction(() => !document.querySelector('.pend-aberta'));
+ok('Consertar: Eliminar tira a questão das Pendências e deixa o registro, com o motivo', (() => { const l = db.prepare("SELECT tipo, motivo FROM lote_pendencias WHERE prova='PROVA_Z2' AND n=3").get(); return l.tipo === 'eliminada' && l.motivo === 'Questão com erro grave'; })() && !(await padm.$(SELZ2)));
+r = await call('/api/itens/digitador/consertar', { method: 'POST', token: tAna, body: corpoZ({ prova: 'PROVA_Z2', n: 3, dados: dadosZ }) });
+ok('Consertar: o digitador não reabre uma questão que o ADM eliminou', r.status === 409, r.status);
+// editar e enviar ao banco
+await padm.click(SEL2 + ' button.pend-btn'); await padm.waitForSelector(AB);
+ok('Consertar: "Editar e enviar ao banco" leva à tela do lote com esta questão', (await padm.getAttribute(AB + ' > .pend-acoes a.pend-btn', 'href')) === 'admin-enviar-lote.html?consertar=' + linha2.id);
+await padm.click(AB + ' > .pend-acoes a.pend-btn'); await padm.waitForSelector('#insp:not([hidden])');
+ok('Editar: abre a questão com quem mandou, o motivo e a prova', (await padm.textContent('#i-manual')).includes('Mandada por Ana Lima para consertar · questão 2 de 5') && (await padm.textContent('#i-manual')).includes('saiu cortada') && (await padm.textContent('#i-manual')).includes('PROVA_DO_DIGITADOR.docx') && (await padm.textContent('#l-sub')).includes('Questão 2 de 5'), await padm.textContent('#i-manual'));
+ok('Editar: a imagem já guardada no ATLAS aparece na questão', (await padm.$$eval('#i-base img', xs => xs.length)) === 1 && (await padm.textContent('#i-cmd')).includes('questão dois do digitador'));
+await padm.click('#i-editar'); await padm.waitForSelector('#i-edit:not([hidden])');
+await padm.evaluate(() => { RICH.write('comando', 'Enunciado fictício da dois, consertado pelo Administrador'); });
+await padm.click('#i-salvar'); await padm.waitForTimeout(150);
+await foto(padm, '7-adm-consertar-editar');
+await padm.click('#i-aprovar'); await padm.waitForTimeout(150);
+ok('Editar: uma questão pronta para enviar', (await padm.textContent('#enviar')).includes('1 questão aprovada'), await padm.textContent('#enviar'));
+await padm.click('#enviar'); await padm.waitForSelector('#resultado:not([hidden])', { timeout: 20000 });
+const feita = db.prepare("SELECT resolvida_em, item_codigo FROM lote_pendencias WHERE id=?").get(linha2.id);
+const noBanco = db.prepare("SELECT i.situacao, v.dados FROM itens i JOIN item_versoes v ON v.item_id=i.id AND v.versao=i.versao_atual WHERE i.codigo=?").get(feita.item_codigo);
+ok('Editar: a questão entra no banco, em análise, com o conserto e a imagem', /^X\d{7}$/.test(feita.item_codigo) && noBanco?.situacao === 'analise' && noBanco.dados.includes('consertado pelo Administrador') && /atlas:img\/[0-9a-f]{32}/.test(noBanco.dados), JSON.stringify(feita));
+ok('Editar: ao enviar, a pendência sai sozinha', !!feita.resolvida_em && (await padm.textContent('#app-status')).includes('saiu das suas Pendências'), await padm.textContent('#app-status'));
+ok('Editar: o lote do ADM não foi mexido (consertar não sincroniza a lista da prova)', !!db.prepare("SELECT 1 FROM lote_pendencias WHERE prova='PROVA_DO_DIGITADOR' AND n=3").get());
+r = await call('/api/adm/pendencias/lote/' + linha2.id, { token: tAdm });
+ok('Editar: a questão resolvida não abre de novo', r.status === 404, r.status);
+r = await call('/api/itens/digitador/pendencias', { method: 'POST', token: tAna, body: { prova: 'PROVA_DO_DIGITADOR', itens: [{ n: 2, disciplina: 'Geografia', tipo: 'reprovada', motivo: 'reprovada: x' }] } });
+ok('Digitador fica sabendo que o ADM resolveu, com o código', r.data.resolvidas.some(x => x.n === 2 && x.codigo === feita.item_codigo) && !r.data.com_adm.includes(2), JSON.stringify(r.data));
+// a digitadora abre o arquivo de novo: a resolvida aparece como resolvida, fora da conferência
+await page.goto('https://idealolimpico.com.br/atlas/digitador-lote.html'); await page.waitForSelector('#box-arquivo'); await page.setInputFiles('#arquivo', arquivoLote);
+await page.waitForFunction(() => typeof LOTE === 'object' && LOTE && LOTE.questoes.some(q => q.resolvida !== undefined));
+ok('Tela Dig: ao reabrir o lote, a questão que o ADM resolveu aparece como "resolvida pelo ADM", com o código', (await page.$$eval('#tbody tr', ls => ls.filter(l => l.children[0].textContent.trim() === '02').map(l => l.children[3].textContent.trim() + '|' + l.children[5].textContent.trim()).join(''))) === 'resolvida pelo ADM|O ADM consertou e enviou ao banco: código ' + feita.item_codigo + '.' && await page.evaluate(() => visiveis().every(q => q.n !== 2)));
+ok('Tela Dig: sem erros de JavaScript depois de reabrir', errors.length === 0, errors.join(' | '));
+await padm.goto('https://idealolimpico.com.br/atlas/admin.html'); await padm.waitForSelector('#pendencias-box');
+ok('Área do ADM: a questão enviada saiu do quadro; a outra continua', !(await padm.$(SEL2)) && !!(await padm.$('.pend-linha[data-tipo="consertar"]:has-text("PROVA_Z ")')));
 ok('Área do ADM: sem erros de JavaScript', errosAdm.length === 0, errosAdm.join(' | '));
 // --- o mesmo quadro no painel /adm/ ---
 await padm.goto('https://idealolimpico.com.br/adm/'); await padm.waitForSelector('#pendencias-box', { timeout: 15000 });
 await foto(padm, '4-painel-adm');
 ok('Painel /adm/: o mesmo quadro de Pendências aparece', (await padm.textContent('#pendencias-box')).includes('Pedido de conserto') && (await padm.getAttribute('.pend-linha[data-tipo="conserto"] a.pend-btn', 'href')) === '../atlas/admin-questoes.html');
+ok('Painel /adm/: a questão para consertar abre na tela de editar (o painel não carrega as imagens do ATLAS)', (await padm.getAttribute('.pend-linha[data-tipo="consertar"] a.pend-btn', 'href')) === '../atlas/admin-enviar-lote.html?consertar=' + linhaZ.id && !(await padm.$('.pend-aberta')));
 ok('Painel /adm/: sem erros de JavaScript', errosAdm.length === 0, errosAdm.join(' | '));
 ok('Nenhum e-mail foi para o Gmail do ADM em todo o teste', paraAdm().length === 0, JSON.stringify(paraAdm()).slice(0, 200));
 ok('Telas: nenhum alert/confirm', dialogs.length === 0, dialogs.join('|'));
