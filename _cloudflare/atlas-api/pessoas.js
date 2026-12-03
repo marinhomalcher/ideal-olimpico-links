@@ -89,6 +89,9 @@ export async function salvarPessoa(env, id, body, h) {
   const ops = [env.DB.prepare('UPDATE usuarios SET nome = ?, email = ?, disciplina = ?, ativo = ?, papel = ?, digitador = ?, acesso_ate = ?, classificador = ?, diagramador = ? WHERE id = ?')
     .bind(nome, email, disciplina, ativo, papel, digitador, acessoAte, classificador, diagramador, id)];
   if (!classificador || !ativo || disciplina !== atual.disciplina) ops.push(env.DB.prepare('DELETE FROM reservas WHERE usuario_id = ?').bind(id));
+  // Devolve só a conferência pendente. As respostas já concluídas guardam seu autor.
+  if (!ativo || digitador || !disciplina || disciplina !== atual.disciplina)
+    ops.push(env.DB.prepare("DELETE FROM conferencias WHERE professor_id = ? AND estado = 'esperando'").bind(id));
 
   if (body.redacao !== undefined) {
     const r = body.redacao || {};

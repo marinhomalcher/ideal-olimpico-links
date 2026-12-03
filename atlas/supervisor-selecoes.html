@@ -1,10 +1,10 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
-<meta name="atlas-versao" content="20261202f"><script src="atlas-versao.js?v=20261202f" defer></script>
+<meta name="atlas-versao" content="20261203a"><script src="atlas-versao.js?v=20261203a" defer></script>
 <meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ATLAS | Minhas provas</title>
-<script src="atlas-ferias.js?v=20261202f"></script><script src="auth.js?v=20261202f"></script>
+<script src="atlas-ferias.js?v=20261203a"></script><script src="auth.js?v=20261203a"></script>
 <style>
 .question img{display:block;max-width:100%;max-height:380px;height:auto;margin:10px 0}.question table{border-collapse:collapse;margin:12px 0;max-width:100%;width:auto}.question td,.question th{border:1px solid #a99498;padding:7px 10px;min-width:64px}.question .atlas-equation{display:inline-block;vertical-align:middle;max-width:100%;overflow-x:auto}
 
@@ -115,7 +115,7 @@ body.modo-editor header{position:sticky;top:0;z-index:7}
 @media(max-width:1100px){.tres{grid-template-columns:1fr}.col{position:static;max-height:none}.col-centro{order:-1}.navq .atalhos{display:none}}
 </style>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css" integrity="sha384-WwGtaC6ywCHxA5cstpj/3+xIZvTez8dq2IcBQaXRkenHZ7FVVq1ZROtURwfbtTlG" crossorigin="anonymous">
-<link rel="icon" type="image/png" href="atlas-favicon.png"><link rel="stylesheet" href="atlas-marca.css?v=20261202f"><link rel="stylesheet" href="atlas-visual.css?v=20261202f"></head>
+<link rel="icon" type="image/png" href="atlas-favicon.png"><link rel="stylesheet" href="atlas-marca.css?v=20261203a"><link rel="stylesheet" href="atlas-visual.css?v=20261203a"></head>
 <body class="vn vn-supervisor">
 <header><div class="brand"><img class="brand-atlas" src="atlas-horizontal-escuro.png" alt="ATLAS"></div><div class="role"><a class="back-link" href="index.html">← Voltar ao início</a>Área do Supervisor <button type="button" onclick="ATLAS_SAIR()" style="margin-left:12px;border:1px solid #cbaeb2;background:#fff;color:#98151d;border-radius:8px;padding:6px 10px;cursor:pointer">Sair</button></div><img class="ideal-dir" src="ideal-logo-hd.png" alt="Ideal 50 anos"></header>
 <div class="shell"><aside><small>ÁREA DO SUPERVISOR</small><a href="supervisor.html">Fila de análise</a><a href="supervisor-selecoes.html" class="active">Minhas provas</a></aside><main>
@@ -170,6 +170,9 @@ body.modo-editor header{position:sticky;top:0;z-index:7}
       <div class="caixa"><h3>Filtros</h3>
         <div class="filtros-col"><input id="f-q" type="search" placeholder="Buscar código, texto ou tag" aria-label="Buscar">
           <select id="f-assunto" aria-label="Assunto"><option value="">Todos os assuntos</option></select>
+          <select id="f-subtema" aria-label="Subtema"><option value="">Todos os subtemas</option></select>
+          <select id="f-nivel4" aria-label="Detalhamento do subtema"><option value="">Todos os detalhamentos</option></select>
+          <select id="f-nivel5" aria-label="Detalhamento adicional"><option value="">Todos os detalhamentos adicionais</option></select>
           <select id="f-dificuldade" aria-label="Dificuldade"><option value="">Todas as dificuldades</option><option>Fácil</option><option>Média</option><option>Difícil</option></select>
           <select id="f-bloom" aria-label="Bloom"><option value="">Todos os níveis de Bloom</option><option>Lembrar</option><option>Compreender</option><option>Aplicar</option><option>Analisar</option><option>Avaliar</option></select></div>
         <p class="hint" id="banco-info"></p></div>
@@ -183,8 +186,8 @@ body.modo-editor header{position:sticky;top:0;z-index:7}
 <dialog id="escolhidas-dialog" class="preview-dialog" aria-labelledby="esc-titulo"><h2 id="esc-titulo">Questões escolhidas (<span id="qtd-d">0</span>)</h2><p class="hint">Use ↑ ↓ para mudar a ordem da prova.</p><div id="escolhidas"></div><div class="modal-actions"><button type="button" class="secondary" onclick="this.closest('dialog').close()">Fechar</button></div></dialog>
 <dialog id="preview" class="preview-dialog" aria-labelledby="preview-titulo"><h2 id="preview-titulo">Questão</h2><div id="preview-corpo"></div><div class="modal-actions"><button type="button" class="secondary" onclick="this.closest('dialog').close()">Fechar</button></div></dialog>
 <script src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js" integrity="sha384-a1WQdjRj162i159OYq041X6I4K8NenkrI09LlPmiHg0YOb7CR+wJOraXwK9abpnE" crossorigin="anonymous"></script>
-<script src="atlas-editor.js?v=20261202f"></script>
-<script src="atlas-tags.js?v=20261202f"></script>
+<script src="atlas-editor.js?v=20261203a"></script>
+<script src="atlas-tags.js?v=20261203a"></script>
 <script>
 
 const originLabel={autoral:'Autoral',enem:'ENEM',outros:'Outros',adaptada:'Adaptada',acervo:'Acervo Ideal'};
@@ -317,11 +320,12 @@ function atualizarAcao(){const add=$('#add'),st=$('#q-status');const c=nav[pos],
   add.className=na?'secondary':'primary';
   add.textContent=na?(i.grupo?'Remover o grupo da prova':'Remover da prova'):(i.grupo?'+ Adicionar o grupo ('+nG+' questões)':'+ Adicionar questão');
   st.className=na?'na-prova':'';st.textContent=na?'✓ Esta questão já está na prova (nº '+(escolhidas.indexOf(c)+1)+').':''}
-function dadosHTML(i){const linhasD=[['Código',i.codigo],['Autor (código)',i.autor],['Assunto',i.assunto],['Subtema',i.subtema],['Dificuldade',i.dificuldade],['Bloom',i.bloom],['Origem',originLabel[i.origem]||i.origem],['Fonte',i.fonte]].filter(([,v])=>v);
+function dadosHTML(i){const linhasD=[['Assunto',i.assunto],['Subtema',i.subtema],['Dificuldade',i.dificuldade],['Bloom',i.bloom],['Origem',originLabel[i.origem]||i.origem],['Fonte',i.fonte]].filter(([,v])=>v);
+  linhasD.push(['Acertos (%)', '']);
   let h='<dl class="dados">'+linhasD.map(([n,v])=>'<dt>'+escapeHTML(n)+'</dt><dd>'+escapeHTML(v)+'</dd>').join('')+'</dl>';
   if(i.tags&&i.tags.length)h+='<div class="qtags" style="margin-top:8px">'+AtlasTags.html(i.tags,escapeHTML)+'</div>';
   const usos=i.usos||[];h+='<p style="margin:10px 0 0;font-weight:bold;font-size:13px;color:#7a676c">Histórico de uso</p>'+(usos.length?'<ul class="usos">'+usos.map(u=>'<li>'+escapeHTML(usoTexto(u))+'</li>').join('')+'</ul>':'<p class="vazio" style="margin:2px 0 0">Nunca aplicada.</p>');
-  h+='<p class="acerto"><b>% de acerto dos alunos:</b> vai aparecer aqui quando as respostas das provas forem registradas no ATLAS.</p>';return h}
+  return h}
 let vez=0;
 async function mostrar(){const corpo=$('#q-corpo'),dados=$('#q-dados');const n=nav.length;
   $('#nav-primeira').disabled=$('#nav-ant').disabled=!n||pos===0;$('#nav-prox').disabled=$('#nav-ultima').disabled=!n||pos>=n-1;$('#nav-num').disabled=!n;
@@ -349,9 +353,14 @@ document.addEventListener('keydown',e=>{if($('#sel-view').hidden||$('#editor-blo
   if(e.key==='ArrowRight'){e.preventDefault();ir(pos+1)}else if(e.key==='ArrowLeft'){e.preventDefault();ir(pos-1)}else if(e.key==='a'||e.key==='A'){e.preventDefault();alternar()}});
 
 async function buscar(){if(!atual||atual.situacao!=='rascunho')return;const p=new URLSearchParams({selecao:atual.id});
-  for(const [k,id] of [['assunto','#f-assunto'],['dificuldade','#f-dificuldade'],['bloom','#f-bloom'],['q','#f-q']]){const v=$(id).value.trim();if(v)p.set(k,v)}
+  for(const [k,id] of [['assunto','#f-assunto'],['subtema','#f-subtema'],['nivel4','#f-nivel4'],['nivel5','#f-nivel5'],['dificuldade','#f-dificuldade'],['bloom','#f-bloom'],['q','#f-q']]){const v=$(id).value.trim();if(v)p.set(k,v)}
   $('#banco-info').textContent='Carregando…';let data;try{data=await ATLAS_API('/api/supervisor/banco?'+p)}catch(e){$('#banco-info').textContent=e.message;return}
   const sel=$('#f-assunto'),cur=sel.value;sel.replaceChildren(new Option('Todos os assuntos',''),...data.assuntos.map(a=>new Option(a,a)));sel.value=data.assuntos.includes(cur)?cur:'';
+  for(const [campo,lista,titulo] of [['subtema','subtemas','Todos os subtemas'],['nivel4','niveis4','Todos os detalhamentos'],['nivel5','niveis5','Todos os detalhamentos adicionais']]){
+    const filtro=$('#f-'+campo),valor=filtro.value,opcoes=data[lista]||[];
+    filtro.replaceChildren(new Option(titulo,''),...opcoes.map(v=>new Option(v,v)));
+    filtro.value=opcoes.includes(valor)?valor:'';filtro.hidden=!opcoes.length&&!filtro.value;
+  }
   ultimoBanco=data.itens;for(const i of data.itens)cacheBanco.set(i.codigo,{...cacheBanco.get(i.codigo),...i});montarNav();
   $('#banco-info').textContent=nav.length?(nav.length+(nav.length===1?' questão disponível':' questões disponíveis')+' para '+(atual.prova?nomeProva(atual.prova):serieTipo(atual))+(data.mais?' (mostrando as primeiras; use os filtros)':'')+'. Já usadas para esta turma não aparecem.'):'Nenhuma questão disponível com estes filtros.';
   desenharResumo();mostrar()}
@@ -362,7 +371,12 @@ async function salvar(extra={}){desenharEscolhidas();desenharResumo();atualizarA
 $('#sel-serie').addEventListener('change',async()=>{if(await salvar())await abrir(atual.id)});
 $('#sel-tipo').addEventListener('change',async()=>{if(await salvar())await abrir(atual.id)});
 let tNome;$('#sel-nome').addEventListener('input',()=>{clearTimeout(tNome);tNome=setTimeout(()=>salvar(),700)});
-for(const id of ['#f-assunto','#f-dificuldade','#f-bloom'])$(id).addEventListener('change',buscar);
+const filtrosClassificacao=['#f-assunto','#f-subtema','#f-nivel4','#f-nivel5'];
+filtrosClassificacao.forEach((id,indice)=>$(id).addEventListener('change',()=>{
+  for(const seguinte of filtrosClassificacao.slice(indice+1))$(seguinte).value='';
+  buscar();
+}));
+for(const id of ['#f-dificuldade','#f-bloom'])$(id).addEventListener('change',buscar);
 let tq;$('#f-q').addEventListener('input',()=>{clearTimeout(tq);tq=setTimeout(buscar,400)});
 async function verQuestao(codigo){let item;try{item=await carregarCompleto(codigo)}catch(e){msg(e.message,true);return}
   const d=item.dados||{};$('#preview-titulo').textContent='Questão '+item.codigo;

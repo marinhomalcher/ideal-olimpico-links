@@ -2241,7 +2241,7 @@ async function rotasSelecoesSupervisor(request, env, path, url, user) {
     const sel = await selecaoDaDisciplina(env, url.searchParams.get('selecao'), user.disciplina);
     const filtros = []; const args = [user.disciplina, sel.tipo, ano, sel.serie, ano, sel.tipo, ano, sel.serie, ano];
     const f = (campo, nome) => { const v = (url.searchParams.get(nome) || '').trim(); if (v) { filtros.push("json_extract(v.dados, '$." + campo + "') = ?"); args.push(v.slice(0, 200)); } };
-    f('assunto', 'assunto'); f('dificuldade', 'dificuldade'); f('origem', 'origem'); f('bloom', 'bloom');
+    f('assunto', 'assunto'); f('subtema', 'subtema'); f('nivel4', 'nivel4'); f('nivel5', 'nivel5'); f('dificuldade', 'dificuldade'); f('origem', 'origem'); f('bloom', 'bloom');
     const q = (url.searchParams.get('q') || '').trim().slice(0, 100);
     if (q) {
       filtros.push("(i.codigo = ? OR json_extract(v.dados, '$.comando') LIKE ? OR json_extract(v.dados, '$.texto-base') LIKE ? OR json_extract(v.dados, '$.subtema') LIKE ? OR EXISTS (SELECT 1 FROM json_each(v.dados, '$.tags') jt WHERE jt.value LIKE ?))");
@@ -2270,7 +2270,29 @@ async function rotasSelecoesSupervisor(request, env, path, url, user) {
     const usos = await usosDaDisciplina(env, user.disciplina);
     const itens = results.slice(0, 360).map(({ id, tags, grupo_id, ordem_grupo, grupo_codigo, ...r }) => ({ ...r, tags: tags ? JSON.parse(tags) : [], usos: usos.get(id) || [],
       grupo: grupo_id ? { codigo: grupo_codigo, ordem: ordem_grupo, total: totais[grupo_id] } : null }));
-    return { ok: true, itens, mais: results.length > 300, assuntos: assuntos.map(x => x.a).filter(Boolean) };
+    const opcoesClassificacao = {};
+    const niveis = ['assunto', 'subtema', 'nivel4', 'nivel5'];
+    for (const [campo, chave] of [['subtema', 'subtemas'], ['nivel4', 'niveis4'], ['nivel5', 'niveis5']]) {
+      const anteriores = niveis.slice(0, niveis.indexOf(campo));
+      const condicoes = [];
+      const valores = [user.disciplina];
+      for (const anterior of anteriores) {
+        const valor = (url.searchParams.get(anterior) || '').trim();
+        if (valor) {
+          condicoes.push("json_extract(v.dados, '$." + anterior + "') = ?");
+          valores.push(valor.slice(0, 200));
+        }
+      }
+      const { results: opcoes } = await env.DB.prepare(
+        "SELECT DISTINCT json_extract(v.dados, '$." + campo + "') AS valor FROM itens i " +
+        "JOIN item_versoes v ON v.item_id = i.id AND v.versao = i.versao_atual " +
+        "WHERE i.disciplina = ? AND i.situacao = 'aprovado' " +
+        (condicoes.length ? 'AND ' + condicoes.join(' AND ') : '') +
+        " ORDER BY valor COLLATE NOCASE"
+      ).bind(...valores).all();
+      opcoesClassificacao[chave] = opcoes.map(r => r.valor).filter(Boolean);
+    }
+    return { ok: true, itens, mais: results.length > 300, assuntos: assuntos.map(x => x.a).filter(Boolean), ...opcoesClassificacao };
   }
 
   if (path === '/api/supervisor/selecoes' && request.method === 'GET') {

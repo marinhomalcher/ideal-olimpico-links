@@ -95,7 +95,7 @@ const tAdm=(await call('/api/adm/login',{method:'POST',body:{credential:await jw
 async function aprovada(extra={},token=tEdi,tSup=tMarcio){const c=(await call('/api/itens',{method:'POST',token,body:{dados:{...base,...extra}}})).data.item.codigo;
   if(tSup)await call('/api/supervisor/itens/'+c+'/decisao',{method:'POST',token:tSup,body:{decisao:'aprovar',motivo:'',versao:1}});return c}
 const q1=await aprovada({assunto:'Romantismo',comando:'Sobre Álvares de Azevedo',dificuldade:'Fácil'});
-const q2=await aprovada({assunto:'Barroco',comando:'Gregório de Matos',origem:'enem'});
+const q2=await aprovada({assunto:'Barroco',subtema:'Poesia',nivel4:'Sátira',nivel5:'Crítica social',comando:'Gregório de Matos',origem:'enem'});
 const q3=await aprovada({assunto:'Barroco',comando:'Padre Vieira',bloom:'Analisar',gabarito:'E'});
 const q4=await aprovada({assunto:'Modernismo',comando:'Semana de 22'});
 const qEf=await aprovada({etapa:'ef2',comando:'Questão do fundamental'});
@@ -116,6 +116,11 @@ r=await call('/api/supervisor/banco?selecao='+s1,{token:tMarcio});
 const cods=r.data.itens.map(i=>i.codigo);
 ok('Banco: só aprovadas, do Ensino Médio, da disciplina', [q1,q2,q3,q4].every(c=>cods.includes(c)) && !cods.includes(qEf) && !cods.includes(qAn) && !cods.includes(qQ), cods.join(','));
 ok('Banco lista assuntos para o filtro', r.data.assuntos.includes('Barroco'));
+ok('Banco lista os subtemas existentes',r.data.subtemas.includes('Poesia'));
+r=await call('/api/supervisor/banco?selecao='+s1+'&assunto=Barroco&subtema=Poesia&nivel4=Sátira&nivel5=Crítica%20social',{token:tMarcio});
+ok('Filtro completo de classificação encontra a questão',r.data.itens.length===1&&r.data.itens[0].codigo===q2);
+ok('Opções dos detalhamentos acompanham os pais',r.data.niveis4.includes('Sátira')&&r.data.niveis5.includes('Crítica social'));
+
 r=await call('/api/supervisor/banco?selecao='+s1+'&assunto=Barroco&bloom=Analisar',{token:tMarcio});
 ok('Filtros por assunto e Bloom', r.data.itens.length===1 && r.data.itens[0].codigo===q3);
 r=await call('/api/supervisor/banco?selecao='+s1+'&q=vieira',{token:tMarcio});
@@ -239,6 +244,12 @@ const largAntes=await page.evaluate(()=>document.querySelector('#q-corpo').getBo
 const semLat=await page.evaluate(()=>({asides:[...document.querySelectorAll('#editor-bloco>aside')].every(a=>a.offsetHeight===0),larg:document.querySelector('#q-corpo').getBoundingClientRect().width,rotulo:document.querySelector('#laterais').textContent}));
 ok('Recolher laterais esconde as duas colunas e alarga a questão', semLat.asides && semLat.larg>largAntes+300 && semLat.rotulo==='Mostrar laterais', JSON.stringify(semLat));
 await page.click('#laterais');ok('Mostrar laterais devolve as colunas', await page.evaluate(()=>document.querySelectorAll('#editor-bloco>aside').length===2 && [...document.querySelectorAll('#editor-bloco>aside')].every(a=>a.offsetHeight>0)));
+ok('Dados da questão: acerto em branco e sem código ou autor repetidos',await page.evaluate(()=>{
+  const box=document.createElement('div');box.innerHTML=dadosHTML({codigo:'TESTE',autor:'AUTOR',assunto:'Funções'});
+  const titulos=[...box.querySelectorAll('dt')].map(n=>n.textContent);
+  const acerto=[...box.querySelectorAll('dt')].find(n=>n.textContent==='Acertos (%)');
+  return !titulos.includes('Código')&&!titulos.includes('Autor (código)')&&acerto?.nextElementSibling.textContent===''&&!box.textContent.includes('vai aparecer aqui');
+}));
 ok('Tela Sup: dados da questão mostram o histórico de uso', await page.evaluate(t=>{for(let k=0;k<nav.length;k++){ir(k);if(document.querySelector('#q-dados').textContent.includes(t))return true}return false},'Aplicada: 1ª REG '+ANO));
 await page.evaluate(()=>ir(0));await pronta();await page.click('#q-corpo');await page.keyboard.press('ArrowRight');
 ok('Tela Sup: seta do teclado avança a questão', await page.inputValue('#nav-num')==='1');

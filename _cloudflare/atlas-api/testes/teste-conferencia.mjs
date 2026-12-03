@@ -177,7 +177,7 @@ ok('O que foi devolvido volta a esperar distribuição', r.data.disciplinas.Geog
   const antes = (await call('/api/adm/conferencia', { token: tAdm })).data.disciplinas.Geografia.a_distribuir;
   const comCarla = db.prepare("SELECT COUNT(*) n FROM conferencias WHERE professor_id = ? AND estado = 'esperando'").get(idCarla).n;
   ok('Carla ainda tem questões esperando', comCarla >= 1, comCarla);
-  r = await call('/api/adm/professores/' + idCarla, { method: 'PUT', token: tAdm, body: { ativo: false } });
+  r = await call('/api/adm/pessoas/' + idCarla, { method: 'PUT', token: tAdm, body: { ativo: false } });
   ok('ADM desativa a professora que não continua', r.status === 200, r.status);
   ok('O que ela não conferiu volta sozinho para a fila de distribuição',
     (await call('/api/adm/conferencia', { token: tAdm })).data.disciplinas.Geografia.a_distribuir === antes + comCarla);
@@ -193,7 +193,7 @@ ok('O que foi devolvido volta a esperar distribuição', r.data.disciplinas.Geog
   const idBruno = db.prepare("SELECT id FROM usuarios WHERE nome='Bruno Geo'").get().id;
   const comBruno = db.prepare("SELECT COUNT(*) n FROM conferencias WHERE professor_id = ? AND estado = 'esperando'").get(idBruno).n;
   const antes = (await call('/api/adm/conferencia', { token: tAdm })).data.disciplinas.Geografia.a_distribuir;
-  r = await call('/api/adm/professores/' + idBruno, { method: 'PUT', token: tAdm, body: { disciplina: 'História' } });
+  r = await call('/api/adm/pessoas/' + idBruno, { method: 'PUT', token: tAdm, body: { banco: { tipo: 'professor', disciplina: 'História' } } });
   ok('Quem muda de disciplina devolve o que não conferiu', r.status === 200 &&
     (await call('/api/adm/conferencia', { token: tAdm })).data.disciplinas.Geografia.a_distribuir === antes + comBruno, r.status);
 }
@@ -217,13 +217,12 @@ ok('Professora não entra na tela do ADM', r.status === 401 || r.status === 403,
 // catálogo de Geografia revisto pelos professores (30/11/2026)
 {
   const cat = JSON.parse(fs.readFileSync(REPO + 'atlas/catalogo-assuntos.json', 'utf8')).disciplines.Geografia;
-  ok('Geografia: entraram os subtemas novos',
-    !!cat['Brasil']['Geopolítica']['Formação Territorial'] && !!cat['Geral']['Questões Ambientais']['Biomas'] &&
-    !!cat['Geral']['Física']['Geomorfologia'] && !!cat['Geral']['Econômica']['Modos de Produção'],
-    Object.keys(cat['Geral']['Questões Ambientais']).join(', '));
-  ok('Geografia: saíram os que os professores tiraram',
-    !cat['Geral']['Temática'] && !cat['Brasil']['Econômica']['Blocos Econômicos'] && !cat['Geral']['Física']['Relevo'],
-    Object.keys(cat['Geral']).join(', '));
+  ok('Geografia ATLAS: assuntos consolidados estão nos caminhos adotados',
+    !!cat['Conceitos-Chave']['Território']['Configuração Territorial Brasileira'] &&
+    !!cat['Geografia Física']['Biogeografia']['Biomas'] &&
+    !!cat['Geografia Física']['Geomorfologia'] && !!cat['Geral']['Econômica']['Modos de Produção']);
+  ok('Geografia ATLAS: remove Temática e reúne Mercosul em Blocos Econômicos',
+    !cat['Geral']['Temática'] && !!cat['Brasil']['Econômica']['Blocos Econômicos']['Mercosul']);
   ok('O catálogo é buscado com a versão da página (senão o navegador serve a árvore velha)',
     fs.readFileSync(REPO + 'atlas/atlas-classificacao.js', 'utf8').includes("comVersao('catalogo-assuntos.json')") &&
     fs.readFileSync(REPO + 'atlas/professor.html', 'utf8').includes("catalogo-assuntos.json?v="));

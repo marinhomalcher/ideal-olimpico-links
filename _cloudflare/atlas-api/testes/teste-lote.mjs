@@ -369,6 +369,17 @@ ok('Tela: a imagem da questão virou arquivo do ATLAS', /atlas:img\/[0-9a-f]{32}
 ok('Tela: as duas que dividem o texto viraram um grupo só', !!g, JSON.stringify(g));
 const doGrupo = db.prepare("SELECT i.codigo, i.ordem_grupo, v.dados FROM itens i JOIN item_versoes v ON v.item_id=i.id AND v.versao=i.versao_atual WHERE i.grupo_id=(SELECT id FROM grupos WHERE codigo=?) ORDER BY i.ordem_grupo").all(g.codigo);
 ok('Tela: o grupo tem as duas questões, sem repetir o texto', doGrupo.length === 2 && doGrupo.every(l => !JSON.parse(l.dados)['texto-base']) && JSON.parse(db.prepare('SELECT dados FROM grupo_versoes WHERE grupo_id=(SELECT id FROM grupos WHERE codigo=?)').get(g.codigo).dados)['texto-base'].includes('cinco e seis'), JSON.stringify(doGrupo.map(l => l.codigo)));}
+// Questão 40 de Química: valida o ciclo local sem enviar o lote real ao servidor.
+const altQuimica='<p>C<sub>62,75%</sub> H<sub>7,19%</sub> N<sub>9,15%</sub> O<sub>20,92%</sub></p>';
+const q40={n:40,disciplina:'Química',situacao:'direto',titulo:'Questão 40 de Química',dados:Q('Composição percentual',{'alt-a':'<p>C₆₂,₇₅% H₇,₁₉% N₉,₁₅% O₂₀,₉₂%</p>'}),avisos:[]};
+await page.evaluate(q=>{LOTE={formato:'atlas-lote-1',prova:'VALIDACAO_LOCAL',questoes:[q],manuais:[]};CONFERIDA={};RESULTADO={};mostrarPrevia();abrirInspecao(40)},q40);
+await page.click('#i-editar');
+await page.evaluate(html=>{const ed=document.querySelector('#i-edit #alt-a');ed.focus();ed.replaceChildren();const data=new DataTransfer();data.setData('text/plain','C62,75% H7,19% N9,15% O20,92%');data.setData('text/html',html);ed.dispatchEvent(new ClipboardEvent('paste',{bubbles:true,cancelable:true,clipboardData:data}))},altQuimica);
+ok('Questão 40: editor mantém algarismos comuns, vírgulas e % em subscrito',await page.evaluate(html=>RICH.read('alt-a')===html,altQuimica),await page.evaluate(()=>RICH.read('alt-a')));
+await page.click('#i-salvar');
+ok('Questão 40: prévia mostra os quatro percentuais inteiros abaixo das letras',await page.evaluate(()=>{const a=[...document.querySelectorAll('#i-alts li')][0];return [...a.querySelectorAll('sub')].map(x=>x.textContent).join('|')==='62,75%|7,19%|9,15%|20,92%'&&[...a.querySelectorAll('sub')].every(x=>getComputedStyle(x).verticalAlign==='sub')}));
+await page.click('#i-fechar');await page.evaluate(()=>abrirInspecao(40));await page.click('#i-editar');
+ok('Questão 40: salvar e reabrir preserva a Alternativa A',await page.evaluate(html=>RICH.read('alt-a')===html,altQuimica),await page.evaluate(()=>RICH.read('alt-a')));
 await page.screenshot({ path: S + 'enviar-lote.png', fullPage: true });
 ok('Tela: sem erros de JavaScript', errors.length === 0, errors.join(' | '));
 ok('Tela: nenhum alert/confirm', dialogs.length === 0, dialogs.join('|'));
