@@ -23,6 +23,13 @@ const HTML_DA_TELA=`<p class="status" id="app-status" role="status"></p>
 <p class="status error" id="ress-erro" role="alert"></p>
 <div class="insp-acoes"><button type="button" class="btn r" id="ress-ok">Aprovar com esta ressalva</button><button type="button" class="btn" id="ress-cancelar">Cancelar</button></div>
 </div>
+  <div class="insp-ress" id="i-repr" hidden>
+<label for="repr-texto">O que você não conseguiu ajustar nesta questão</label>
+<textarea id="repr-texto" rows="3" maxlength="400" placeholder="Ex.: a figura saiu cortada e não dá para ver o ângulo."></textarea>
+<p class="obs">A questão vai inteira para o Administrador, com este motivo. Ele vê a questão e a prova, conserta e envia ao banco.</p>
+<p class="status" id="repr-erro" role="alert"></p>
+<div class="insp-acoes"><button type="button" class="btn x" id="repr-ok">Reprovar e mandar ao ADM</button><button type="button" class="btn" id="repr-cancelar">Cancelar</button></div>
+</div>
 <div class="insp-elim" id="i-elim" hidden>
 <b id="elim-tit">Eliminar esta questão?</b>
 <p class="obs">Ela não será enviada ao banco nem irá para inserir à mão. Fica registrado na sua área, com o motivo.</p>
@@ -63,7 +70,7 @@ function lerArquivo(file){
   rd.onerror=()=>status($('#app-status'),'Não foi possível ler o arquivo.',true);
   rd.onload=()=>{let j;try{j=JSON.parse(rd.result)}catch{return status($('#app-status'),'O arquivo não é um lote válido (JSON quebrado).',true)}
     if(!j||j.formato!=='atlas-lote-1'||!Array.isArray(j.questoes))return status($('#app-status'),'Esse arquivo não é um lote do ATLAS (esperado: formato atlas-lote-1).',true);
-    LOTE=j;RESULTADO={};FILTRO='todas';carregarConferidas();status($('#app-status'),'');mostrarPrevia();procurarRepetidas()};
+    LOTE=j;LOTE.arquivo=String(file.name||'').replace(/\.lote\.json$/i,'').replace(/\.json$/i,'');RESULTADO={};FILTRO='todas';carregarConferidas();status($('#app-status'),'');mostrarPrevia();procurarRepetidas()};
   rd.readAsText(file,'utf-8');
 }
 /* ---- Questões que já estão no banco (30/11/2026) ----
@@ -103,14 +110,21 @@ async function procurarRepetidas(){
    A lista das questões para inserir à mão (as que a rotina não leu e as reprovadas aqui) vai para as
    Pendências do ADM. O servidor devolve as que o ADM já eliminou desta prova, e a tela as tira da conferência. */
 async function sincronizarPendencias(){
-  if(!LOTE||!CFG.rotas.pendencias)return;
+  if(!LOTE||!CFG.rotas.pendencias||LOTE.conserto)return;   // consertando uma questão só: não é o lote, não mexe na lista dele
   const itens=(LOTE.manuais||[]).filter(m=>{const q=LOTE.questoes.find(x=>x.n===m.n);return !(q&&(q.repetida||q.eliminada))})
     .map(m=>({n:m.n,disciplina:m.disciplina,tipo:/^reprovada/.test(m.motivo||'')?'reprovada':'manual',motivo:m.motivo||''}));
   try{
     const d=await api(CFG.rotas.pendencias,{method:'POST',body:{prova:LOTE.prova,itens}});
-    const fora=new Set(d.eliminadas||[]);let mudou=false;
-    for(const q of LOTE.questoes){const e=fora.has(q.n);if(!!q.eliminada!==e){q.eliminada=e;mudou=true}}
-    if(mudou){if(ATUAL!==null&&fora.has(ATUAL))fecharInspecao();mostrarPrevia()}
+    const fora=new Set(d.eliminadas||[]),resolvidas=new Map((d.resolvidas||[]).map(r=>[r.n,r.codigo||''])),comAdm=new Set(d.com_adm||[]);let mudou=false;
+    for(const q of LOTE.questoes){
+      // resolvida pelo ADM (enviada ao banco ou inserida à mão): sai da conferência, como a eliminada, mas com outro nome
+      if(resolvidas.has(q.n)&&q.resolvida===undefined){q.resolvida=resolvidas.get(q.n);delete CONFERIDA[q.n];LOTE.manuais=(LOTE.manuais||[]).filter(m=>m.n!==q.n);mudou=true}
+      const e=fora.has(q.n)||q.resolvida!==undefined;if(!!q.eliminada!==e){q.eliminada=e;mudou=true}
+      // já mandada ao ADM numa outra vez (o arquivo foi aberto de novo): continua com ele, não volta para a conferência
+      if(comAdm.has(q.n)&&!q.eliminada&&!/^reprovada/.test(q.motivo||'')){reprovar(q,'reprovada na conferência; está com o ADM para consertar');mudou=true}
+    }
+    if(mudou)guardarConferidas();
+    if(mudou){const qa=ATUAL===null?null:LOTE.questoes.find(x=>x.n===ATUAL);if(ATUAL!==null&&(!qa||qa.eliminada||(!qa.dados&&!qa.previa)))fecharInspecao();mostrarPrevia()}
   }catch(e){if(e.message!=='__sessao__')console.warn('Pendências do lote não gravadas:',e.message)}
 }
 /* ---- Eliminar (só o ADM): a questão não entra no banco nem vai para inserir à mão ---- */
@@ -151,19 +165,19 @@ async function confirmarEliminar(){
 function ajustarTextos(){
   const adm=!!CFG.adm;
   $('#i-eliminar').hidden=!CFG.rotas.eliminar;
-  if(!adm){$('#i-tirar').textContent='✗ Reprovar — vai para o ADM inserir';$('#t-manual').textContent='ficam para o ADM inserir à mão';$('#baixar').hidden=true}
+  if(!adm){$('#i-tirar').textContent=CFG.rotas.consertar?'✗ Reprovar — mandar ao ADM':'✗ Reprovar — vai para o ADM inserir';$('#t-manual').textContent='ficam para o ADM inserir à mão';$('#baixar').hidden=true}
 }
 function contar(){const c={direto:0,aviso:0,manual:0,repetida:0};
-  for(const q of LOTE.questoes){if(q.eliminada)c.eliminada=(c.eliminada||0)+1;else if(q.repetida)c.repetida++;else c[q.situacao]=(c[q.situacao]||0)+1}
+  for(const q of LOTE.questoes){if(q.resolvida!==undefined)c.resolvida=(c.resolvida||0)+1;else if(q.eliminada)c.eliminada=(c.eliminada||0)+1;else if(q.repetida)c.repetida++;else c[q.situacao]=(c[q.situacao]||0)+1}
   return c}
 function mostrarPrevia(){
   const c=contar();passo(2);$('#box-arquivo').hidden=true;$('#box-previa').hidden=false;
-  $('#l-nome').textContent=LOTE.prova;$('#l-sub').textContent=LOTE.questoes.length+' questões lidas';
+  $('#l-nome').textContent=LOTE.prova;$('#l-sub').textContent=LOTE.conserto?'Questão '+LOTE.info.n+(LOTE.info.total?' de '+LOTE.info.total:'')+' · mandada por '+LOTE.info.por+' para consertar':LOTE.questoes.length+' questões lidas';
   $('#c-direto').textContent=c.direto;$('#c-aviso').textContent=c.aviso;$('#c-manual').textContent=c.manual;
   $('#c-repetida').textContent=c.repetida;$('#box-repetidas').hidden=!c.repetida;
   $('#f-repetida').hidden=!c.repetida;if(!c.repetida&&FILTRO==='repetida')FILTRO='todas';
   $('#obs-manual').textContent=(c.manual?(CFG.adm?'As '+c.manual+' (não lidas pela rotina ou reprovadas por você) ficam nas suas Pendências e saem em uma lista com o nome da prova e o número das questões.'
-    :'As '+c.manual+' (não lidas pela rotina ou reprovadas por você) vão sozinhas para o ADM inserir.'):'Nenhuma questão para inserir à mão.')+(c.eliminada?' '+c.eliminada+(c.eliminada===1?' eliminada pelo ADM (não entra no banco).':' eliminadas pelo ADM (não entram no banco).'):'');
+    :'As '+c.manual+' (não lidas pela rotina ou reprovadas por você) vão sozinhas para o ADM inserir.'):'Nenhuma questão para inserir à mão.')+(c.eliminada?' '+c.eliminada+(c.eliminada===1?' eliminada pelo ADM (não entra no banco).':' eliminadas pelo ADM (não entram no banco).'):'')+(c.resolvida?' '+c.resolvida+(c.resolvida===1?' já resolvida pelo ADM.':' já resolvidas pelo ADM.'):'');
   const n=c.direto+c.aviso,ap=LOTE.questoes.filter(q=>q.situacao!=='manual'&&!q.eliminada&&CONFERIDA[q.n]).length;
   $('#conf-n').textContent=ap;$('#conf-total').textContent=n;$('#conf-barra').style.width=n?Math.round(ap/n*100)+'%':'0';
   $('#conferir').textContent=ap>=n&&n?'Rever as questões':(ap?'Continuar conferindo':'Conferir as questões, uma a uma');$('#conferir').disabled=!n;
@@ -180,7 +194,8 @@ function mostrarPrevia(){
     const cel=(t,cls)=>{const td=document.createElement('td');if(cls)td.className=cls;td.textContent=t;tr.append(td);return td};
     cel(String(q.n).padStart(2,'0')).style.fontWeight='bold';cel(q.disciplina,'dis');cel(q.titulo||'');
     const ts=document.createElement('td');const tg=document.createElement('span');
-    if(q.eliminada){tg.className='tag t-elim';tg.textContent='eliminada'}
+    if(q.resolvida!==undefined){tg.className='tag t-ok';tg.textContent='resolvida pelo ADM'}
+    else if(q.eliminada){tg.className='tag t-elim';tg.textContent='eliminada'}
     else if(r){tg.className='tag t-'+(r.ok?'ok':r.repetida?'rep':'erro');tg.textContent=r.ok?'enviada':r.repetida?'repetida':'erro'}
     else if(q.repetida){tg.className='tag t-rep';tg.textContent='já está no banco'}
     else if(q.parecida&&!CONFERIDA[q.n]){tg.className='tag t-parecida';tg.textContent='parecida · decidir'}
@@ -194,7 +209,8 @@ function mostrarPrevia(){
     if(q.editada){const e=document.createElement('span');e.className='tag t-edit';e.style.marginLeft='6px';e.textContent='editada';tc.append(e)}
     tr.append(tc);
     const m=document.createElement('td');
-    if(q.eliminada){m.textContent='Eliminada pelo ADM'+(q.motivo_eliminada?': '+q.motivo_eliminada:'')+'. Não vai ao banco.'}
+    if(q.resolvida!==undefined){m.textContent=q.resolvida?'O ADM consertou e enviou ao banco: código '+q.resolvida+'.':'O ADM já inseriu esta questão no banco.'}
+    else if(q.eliminada){m.textContent='Eliminada pelo ADM'+(q.motivo_eliminada?': '+q.motivo_eliminada:'')+'. Não vai ao banco.'}
     else if(q.repetida&&!r){m.textContent='Já está no banco como '+q.repetida.codigo+' ('+(SITUACAO_BANCO[q.repetida.situacao]||q.repetida.situacao)+(q.repetida.enunciado!==undefined?'; '+AtlasRepetidas.rotulo(q.repetida):'')+'). Não será enviada de novo.'}
     else if(q.parecida&&!r){m.textContent='Parecida com '+q.parecida.codigo+' ('+AtlasRepetidas.rotulo(q.parecida)+'): compare na conferência e decida.'}
     else if(r){m.textContent=r.ok?('Código '+r.codigo+', em análise'+(r.grupo?' · grupo '+r.grupo:'')):r.msg}
@@ -241,18 +257,20 @@ async function comImagensSubidas(dados){
 }
 /* ---- Inspeção visual antes de enviar (28/11/2026) ---- */
 let CONFERIDA={},ATUAL=null;
-function chaveConf(){return 'atlas_lote_conf_'+(LOTE?LOTE.prova:'')}
+function chaveConf(){return 'atlas_lote_conf_'+(LOTE?LOTE.prova+(LOTE.conserto?'#conserto'+LOTE.conserto:''):'')}
 function carregarConferidas(){try{CONFERIDA=JSON.parse(sessionStorage.getItem(chaveConf())||'{}')||{}}catch{CONFERIDA={}}}
 function guardarConferidas(){try{sessionStorage.setItem(chaveConf(),JSON.stringify(CONFERIDA))}catch{}}
 /* Mostra a questão sem usar innerHTML: só as marcas que a rotina gera (parágrafo, imagem colada, negrito/itálico). */
 const TAGS_OK={P:1,BR:1,B:1,I:1,EM:1,STRONG:1,U:1,SUP:1,SUB:1,IMG:1,DIV:1,SPAN:1};
+// imagem que já está guardada no ATLAS (a questão veio das Pendências do ADM): link assinado do servidor
+const IMG_DO_ATLAS=/^https:\/\/atlas-api\.marinhomalcher\.workers\.dev\/img\/[0-9a-f]{32}\?e=\d{1,12}&s=[0-9a-f]{64}$/;
 function renderSeguro(htmlTexto,destino){
   destino.replaceChildren();
   const doc=new DOMParser().parseFromString(String(htmlTexto||''),'text/html');
   const copia=no=>{
     if(no.nodeType===3)return document.createTextNode(no.nodeValue);
     if(no.nodeType!==1||!TAGS_OK[no.tagName])return null;
-    if(no.tagName==='IMG'){const src=no.getAttribute('src')||'';if(!/^data:image\/(png|jpeg|webp);base64,/.test(src))return null;
+    if(no.tagName==='IMG'){const src=no.getAttribute('src')||'';if(!/^data:image\/(png|jpeg|webp);base64,/.test(src)&&!IMG_DO_ATLAS.test(src))return null;
       const im=document.createElement('img');im.src=src;im.alt='Imagem da questão';
       // a largura que você escolher no Editar fica guardada na imagem; sem ela, a figura entra num tamanho de coluna de prova
       const w=/(?:^|;)\s*width\s*:\s*([\d.]+(?:%|px))/i.exec(no.getAttribute('style')||'');
@@ -279,7 +297,7 @@ function proximaPendente(){const p=paraConferir().find(q=>!CONFERIDA[q.n]);retur
 function abrirInspecao(n){
   if(n===undefined||!LOTE)return;
   const q=LOTE.questoes.find(x=>x.n===n);if(!q||(!q.dados&&!q.previa))return;
-  ATUAL=n;fecharEdicao();fecharEliminar();const l=visiveis(),pos=l.findIndex(x=>x.n===n),manual=q.situacao==='manual';
+  ATUAL=n;fecharEdicao();fecharEliminar();fecharReprovar();const l=visiveis(),pos=l.findIndex(x=>x.n===n),manual=q.situacao==='manual';
   $('#insp').hidden=false;
   $('#i-tit').textContent='Questão '+String(q.n).padStart(2,'0')+' — '+q.disciplina;
   $('#i-sub').textContent=(pos+1)+' de '+l.length+(manual?' · vai para inserir à mão':' · gabarito '+(q.dados?q.dados.gabarito:'?'))+(q.editada?' · editada por você':'')+(CONFERIDA[q.n]?(q.ressalva?' · aprovada com ressalva':' · já aprovada'):'')
@@ -287,6 +305,10 @@ function abrirInspecao(n){
   const cm=$('#i-manual');cm.replaceChildren();cm.hidden=!manual;
   if(manual){const t=document.createElement('b');t.textContent='Esta questão não entra automaticamente';const p2=document.createElement('p');p2.style.margin='3px 0 0';
     p2.textContent='Motivo: '+(q.motivo||'')+'. Abaixo está o que a rotina leu na prova. Você pode montá-la aqui pelo botão Editar, ou deixar '+(CFG.adm?'para inserir à mão depois.':'como está: ela vai para o ADM inserir.');cm.append(t,p2)}
+  if(LOTE.conserto&&LOTE.info&&!manual){cm.hidden=false;const c=LOTE.info;
+    const t=document.createElement('b');t.textContent='Mandada por '+c.por+' para consertar'+(c.total?' · questão '+c.n+' de '+c.total:'');
+    const p1=document.createElement('p');p1.style.margin='3px 0 0';p1.textContent='Motivo do digitador: '+c.motivo;
+    const p2=document.createElement('p');p2.style.margin='3px 0 0';p2.textContent='Prova: '+c.arquivo;cm.append(t,p1,p2)}
   const cx=$('#i-avisos');cx.replaceChildren();const av=q.avisos||[];cx.hidden=!av.length&&!q.parecida;
   if(q.parecida){const t=document.createElement('p');const b=document.createElement('b');b.textContent='Parecida com '+q.parecida.codigo+': ';t.append(b,'as 5 alternativas são iguais, mas o enunciado é outro. Se for a mesma questão, reprove; se for diferente, aprove.');cx.append(t);if(q.parecida.dados&&q.dados)cx.append(AtlasRepetidas.painel(q.dados,q.parecida.dados,{tituloMinha:'Questão '+String(q.n).padStart(2,'0')+' · desta prova',tituloOutra:q.parecida.codigo+' · no banco',rep:q.parecida}))}
   for(const a of av){const p3=document.createElement('p');const b=document.createElement('b');b.textContent=(a.onde?a.onde+': ':'');p3.append(b,document.createTextNode(a.problema+(a.sugestao?' → '+a.sugestao:'')));cx.append(p3)}
@@ -391,7 +413,7 @@ function montarTextos(destino,dados,previa){
     if(t.referencia){const r=document.createElement('p');r.className='ref';r.textContent=t.referencia;destino.append(r)}
   });
 }
-function fecharInspecao(){ATUAL=null;fecharEdicao();fecharRessalva();fecharEliminar();$('#insp').hidden=true}
+function fecharInspecao(){ATUAL=null;fecharEdicao();fecharRessalva();fecharEliminar();fecharReprovar();$('#insp').hidden=true}
 function irPara(passoN){
   const l=visiveis(),i=l.findIndex(q=>q.n===ATUAL);if(i<0)return;
   const j=i+passoN;if(j<0||j>=l.length)return fecharInspecao();
@@ -404,13 +426,55 @@ function aprovarAtual(){
   mostrarPrevia();
   if(prox)abrirInspecao(prox.n);else{fecharInspecao();status($('#app-status'),'Todas as questões foram conferidas. Pode enviar.')}
 }
+function reprovar(q,motivo){
+  q.situacao='manual';q.motivo=motivo;delete q.dados;delete q.previa;delete CONFERIDA[q.n];
+  LOTE.manuais=(LOTE.manuais||[]).filter(m=>m.n!==q.n).concat([{n:q.n,disciplina:q.disciplina,motivo:q.motivo}]).sort((a,b)=>a.n-b.n);
+}
 function tirarAtual(){
   if(ATUAL===null)return;
   const q=LOTE.questoes.find(x=>x.n===ATUAL);if(!q)return;
-  q.situacao='manual';q.motivo=CFG.adm?'reprovada por você na conferência; vai para inserir à mão':'reprovada na conferência; vai para o ADM inserir';delete q.dados;delete CONFERIDA[q.n];guardarConferidas();
-  LOTE.manuais=(LOTE.manuais||[]).filter(m=>m.n!==q.n).concat([{n:q.n,disciplina:q.disciplina,motivo:q.motivo}]).sort((a,b)=>a.n-b.n);sincronizarPendencias();
+  if(CFG.rotas.consertar&&q.dados)return abrirReprovar();   // digitador: escreve o motivo e a questão vai inteira ao ADM
+  reprovar(q,CFG.adm?'reprovada por você na conferência; vai para inserir à mão':'reprovada na conferência; vai para o ADM inserir');guardarConferidas();sincronizarPendencias();
   const prox=proximaPendente();mostrarPrevia();
   if(prox!==undefined)abrirInspecao(prox);else fecharInspecao();
+}
+/* ---- Questão para consertar (02/12/2026): o digitador não conseguiu ajustar; o ADM recebe a questão inteira ---- */
+function abrirReprovar(){
+  if(ATUAL===null)return;
+  $('#repr-texto').value='';status($('#repr-erro'),'');$('#i-repr').hidden=false;
+  for(const b of BOTOES_INSP)$(b).disabled=true;
+  $('#repr-texto').focus();
+}
+function fecharReprovar(){
+  const caixa=$('#i-repr');if(!caixa||caixa.hidden)return;
+  caixa.hidden=true;for(const b of BOTOES_INSP){const el=$(b);if(el)el.disabled=false}
+}
+async function confirmarReprovar(){
+  if(ATUAL===null)return;
+  const q=LOTE.questoes.find(x=>x.n===ATUAL);if(!q||!q.dados)return;
+  const motivo=$('#repr-texto').value.replace(/\s+/g,' ').trim();
+  if(motivo.length<5)return void status($('#repr-erro'),'Escreva o que você não conseguiu ajustar.',true);
+  $('#repr-ok').disabled=true;$('#repr-cancelar').disabled=true;status($('#repr-erro'),'Mandando a questão ao Administrador…');
+  try{
+    await api(CFG.rotas.consertar,{method:'POST',body:{prova:LOTE.prova,n:q.n,total:LOTE.questoes.length,disciplina:q.disciplina,motivo,arquivo:LOTE.arquivo||'',dados:await comImagensSubidas(q.dados),avisos:q.avisos||[]}});
+    fecharReprovar();reprovar(q,'reprovada: '+motivo+' — está com o ADM para consertar');guardarConferidas();
+    const prox=proximaPendente();mostrarPrevia();
+    if(prox!==undefined)abrirInspecao(prox);else fecharInspecao();
+    status($('#app-status'),'Questão '+String(q.n).padStart(2,'0')+' mandada ao Administrador, com o motivo. Ele vê a questão nas Pendências dele.');
+  }catch(e){if(e.message!=='__sessao__')status($('#repr-erro'),e.message,true)}
+  finally{$('#repr-ok').disabled=false;$('#repr-cancelar').disabled=false}
+}
+/* O ADM abre uma questão das Pendências: ela entra aqui como um lote de uma questão só, para editar, aprovar e
+   enviar pelo mesmo caminho do lote. O servidor tira a pendência quando a questão entra no banco. */
+async function carregarConserto(id){
+  status($('#app-status'),'Abrindo a questão…');
+  try{
+    const c=(await api('/api/adm/pendencias/lote/'+id)).conserto;
+    const titulo=String((c.dados&&c.dados.comando)||'').replace(/<[^>]*>/g,' ').replace(/&nbsp;/g,' ').replace(/\s+/g,' ').trim().slice(0,110);
+    LOTE={formato:'atlas-lote-1',prova:c.prova,conserto:c.id,info:c,manuais:[],
+      questoes:[{n:c.n,disciplina:c.disciplina,titulo,situacao:(c.avisos||[]).length?'aviso':'direto',dados:c.dados,avisos:c.avisos||[]}]};
+    RESULTADO={};FILTRO='todas';carregarConferidas();status($('#app-status'),'');mostrarPrevia();abrirInspecao(c.n);procurarRepetidas();
+  }catch(e){if(e.message!=='__sessao__')status($('#app-status'),e.message,true)}
 }
 async function enviarTudo(){
   if(ENVIANDO||!LOTE)return;ENVIANDO=true;$('#enviar').disabled=true;$('#trocar').disabled=true;passo(3);$('#resultado').hidden=true;
@@ -434,7 +498,7 @@ async function enviarTudo(){
         qs.forEach((q,k)=>{RESULTADO[q.n]={ok:true,codigo:(r.grupo.itens||[])[k]||'',grupo:r.grupo.codigo}});
       }else{
         const q=qs[0];
-        const r=await api(CFG.rotas.enviar,{method:'POST',body:{disciplina:q.disciplina,dados:await comImagensSubidas(q.dados),avisos:q.avisos||[]}});
+        const r=await api(CFG.rotas.enviar,{method:'POST',body:{disciplina:q.disciplina,dados:await comImagensSubidas(q.dados),avisos:q.avisos||[],...(LOTE.conserto?{pendencia:LOTE.conserto}:{})}});
         RESULTADO[q.n]={ok:true,codigo:r.item.codigo};
       }
     }
@@ -454,6 +518,7 @@ function resumo(){
   box.append(ul);
   if(er||rep){const p=document.createElement('p');p.className='obs';p.textContent='Para tentar de novo só as que falharam, clique em "Enviar de novo as pendentes": as já enviadas não são repetidas.';box.append(p)}
   $('#enviar').disabled=false;$('#enviar').textContent='Enviar de novo as pendentes';
+  if(LOTE.conserto&&ok)status($('#app-status'),'Questão enviada ao banco, em análise. Ela saiu das suas Pendências.');
 }
 let LIGADO=false;
 function iniciarLote(){
@@ -472,9 +537,10 @@ function iniciarLote(){
   $('#i-cancelar').addEventListener('click',fecharEdicao);
   $('#i-aprovar').addEventListener('click',aprovarAtual);
   $('#i-tirar').addEventListener('click',tirarAtual);
+  $('#repr-ok').addEventListener('click',confirmarReprovar);$('#repr-cancelar').addEventListener('click',fecharReprovar);
   $('#i-eliminar').addEventListener('click',abrirEliminar);$('#elim-ok').addEventListener('click',confirmarEliminar);$('#elim-cancelar').addEventListener('click',fecharEliminar);
   $('#i-ant').addEventListener('click',()=>irPara(-1));$('#i-prox').addEventListener('click',()=>irPara(1));
   $('#enviar').addEventListener('click',enviarTudo);$('#baixar').addEventListener('click',baixarManuais);
   document.querySelectorAll('.lote .f').forEach(b=>b.addEventListener('click',()=>{FILTRO=b.dataset.f;mostrarPrevia()}));
 }
-window.AtlasLote={montar(caixa,cfg){CFG=cfg;caixa.innerHTML=HTML_DA_TELA;ajustarTextos();iniciarLote()}};
+window.AtlasLote={montar(caixa,cfg){CFG=cfg;caixa.innerHTML=HTML_DA_TELA;ajustarTextos();iniciarLote();if(cfg.conserto)carregarConserto(cfg.conserto)}};

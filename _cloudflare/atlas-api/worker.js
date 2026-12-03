@@ -1100,6 +1100,8 @@ async function enviarSemClassificacao(env, request, autorId, origemEnvio) {
   const assinatura = await assinaturaDe(dadosObj);
   // Importação de prova antiga (lote do ADM ou do digitador): questionamentos da leitura automática para o Supervisor decidir.
   const avisos = limparAvisosImportacao(body.avisos);
+  // Questão que o digitador mandou para consertar: ao entrar no banco, sai das Pendências do ADM (só o ADM manda este campo).
+  const pendencia = origemEnvio === 'adm' && Number.isInteger(body.pendencia) && body.pendencia > 0 ? body.pendencia : null;
   const achadas = await repetidasDe(env, disciplina, dadosObj, null, { comDados: body.confirmar_repetida !== true });
   if (body.confirmar_repetida !== true && achadas.some(a => a.tipo === 'repetida')) throw erroRepetida(achadas.filter(a => a.tipo === 'repetida'));
   for (let tentativa = 0; tentativa < 10; tentativa++) {
@@ -1111,7 +1113,8 @@ async function enviarSemClassificacao(env, request, autorId, origemEnvio) {
         env.DB.prepare('INSERT INTO item_versoes (item_id, versao, dados, autor_id) SELECT id, 1, ?, ? FROM itens WHERE codigo = ?').bind(dados, autorId, codigo),
         env.DB.prepare("INSERT INTO eventos (usuario_id, acao, item_id, detalhe) SELECT ?, 'item_enviado', id, ? FROM itens WHERE codigo = ?")
           .bind(autorId, JSON.stringify({ codigo, versao: 1, sem_classificacao: true, por: origemEnvio, ...(avisos.length ? { avisos } : {}) }), codigo),
-        ...opsSuspeita(env, codigo, achadas)
+        ...opsSuspeita(env, codigo, achadas),
+        ...(pendencia ? [env.DB.prepare("UPDATE lote_pendencias SET resolvida_em = strftime('%Y-%m-%dT%H:%M:%SZ','now'), item_codigo = ? WHERE id = ? AND tipo IN ('manual','reprovada') AND resolvida_em IS NULL").bind(codigo, pendencia)] : [])
       ]);
       return { ok: true, item: { codigo, disciplina, situacao: 'analise' } };
     } catch (error) {
@@ -1368,6 +1371,7 @@ async function rotasItens(request, env, path) {
     if (path === '/api/itens/digitador/grupo' && request.method === 'POST') return await criarGrupoSemClassificacao(env, request, user.id, 'digitador');
     if (path === '/api/itens/digitador/repetidas' && request.method === 'POST') return await conferirRepetidasDoLote(env, request);
     if (path === '/api/itens/digitador/pendencias' && request.method === 'POST') return await sincronizarPendenciasDoLote(env, request, user.id);
+    if (path === '/api/itens/digitador/consertar' && request.method === 'POST') return await mandarParaConsertar(env, request, user);
     if (path === '/api/itens/meus' && request.method === 'GET') {
       const { results } = await env.DB.prepare(SQL_RESUMO_ITEM + 'WHERE i.autor_id = ? ORDER BY i.id DESC LIMIT 300').bind(user.id).all();
       return { ok: true, itens: results.map(({ id, grupo_id, tags, ...r }) => ({ ...r, tags: tags ? JSON.parse(tags) : [] })) };
@@ -3179,11 +3183,12 @@ async function sincronizarPendenciasDoLote(env, request, autorId) {
     const n = numeroDaQuestao(it.n);
     if (!novos.has(n)) novos.set(n, { n, disciplina: umaLinha(it.disciplina, 60), tipo: it.tipo === 'reprovada' ? 'reprovada' : 'manual', motivo: umaLinha(it.motivo, 300) });
   }
-  const { results: atuais } = await env.DB.prepare('SELECT id, n, tipo, autor_id, resolvida_em FROM lote_pendencias WHERE prova = ?').bind(prova).all();
+  const { results: atuais } = await env.DB.prepare('SELECT id, n, tipo, autor_id, resolvida_em, item_codigo, dados IS NOT NULL AS inteira FROM lote_pendencias WHERE prova = ?').bind(prova).all();
   const ops = [];
   for (const a of atuais) {
     if (a.tipo === 'eliminada' || a.resolvida_em || novos.has(a.n)) continue;
     if (a.autor_id !== autorId) continue;   // cada um só desfaz o que registrou: o ADM abrir o lote não apaga o que o digitador reprovou
+    if (a.inteira) continue;                // mandada inteira ao ADM para consertar: só ele tira (reabrir o arquivo do lote não apaga)
     ops.push(env.DB.prepare("DELETE FROM lote_pendencias WHERE id = ? AND tipo <> 'eliminada' AND resolvida_em IS NULL").bind(a.id));
   }
   const existentes = new Set(atuais.map(a => a.n));
@@ -3193,16 +3198,86 @@ async function sincronizarPendenciasDoLote(env, request, autorId) {
       .bind(prova, p.n, p.disciplina, p.tipo, p.motivo, autorId));
   }
   for (let k = 0; k < ops.length; k += 50) await env.DB.batch(ops.slice(k, k + 50));
-  return { ok: true, eliminadas: atuais.filter(a => a.tipo === 'eliminada').map(a => a.n).sort((x, y) => x - y) };
+  return { ok: true, eliminadas: atuais.filter(a => a.tipo === 'eliminada').map(a => a.n).sort((x, y) => x - y),
+    com_adm: atuais.filter(a => a.tipo === 'reprovada' && a.inteira && !a.resolvida_em).map(a => a.n).sort((x, y) => x - y),
+    resolvidas: atuais.filter(a => a.tipo !== 'eliminada' && a.resolvida_em).map(a => ({ n: a.n, codigo: a.item_codigo || '' })).sort((x, y) => x.n - y.n) };
+}
+/* O digitador reprovou uma questão que não conseguiu ajustar: ela vai INTEIRA para o ADM (02/12/2026), com o motivo.
+   Aqui a questão pode estar incompleta (é por isso que ele mandou), então não passa pela validação de envio ao banco;
+   passa pela mesma limpeza de conteúdo e as imagens têm de já estar guardadas (atlas:img/<id>) — nunca data URI no banco.
+   Quando o ADM enviar ao banco, aí sim vale a validação completa. */
+const CAMPOS_CONSERTO_RICOS = ['texto-base', 'comando', 'alt-a', 'alt-b', 'alt-c', 'alt-d', 'alt-e'];
+async function ricoParaConserto(env, nome, v) {
+  if (v === undefined || v === null) return '';
+  if (typeof v !== 'string') throw new HttpError(400, 'Campo inválido: ' + nome + '.');
+  const texto = await normalizarImagens(env, v);
+  if (HTML_PROIBIDO.test(texto)) throw new HttpError(400, 'O campo "' + nome + '" contém conteúdo não permitido.');
+  for (const img of texto.match(/<img\b[^>]*>/gi) || []) {
+    const src = (img.match(/\ssrc\s*=\s*"([^"]*)"/i) || [])[1] || '';
+    if (!/^atlas:img\/[0-9a-f]{32}$/.test(src)) throw new HttpError(400, 'O campo "' + nome + '" tem uma imagem que não foi guardada no ATLAS. Tente de novo.');
+  }
+  return limparEspacos(texto);
+}
+async function dadosParaConserto(env, input) {
+  if (!input || typeof input !== 'object' || Array.isArray(input)) throw new HttpError(400, 'Dados da questão inválidos.');
+  const d = {};
+  for (const campo of CAMPOS_CONSERTO_RICOS) d[campo] = await ricoParaConserto(env, campo, input[campo]);
+  d.referencia = String(input.referencia ?? '').slice(0, 1000);
+  d.gabarito = ['A', 'B', 'C', 'D', 'E'].includes(input.gabarito) ? input.gabarito : '';
+  d.etapa = umaLinha(input.etapa, 20) || 'em';
+  d.textos_extras = [];
+  for (const t of Array.isArray(input.textos_extras) ? input.textos_extras.slice(0, MAX_TEXTOS_EXTRAS) : []) {
+    if (t && typeof t === 'object') d.textos_extras.push({ texto: await ricoParaConserto(env, 'texto de apoio', t.texto), referencia: String(t.referencia ?? '').slice(0, 1000) });
+  }
+  if (!CAMPOS_CONSERTO_RICOS.some(c => d[c])) throw new HttpError(400, 'A questão está vazia.');
+  const json = JSON.stringify(d);
+  if (json.length > MAX_ITEM_BYTES) throw new HttpError(413, 'Questão grande demais para mandar ao Administrador.');
+  return json;
+}
+async function mandarParaConsertar(env, request, user) {
+  const body = await readJson(request, MAX_ITEM_BYTES + 64 * 1024);
+  const prova = provaDoLote(body.prova), n = numeroDaQuestao(body.n);
+  const motivo = umaLinha(body.motivo, 400);
+  if (motivo.length < 5) throw new HttpError(400, 'Escreva o motivo: o que você não conseguiu ajustar nesta questão.');
+  const total = Number.isInteger(body.total) && body.total >= n && body.total <= 999 ? body.total : 0;
+  const dados = await dadosParaConserto(env, body.dados);
+  const avisos = JSON.stringify(limparAvisosImportacao(body.avisos));
+  const atual = await env.DB.prepare('SELECT tipo, resolvida_em FROM lote_pendencias WHERE prova = ? AND n = ?').bind(prova, n).first();
+  if (atual && atual.tipo === 'eliminada') throw new HttpError(409, 'O Administrador já eliminou esta questão: ela não entra no banco.');
+  if (atual && atual.resolvida_em) throw new HttpError(409, 'O Administrador já resolveu esta questão.');
+  await env.DB.prepare(
+    "INSERT INTO lote_pendencias (prova, n, disciplina, tipo, motivo, autor_id, dados, avisos, total, arquivo) VALUES (?, ?, ?, 'reprovada', ?, ?, ?, ?, ?, ?) " +
+    "ON CONFLICT (prova, n) DO UPDATE SET tipo = 'reprovada', disciplina = excluded.disciplina, motivo = excluded.motivo, autor_id = excluded.autor_id, dados = excluded.dados, " +
+    "avisos = excluded.avisos, total = excluded.total, arquivo = excluded.arquivo, criado_em = strftime('%Y-%m-%dT%H:%M:%SZ','now') " +
+    "WHERE lote_pendencias.tipo <> 'eliminada' AND lote_pendencias.resolvida_em IS NULL")
+    .bind(prova, n, umaLinha(body.disciplina, 60), motivo, user.id, dados, avisos, total, umaLinha(body.arquivo, 120).replace(/[\\/:*?"<>|]/g, '')).run();
+  await registrar(env, 'lote_questao_para_consertar', { prova, n, motivo }, user.id);
+  return { ok: true };
+}
+// O que o ADM recebe de uma questão para consertar. O caminho do Word é o da pasta do digitador em INSERIR QUESTÕES ATLAS.
+function conserto(r) {
+  let dados = null, avisos = [];
+  try { dados = JSON.parse(r.dados); } catch { dados = null; }
+  try { avisos = JSON.parse(r.avisos || '[]'); } catch { avisos = []; }
+  return { id: r.id, prova: r.prova, n: r.n, total: r.total || 0, disciplina: r.disciplina, motivo: r.motivo, por: r.nome, em: r.criado_em,
+    arquivo: 'INSERIR QUESTÕES ATLAS\\' + r.nome + '\\' + (r.arquivo || r.prova) + '.docx', dados, avisos };
 }
 const dataBRcurta = iso => String(iso || '').slice(0, 10).split('-').reverse().join('/');
 async function listarPendenciasAdm(env) {
   const pendencias = [];
   const { results: lote } = await env.DB.prepare(
-    "SELECT p.id, p.prova, p.n, p.disciplina, p.tipo, p.motivo, p.criado_em, u.nome, CASE WHEN u.papel = 'adm' THEN 'adm' ELSE 'digitador' END AS por " +
+    "SELECT p.id, p.prova, p.n, p.disciplina, p.tipo, p.motivo, p.criado_em, p.dados, p.avisos, p.total, p.arquivo, u.nome, CASE WHEN u.papel = 'adm' THEN 'adm' ELSE 'digitador' END AS por " +
     "FROM lote_pendencias p JOIN usuarios u ON u.id = p.autor_id WHERE p.tipo IN ('manual','reprovada') AND p.resolvida_em IS NULL ORDER BY p.prova, p.n LIMIT 500").all();
   const porProva = new Map();
-  for (const r of lote) { if (!porProva.has(r.prova)) porProva.set(r.prova, []); porProva.get(r.prova).push(r); }
+  for (const r of lote) {
+    if (r.dados) {   // o digitador mandou a questão inteira: o ADM vê a questão ali mesmo, edita e envia
+      pendencias.push({ chave: 'consertar:' + r.id, tipo: 'consertar', pede: 'acao', icone: 'mao', titulo: 'Questão para consertar',
+        sub: r.prova + ' · Q' + String(r.n).padStart(2, '0') + ' · ' + (r.disciplina || '—') + ' · enviada por ' + r.nome + ' em ' + dataBRcurta(r.criado_em),
+        botao: 'Abrir', link: 'admin-enviar-lote.html?consertar=' + r.id, conserto: conserto(r) });
+      continue;
+    }
+    if (!porProva.has(r.prova)) porProva.set(r.prova, []); porProva.get(r.prova).push(r);
+  }
   for (const [prova, itens] of porProva) {
     const dig = [...new Set(itens.filter(i => i.por === 'digitador' && i.tipo === 'reprovada').map(i => i.nome))];
     pendencias.push({ chave: 'lote:' + prova, tipo: 'lote', pede: 'acao', icone: 'mao',
@@ -3257,6 +3332,13 @@ async function rotasPendenciasAdm(request, env, path, sessao) {
     const r = await env.DB.prepare("UPDATE lote_pendencias SET resolvida_em = strftime('%Y-%m-%dT%H:%M:%SZ','now') WHERE tipo = 'eliminada' AND resolvida_em IS NULL").run();
     await registrar(env, 'lote_eliminadas_vistas', { adm: sessao.email, quantas: r.meta.changes });
     return { ok: true, vistas: r.meta.changes };
+  }
+  const um = path.match(/^\/api\/adm\/pendencias\/lote\/(\d+)$/);
+  if (um && request.method === 'GET') {
+    const r = await env.DB.prepare("SELECT p.id, p.prova, p.n, p.disciplina, p.motivo, p.criado_em, p.dados, p.avisos, p.total, p.arquivo, u.nome FROM lote_pendencias p JOIN usuarios u ON u.id = p.autor_id " +
+      "WHERE p.id = ? AND p.tipo = 'reprovada' AND p.resolvida_em IS NULL AND p.dados IS NOT NULL").bind(Number(um[1])).first();
+    if (!r) throw new HttpError(404, 'Esta questão não está mais nas Pendências (já foi enviada ao banco ou eliminada).');
+    return { ok: true, conserto: conserto(r) };
   }
   const m = path.match(/^\/api\/adm\/pendencias\/(lote|avisos)\/(\d+)\/(resolver|desfazer|visto)$/);
   if (m && request.method === 'POST') {
