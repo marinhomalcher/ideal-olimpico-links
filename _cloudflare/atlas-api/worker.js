@@ -2796,6 +2796,30 @@ async function rotasConferenciaAdm(request, env, path, sessao) {
     return { ok: true, disciplinas: porDisciplina };
   }
 
+  // Andamento da conferência, professor por professor (02/12/2026, mockup aprovado): quanto cada um recebeu,
+  // conferiu (= conferiu e classificou; a questão já seguiu ao supervisor), falta, e o que apontou como problema/descarte.
+  if (path === '/api/adm/conferencia/andamento' && request.method === 'GET') {
+    const { results } = await env.DB.prepare(
+      "SELECT i.disciplina, c.professor_id, u.nome, c.estado, COUNT(*) n FROM conferencias c " +
+      "JOIN itens i ON i.id = c.item_id JOIN usuarios u ON u.id = c.professor_id " +
+      "GROUP BY i.disciplina, c.professor_id, u.nome, c.estado"
+    ).all();
+    const porDisciplina = {};
+    for (const r of results) {
+      const d = porDisciplina[r.disciplina] = porDisciplina[r.disciplina] || {};
+      const p = d[r.professor_id] = d[r.professor_id] || { id: r.professor_id, nome: r.nome, recebeu: 0, conferiu: 0, esperando: 0, problema: 0, descarte: 0 };
+      p.recebeu += r.n;
+      if (r.estado === 'conferida') p.conferiu += r.n; else p[r.estado] += r.n;
+    }
+    const disciplinas = Object.entries(porDisciplina).map(([nome, profs]) => {
+      const professores = Object.values(profs).sort((a, b) => (b.conferiu / b.recebeu) - (a.conferiu / a.recebeu) || a.nome.localeCompare(b.nome));
+      const soma = k => professores.reduce((t, p) => t + p[k], 0);
+      return { disciplina: nome, recebeu: soma('recebeu'), conferiu: soma('conferiu'), esperando: soma('esperando'),
+        problema: soma('problema'), descarte: soma('descarte'), professores };
+    }).sort((a, b) => b.esperando - a.esperando || a.disciplina.localeCompare(b.disciplina));
+    return { ok: true, disciplinas };
+  }
+
   if (path === '/api/adm/conferencia/previa' && request.method === 'POST') {
     const body = await readJson(request);
     const disciplina = limparDisciplina(body.disciplina);

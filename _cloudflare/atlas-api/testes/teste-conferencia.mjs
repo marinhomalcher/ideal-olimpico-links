@@ -99,6 +99,14 @@ ok('ADM distribui as 7 questões', r.status === 200 && r.data.distribuidas === 7
 ok('Distribuir devolve como ficou: quanto cada um recebeu agora e quanto tem esperando',
   r.data.divisao?.length === 3 && r.data.divisao.map(p => p.agora).sort().join(',') === '2,2,3' && r.data.divisao.every(p => p.esperando === p.agora), JSON.stringify(r.data.divisao));
 {
+  const a = await call('/api/adm/conferencia/andamento', { token: tAdm });
+  const geo = a.data?.disciplinas?.find(x => x.disciplina === 'Geografia');
+  ok('Andamento: por disciplina e por professor, quanto recebeu, conferiu e falta', a.status === 200 && geo && geo.recebeu === 7 && geo.conferiu === 0 && geo.esperando === 7 &&
+    geo.professores.length === 3 && geo.professores.every(p => p.recebeu === p.esperando && typeof p.nome === 'string'), JSON.stringify(geo || a.data).slice(0, 220));
+  const semLogin = await call('/api/adm/conferencia/andamento', {});
+  ok('Andamento: sem login do ADM é recusado', semLogin.status === 401 || semLogin.status === 403, semLogin.status);
+}
+{
   const porProf = db.prepare('SELECT professor_id, COUNT(*) n FROM conferencias GROUP BY professor_id').all();
   ok('Cada professor recebe a sua parte', porProf.length === 3 && porProf.map(p => p.n).sort().join(',') === '2,2,3', JSON.stringify(porProf));
 }
@@ -232,6 +240,7 @@ ok('Tela do ADM explica a roda e a regra da classificação', adm.includes('em r
 ok('Tela do ADM avisa que o professor desativado devolve a fila dele', adm.includes('Professor desativado no cadastro devolve sozinho'));
 ok('Tela do ADM distribui direto pelo botão da linha, sem prévia, e mostra como ficou depois',
   !adm.includes('Ver a divisão') && !adm.includes('/api/adm/conferencia/previa') && adm.includes("b.addEventListener('click',()=>distribuir(nome,b))") && adm.includes('como ficou'));
+ok('Tela do ADM tem a aba "Andamento dos professores" (recebeu, conferiu, faltam)', adm.includes('id="aba-and"') && adm.includes('/api/adm/conferencia/andamento') && adm.includes('<th>Recebeu</th><th>Conferiu</th><th>Faltam</th>'));
 ok('Menu do professor leva à conferência', fs.readFileSync(REPO + 'atlas/professor.html', 'utf8').includes('professor-conferir.html'));
 ok('Painel do ADM leva à distribuição', fs.readFileSync(REPO + 'adm/index.html', 'utf8').includes('admin-conferir.html'));
 
