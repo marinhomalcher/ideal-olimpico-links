@@ -96,6 +96,8 @@ r = await call('/api/adm/conferencia/distribuir', { method: 'POST', token: tAdm,
 ok('Sem professor, distribuir é recusado', r.status === 400, r.status);
 r = await call('/api/adm/conferencia/distribuir', { method: 'POST', token: tAdm, body: { disciplina: 'Geografia' } });
 ok('ADM distribui as 7 questões', r.status === 200 && r.data.distribuidas === 7, JSON.stringify(r.data));
+ok('Distribuir devolve como ficou: quanto cada um recebeu agora e quanto tem esperando',
+  r.data.divisao?.length === 3 && r.data.divisao.map(p => p.agora).sort().join(',') === '2,2,3' && r.data.divisao.every(p => p.esperando === p.agora), JSON.stringify(r.data.divisao));
 {
   const porProf = db.prepare('SELECT professor_id, COUNT(*) n FROM conferencias GROUP BY professor_id').all();
   ok('Cada professor recebe a sua parte', porProf.length === 3 && porProf.map(p => p.n).sort().join(',') === '2,2,3', JSON.stringify(porProf));
@@ -228,6 +230,8 @@ ok('Tela do professor tem a catalogação obrigatória', prof.includes('cl-class
 const adm = fs.readFileSync(REPO + 'atlas/admin-conferir.html', 'utf8');
 ok('Tela do ADM explica a roda e a regra da classificação', adm.includes('em roda') && adm.includes('sem classificação'));
 ok('Tela do ADM avisa que o professor desativado devolve a fila dele', adm.includes('Professor desativado no cadastro devolve sozinho'));
+ok('Tela do ADM distribui direto pelo botão da linha, sem prévia, e mostra como ficou depois',
+  !adm.includes('Ver a divisão') && !adm.includes('/api/adm/conferencia/previa') && adm.includes("b.addEventListener('click',()=>distribuir(nome,b))") && adm.includes('como ficou'));
 ok('Menu do professor leva à conferência', fs.readFileSync(REPO + 'atlas/professor.html', 'utf8').includes('professor-conferir.html'));
 ok('Painel do ADM leva à distribuição', fs.readFileSync(REPO + 'adm/index.html', 'utf8').includes('admin-conferir.html'));
 

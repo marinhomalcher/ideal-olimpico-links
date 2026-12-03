@@ -2826,7 +2826,15 @@ async function rotasConferenciaAdm(request, env, path, sessao) {
       .bind('giro_conferencia_' + disciplina, String((await giroDe(env, disciplina)) + divisao.length)));
     for (let i = 0; i < ops.length; i += 40) await env.DB.batch(ops.slice(i, i + 40));
     await registrar(env, 'conferencia_distribuida', { adm: sessao.email, disciplina, questoes: divisao.length, professores: professores.length });
-    return { ok: true, disciplina, distribuidas: divisao.length, professores: professores.length };
+    // Como ficou (02/12/2026: o ADM distribui direto, sem prévia): quanto cada um recebeu agora e quanto tem esperando.
+    const agora = {};
+    for (const d of divisao) agora[d.professor_id] = (agora[d.professor_id] || 0) + 1;
+    const { results: fila } = await env.DB.prepare(
+      "SELECT c.professor_id, COUNT(*) n FROM conferencias c JOIN itens i ON i.id = c.item_id " +
+      "WHERE c.estado = 'esperando' AND i.disciplina = ? GROUP BY c.professor_id").bind(disciplina).all();
+    const esperando = Object.fromEntries(fila.map(f => [f.professor_id, f.n]));
+    return { ok: true, disciplina, distribuidas: divisao.length, professores: professores.length,
+      divisao: professores.map(p => ({ id: p.id, nome: p.nome, agora: agora[p.id] || 0, esperando: esperando[p.id] || 0 })) };
   }
 
   const devolver = path.match(/^\/api\/adm\/conferencia\/professor\/(\d+)$/);
