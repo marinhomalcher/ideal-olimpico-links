@@ -271,7 +271,7 @@ await page.selectOption('#ed-gabarito', 'C');
 await page.click('#i-salvar');
 await page.waitForFunction(() => document.querySelector('#i-edit').hidden);
 ok('Tela: salvar aplica a correção e marca a questão como editada', (await page.textContent('#i-cmd')).includes('corrigido no teste') && (await page.textContent('#i-sub')).includes('editada por você'), await page.textContent('#i-sub'));
-ok('Tela: a correção vira aviso para o Supervisor', (await page.textContent('#i-avisos')).includes('O ADM corrigiu esta questão'));
+ok('Tela: a correção não gera mais aviso (04/12/2026)', !(await page.textContent('#i-avisos')).includes('O ADM corrigiu esta questão'));
 ok('Tela: o gabarito escolhido na edição passa a valer', (await page.textContent('#i-alts li.certa')).startsWith('C)'), await page.textContent('#i-alts li.certa'));
 await page.click('#i-aprovar');
 await page.waitForFunction(() => document.querySelector('#i-tit').textContent.includes('02'));

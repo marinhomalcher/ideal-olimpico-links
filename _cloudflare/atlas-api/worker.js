@@ -586,9 +586,9 @@ const LETRA_DISCIPLINA = Object.freeze({
   'Inglês': 'I', 'Literatura': 'L', 'Matemática': 'M', 'Português': 'P', 'Química': 'Q', 'Sociologia': 'S'
 });
 const MAX_ITEM_BYTES = 1500 * 1024;          // limite por questão (o D1 aceita até 2 MB por linha)
-// Referência no padrão ABNT/ENEM: "Acesso em: ..." sempre na linha de baixo.
+// Referência: "Acesso em: ..." fica na mesma linha (decisão de 04/12/2026).
 function formatarReferencia(v) {
-  return String(v || '').replace(/\r\n?/g, '\n').replace(/[ \t\u00a0]*\n?[ \t\u00a0]*(Acesso em\s*:)/gi, '\n$1')
+  return String(v || '').replace(/\r\n?/g, '\n').replace(/[ \t\u00a0]*\n?[ \t\u00a0]*(Acesso em\s*:)/gi, ' $1')
     .replace(/[ \t\u00a0]+$/gm, '').replace(/^\n+/, '').trim();
 }
 const CAMPOS_TEXTO = Object.freeze(['etapa', 'ano', 'origem', 'fonte', 'dificuldade', 'assunto', 'subtema',

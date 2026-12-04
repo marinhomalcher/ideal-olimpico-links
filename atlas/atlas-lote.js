@@ -41,7 +41,6 @@ const HTML_DA_TELA=`<p class="status" id="app-status" role="status"></p>
 </div>
 <div class="insp-edit" id="i-edit" hidden>
 <p class="obs">Conserte o que precisar. <b>Para trocar uma imagem:</b> clique nela, aperte Delete e cole a nova com Ctrl+V.</p>
-<button type="button" class="btn" id="i-subscrito" title="Selecione os números, a vírgula e o símbolo %; também funciona com Ctrl + ,">Aplicar subscrito à seleção</button>
 <label for="texto-base">Texto de apoio</label><textarea id="texto-base" class="long" placeholder="Texto, gráfico ou imagem de apoio"></textarea>
 <label for="ed-referencia">Referência</label><textarea id="ed-referencia" placeholder="Fonte em estilo ENEM/INEP"></textarea>
 
@@ -391,7 +390,7 @@ function salvarEdicao(){
   }
   if(!q.editada){
     q.editada=true;
-    q.avisos=(q.avisos||[]).concat([{onde:'Correção',problema:'O '+QUEM()+' corrigiu esta questão antes de enviar.',sugestao:'',trecho:''}]);
+    /* 04/12/2026: o aviso "O ADM corrigiu esta questão" foi tirado; só avisa quem precisa agir. */
     if(q.situacao==='direto')q.situacao='aviso';
   }
   fecharEdicao();mostrarPrevia();abrirInspecao(q.n);
@@ -528,8 +527,6 @@ function iniciarLote(){
   $('#conferir').addEventListener('click',()=>{const n=proximaPendente();abrirInspecao(n===undefined?(paraConferir()[0]||{}).n:n)});
   $('#i-fechar').addEventListener('click',fecharInspecao);
   RICH=window.AtlasRich?AtlasRich.setup():null;
-  $('#i-subscrito').addEventListener('mousedown',e=>e.preventDefault());
-  $('#i-subscrito').addEventListener('click',()=>{if(!RICH?.subscript())status($('#i-edit-erro'),'Selecione um trecho de uma alternativa para aplicar subscrito.',true);else status($('#i-edit-erro'),'')});
   if(RICH)EXTRAS=AtlasRich.extras(RICH,{referencia:'ed-referencia'});   // o mesmo "+ Adicionar outro texto" do Professor
   $('#i-ressalva').addEventListener('click',abrirRessalva);
   $('#ress-ok').addEventListener('click',confirmarRessalva);

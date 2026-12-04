@@ -86,7 +86,7 @@ const REF1='MAY, R. H. Disponível em: www.servicioskoinonia.org. Acesso em: 12 
 const base={etapa:'em',origem:'autoral',dificuldade:'Média',assunto:'Romantismo',bloom:'Aplicar',comando:'C','alt-a':'A','alt-b':'B','alt-c':'C','alt-d':'D','alt-e':'E',gabarito:'A'};
 let r=await call('/api/itens',{method:'POST',token:tEdi,body:{dados:{...base,referencia:REF1}}});
 let d=(await call('/api/itens/'+r.data.item.codigo,{token:tEdi})).data.item.dados;
-ok('Servidor: referência em uma linha é gravada com "Acesso em" na linha de baixo', d.referencia==='MAY, R. H. Disponível em: www.servicioskoinonia.org.\nAcesso em: 12 mar. 2016.', JSON.stringify(d.referencia));
+ok('Servidor: referência em uma linha é gravada com "Acesso em" na linha de baixo', d.referencia==='MAY, R. H. Disponível em: www.servicioskoinonia.org. Acesso em: 12 mar. 2016.', JSON.stringify(d.referencia));
 const server = http.createServer(async (req, res) => { const chunks=[]; for await (const c of req) chunks.push(c); const request=new Request('https://atlas-api.test'+req.url,{method:req.method,headers:req.headers,body:['GET','HEAD','OPTIONS'].includes(req.method)?undefined:Buffer.concat(chunks)}); const response=await worker.fetch(request,env); res.writeHead(response.status,Object.fromEntries(response.headers)); res.end(Buffer.from(await response.arrayBuffer())); }).listen(8796);
 const K=S+'katexpkg/package/dist/';
 const browser=await chromium.launch(); const ctx=await browser.newContext({viewport:{width:1280,height:900}});

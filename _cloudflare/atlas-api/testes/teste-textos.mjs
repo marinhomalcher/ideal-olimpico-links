@@ -87,8 +87,8 @@ const T1='<p>Mas logo se viu que a retirada americana seria praticamente equival
 let r=await call('/api/itens',{method:'POST',token:tEdi,body:{dados:{...base,'texto-base':T1,referencia:'WESSON, R. G. A nova política externa. Rio de Janeiro: Zahar, 1978.',textos_extras:[{texto:T2,referencia:'DEUTSCHER, I. Disponível em: x.org. Acesso em: 1 jan. 2020.'}],'ref-a':'Disponível em: https://www.expedia.com.br. Acesso em: 14 out. 2025.',layout:'pagina'}}});
 ok('Questão com Texto II, fonte na alternativa A e largura total é aceita', r.status===200, r.data?.error);
 const c1=r.data.item.codigo;let d=(await call('/api/itens/'+c1,{token:tEdi})).data.item.dados;
-ok('Texto II guardado com a referência formatada', d.textos_extras.length===1&&d.textos_extras[0].referencia==='DEUTSCHER, I. Disponível em: x.org.\nAcesso em: 1 jan. 2020.', JSON.stringify(d.textos_extras));
-ok('Fonte da alternativa A guardada com "Acesso em" na linha de baixo', d['ref-a']==='Disponível em: https://www.expedia.com.br.\nAcesso em: 14 out. 2025.'&&d['ref-b']==='', JSON.stringify(d['ref-a']));
+ok('Texto II guardado com a referência formatada', d.textos_extras.length===1&&d.textos_extras[0].referencia==='DEUTSCHER, I. Disponível em: x.org. Acesso em: 1 jan. 2020.', JSON.stringify(d.textos_extras));
+ok('Fonte da alternativa A guardada com "Acesso em" na linha de baixo', d['ref-a']==='Disponível em: https://www.expedia.com.br. Acesso em: 14 out. 2025.'&&d['ref-b']==='', JSON.stringify(d['ref-a']));
 ok('Formato largura total guardado', d.layout==='pagina');
 r=await call('/api/itens',{method:'POST',token:tEdi,body:{dados:{...base,comando:'Outra'}}});d=(await call('/api/itens/'+r.data.item.codigo,{token:tEdi})).data.item.dados;
 ok('Sem escolher, o formato é 2 colunas e não há textos extras', d.layout==='coluna'&&Array.isArray(d.textos_extras)&&d.textos_extras.length===0);
@@ -148,7 +148,7 @@ ok('Tela: Texto II abre embaixo, com a mesma largura do Texto I', Math.abs(wBase
 await page.locator('#questao-form').screenshot({path:S+'textos-extras.png'});
 ok('Tela: Texto II também tem o botão de referência', await page.isVisible('.texto-extra .btn-ref')&&await page.isHidden('.texto-extra textarea.ref'));
 await paste('.texto-extra .rich-editor','O que as pessoas não compreendiam, e que os Governos não lhes comunicavam.');await page.click('.texto-extra .btn-ref');await page.fill('.texto-extra textarea.ref','DEUTSCHER, I. Mitos da Guerra Fria. Disponível em: x.org. Acesso em: 1 jan. 2020.');await page.click('#comando');
-ok('Tela: referência do Texto II também quebra o "Acesso em"', (await page.inputValue('.texto-extra textarea.ref')).includes('.\nAcesso em'));
+ok('Tela: referência do Texto II também quebra o "Acesso em"', (await page.inputValue('.texto-extra textarea.ref')).includes('. Acesso em'));
 await page.click('text=+ Adicionar outro texto');await page.click('text=+ Adicionar outro texto');
 ok('Tela: no máximo 4 textos (botão some)', (await page.$$('.texto-extra')).length===3&&await page.isHidden('text=+ Adicionar outro texto'));
 await page.locator('.texto-extra').nth(2).locator('.remover-texto').click();await page.locator('.texto-extra').nth(1).locator('.remover-texto').click();
@@ -168,7 +168,7 @@ ok('Prévia: sem a escolha de 1 ou 2 colunas (quem decide é o Diagramador)', (a
 await page.locator('#previsao').screenshot({path:S+'previa-textos.png'});
 await page.click('#enviar');await page.waitForFunction(()=>/Código/.test(document.querySelector('#status').textContent));
 const cod=(await page.textContent('#status')).match(/[A-Z]\d{7}/)[0];d=(await call('/api/itens/'+cod,{token:tEdi})).data.item.dados;
-ok('Tela: envio grava Texto II, fonte da A e largura total', d.textos_extras.length===1&&d['ref-a'].includes('\nAcesso em')&&d.layout==='pagina', JSON.stringify({e:d.textos_extras.length,l:d.layout}));
+ok('Tela: envio grava Texto II, fonte da A e largura total', d.textos_extras.length===1&&d['ref-a'].includes(' Acesso em')&&d.layout==='pagina', JSON.stringify({e:d.textos_extras.length,l:d.layout}));
 ok('Tela: após enviar, o formulário volta a 1 texto', (await page.$$('.texto-extra')).length===0&&(await page.inputValue('#ref-a'))==='');
 // supervisor vê
 await page.evaluate(()=>{sessionStorage.clear();localStorage.removeItem('atlas_user_auth')});

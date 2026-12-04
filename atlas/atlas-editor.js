@@ -44,7 +44,7 @@
       if(node.classList.contains('atlas-equation'))return equation(node.dataset.latex||'',node.dataset.display==='block');
       if(node.tagName==='DIV'&&node.classList.contains('versos')){const d=document.createElement('div');d.className='versos'+(node.classList.contains('centro')?' centro':'');for(const child of node.childNodes){const safe=scrub(child);if(safe)d.append(safe)}return d}
       if(node.classList.contains('atlas-latex-document')){const span=document.createElement('span');span.className='atlas-latex-document';for(const child of node.childNodes){const safe=scrub(child);if(safe)span.append(safe)}return span}
-      const el=document.createElement(allowed.has(node.tagName)?node.tagName.toLowerCase():'span');for(const child of node.childNodes){const safe=scrub(child);if(safe)el.append(safe)}return el}
+      const el=document.createElement(allowed.has(node.tagName)?node.tagName.toLowerCase():'span');if(node.tagName==='P'||node.tagName==='DIV'){if(node.classList.contains('al-centro'))el.className='al-centro';else if(node.classList.contains('al-just'))el.className='al-just'}for(const child of node.childNodes){const safe=scrub(child);if(safe)el.append(safe)}return el}
     const out=document.createElement('div');for(const child of template.content.childNodes){const safe=scrub(child);if(safe)out.append(safe)}aparar(out);return out.innerHTML}
   // Tira linhas em branco do começo e do fim (colagens costumam trazer quebras sobrando).
   function aparar(el){const vazio=n=>(n.nodeType===3&&!n.textContent.replace(/\u00a0/g,' ').trim())||(n.nodeType===1&&n.tagName==='BR')||(n.nodeType===1&&['DIV','P','SPAN'].includes(n.tagName)&&!n.classList.contains('atlas-equation')&&!n.textContent.replace(/\u00a0/g,' ').trim()&&!n.querySelector('img,.atlas-equation,table'));while(el.firstChild&&vazio(el.firstChild))el.firstChild.remove();while(el.lastChild&&vazio(el.lastChild))el.lastChild.remove();let n=el.lastChild;while(n&&n.nodeType===1&&!n.classList.contains('atlas-equation')&&n.lastChild){while(n.lastChild&&vazio(n.lastChild))n.lastChild.remove();n=n.lastChild}if(n&&n.nodeType===3)n.textContent=n.textContent.replace(/[\s\u00a0]+$/,'');let m=el.firstChild;while(m&&m.nodeType===1&&!m.classList.contains('atlas-equation')&&m.firstChild){while(m.firstChild&&vazio(m.firstChild))m.firstChild.remove();m=m.firstChild}if(m&&m.nodeType===3)m.textContent=m.textContent.replace(/^[\n\r]+/,'')}
@@ -63,8 +63,8 @@ function limparColado(t){return String(t||'').replace(/\r\n?/g,'\n').split('\n')
     for(let i=linhas.length-1;i>=0;i--){const m=linhas[i].match(solta);if(m&&m[1]==='A'){const s=tentar(solta,i);if(s)return s}}
     return null}
   function tirarLetra(texto){const t=String(texto);return /\n/.test(t.trim())?t:t.replace(/^\s*\(?\s*[A-Ea-e](?:\s*[\).:\-–—]\s+|\t+\s*)/,'')}
-  // Referência no padrão ABNT/ENEM: "Acesso em: ..." sempre na linha de baixo.
-  function formatarReferencia(v){return String(v||'').replace(/\r\n?/g,'\n').replace(/[ \t\u00a0]*\n?[ \t\u00a0]*(Acesso em\s*:)/gi,'\n$1').replace(/[ \t\u00a0]+$/gm,'').replace(/^\n+/,'').trim()}
+  // Referência: "Acesso em: ..." fica na mesma linha (decisão de 04/12/2026).
+  function formatarReferencia(v){return String(v||'').replace(/\r\n?/g,'\n').replace(/[ \t\u00a0]*\n?[ \t\u00a0]*(Acesso em\s*:)/gi,' $1').replace(/[ \t\u00a0]+$/gm,'').replace(/^\n+/,'').trim()}
   function ligarRef(c){if(!c||c.dataset.refFmt)return;c.dataset.refFmt='1';const fmt=()=>{const n=formatarReferencia(c.value);if(n!==c.value){c.value=n;c.dispatchEvent(new Event('input',{bubbles:true}))}};c.addEventListener('blur',fmt);c.addEventListener('paste',()=>setTimeout(fmt,0))}
   function ligarReferencias(){for(const id of ['referencia','es-referencia'])ligarRef(document.getElementById(id))}
   let copiarImagem=null;
@@ -136,6 +136,32 @@ function limparColado(t){return String(t||'').replace(/\r\n?/g,'\n').split('\n')
     const eqDialog=document.getElementById('equation-dialog'),eqInput=document.getElementById('equation-input'),eqPreview=document.getElementById('equation-preview');let editedEquation=null;
     function openEquation(node){editedEquation=node;document.getElementById('eq-title').textContent='Editar equação';document.getElementById('equation-insert').textContent='Salvar';eqInput.value=node.dataset.latex||'';updateEquationPreview();eqDialog.showModal();eqInput.focus()}
     function updateEquationPreview(){const latex=limparDelimitadores(eqInput.value),valid=!!latex&&mathValid(latex);eqPreview.innerHTML=latex?mathMarkup(latex):'';document.getElementById('equation-error').hidden=!latex||valid;document.getElementById('equation-insert').disabled=!valid}eqInput.addEventListener('input',updateEquationPreview);document.getElementById('equation-insert').addEventListener('click',()=>{const latex=limparDelimitadores(eqInput.value);if(!latex||!mathValid(latex)){eqInput.focus();return}if(editedEquation){editedEquation.replaceWith(equation(latex));active.dispatchEvent(new Event('input',{bubbles:true}))}else insert(equation(latex));eqDialog.close()});
+    /* Barra de formatação (04/12/2026): só negrito, itálico, sublinhado, centralizado e justificado, como no Word.
+       Age sobre o campo onde o cursor está. O alinhamento vira classe (al-centro / al-just), porque clean() não guarda style. */
+    function normalizarAlinhamento(ed){for(const el of ed.querySelectorAll('[style]')){if(el.tagName==='IMG')continue;const ta=el.style.textAlign;if(!ta)continue;
+      el.style.removeProperty('text-align');el.classList.remove('al-centro','al-just');if(ta==='center')el.classList.add('al-centro');else if(ta==='justify')el.classList.add('al-just');
+      if(!el.getAttribute('style'))el.removeAttribute('style');if(!el.getAttribute('class'))el.removeAttribute('class')}}
+    (()=>{
+      if(document.querySelector('.atlas-barra'))return;
+      const primeiro=[...editors.values()].sort((a,b)=>a.compareDocumentPosition(b)&Node.DOCUMENT_POSITION_FOLLOWING?-1:1)[0];if(!primeiro)return;
+      const lab=document.querySelector('label[for="'+primeiro.id+'"]');
+      const svg=d=>'<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="'+d+'" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+      const defs=[['bold','<b>N</b>','Negrito (Ctrl+B)','Negrito'],['italic','<i>I</i>','Itálico (Ctrl+I)','Itálico'],['underline','<u>S</u>','Sublinhado (Ctrl+U)','Sublinhado'],
+        ['justifyCenter',svg('M5 6h14M8 10h8M5 14h14M8 18h8'),'Centralizar','Centralizado'],['justifyFull',svg('M5 6h14M5 10h14M5 14h14M5 18h14'),'Justificar','Justificado']];
+      const bar=document.createElement('div');bar.className='atlas-barra';bar.setAttribute('role','toolbar');bar.setAttribute('aria-label','Formatação do texto');
+      for(const [cmd,rotulo,dica,nome] of defs){const b=document.createElement('button');b.type='button';b.dataset.cmd=cmd;b.title=dica;b.setAttribute('aria-label',nome);b.setAttribute('aria-pressed','false');b.innerHTML=rotulo;
+        b.addEventListener('mousedown',e=>e.preventDefault());
+        b.addEventListener('click',()=>{const ed=active,sel=getSelection();if(!ed||!document.body.contains(ed)||!sel?.rangeCount||!ed.contains(sel.anchorNode))return;
+          ed.focus();const c=(cmd==='justifyCenter'||cmd==='justifyFull')&&document.queryCommandState(cmd)?'justifyLeft':cmd;
+          document.execCommand(c);normalizarAlinhamento(ed);ed.dispatchEvent(new Event('input',{bubbles:true}));marcar()});
+        bar.append(b)}
+      function marcar(){const sel=getSelection(),dentro=active&&sel?.rangeCount&&active.contains(sel.anchorNode);for(const b of bar.children){let on=false;if(dentro){try{on=document.queryCommandState(b.dataset.cmd)}catch{}}b.setAttribute('aria-pressed',on?'true':'false')}}
+      document.addEventListener('selectionchange',marcar);
+      if(!document.getElementById('atlas-barra-style')){const st=document.createElement('style');st.id='atlas-barra-style';st.textContent=
+        '.atlas-barra{display:flex;gap:6px;align-items:center;flex-wrap:wrap;grid-column:1/-1;position:sticky;top:0;z-index:4;background:#fff;border:1px solid #d8cdd0;border-radius:10px;padding:5px 8px;margin:6px 0 10px}'+
+        '.atlas-barra button{display:inline-flex;align-items:center;justify-content:center;min-width:34px;height:32px;border:1px solid transparent;background:#fff;color:#3a2f32;border-radius:8px;font:inherit;font-size:15px;cursor:pointer;padding:0 8px}'+
+        '.atlas-barra button:hover{background:#f6ecee}.atlas-barra button[aria-pressed="true"]{background:#f3dde0;border-color:#cbaeb2;color:#98151d}';document.head.append(st)}
+      (lab&&lab.closest('.wide')||lab||primeiro).before(bar)})();
     return {adicionar:id=>registrar(id),remover:id=>{if(active===editors.get(id))active=null;editors.delete(id)},subscript:()=>{const ed=active,sel=getSelection();if(!ed||!sel?.rangeCount||sel.isCollapsed||!ed.contains(sel.anchorNode)||!ed.contains(sel.focusNode))return false;ed.focus();document.execCommand('subscript');ed.dispatchEvent(new Event('input',{bubbles:true}));return true},read:id=>clean(editors.get(id).innerHTML),write:(id,html)=>{editors.get(id).innerHTML=clean(html)},valid:id=>{const e=editors.get(id);return !!(e.textContent.trim()||e.querySelector('img,table,.atlas-equation'))},clear:()=>{for(const e of editors.values())e.replaceChildren();active=null;savedRange=null}};
   }
 
@@ -152,7 +178,7 @@ function limparColado(t){return String(t||'').replace(/\r\n?/g,'\n').split('\n')
     '.textos-extras,.textos-extras+.btn-mais{grid-column:1/-1}.textos-extras+.btn-mais{justify-self:start}.texto-extra{border-top:1px solid #e6dadd;padding-top:14px;margin:14px 0 0}.texto-extra-topo{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:6px}.texto-extra-topo label{margin:0!important}.texto-extra textarea.ref{min-height:54px;margin-top:6px}.texto-extra .remover-texto{padding:5px 11px;font-size:13px}'+
     '.btn-ref{border:1px dashed #cbaeb2;background:#fff;color:#98151d;border-radius:8px;padding:7px 12px;font-size:13px;font-weight:bold;cursor:pointer;margin:2px 0 4px}'+
     '.btn-mais{border:1px dashed #98151d;background:#fff;color:#98151d;border-radius:8px;padding:8px 13px;font-weight:bold;cursor:pointer;margin:12px 0 4px}.link-fonte{border:0;background:none;color:#98151d;font-size:12px;font-weight:bold;cursor:pointer;padding:0;margin:-6px 0 10px 44px;text-decoration:underline}.alt-ref{margin:-4px 0 12px 44px}.alt-ref textarea{min-height:46px;font-size:13px;width:100%}'+
-    '.largura-total{max-width:720px}';
+    '.largura-total{max-width:720px}.al-centro{text-align:center!important}.al-just{text-align:justify!important}';
     document.head.append(st)}
   // Campo de referência fica atrás do botão "+ Inserir referência…"; abre sozinho quando já tem conteúdo
   // (inclusive quando o valor é posto pelo código, ao editar uma questão) e fecha quando o formulário é limpo.
@@ -229,5 +255,8 @@ function limparColado(t){return String(t||'').replace(/\r\n?/g,'\n').split('\n')
       /* Alternativas idênticas (27/11/2026): devolve grupos de letras, ex.: [['b','c','d']]. Compara texto, equações e imagens. */
     function alternativasRepetidas(item){const chave=v=>String(v||'').replace(/<[^>]*\bdata-latex="([^"]*)"[^>]*>/gi,' [eq:$1] ').replace(/<img\b[^>]*\bsrc="([^"]*)"[^>]*>/gi,' [img:$1] ').replace(/<[^>]*>/g,' ').replace(/&nbsp;/g,' ').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&#39;/g,"'").replace(/&amp;/g,'&').replace(/\s+/g,' ').trim();
       const g=new Map();for(const l of 'abcde'){const k=chave(item['alt-'+l]);if(!k)continue;if(!g.has(k))g.set(k,[]);g.get(k).push(l)}return [...g.values()].filter(x=>x.length>1)}
-window.AtlasRich={alternativasRepetidas,setup,clean,oldText,mathMarkup,ids,formatarReferencia,textosHTML,altRefHTML,refHTML,extras,barraLargura};
+/* 04/12/2026: avisos da importação que só informam (nada para o professor/supervisor fazer) não aparecem. */
+const AVISO_SEM_ACAO=/recortad|corrigiu esta quest|estava marcada em|letras eram autom/i;
+function avisosUteis(lista){return(Array.isArray(lista)?lista:[]).filter(a=>!AVISO_SEM_ACAO.test((a&&a.onde||'')+' '+(a&&a.problema||'')))}
+window.AtlasRich={recolherRef,avisosUteis,alternativasRepetidas,setup,clean,oldText,mathMarkup,ids,formatarReferencia,textosHTML,altRefHTML,refHTML,extras,barraLargura};
 })();
