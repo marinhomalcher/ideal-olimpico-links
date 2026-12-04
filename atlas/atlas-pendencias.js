@@ -7,7 +7,7 @@ window.AtlasPendencias = (function () {
     '.pend h2{margin:0 0 6px;font-size:18px;color:#a8320a;display:flex;align-items:center;gap:10px}.pend .pend-n{background:#d9480f;color:#fff;border-radius:999px;font-size:13px;padding:1px 10px}' +
     '.pend-linha{display:flex;gap:14px;align-items:center;border-top:1px solid #f0e6e8;padding:11px 0}.pend-ic{flex:0 0 26px;font-size:19px;text-align:center}' +
     '.pend-txt{flex:1;min-width:0}.pend-txt b{color:#30282b}.pend-txt small{display:block;color:#6b5f62;font-size:12.5px;margin-top:2px;overflow-wrap:anywhere}' +
-    '.pend-tag{display:inline-block;margin-left:8px;border-radius:999px;padding:1px 9px;font-size:11.5px;font-weight:700}.pend-tag.acao,.pend-tag.decisao{background:#ffe3d3;color:#a8320a}.pend-tag.aviso{background:#ece7e8;color:#5b4a4d}' +
+    '.pend-tag{display:inline-block;margin-left:8px;border-radius:999px;padding:1px 9px;font-size:11.5px;font-weight:700}.pend-tag.acao,.pend-tag.decisao{background:#ffe3d3;color:#a8320a}.pend-tag.aviso{background:#ece7e8;color:#5b4a4d}.pend-tag.pend-prob{background:#fde3d6;color:#8a2d07}' +
     '.pend-btn{flex:0 0 auto;border-radius:8px;padding:9px 16px;font:inherit;font-weight:700;cursor:pointer;text-decoration:none;text-align:center;border:1px solid #98151d;background:#98151d;color:#fff;min-width:130px}' +
     '.pend-btn.leve{background:#fff;color:#30282b;border-color:#cbbfc2}.pend-btn[disabled]{opacity:.5;cursor:default}' +
     '.pend-lista{margin:0 0 6px 40px;padding:0;list-style:none}.pend-lista li{display:flex;gap:12px;align-items:center;border-top:1px dashed #eadfe2;padding:7px 0;font-size:13.5px}.pend-lista li span{flex:1;min-width:0}' +
@@ -110,7 +110,9 @@ window.AtlasPendencias = (function () {
       l.append(el('span', 'pend-ic', ICONES[p.icone] || '🔔'));
       const t = el('div', 'pend-txt');
       const b = el('b', '', p.titulo);
-      t.append(b, el('span', 'pend-tag ' + p.pede, ROTULO[p.pede] || p.pede), el('small', '', p.sub || ''));
+      t.append(b, el('span', 'pend-tag ' + p.pede, ROTULO[p.pede] || p.pede));
+      if (p.problema) t.append(el('span', 'pend-tag pend-prob', p.problema));
+      t.append(el('small', '', p.sub || ''));
       l.append(t);
       if (p.tipo === 'lote') {
         const bt = el('button', 'pend-btn', abertas.has(p.chave) ? 'Fechar lista' : 'Abrir lista'); bt.type = 'button';
@@ -132,9 +134,9 @@ window.AtlasPendencias = (function () {
       if (p.tipo === 'consertar') {
         const c = p.conserto;
         if (base || !c || !c.dados) {   // no painel /adm/ a página não deixa carregar as imagens do ATLAS: abre na tela de consertar
-          const a = el('a', 'pend-btn', 'Abrir'); a.href = base + p.link; l.append(a); frag.append(l); return frag;
+          const a = el('a', 'pend-btn', p.botao || 'Abrir'); a.href = base + p.link; l.append(a); frag.append(l); return frag;
         }
-        const bt = el('button', 'pend-btn' + (abertas.has(p.chave) ? ' leve' : ''), abertas.has(p.chave) ? 'Fechar' : 'Abrir'); bt.type = 'button';
+        const bt = el('button', 'pend-btn' + (abertas.has(p.chave) ? ' leve' : ''), abertas.has(p.chave) ? 'Fechar' : 'Ver a questão'); bt.type = 'button';
         const alternar = () => { abertas.has(p.chave) ? abertas.delete(p.chave) : abertas.add(p.chave); eliminando.delete(p.chave); desenhar(ULTIMO); };
         bt.addEventListener('click', alternar);
         l.append(bt); frag.append(l);
@@ -144,7 +146,8 @@ window.AtlasPendencias = (function () {
         for (const [rot, val] of [['Prova', c.prova], ['Questão', c.n + (c.total ? ' de ' + c.total : '')], ['Disciplina', c.disciplina || '—'], ['Quem mandou', c.por]]) {
           const d = el('div'); d.append(el('span', '', rot), document.createTextNode(val)); og.append(d);
         }
-        const mot = el('div', 'pend-motivo'); mot.append(el('b', '', 'Motivo do digitador: '), document.createTextNode(c.motivo));
+        const daLeitura = c.origem === 'leitura';
+        const mot = el('div', 'pend-motivo'); mot.append(el('b', '', daLeitura ? 'O que falta: ' : 'Motivo do digitador: '), document.createTextNode(c.motivo));
         const arq = el('div', 'pend-arq'); const copiar = el('button', 'pend-btn leve', 'Copiar o caminho'); copiar.type = 'button';
         copiar.addEventListener('click', async () => {
           try { await navigator.clipboard.writeText(c.arquivo); copiar.textContent = 'Copiado'; } catch { copiar.textContent = 'Selecione e copie'; }
@@ -154,11 +157,17 @@ window.AtlasPendencias = (function () {
         cx.append(og, mot, arq, questao(c.dados, () => desenhar(ULTIMO)));
         if (c.avisos && c.avisos.length) cx.append(el('p', 'pend-leitura', 'Avisos da leitura automática: ' + c.avisos.map(a => (a.onde ? a.onde + ' — ' : '') + a.problema).join(' · ')));
         const acoes = el('div', 'pend-acoes');
-        const editar = el('a', 'pend-btn', 'Editar e enviar ao banco'); editar.href = base + p.link;
+        const editar = el('a', 'pend-btn', 'Abrir a questão — ajustar ou confirmar'); editar.href = base + p.link;
         const elim = el('button', 'pend-btn leve', 'Eliminar — não entra no banco'); elim.type = 'button'; elim.style.color = '#98151d';
         elim.addEventListener('click', () => { eliminando.has(p.chave) ? eliminando.delete(p.chave) : eliminando.add(p.chave); desenhar(ULTIMO); });
         const depois = el('button', 'pend-btn leve', 'Deixar para depois'); depois.type = 'button'; depois.addEventListener('click', alternar);
-        acoes.append(editar, elim, depois); cx.append(acoes);
+        acoes.append(editar, elim, depois);
+        if (daLeitura) {   // caso raro: já foi inserida à mão por outro caminho
+          const fora = el('button', 'pend-btn leve', 'Já inseri por fora'); fora.type = 'button'; fora.style.fontSize = '13px';
+          fora.addEventListener('click', () => agir(fora, '/api/adm/pendencias/lote/' + c.id + '/resolver'));
+          acoes.append(fora);
+        }
+        cx.append(acoes);
         if (eliminando.has(p.chave)) {
           const fe = el('div', 'pend-elimina'); fe.append(el('b', '', 'Eliminar a questão ' + q2(c.n) + '? Ela não entra no banco; fica só o registro.'));
           MOTIVOS_ELIMINAR.forEach((m, k) => { const lb = el('label'); const r = el('input'); r.type = 'radio'; r.name = 'pend-elim-' + c.id; r.value = m; if (!k) r.checked = true; lb.append(r, document.createTextNode(' ' + m)); fe.append(lb); });
@@ -174,7 +183,7 @@ window.AtlasPendencias = (function () {
           });
           const ac2 = el('div', 'pend-acoes'); ac2.append(okb); fe.append(det, er, ac2); cx.append(fe);
         }
-        cx.append(el('p', 'pend-nota', 'Ao enviar, a questão entra em análise como as outras do lote e sai das Pendências. O digitador vê na tela dele que você resolveu.'));
+        cx.append(el('p', 'pend-nota', daLeitura ? 'O que a leitura conseguiu ler já vem preenchido: complete o que falta (ou confira e aprove como está) e envie. A questão entra em análise e sai das Pendências sozinha.' : 'Ao enviar, a questão entra em análise como as outras do lote e sai das Pendências. O digitador vê na tela dele que você resolveu.'));
         frag.append(cx);
         return frag;
       }

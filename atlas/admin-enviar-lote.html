@@ -69,7 +69,7 @@ async function onCredential(resp){
 async function showApp(email){
   $('#login-view').hidden=true;$('#app-view').hidden=false;$('#user-box').hidden=false;$('#role-label').hidden=true;$('#user-email').textContent=email||'';
   if(!LOTE_MONTADO){LOTE_MONTADO=true;AtlasLote.montar($('#lote-area'),{adm:true,subirImagem:enviarImagemAdm,
-    rotas:{enviar:'/api/adm/itens/enviar',grupo:'/api/adm/itens/grupo',repetidas:'/api/adm/itens/repetidas',pendencias:'/api/adm/lote/pendencias',eliminar:'/api/adm/lote/eliminar'},
+    rotas:{enviar:'/api/adm/itens/enviar',grupo:'/api/adm/itens/grupo',repetidas:'/api/adm/itens/repetidas',pendencias:'/api/adm/lote/pendencias',eliminar:'/api/adm/lote/eliminar',rascunho:'/api/adm/lote/rascunho'},
     conserto:Number(new URLSearchParams(location.search).get('consertar'))||0})}   // questão que veio das Pendências ("Editar e enviar ao banco")
 }
 $('#logout').addEventListener('click',async()=>{try{await api('/api/adm/sair',{method:'POST',body:{}})}catch{}setToken('');try{google.accounts.id.disableAutoSelect()}catch{}showLogin('Você saiu da Administração.',false)});

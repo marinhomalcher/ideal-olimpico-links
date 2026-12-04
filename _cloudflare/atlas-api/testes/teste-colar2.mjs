@@ -122,7 +122,8 @@ ok('Letra + espaço: alternativas certas mesmo com "A" no comando', (await tx('a
 await limparCampos();await paste('#comando','A professora leu o poema.\nE a turma discutiu o tema.');await page.waitForTimeout(200);
 ok('Texto comum começando com "A"/"E": nada é separado', (await tx('alt-a'))===''&&(await tx('comando')).startsWith('A professora'), await tx('alt-a'));
 await page.evaluate(()=>{document.getElementById('comando').textContent='Na construção da argumentação, o texto';document.getElementById('alt-a').textContent='só uma alternativa com tab';for(const l of 'bcde')document.getElementById('alt-'+l).innerHTML=''});
-ok('Professor: o campo de referência do texto/imagem não aparece (retirado em 27/11/2026)', await page.isHidden('#referencia')&&await page.isHidden('[data-ref-para="referencia"]'));
+// 04/12/2026 (29c6903): o botão de referência voltou ao Professor; o campo só aparece depois do clique
+ok('Professor: a referência do texto/imagem começa fechada, com o botão para abrir', await page.isHidden('#referencia')&&await page.isVisible('[data-ref-para="referencia"]'));
 // prévia
 await page.selectOption('#assunto','Romantismo');const subs=await page.$$eval('#subtema option',o=>o.map(x=>x.value).filter(Boolean));if(subs.length)await page.selectOption('#subtema',subs[0]);
 await page.selectOption('#origem','outros');await page.selectOption('#dificuldade','Fácil');await page.selectOption('#bloom','Analisar');await page.selectOption('#gabarito','D');

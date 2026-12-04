@@ -139,7 +139,8 @@ const paste=(sel,text)=>page.evaluate(([sel,text])=>{const el=document.querySele
 db.exec('DELETE FROM login_rate_limits');await page.goto('https://idealolimpico.com.br/atlas/');await page.click('[data-role="Professor"]');await page.fill('#email','edi.franco');await page.click('#loginButton');await page.waitForSelector('#code-step:not([hidden])');await page.fill('#code',lastCode());await page.click('#verifyButton');
 await page.waitForURL(/professor\.html/);await page.waitForFunction(()=>!document.querySelector('#questao-form').hidden);
 ok('Tela: botão "+ Adicionar outro texto" e sem caixa de formato na prova', await page.isVisible('text=+ Adicionar outro texto')&&!(await page.$('.layout-box')));
-ok('Tela: referência do texto/imagem não aparece para o Professor (retirada em 27/11/2026)', await page.isHidden('#referencia')&&await page.isHidden('[data-ref-para="referencia"]'));
+// 04/12/2026 (29c6903): o botão de referência voltou ao Professor; o campo só aparece depois do clique
+ok('Tela: a referência do texto/imagem começa fechada, com o botão para abrir', await page.isHidden('#referencia')&&await page.isVisible('[data-ref-para="referencia"]'));
 await paste('#texto-base','Mas logo se viu que a retirada americana seria praticamente equivalente.');
 await page.click('text=+ Adicionar outro texto');await page.waitForSelector('.texto-extra');
 ok('Tela: ao adicionar, os rótulos viram Texto I e Texto II', (await page.textContent('label[for="texto-base"]'))==='Texto I'&&(await page.textContent('.texto-extra label.lt'))==='Texto II');
