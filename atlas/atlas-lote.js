@@ -70,6 +70,8 @@ function lerArquivo(file){
   rd.onerror=()=>status($('#app-status'),'Não foi possível ler o arquivo.',true);
   rd.onload=()=>{let j;try{j=JSON.parse(rd.result)}catch{return status($('#app-status'),'O arquivo não é um lote válido (JSON quebrado).',true)}
     if(!j||j.formato!=='atlas-lote-1'||!Array.isArray(j.questoes))return status($('#app-status'),'Esse arquivo não é um lote do ATLAS (esperado: formato atlas-lote-1).',true);
+    /* 04/12/2026: lotes antigos trazem avisos que só informam; tiramos ao abrir (o arquivo não muda). */
+    if(window.AtlasRich)for(const q of j.questoes){if(Array.isArray(q.avisos)){q.avisos=AtlasRich.avisosUteis(q.avisos);if(q.situacao==='aviso'&&!q.avisos.length)q.situacao='direto'}}
     LOTE=j;LOTE.arquivo=String(file.name||'').replace(/\.lote\.json$/i,'').replace(/\.json$/i,'');RESULTADO={};FILTRO='todas';carregarConferidas();status($('#app-status'),'');mostrarPrevia();procurarRepetidas()};
   rd.readAsText(file,'utf-8');
 }
