@@ -3,7 +3,9 @@
   const ids=['texto-base','comando','alt-a','alt-b','alt-c','alt-d','alt-e','resolucao'];
   const escape=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const options={throwOnError:true,trust:false,strict:'ignore',output:'htmlAndMathml',macros:{'\\sen':'\\operatorname{sen}','\\tg':'\\operatorname{tg}'}};
-  function mathMarkup(latex,displayMode=false){try{const source=displayMode?String(latex):String(latex).replace(/\\frac\b/g,'\\dfrac');return katex.renderToString(source,{...options,displayMode})}catch{return '<span class="math-error">'+escape(latex)+'</span>'}}
+  /* Matriz/array/cases com fração: sem folga entre as linhas, o traço de uma fração encosta no numerador da seguinte (04/12/2026). */
+  const temTabelaComFracao=s=>/\\begin\{(?:[pbvBV]?matrix|array|cases|aligned?)\}/.test(s)&&/\\d?frac\b/.test(s);
+  function mathMarkup(latex,displayMode=false){try{const source=displayMode?String(latex):String(latex).replace(/\\frac\b/g,'\\dfrac');const comFolga=temTabelaComFracao(source)?'\\def\\arraystretch{2.1}'+source:source;return katex.renderToString(comFolga,{...options,displayMode})}catch{return '<span class="math-error">'+escape(latex)+'</span>'}}
   function mathValid(latex,displayMode=false){try{katex.renderToString(String(latex),{...options,displayMode});return true}catch{return false}}
   function equation(latex,displayMode=false){const span=document.createElement('span');span.className='atlas-equation';span.contentEditable='false';span.dataset.latex=latex;if(displayMode)span.dataset.display='block';span.title='Clique duas vezes para editar a equação';span.innerHTML=mathMarkup(latex,displayMode);return span}
   // Converte somente os comandos textuais anunciados na interface. Fórmulas continuam sob o KaTeX.
