@@ -126,6 +126,11 @@ async function sincronizarPendencias(){
       if(comAdm.has(q.n)&&!q.eliminada&&!/^reprovada/.test(q.motivo||'')){reprovar(q,'reprovada na conferência; está com o ADM para consertar');mudou=true}
     }
     if(mudou)guardarConferidas();
+    // 04/12/2026: a questão que a rotina não completou sobe com o rascunho (o que deu para ler) para o ADM abrir nas Pendências
+    if(CFG.rotas.rascunho){const ja=new Set(d.com_rascunho||[]);
+      for(const m of (LOTE.manuais||[])){const q=LOTE.questoes.find(x=>x.n===m.n);if(!q||q.eliminada||q.repetida||q.resolvida!==undefined||ja.has(q.n)||/^reprovada/.test(m.motivo||''))continue;
+        const rasc=q.rascunho||(q.previa?{etapa:'em',comando:q.previa}:null);if(!rasc)continue;
+        try{await api(CFG.rotas.rascunho,{method:'POST',body:{prova:LOTE.prova,n:q.n,total:LOTE.questoes.length,disciplina:q.disciplina,motivo:m.motivo||q.motivo||'',arquivo:LOTE.arquivo||'',dados:await comImagensSubidas(rasc),avisos:q.avisos||[]}})}catch(e){if(e.message==='__sessao__')return}}}
     if(mudou){const qa=ATUAL===null?null:LOTE.questoes.find(x=>x.n===ATUAL);if(ATUAL!==null&&(!qa||qa.eliminada||(!qa.dados&&!qa.previa&&qa.situacao!=='manual')))fecharInspecao();mostrarPrevia()}
   }catch(e){if(e.message!=='__sessao__')console.warn('Pendências do lote não gravadas:',e.message)}
 }
@@ -174,7 +179,7 @@ function contar(){const c={direto:0,aviso:0,manual:0,repetida:0};
   return c}
 function mostrarPrevia(){
   const c=contar();passo(2);$('#box-arquivo').hidden=true;$('#box-previa').hidden=false;
-  $('#l-nome').textContent=LOTE.prova;$('#l-sub').textContent=LOTE.conserto?'Questão '+LOTE.info.n+(LOTE.info.total?' de '+LOTE.info.total:'')+' · mandada por '+LOTE.info.por+' para consertar':LOTE.questoes.length+' questões lidas';
+  $('#l-nome').textContent=LOTE.prova;$('#l-sub').textContent=LOTE.conserto?'Questão '+LOTE.info.n+(LOTE.info.total?' de '+LOTE.info.total:'')+(LOTE.info.origem==='leitura'?' · a leitura automática não completou: '+LOTE.info.motivo:' · mandada por '+LOTE.info.por+' para consertar'):LOTE.questoes.length+' questões lidas';
   $('#c-direto').textContent=c.direto;$('#c-aviso').textContent=c.aviso;$('#c-manual').textContent=c.manual;
   $('#c-repetida').textContent=c.repetida;$('#box-repetidas').hidden=!c.repetida;
   $('#f-repetida').hidden=!c.repetida;if(!c.repetida&&FILTRO==='repetida')FILTRO='todas';
@@ -307,7 +312,7 @@ function abrirInspecao(n){
   if(manual){const t=document.createElement('b');t.textContent='Esta questão não entra automaticamente';const p2=document.createElement('p');p2.style.margin='3px 0 0';
     p2.textContent='Motivo: '+(q.motivo||'')+'. '+(q.previa||q.dados?'Abaixo está o conteúdo disponível da questão. ':'O lote não trouxe o conteúdo desta questão. Copie o enunciado e as alternativas do Word para montá-la aqui. ')+'Você pode usar o botão Montar esta questão, ou deixar '+(CFG.adm?'para inserir à mão depois.':'como está: ela vai para o ADM inserir.');cm.append(t,p2)}
   if(LOTE.conserto&&LOTE.info&&!manual){cm.hidden=false;const c=LOTE.info;
-    const t=document.createElement('b');t.textContent='Mandada por '+c.por+' para consertar'+(c.total?' · questão '+c.n+' de '+c.total:'');
+    const t=document.createElement('b');t.textContent=(c.origem==='leitura'?'Vinda das Pendências: a leitura automática não completou esta questão':'Mandada por '+c.por+' para consertar')+(c.total?' · questão '+c.n+' de '+c.total:'');
     const p1=document.createElement('p');p1.style.margin='3px 0 0';p1.textContent='Motivo do digitador: '+c.motivo;
     const p2=document.createElement('p');p2.style.margin='3px 0 0';p2.textContent='Prova: '+c.arquivo;cm.append(t,p1,p2)}
   const cx=$('#i-avisos');cx.replaceChildren();const av=q.avisos||[];cx.hidden=!av.length&&!q.parecida;

@@ -3222,7 +3222,26 @@ async function sincronizarPendenciasDoLote(env, request, autorId) {
   for (let k = 0; k < ops.length; k += 50) await env.DB.batch(ops.slice(k, k + 50));
   return { ok: true, eliminadas: atuais.filter(a => a.tipo === 'eliminada').map(a => a.n).sort((x, y) => x - y),
     com_adm: atuais.filter(a => a.tipo === 'reprovada' && a.inteira && !a.resolvida_em).map(a => a.n).sort((x, y) => x - y),
-    resolvidas: atuais.filter(a => a.tipo !== 'eliminada' && a.resolvida_em).map(a => ({ n: a.n, codigo: a.item_codigo || '' })).sort((x, y) => x.n - y.n) };
+    resolvidas: atuais.filter(a => a.tipo !== 'eliminada' && a.resolvida_em).map(a => ({ n: a.n, codigo: a.item_codigo || '' })).sort((x, y) => x.n - y.n),
+    com_rascunho: atuais.filter(a => a.tipo === 'manual' && a.inteira && !a.resolvida_em).map(a => a.n).sort((x, y) => x - y) };
+}
+/* Pendências que resolvem (04/12/2026): a questão que a rotina não completou sobe com o RASCUNHO (o que deu para
+   ler), e o ADM abre direto nas Pendências para completar ou confirmar. Continua sendo do tipo 'manual'. */
+async function guardarRascunhoDoLote(env, request, autorId) {
+  const body = await readJson(request, MAX_ITEM_BYTES + 64 * 1024);
+  const prova = provaDoLote(body.prova), n = numeroDaQuestao(body.n);
+  const motivo = umaLinha(body.motivo, 400) || 'questão não lida pela rotina';
+  const total = Number.isInteger(body.total) && body.total >= n && body.total <= 999 ? body.total : 0;
+  const dados = await dadosParaConserto(env, body.dados);
+  const avisos = JSON.stringify(limparAvisosImportacao(body.avisos));
+  const atual = await env.DB.prepare('SELECT tipo, resolvida_em FROM lote_pendencias WHERE prova = ? AND n = ?').bind(prova, n).first();
+  if (atual && (atual.tipo !== 'manual' || atual.resolvida_em)) return { ok: true, guardado: false };
+  await env.DB.prepare(
+    "INSERT INTO lote_pendencias (prova, n, disciplina, tipo, motivo, autor_id, dados, avisos, total, arquivo) VALUES (?, ?, ?, 'manual', ?, ?, ?, ?, ?, ?) " +
+    "ON CONFLICT (prova, n) DO UPDATE SET dados = excluded.dados, avisos = excluded.avisos, total = excluded.total, arquivo = excluded.arquivo " +
+    "WHERE lote_pendencias.tipo = 'manual' AND lote_pendencias.resolvida_em IS NULL")
+    .bind(prova, n, umaLinha(body.disciplina, 60), motivo, autorId, dados, avisos, total, umaLinha(body.arquivo, 120).replace(/[\\/:*?"<>|]/g, '')).run();
+  return { ok: true, guardado: true };
 }
 /* O digitador reprovou uma questão que não conseguiu ajustar: ela vai INTEIRA para o ADM (02/12/2026), com o motivo.
    Aqui a questão pode estar incompleta (é por isso que ele mandou), então não passa pela validação de envio ao banco;
@@ -3281,7 +3300,8 @@ function conserto(r) {
   let dados = null, avisos = [];
   try { dados = JSON.parse(r.dados); } catch { dados = null; }
   try { avisos = JSON.parse(r.avisos || '[]'); } catch { avisos = []; }
-  return { id: r.id, prova: r.prova, n: r.n, total: r.total || 0, disciplina: r.disciplina, motivo: r.motivo, por: r.nome, em: r.criado_em,
+  return { id: r.id, prova: r.prova, n: r.n, total: r.total || 0, disciplina: r.disciplina, motivo: r.motivo, por: r.tipo === 'manual' ? 'leitura automática' : r.nome, em: r.criado_em,
+    origem: r.tipo === 'manual' ? 'leitura' : 'digitador',
     arquivo: 'INSERIR QUESTÕES ATLAS\\' + r.nome + '\\' + (r.arquivo || r.prova) + '.docx', dados, avisos };
 }
 const dataBRcurta = iso => String(iso || '').slice(0, 10).split('-').reverse().join('/');
@@ -3292,10 +3312,13 @@ async function listarPendenciasAdm(env) {
     "FROM lote_pendencias p JOIN usuarios u ON u.id = p.autor_id WHERE p.tipo IN ('manual','reprovada') AND p.resolvida_em IS NULL ORDER BY p.prova, p.n LIMIT 500").all();
   const porProva = new Map();
   for (const r of lote) {
-    if (r.dados) {   // o digitador mandou a questão inteira: o ADM vê a questão ali mesmo, edita e envia
-      pendencias.push({ chave: 'consertar:' + r.id, tipo: 'consertar', pede: 'acao', icone: 'mao', titulo: 'Questão para consertar',
-        sub: r.prova + ' · Q' + String(r.n).padStart(2, '0') + ' · ' + (r.disciplina || '—') + ' · enviada por ' + r.nome + ' em ' + dataBRcurta(r.criado_em),
-        botao: 'Abrir', link: 'admin-enviar-lote.html?consertar=' + r.id, conserto: conserto(r) });
+    if (r.dados) {   // a questão veio inteira (do digitador) ou em rascunho (da leitura): o ADM vê ali mesmo, completa e envia
+      const manual = r.tipo === 'manual';
+      pendencias.push({ chave: 'consertar:' + r.id, tipo: 'consertar', pede: 'acao', icone: 'mao',
+        titulo: 'Q' + String(r.n).padStart(2, '0') + ' · ' + (r.disciplina || '—') + ' · ' + r.prova,
+        problema: manual ? umaLinha(r.motivo, 90) : 'Reprovada pelo digitador',
+        sub: manual ? 'A leitura automática não completou esta questão: ' + umaLinha(r.motivo, 200) : 'Enviada por ' + r.nome + ' em ' + dataBRcurta(r.criado_em) + ' · "' + umaLinha(r.motivo, 160) + '"',
+        botao: 'Abrir a questão', link: 'admin-enviar-lote.html?consertar=' + r.id, conserto: conserto(r) });
       continue;
     }
     if (!porProva.has(r.prova)) porProva.set(r.prova, []); porProva.get(r.prova).push(r);
@@ -3334,6 +3357,7 @@ async function listarPendenciasAdm(env) {
 async function rotasPendenciasAdm(request, env, path, sessao) {
   if (path === '/api/adm/pendencias' && request.method === 'GET') return await listarPendenciasAdm(env);
   if (path === '/api/adm/lote/pendencias' && request.method === 'POST') return await sincronizarPendenciasDoLote(env, request, await admUsuarioId(env));
+  if (path === '/api/adm/lote/rascunho' && request.method === 'POST') return await guardarRascunhoDoLote(env, request, await admUsuarioId(env));
   if (path === '/api/adm/lote/eliminar' && request.method === 'POST') {
     // Só o ADM elimina: a questão não vai ao banco nem para inserir à mão; fica o registro, com o motivo.
     const body = await readJson(request, 16 * 1024);
@@ -3357,8 +3381,8 @@ async function rotasPendenciasAdm(request, env, path, sessao) {
   }
   const um = path.match(/^\/api\/adm\/pendencias\/lote\/(\d+)$/);
   if (um && request.method === 'GET') {
-    const r = await env.DB.prepare("SELECT p.id, p.prova, p.n, p.disciplina, p.motivo, p.criado_em, p.dados, p.avisos, p.total, p.arquivo, u.nome FROM lote_pendencias p JOIN usuarios u ON u.id = p.autor_id " +
-      "WHERE p.id = ? AND p.tipo = 'reprovada' AND p.resolvida_em IS NULL AND p.dados IS NOT NULL").bind(Number(um[1])).first();
+    const r = await env.DB.prepare("SELECT p.id, p.prova, p.n, p.disciplina, p.tipo, p.motivo, p.criado_em, p.dados, p.avisos, p.total, p.arquivo, u.nome FROM lote_pendencias p JOIN usuarios u ON u.id = p.autor_id " +
+      "WHERE p.id = ? AND p.tipo IN ('manual','reprovada') AND p.resolvida_em IS NULL AND p.dados IS NOT NULL").bind(Number(um[1])).first();
     if (!r) throw new HttpError(404, 'Esta questão não está mais nas Pendências (já foi enviada ao banco ou eliminada).');
     return { ok: true, conserto: conserto(r) };
   }

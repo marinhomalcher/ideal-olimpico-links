@@ -82,7 +82,7 @@ const lote = {
   formato: 'atlas-lote-1', prova: 'PROVA_FICTICIA', manuais: [{ n: 4, disciplina: 'Matemática', motivo: 'equação do MathType' }],
   questoes: [
     { n: 1, disciplina: 'Literatura', situacao: 'direto', titulo: 'Só texto', dados: Q('Questão fictícia só de texto', { 'texto-base': '<p>Texto-base fictício</p>', referencia: 'Disponível em: http://exemplo.test. Acesso em: 1 jan. 2026.' }), avisos: [] },
-    { n: 2, disciplina: 'Geografia', situacao: 'aviso', titulo: 'Com imagem', dados: Q('Questão fictícia com imagem', { 'texto-base': '<p><img src="data:image/png;base64,' + PNG + '"></p>' }), avisos: [{ onde: 'Imagem', problema: 'Recortada do Word', sugestao: 'Conferir', trecho: '' }] },
+    { n: 2, disciplina: 'Geografia', situacao: 'aviso', titulo: 'Com imagem', dados: Q('Questão fictícia com imagem', { 'texto-base': '<p><img src="data:image/png;base64,' + PNG + '"></p>' }), avisos: [{ onde: 'Imagem', problema: 'Espaço duplo no enunciado (pode faltar uma palavra)', sugestao: 'Conferir', trecho: '' }] },
     { n: 3, disciplina: 'Física', situacao: 'aviso', titulo: 'Com aviso de texto', dados: Q('Questão fictícia com erro de digitação'), avisos: [{ onde: 'Comando', problema: 'Erro', sugestao: 'Corrigir', trecho: 'fictícia' }] },
     { n: 4, disciplina: 'Matemática', situacao: 'manual', titulo: 'Manual', motivo: 'equação do MathType' }
   ]
@@ -203,7 +203,7 @@ const loteTela = {
   questoes: [
     { n: 1, disciplina: 'Literatura', situacao: 'direto', titulo: 'Fictícia só de texto', dados: Q('Enunciado fictício da questão um', { 'texto-base': '<p>Texto-base fictício da tela</p>', referencia: 'Disponível em: http://exemplo.test. Acesso em: 1 jan. 2026.' }), avisos: [] },
     { n: 2, disciplina: 'Geografia', situacao: 'aviso', titulo: 'Fictícia com imagem', dados: Q('Enunciado fictício da questão dois', { 'texto-base': '<p><img src="data:image/png;base64,' + PNG + '"></p>', referencia: 'Disponível em: http://exemplo.test/figura. Acesso em: 1 jan. 2026.',
-      textos_extras: [{ texto: '<p>Segundo texto fictício, com imagem.</p><p><img src="data:image/png;base64,' + PNG + '"></p>', referencia: 'OUTRO AUTOR, B. Exemplo. Belém: Editora, 2026.' }] }), avisos: [{ onde: 'Imagem', problema: 'Recortada do Word', sugestao: 'Conferir se está legível', trecho: '' }] },
+      textos_extras: [{ texto: '<p>Segundo texto fictício, com imagem.</p><p><img src="data:image/png;base64,' + PNG + '"></p>', referencia: 'OUTRO AUTOR, B. Exemplo. Belém: Editora, 2026.' }] }), avisos: [{ onde: 'Imagem', problema: 'Espaço duplo no enunciado (pode faltar uma palavra)', sugestao: 'Conferir se está legível', trecho: '' }] },
     { n: 3, disciplina: 'Matemática', situacao: 'manual', titulo: 'Fictícia manual', motivo: 'equação do MathType', previa: '<p>Enunciado fictício da questão três, com equação.</p>' },
     // manual (sem gabarito) que JÁ está no banco: tem de ser reconhecida, senão o ADM a insere à toa
     { n: 8, disciplina: 'História', situacao: 'manual', titulo: 'Manual que já está no banco', motivo: 'gabarito não encontrado (sem marca de pincel e sem a linha "Gabarito:")',
@@ -276,7 +276,7 @@ ok('Tela: o gabarito escolhido na edição passa a valer', (await page.textConte
 await page.click('#i-aprovar');
 await page.waitForFunction(() => document.querySelector('#i-tit').textContent.includes('02'));
 ok('Tela: aprovar leva à próxima e conta 1 conferida', (await page.textContent('#conf-n')) === '1', await page.textContent('#conf-n'));
-ok('Tela: a questão com aviso mostra o aviso na inspeção', await page.isVisible('#i-avisos') && (await page.textContent('#i-avisos')).includes('Recortada do Word'));
+ok('Tela: a questão com aviso mostra o aviso na inspeção', await page.isVisible('#i-avisos') && (await page.textContent('#i-avisos')).includes('Espaço duplo no enunciado (pode faltar uma palavra)'));
 ok('Tela: com dois textos de apoio, aparecem TEXTO I e TEXTO II', await page.$$eval('#i-base .texto-tit', t => t.map(x => x.textContent).join(',') === 'TEXTO I,TEXTO II'), await page.$$eval('#i-base .texto-tit', t => t.map(x => x.textContent).join(',')));
 ok('Tela: cada texto fica com a sua referência', await page.$$eval('#i-base .ref', r => r.length === 2 && r[0].textContent.includes('exemplo.test/figura') && r[1].textContent.includes('OUTRO AUTOR')), await page.$$eval('#i-base .ref', r => r.map(x => x.textContent.slice(0, 30))));
 ok('Tela: a imagem da questão aparece na inspeção', await page.$eval('#i-base img', im => im.naturalWidth > 0 || im.complete));
@@ -301,7 +301,7 @@ ok('Tela: a largura escolhida no Editar continua valendo depois de salvar', awai
 // a questão 2 é aprovada com ressalva: o Supervisor recebe o aviso do ADM
 await page.click('#i-ressalva');
 await page.waitForSelector('#i-ress:not([hidden])');
-ok('Tela: a ressalva já vem escrita com o que a rotina achou', (await page.inputValue('#ress-texto')).includes('Recortada do Word'), await page.inputValue('#ress-texto'));
+ok('Tela: a ressalva já vem escrita com o que a rotina achou', (await page.inputValue('#ress-texto')).includes('Espaço duplo no enunciado (pode faltar uma palavra)'), await page.inputValue('#ress-texto'));
 await page.fill('#ress-texto', '');
 await page.click('#ress-ok');
 ok('Tela: ressalva vazia é recusada', (await page.textContent('#ress-erro')).includes('Escreva'), await page.textContent('#ress-erro'));
@@ -363,7 +363,7 @@ ok('Tela: o segundo texto corrigido no Editar é o que chega ao banco', dTela.te
 {const avs = JSON.parse(db.prepare("SELECT detalhe FROM eventos WHERE acao='item_enviado' AND item_id=(SELECT id FROM itens WHERE codigo=?)").get(codTela).detalhe).avisos || [];
 ok('Tela: a ressalva do ADM chega ao Supervisor junto da questão', avs.some(a => a.onde === 'Ressalva do ADM' && a.problema.includes('pode estar cortada')), JSON.stringify(avs));}
 const avTela = JSON.parse(db.prepare("SELECT detalhe FROM eventos WHERE acao='item_enviado' AND item_id=(SELECT id FROM itens WHERE codigo=?)").get(codTela).detalhe).avisos;
-ok('Tela: o aviso foi junto para o Supervisor', Array.isArray(avTela) && avTela[0].problema === 'Recortada do Word', JSON.stringify(avTela));
+ok('Tela: o aviso foi junto para o Supervisor', Array.isArray(avTela) && avTela[0].problema === 'Espaço duplo no enunciado (pode faltar uma palavra)', JSON.stringify(avTela));
 ok('Tela: a imagem da questão virou arquivo do ATLAS', /atlas:img\/[0-9a-f]{32}/.test(db.prepare('SELECT v.dados FROM itens i JOIN item_versoes v ON v.item_id=i.id AND v.versao=i.versao_atual WHERE i.codigo=?').get(codTela).dados));
 {const g = db.prepare("SELECT codigo, disciplina FROM grupos WHERE disciplina='Biologia'").get();
 ok('Tela: as duas que dividem o texto viraram um grupo só', !!g, JSON.stringify(g));
