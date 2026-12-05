@@ -1899,10 +1899,8 @@ async function rotasAdmItens(request, env, path, sessao) {
       filtros.push('i.situacao = ?'); args.push(sit);
     }
     const disc = (sp.get('disciplina') || '').trim().slice(0, 60);
-    // A disciplina é obrigatória (28/11/2026): sem ela só se aceita o código completo de uma questão.
-    if (!disc && !/^[A-Za-z]\d{7}$/.test((sp.get('q') || '').trim())) {
-      return { ok: true, exige_disciplina: true, mais: false, itens: [], disciplinas: [...DISCIPLINAS, SEM_DISCIPLINA], professores: [], assuntos: [], subtemas: [] };
-    }
+    // Desde 05/12/2026 a disciplina deixou de ser obrigatória (era de 28/11): a lista é paginada, então abre em todo o banco.
+    // Professores, assuntos e subtemas continuam só depois da disciplina (a tela os mantém desligados até lá).
     if (disc) { filtros.push('i.disciplina = ?'); args.push(disc); }
     const prof = Number(sp.get('professor') || 0);
     if (Number.isInteger(prof) && prof > 0) { filtros.push('i.autor_id = ?'); args.push(prof); }
@@ -1952,10 +1950,10 @@ async function rotasAdmItens(request, env, path, sessao) {
     ).bind(...ids).all() : { results: [] };
     const usos = new Map();
     for (const u of usosR) { if (!usos.has(u.item_id)) usos.set(u.item_id, []); usos.get(u.item_id).push({ selecao: u.id, serie: u.serie, tipo: u.tipo, ano: u.ano, situacao: u.situacao }); }
-    const { results: professores } = soPagina ? { results: [] } : await env.DB.prepare(
+    const { results: professores } = soPagina || !disc ? { results: [] } : await env.DB.prepare(
       "SELECT DISTINCT u.id, u.nome FROM itens i JOIN usuarios u ON u.id = i.autor_id " + (disc ? 'WHERE i.disciplina = ? ' : '') + "ORDER BY u.nome COLLATE NOCASE"
     ).bind(...(disc ? [disc] : [])).all();
-    const { results: assuntos } = soPagina ? { results: [] } : await env.DB.prepare(
+    const { results: assuntos } = soPagina || !disc ? { results: [] } : await env.DB.prepare(
       "SELECT DISTINCT json_extract(v.dados, '$.assunto') AS a FROM itens i JOIN item_versoes v ON v.item_id = i.id AND v.versao = i.versao_atual " +
       (disc ? 'WHERE i.disciplina = ? ' : '') + "ORDER BY a COLLATE NOCASE"
     ).bind(...(disc ? [disc] : [])).all();

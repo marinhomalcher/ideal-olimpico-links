@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
-<meta name="atlas-versao" content="20261204c"><script src="atlas-versao.js?v=20261204c" defer></script>
+<meta name="atlas-versao" content="20261205a"><script src="atlas-versao.js?v=20261205a" defer></script>
 <meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>ATLAS | Questões (Administração)</title>
@@ -72,7 +72,7 @@ dialog .modal-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:1
 .fix-box{margin-top:16px;padding:14px 16px;border:1px solid #e8cdd1;border-left:4px solid var(--red);border-radius:9px;background:#fffafa}.fix-box p{margin:4px 0}
 </style>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css" integrity="sha384-WwGtaC6ywCHxA5cstpj/3+xIZvTez8dq2IcBQaXRkenHZ7FVVq1ZROtURwfbtTlG" crossorigin="anonymous">
-<link rel="icon" type="image/png" href="atlas-favicon.png"><link rel="stylesheet" href="atlas-marca.css?v=20261204c"><link rel="stylesheet" href="atlas-visual.css?v=20261204c"></head>
+<link rel="icon" type="image/png" href="atlas-favicon.png"><link rel="stylesheet" href="atlas-marca.css?v=20261205a"><link rel="stylesheet" href="atlas-visual.css?v=20261205a"></head>
 <body class="vn vn-adm">
 <header><div class="brand"><img class="brand-atlas" src="atlas-horizontal-claro.png" alt="ATLAS"></div><div class="role"><a class="back-link" href="../adm/#atlas">← Voltar ao painel</a><span id="user-box" class="user" hidden><span id="user-email"></span><button type="button" class="secondary" id="logout">Sair</button></span><span id="role-label">Área do Administrador</span></div><img class="ideal-dir" src="ideal-logo-hd.png" alt="Ideal 50 anos"></header>
 
@@ -90,7 +90,7 @@ dialog .modal-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:1
 <section class="panel"><h2>Pedidos de conserto pendentes</h2><p class="hint">Pedidos feitos pelos supervisores em questões já aprovadas. Só a Administração faz o conserto.</p><div class="table-wrap" id="fix-list"></div></section>
 </div>
 <div id="nav-view" class="tres">
-<aside class="col col-resumo" aria-label="Resumo da lista"><div class="caixa"><h3>Resumo da lista</h3><div id="resumo-banco"><p class="hint">Escolha uma disciplina nos filtros.</p></div></div></aside>
+<aside class="col col-resumo" aria-label="Resumo da lista"><div class="caixa"><h3>Resumo da lista</h3><div id="resumo-banco"><p class="hint">Carregando…</p></div></div></aside>
 <section class="col-centro" aria-label="Questão">
 <div class="navq">
   <div class="setas"><button type="button" id="nav-primeira" title="Primeira questão" aria-label="Primeira questão"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 5v14M18 6l-7 6 7 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button type="button" id="nav-ant" title="Anterior (seta ←)" aria-label="Questão anterior"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
@@ -128,9 +128,9 @@ dialog .modal-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:1
 </main></div>
 <dialog id="equation-dialog" aria-labelledby="eq-title"><h2 id="eq-title">Inserir equação</h2><label for="equation-input">Escreva a expressão em LaTeX</label><input id="equation-input" placeholder="Ex.: \tan(\frac{\alpha+\beta}{2})"><p class="hint">Para um expoente solto (cm², H₂O) não precisa de equação: use <strong>Ctrl + .</strong> para sobrescrito e <strong>Ctrl + ,</strong> para subscrito, direto no texto. Aceita LaTeX matemático, incluindo frações, raízes, funções trigonométricas e símbolos gregos. Use \sen para seno em português. Dê dois cliques na equação para editar.</p><div id="equation-preview" aria-label="Prévia da equação"></div><p id="equation-error" class="field-error" role="alert" hidden>Revise a expressão: há um comando ou agrupamento inválido.</p><div class="modal-actions"><button type="button" class="secondary" onclick="this.closest('dialog').close()">Cancelar</button><button type="button" class="primary" id="equation-insert">Inserir</button></div></dialog>
 <script src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js" integrity="sha384-a1WQdjRj162i159OYq041X6I4K8NenkrI09LlPmiHg0YOb7CR+wJOraXwK9abpnE" crossorigin="anonymous"></script>
-<script src="atlas-editor.js?v=20261204c"></script>
-<script src="atlas-tags.js?v=20261204c"></script>
-<script src="atlas-classificacao.js?v=20261204c"></script>
+<script src="atlas-editor.js?v=20261205a"></script>
+<script src="atlas-tags.js?v=20261205a"></script>
+<script src="atlas-classificacao.js?v=20261205a"></script>
 <script>
 const API='https://atlas-api.marinhomalcher.workers.dev',GOOGLE_CLIENT_ID='432003570373-cscu1nvoldack2luihm9lnlsi9q2p115.apps.googleusercontent.com',TOKEN_KEY='atlas_adm_token';
 const $=s=>document.querySelector(s);
@@ -199,7 +199,6 @@ async function buscar(reset=false,soPagina=false){let p=new URLSearchParams();fo
     preencher($('#f-professor'),data.professores.map(x=>[String(x.id),x.nome]),temDisc?'Todos os professores':'Escolha a disciplina primeiro');$('#f-professor').disabled=!temDisc;
     preencher($('#f-assunto'),data.assuntos.map(a=>[a,a]),temDisc?'Todos os assuntos':'Escolha a disciplina primeiro');$('#f-assunto').disabled=!temDisc;
     preencher($('#f-subtema'),(data.subtemas||[]).map(a=>[a,a]),$('#f-assunto').value?'Todos os subtemas':'Escolha o assunto primeiro');$('#f-subtema').disabled=!$('#f-assunto').value}
-  if(data.exige_disciplina){resumoBanco(null,0);nav=[];pos=0;pagina=1;total=0;linhas=new Map();$('#nav-num').value='';$('#nav-total').textContent='0';$('#banco-info').textContent='Escolha uma disciplina para ver as questões.';$('#nav-vazio').hidden=true;$('#nav-primeira').disabled=$('#nav-ant').disabled=$('#nav-prox').disabled=$('#nav-ultima').disabled=$('#nav-num').disabled=true;$('#details').hidden=true;current=null;$('#q-dados').innerHTML='<p class="hint">Escolha uma disciplina nos filtros.</p>';return}
   if(!soPagina)resumoBanco(data.resumo,data.total);
   const cur=nav[pos];linhas=new Map(data.itens.map(i=>[i.codigo,i]));nav=data.itens.map(i=>i.codigo);
   pagina=data.pagina;porPagina=data.por_pagina||porPagina;total=data.total;
@@ -208,7 +207,7 @@ async function buscar(reset=false,soPagina=false){let p=new URLSearchParams();fo
   $('#banco-info').textContent=total?total.toLocaleString('pt-BR')+(total===1?' questão':' questões')+'.':'Nenhuma questão com estes filtros.';
   await mostrar();return true}
 /* Resumo da lista inteira (à esquerda, como o painel "A prova" do Supervisor): situação, dificuldade e assuntos, contados no servidor. */
-function resumoBanco(resumo,n){const box=$('#resumo-banco');if(!resumo||(!$('#f-disciplina').value&&!n)){box.innerHTML='<p class="hint">Escolha uma disciplina nos filtros.</p>';return}
+function resumoBanco(resumo,n){const box=$('#resumo-banco');if(!resumo){box.innerHTML='<p class="hint">Carregando…</p>';return}
   const bloco=(t,pares,max)=>'<h4>'+t+'</h4>'+pares.slice(0,max).map(([v,q])=>'<div class="rb-linha"><span>'+escapeHTML(v)+'</span><b>'+q.toLocaleString('pt-BR')+'</b><span class="rb-barra"><i style="width:'+Math.round(q*100/n)+'%"></i></span></div>').join('');
   const vazio=pares=>pares.map(([v,q])=>[v||'—',q]);
   box.innerHTML='<div class="rb"><div class="rb-num">'+n.toLocaleString('pt-BR')+'</div><div class="rb-sub">'+(n===1?'questão':'questões')+' nesta lista</div>'+(n?bloco('Situação',resumo.situacao.map(([v,q])=>[sitLabel[v]||v,q]),6)+bloco('Dificuldade',vazio(resumo.dificuldade),4)+bloco('Assuntos',vazio(resumo.assunto),8):'')+'</div>'}
