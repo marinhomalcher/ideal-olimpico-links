@@ -1918,36 +1918,55 @@ async function rotasAdmItens(request, env, path, sessao) {
       filtros.push("(i.codigo = ? OR json_extract(v.dados, '$.comando') LIKE ? OR json_extract(v.dados, '$.texto-base') LIKE ? OR json_extract(v.dados, '$.subtema') LIKE ? OR EXISTS (SELECT 1 FROM json_each(v.dados, '$.tags') jt WHERE jt.value LIKE ?))");
       args.push(q.toUpperCase(), like, like, like, like.toLocaleLowerCase('pt-BR'));
     }
-    const LIMITE = 2000;
+    // Paginado (04/12/2026): a tela mostra uma questão por vez, então o servidor entrega só uma página de códigos
+    // (50 por vez, o D1 aceita no máximo 100 parâmetros por consulta), o total real e o resumo já contado no banco.
+    const POR_PAGINA = 50;
+    const onde = filtros.length ? 'WHERE ' + filtros.join(' AND ') + ' ' : '';
+    const doBanco = "FROM itens i JOIN item_versoes v ON v.item_id = i.id AND v.versao = i.versao_atual " + onde;
+    const total = Number((await env.DB.prepare('SELECT COUNT(*) AS n ' + doBanco).bind(...args).first())?.n || 0);
+    const paginas = Math.max(1, Math.ceil(total / POR_PAGINA));
+    const pagina = Math.min(paginas, Math.max(1, Math.trunc(Number(sp.get('pagina'))) || 1));
     const { results } = await env.DB.prepare(
       "SELECT i.id, i.codigo, i.situacao, i.disciplina, i.versao_atual, u.nome AS autor, " +
       "json_extract(v.dados, '$.assunto') AS assunto, json_extract(v.dados, '$.subtema') AS subtema, json_extract(v.dados, '$.dificuldade') AS dificuldade, " +
       "json_extract(v.dados, '$.bloom') AS bloom, json_extract(v.dados, '$.origem') AS origem, json_extract(v.dados, '$.fonte') AS fonte, json_extract(v.dados, '$.etapa') AS etapa, " +
       "(SELECT g.codigo FROM grupos g WHERE g.id = i.grupo_id) AS grupo " +
       "FROM itens i JOIN usuarios u ON u.id = i.autor_id JOIN item_versoes v ON v.item_id = i.id AND v.versao = i.versao_atual " +
-      (filtros.length ? 'WHERE ' + filtros.join(' AND ') + ' ' : '') +
-      "ORDER BY i.disciplina COLLATE NOCASE, assunto COLLATE NOCASE, i.codigo LIMIT " + (LIMITE + 1)
+      onde + "ORDER BY i.disciplina COLLATE NOCASE, assunto COLLATE NOCASE, i.codigo LIMIT " + POR_PAGINA + " OFFSET " + ((pagina - 1) * POR_PAGINA)
     ).bind(...args).all();
-    const { results: usosR } = await env.DB.prepare(
-      "SELECT si.item_id, s.id, s.serie, s.tipo, s.ano, s.situacao FROM selecao_itens si JOIN selecoes s ON s.id = si.selecao_id WHERE s.situacao IN ('enviada','aplicada')"
-    ).all();
+    // Resumo da lista inteira (não só da página): situação, dificuldade e os assuntos mais frequentes.
+    const contar = async (expr, limite) => (await env.DB.prepare(
+      'SELECT ' + expr + ' AS v, COUNT(*) AS n ' + doBanco + 'GROUP BY v ORDER BY n DESC' + (limite ? ' LIMIT ' + limite : '')
+    ).bind(...args).all()).results.map(r => [r.v, Number(r.n)]);
+    // so_pagina=1: a tela só virou de página (setas / número), então não refaz resumo nem listas de filtros.
+    const soPagina = sp.get('so_pagina') === '1';
+    const resumo = total && !soPagina ? {
+      situacao: await contar('i.situacao'),
+      dificuldade: await contar("json_extract(v.dados, '$.dificuldade')"),
+      assunto: await contar("json_extract(v.dados, '$.assunto')", 8)
+    } : { situacao: [], dificuldade: [], assunto: [] };
+    // Histórico de uso só das questões desta página.
+    const ids = results.map(r => r.id);
+    const { results: usosR } = ids.length ? await env.DB.prepare(
+      "SELECT si.item_id, s.id, s.serie, s.tipo, s.ano, s.situacao FROM selecao_itens si JOIN selecoes s ON s.id = si.selecao_id WHERE s.situacao IN ('enviada','aplicada') AND si.item_id IN (" + ids.map(() => '?').join(',') + ')'
+    ).bind(...ids).all() : { results: [] };
     const usos = new Map();
     for (const u of usosR) { if (!usos.has(u.item_id)) usos.set(u.item_id, []); usos.get(u.item_id).push({ selecao: u.id, serie: u.serie, tipo: u.tipo, ano: u.ano, situacao: u.situacao }); }
-    const { results: professores } = await env.DB.prepare(
+    const { results: professores } = soPagina ? { results: [] } : await env.DB.prepare(
       "SELECT DISTINCT u.id, u.nome FROM itens i JOIN usuarios u ON u.id = i.autor_id " + (disc ? 'WHERE i.disciplina = ? ' : '') + "ORDER BY u.nome COLLATE NOCASE"
     ).bind(...(disc ? [disc] : [])).all();
-    const { results: assuntos } = await env.DB.prepare(
+    const { results: assuntos } = soPagina ? { results: [] } : await env.DB.prepare(
       "SELECT DISTINCT json_extract(v.dados, '$.assunto') AS a FROM itens i JOIN item_versoes v ON v.item_id = i.id AND v.versao = i.versao_atual " +
       (disc ? 'WHERE i.disciplina = ? ' : '') + "ORDER BY a COLLATE NOCASE"
     ).bind(...(disc ? [disc] : [])).all();
     const assuntoSel = (sp.get('assunto') || '').trim().slice(0, 200);
-    const { results: subtemas } = disc && assuntoSel ? await env.DB.prepare(
+    const { results: subtemas } = !soPagina && disc && assuntoSel ? await env.DB.prepare(
       "SELECT DISTINCT json_extract(v.dados, '$.subtema') AS s FROM itens i JOIN item_versoes v ON v.item_id = i.id AND v.versao = i.versao_atual " +
       "WHERE i.disciplina = ? AND json_extract(v.dados, '$.assunto') = ? ORDER BY s COLLATE NOCASE"
     ).bind(disc, assuntoSel).all() : { results: [] };
     return {
-      ok: true, mais: results.length > LIMITE, subtemas: subtemas.map(x => x.s).filter(Boolean),
-      itens: results.slice(0, LIMITE).map(({ id, ...r }) => ({ ...r, usos: usos.get(id) || [] })),
+      ok: true, total, pagina, paginas, por_pagina: POR_PAGINA, so_pagina: soPagina, resumo, subtemas: subtemas.map(x => x.s).filter(Boolean),
+      itens: results.map(({ id, ...r }) => ({ ...r, usos: usos.get(id) || [] })),
       disciplinas: [...DISCIPLINAS, SEM_DISCIPLINA], professores, assuntos: assuntos.map(x => x.a).filter(Boolean)
     };
   }
