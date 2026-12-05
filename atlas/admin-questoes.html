@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
-<meta name="atlas-versao" content="20261203c"><script src="atlas-versao.js?v=20261203c" defer></script>
+<meta name="atlas-versao" content="20261204c"><script src="atlas-versao.js?v=20261204c" defer></script>
 <meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>ATLAS | Questões (Administração)</title>
@@ -20,7 +20,7 @@ body.modo-largo main{padding-top:18px}body.modo-largo .lead{display:none}
 .navq{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:#fff;border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin-bottom:14px}
 .navq .setas{display:inline-flex}.navq .setas button{display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--line);background:#fff;color:var(--red);width:40px;height:36px;padding:0}.navq .setas button:hover:not(:disabled){background:var(--soft)}
 .navq .setas button:first-child{border-radius:8px 0 0 8px}.navq .setas button:last-child{border-radius:0 8px 8px 0;border-left:0}.navq .setas button:disabled{color:#c9b9bd;cursor:not-allowed}
-.navq select{width:auto;max-width:none;border:1px solid #d8cdd0;border-radius:8px;padding:7px 9px;font:inherit;background:#fff;min-width:84px}.navq label{display:inline;margin:0;font-weight:normal}.navq label{color:var(--muted)}.navq .atalhos{margin-left:auto;font-size:12px;color:var(--muted)}
+.navq select{width:auto;max-width:none;border:1px solid #d8cdd0;border-radius:8px;padding:7px 9px;font:inherit;background:#fff;min-width:84px}.navq input[type=number]{width:96px;max-width:none;border:1px solid #d8cdd0;border-radius:8px;padding:7px 9px;font:inherit;background:#fff;text-align:center;-moz-appearance:textfield}.navq input[type=number]::-webkit-outer-spin-button,.navq input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}.navq label{display:inline;margin:0;font-weight:normal}.navq label{color:var(--muted)}.navq .atalhos{margin-left:auto;font-size:12px;color:var(--muted)}
 #details{margin:0}.actions.topo{margin:6px 0 12px;padding-top:0;border-top:0;align-items:center}
 .col-dados .meta{grid-template-columns:1fr;margin:0 0 12px;padding:12px;gap:8px}.col-dados .bloco{font-size:13px;margin:0 0 12px}.col-dados .bloco strong{display:block;color:#7a676c;font-size:12px;margin-bottom:3px}
 .usos{margin:2px 0 0;padding-left:18px}.acerto{font-size:12px;color:var(--muted);border-top:1px dashed var(--line);padding-top:8px;margin:0}
@@ -72,7 +72,7 @@ dialog .modal-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:1
 .fix-box{margin-top:16px;padding:14px 16px;border:1px solid #e8cdd1;border-left:4px solid var(--red);border-radius:9px;background:#fffafa}.fix-box p{margin:4px 0}
 </style>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css" integrity="sha384-WwGtaC6ywCHxA5cstpj/3+xIZvTez8dq2IcBQaXRkenHZ7FVVq1ZROtURwfbtTlG" crossorigin="anonymous">
-<link rel="icon" type="image/png" href="atlas-favicon.png"><link rel="stylesheet" href="atlas-marca.css?v=20261203c"><link rel="stylesheet" href="atlas-visual.css?v=20261203c"></head>
+<link rel="icon" type="image/png" href="atlas-favicon.png"><link rel="stylesheet" href="atlas-marca.css?v=20261204c"><link rel="stylesheet" href="atlas-visual.css?v=20261204c"></head>
 <body class="vn vn-adm">
 <header><div class="brand"><img class="brand-atlas" src="atlas-horizontal-claro.png" alt="ATLAS"></div><div class="role"><a class="back-link" href="../adm/#atlas">← Voltar ao painel</a><span id="user-box" class="user" hidden><span id="user-email"></span><button type="button" class="secondary" id="logout">Sair</button></span><span id="role-label">Área do Administrador</span></div><img class="ideal-dir" src="ideal-logo-hd.png" alt="Ideal 50 anos"></header>
 
@@ -94,7 +94,7 @@ dialog .modal-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:1
 <section class="col-centro" aria-label="Questão">
 <div class="navq">
   <div class="setas"><button type="button" id="nav-primeira" title="Primeira questão" aria-label="Primeira questão"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 5v14M18 6l-7 6 7 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button type="button" id="nav-ant" title="Anterior (seta ←)" aria-label="Questão anterior"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
-  <label for="nav-num">Questão</label><select id="nav-num"></select><span>de <span id="nav-total">0</span></span>
+  <label for="nav-num">Questão</label><input type="number" id="nav-num" min="1" step="1" inputmode="numeric" aria-label="Número da questão na lista"><span>de <span id="nav-total">0</span></span>
   <div class="setas"><button type="button" id="nav-prox" title="Próxima (seta →)" aria-label="Próxima questão"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button type="button" id="nav-ultima" title="Última questão" aria-label="Última questão"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M18 5v14M6 6l7 6-7 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
   <span class="atalhos">Teclado: ← → navegam</span>
 </div>
@@ -128,9 +128,9 @@ dialog .modal-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:1
 </main></div>
 <dialog id="equation-dialog" aria-labelledby="eq-title"><h2 id="eq-title">Inserir equação</h2><label for="equation-input">Escreva a expressão em LaTeX</label><input id="equation-input" placeholder="Ex.: \tan(\frac{\alpha+\beta}{2})"><p class="hint">Para um expoente solto (cm², H₂O) não precisa de equação: use <strong>Ctrl + .</strong> para sobrescrito e <strong>Ctrl + ,</strong> para subscrito, direto no texto. Aceita LaTeX matemático, incluindo frações, raízes, funções trigonométricas e símbolos gregos. Use \sen para seno em português. Dê dois cliques na equação para editar.</p><div id="equation-preview" aria-label="Prévia da equação"></div><p id="equation-error" class="field-error" role="alert" hidden>Revise a expressão: há um comando ou agrupamento inválido.</p><div class="modal-actions"><button type="button" class="secondary" onclick="this.closest('dialog').close()">Cancelar</button><button type="button" class="primary" id="equation-insert">Inserir</button></div></dialog>
 <script src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js" integrity="sha384-a1WQdjRj162i159OYq041X6I4K8NenkrI09LlPmiHg0YOb7CR+wJOraXwK9abpnE" crossorigin="anonymous"></script>
-<script src="atlas-editor.js?v=20261204b"></script>
-<script src="atlas-tags.js?v=20261203c"></script>
-<script src="atlas-classificacao.js?v=20261203c"></script>
+<script src="atlas-editor.js?v=20261204c"></script>
+<script src="atlas-tags.js?v=20261204c"></script>
+<script src="atlas-classificacao.js?v=20261204c"></script>
 <script>
 const API='https://atlas-api.marinhomalcher.workers.dev',GOOGLE_CLIENT_ID='432003570373-cscu1nvoldack2luihm9lnlsi9q2p115.apps.googleusercontent.com',TOKEN_KEY='atlas_adm_token';
 const $=s=>document.querySelector(s);
@@ -172,7 +172,7 @@ async function showApp(email){
   await carregarSemDisciplina();
   await carregarConsertos();
   situacaoImagens();
-  const q=new URLSearchParams(location.search).get('codigo');if(q)await abrirCodigo(q);else await buscar();
+  const q=new URLSearchParams(location.search).get('codigo');if(q)await abrirCodigo(q);else await buscar(true);
 }
 /* ---------- Abas ---------- */
 function mostrarAba(qual){const nav=qual==='nav';$('#nav-view').hidden=!nav;$('#pend-view').hidden=nav;document.body.classList.toggle('modo-largo',nav);
@@ -181,47 +181,62 @@ $('#tab-nav').addEventListener('click',()=>mostrarAba('nav'));$('#tab-pend').add
 const pendencias={semDisc:0,consertos:0};
 function atualizarPendencias(){const n=pendencias.semDisc+pendencias.consertos;const el=$('#pend-n');el.textContent=String(n);el.hidden=!n}
 /* ---------- Navegar: filtros e lista ---------- */
-let nav=[],pos=0,linhas=new Map(),filtrosProntos=false;
+let nav=[],pos=0,linhas=new Map(),filtrosProntos=false,pagina=1,porPagina=50,total=0,alvoPos=null,irOcupado=false;
 const FILTROS=[['q','#f-q'],['disciplina','#f-disciplina'],['professor','#f-professor'],['situacao','#f-situacao'],['etapa','#f-etapa'],['assunto','#f-assunto'],['subtema','#f-subtema'],['dificuldade','#f-dificuldade'],['origem','#f-origem'],['bloom','#f-bloom']];
 function preencher(sel,itens,primeira){const cur=sel.value;sel.replaceChildren(new Option(primeira,''),...itens.map(([v,t])=>new Option(t,v)));sel.value=itens.some(([v])=>String(v)===cur)?cur:''}
-async function buscar(){let p=new URLSearchParams();for(const [k,id] of FILTROS){const v=$(id).value.trim();if(v)p.set(k,v)}
+/* Paginado (04/12/2026): o servidor entrega 50 questões por vez + o total real; o número e as setas viram a página sozinhos.
+   reset=true volta à primeira questão (mudou filtro); sem reset, mantém a página e a questão atuais (depois de salvar, excluir). */
+async function buscar(reset=false,soPagina=false){let p=new URLSearchParams();for(const [k,id] of FILTROS){const v=$(id).value.trim();if(v)p.set(k,v)}
   /* Código completo na busca: acha a questão em qualquer situação, ignorando os outros filtros. */
   const cod=$('#f-q').value.trim();if(/^[A-Za-z]\d{7}$/.test(cod))p=new URLSearchParams({q:cod,situacao:'todas'});
-  $('#banco-info').textContent='Carregando…';let data;try{data=await api('/api/adm/banco?'+p)}catch(e){if(e.message!=='__sessao__')$('#banco-info').textContent=e.message;return}
+  if(reset){pagina=1;alvoPos=0}
+  p.set('pagina',String(pagina));if(soPagina)p.set('so_pagina','1');
+  if(!soPagina)$('#banco-info').textContent='Carregando…';let data;try{data=await api('/api/adm/banco?'+p)}catch(e){if(e.message!=='__sessao__')$('#banco-info').textContent=e.message;return false}
   if(!filtrosProntos){preencher($('#f-disciplina'),data.disciplinas.map(d=>[d,d]),'Escolha a disciplina');filtrosProntos=true}
-  /* Professor, assunto e subtema só existem depois da disciplina (e o subtema, depois do assunto). */
-  const temDisc=!!$('#f-disciplina').value;
-  preencher($('#f-professor'),data.professores.map(x=>[String(x.id),x.nome]),temDisc?'Todos os professores':'Escolha a disciplina primeiro');$('#f-professor').disabled=!temDisc;
-  preencher($('#f-assunto'),data.assuntos.map(a=>[a,a]),temDisc?'Todos os assuntos':'Escolha a disciplina primeiro');$('#f-assunto').disabled=!temDisc;
-  preencher($('#f-subtema'),(data.subtemas||[]).map(a=>[a,a]),$('#f-assunto').value?'Todos os subtemas':'Escolha o assunto primeiro');$('#f-subtema').disabled=!$('#f-assunto').value;
-  if(data.exige_disciplina){resumoBanco([],false);nav=[];pos=0;linhas=new Map();$('#nav-num').replaceChildren();$('#nav-total').textContent='0';$('#banco-info').textContent='Escolha uma disciplina para ver as questões.';$('#nav-vazio').hidden=true;$('#nav-primeira').disabled=$('#nav-ant').disabled=$('#nav-prox').disabled=$('#nav-ultima').disabled=$('#nav-num').disabled=true;$('#details').hidden=true;current=null;$('#q-dados').innerHTML='<p class="hint">Escolha uma disciplina nos filtros.</p>';return}
-  resumoBanco(data.itens,data.mais);
-  const cur=nav[pos];linhas=new Map(data.itens.map(i=>[i.codigo,i]));nav=data.itens.map(i=>i.codigo);const k=nav.indexOf(cur);pos=k>=0?k:0;
-  $('#nav-num').replaceChildren(...nav.map((c,j)=>new Option(String(j+1),String(j))));$('#nav-total').textContent=nav.length;
-  $('#banco-info').textContent=nav.length?nav.length+(nav.length===1?' questão':' questões')+(data.mais?' (mostrando as primeiras '+nav.length+'; use os filtros)':'')+'.':'Nenhuma questão com estes filtros.';
-  await mostrar()}
-/* Resumo da lista (à esquerda, como o painel "A prova" do Supervisor): situação, dificuldade e assuntos das questões filtradas. */
-function resumoBanco(itens,mais){const box=$('#resumo-banco');if(!$('#f-disciplina').value&&!itens.length){box.innerHTML='<p class="hint">Escolha uma disciplina nos filtros.</p>';return}
-  const conta=k=>{const m=new Map();for(const i of itens){const v=i[k]||'—';m.set(v,(m.get(v)||0)+1)}return [...m].sort((a,b)=>b[1]-a[1])};
-  const bloco=(t,pares,max)=>'<h4>'+t+'</h4>'+pares.slice(0,max).map(([v,q])=>'<div class="rb-linha"><span>'+escapeHTML(v)+'</span><b>'+q+'</b><span class="rb-barra"><i style="width:'+Math.round(q*100/itens.length)+'%"></i></span></div>').join('');
-  box.innerHTML='<div class="rb"><div class="rb-num">'+itens.length+(mais?'+':'')+'</div><div class="rb-sub">'+(itens.length===1?'questão':'questões')+' nesta lista</div>'+(itens.length?bloco('Situação',conta('situacao').map(([v,q])=>[sitLabel[v]||v,q]),6)+bloco('Dificuldade',conta('dificuldade'),4)+bloco('Assuntos',conta('assunto'),8):'')+'</div>'}
-async function mostrar(){const n=nav.length;
-  $('#nav-primeira').disabled=$('#nav-ant').disabled=!n||pos===0;$('#nav-prox').disabled=$('#nav-ultima').disabled=!n||pos>=n-1;$('#nav-num').disabled=!n;if(n)$('#nav-num').value=String(pos);
+  if(!soPagina){
+    /* Professor, assunto e subtema só existem depois da disciplina (e o subtema, depois do assunto). */
+    const temDisc=!!$('#f-disciplina').value;
+    preencher($('#f-professor'),data.professores.map(x=>[String(x.id),x.nome]),temDisc?'Todos os professores':'Escolha a disciplina primeiro');$('#f-professor').disabled=!temDisc;
+    preencher($('#f-assunto'),data.assuntos.map(a=>[a,a]),temDisc?'Todos os assuntos':'Escolha a disciplina primeiro');$('#f-assunto').disabled=!temDisc;
+    preencher($('#f-subtema'),(data.subtemas||[]).map(a=>[a,a]),$('#f-assunto').value?'Todos os subtemas':'Escolha o assunto primeiro');$('#f-subtema').disabled=!$('#f-assunto').value}
+  if(data.exige_disciplina){resumoBanco(null,0);nav=[];pos=0;pagina=1;total=0;linhas=new Map();$('#nav-num').value='';$('#nav-total').textContent='0';$('#banco-info').textContent='Escolha uma disciplina para ver as questões.';$('#nav-vazio').hidden=true;$('#nav-primeira').disabled=$('#nav-ant').disabled=$('#nav-prox').disabled=$('#nav-ultima').disabled=$('#nav-num').disabled=true;$('#details').hidden=true;current=null;$('#q-dados').innerHTML='<p class="hint">Escolha uma disciplina nos filtros.</p>';return}
+  if(!soPagina)resumoBanco(data.resumo,data.total);
+  const cur=nav[pos];linhas=new Map(data.itens.map(i=>[i.codigo,i]));nav=data.itens.map(i=>i.codigo);
+  pagina=data.pagina;porPagina=data.por_pagina||porPagina;total=data.total;
+  const k=alvoPos!==null?alvoPos:nav.indexOf(cur);alvoPos=null;pos=Math.max(0,Math.min(nav.length-1,k>=0?k:pos));
+  $('#nav-total').textContent=total.toLocaleString('pt-BR');
+  $('#banco-info').textContent=total?total.toLocaleString('pt-BR')+(total===1?' questão':' questões')+'.':'Nenhuma questão com estes filtros.';
+  await mostrar();return true}
+/* Resumo da lista inteira (à esquerda, como o painel "A prova" do Supervisor): situação, dificuldade e assuntos, contados no servidor. */
+function resumoBanco(resumo,n){const box=$('#resumo-banco');if(!resumo||(!$('#f-disciplina').value&&!n)){box.innerHTML='<p class="hint">Escolha uma disciplina nos filtros.</p>';return}
+  const bloco=(t,pares,max)=>'<h4>'+t+'</h4>'+pares.slice(0,max).map(([v,q])=>'<div class="rb-linha"><span>'+escapeHTML(v)+'</span><b>'+q.toLocaleString('pt-BR')+'</b><span class="rb-barra"><i style="width:'+Math.round(q*100/n)+'%"></i></span></div>').join('');
+  const vazio=pares=>pares.map(([v,q])=>[v||'—',q]);
+  box.innerHTML='<div class="rb"><div class="rb-num">'+n.toLocaleString('pt-BR')+'</div><div class="rb-sub">'+(n===1?'questão':'questões')+' nesta lista</div>'+(n?bloco('Situação',resumo.situacao.map(([v,q])=>[sitLabel[v]||v,q]),6)+bloco('Dificuldade',vazio(resumo.dificuldade),4)+bloco('Assuntos',vazio(resumo.assunto),8):'')+'</div>'}
+/* Posição global (1 a total) = (página-1)*porPágina + posição na página. */
+function posGlobal(){return (pagina-1)*porPagina+pos}
+async function mostrar(){const n=nav.length,g=posGlobal();
+  $('#nav-primeira').disabled=$('#nav-ant').disabled=!n||g===0;$('#nav-prox').disabled=$('#nav-ultima').disabled=!n||g>=total-1;$('#nav-num').disabled=!n;if(n){$('#nav-num').value=String(g+1);$('#nav-num').max=String(total)}
   $('#nav-vazio').hidden=!!n;if(!n){$('#details').hidden=true;current=null;$('#q-dados').innerHTML='<p class="hint">Nenhuma questão na tela.</p>';return}
   await abrir(nav[pos])}
-function ir(k){if(!nav.length)return;const novo=Math.max(0,Math.min(nav.length-1,k));if(novo===pos&&current&&current.codigo===nav[pos])return;pos=novo;mostrar()}
+/* k = posição global começando em 0. Se cair em outra página, busca só aquela página (sem refazer resumo nem filtros). */
+async function ir(k){if(!total||irOcupado)return;const novo=Math.max(0,Math.min(total-1,Math.trunc(k)));if(Number.isNaN(novo)){mostrar();return}
+  if(novo===posGlobal()&&current&&current.codigo===nav[pos])return;
+  const pg=Math.floor(novo/porPagina)+1;
+  if(pg===pagina){pos=novo-(pg-1)*porPagina;await mostrar();return}
+  const antes=pagina;irOcupado=true;try{pagina=pg;alvoPos=novo-(pg-1)*porPagina;if(!await buscar(false,true)){pagina=antes;alvoPos=null}}finally{irOcupado=false}}
 /* Abre uma questão pelo código (pendências, repetidas, ?codigo=): limpa os filtros e busca só ela. */
-async function abrirCodigo(c){c=String(c||'').trim().toUpperCase();mostrarAba('nav');for(const [,id] of FILTROS)$(id).value='';$('#f-situacao').value='todas';$('#f-q').value=c;await buscar();window.scrollTo({top:0})}
-$('#nav-primeira').addEventListener('click',()=>ir(0));$('#nav-ant').addEventListener('click',()=>ir(pos-1));
-$('#nav-prox').addEventListener('click',()=>ir(pos+1));$('#nav-ultima').addEventListener('click',()=>ir(nav.length-1));
-$('#nav-num').addEventListener('change',e=>ir(Number(e.target.value)));
+async function abrirCodigo(c){c=String(c||'').trim().toUpperCase();mostrarAba('nav');for(const [,id] of FILTROS)$(id).value='';$('#f-situacao').value='todas';$('#f-q').value=c;await buscar(true);window.scrollTo({top:0})}
+$('#nav-primeira').addEventListener('click',()=>ir(0));$('#nav-ant').addEventListener('click',()=>ir(posGlobal()-1));
+$('#nav-prox').addEventListener('click',()=>ir(posGlobal()+1));$('#nav-ultima').addEventListener('click',()=>ir(total-1));
+const irDigitado=v=>String(v).trim()===''?mostrar():ir(Number(v)-1);
+$('#nav-num').addEventListener('change',e=>irDigitado(e.target.value));$('#nav-num').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();irDigitado(e.target.value)}});
 const DEPENDENTES={disciplina:['#f-professor','#f-assunto','#f-subtema'],assunto:['#f-subtema']};
-for(const [k,id] of FILTROS)if(k!=='q')$(id).addEventListener('change',()=>{for(const d of DEPENDENTES[k]||[])$(d).value='';buscar()});
-let tq;$('#f-q').addEventListener('input',()=>{clearTimeout(tq);tq=setTimeout(buscar,400)});
-$('#f-limpar').addEventListener('click',()=>{for(const [,id] of FILTROS)$(id).value='';$('#f-situacao').value='aprovado';buscar()});
+for(const [k,id] of FILTROS)if(k!=='q')$(id).addEventListener('change',()=>{for(const d of DEPENDENTES[k]||[])$(d).value='';buscar(true)});
+let tq;$('#f-q').addEventListener('input',()=>{clearTimeout(tq);tq=setTimeout(()=>buscar(true),400)});
+$('#f-limpar').addEventListener('click',()=>{for(const [,id] of FILTROS)$(id).value='';$('#f-situacao').value='aprovado';buscar(true)});
 document.addEventListener('keydown',e=>{if($('#nav-view').hidden||!$('#edit-form').hidden||document.querySelector('dialog[open]'))return;
   if(e.ctrlKey||e.metaKey||e.altKey)return;const t=e.target;if(t&&t.closest&&t.closest('input,select,textarea,[contenteditable="true"]'))return;
-  if(e.key==='ArrowRight'){e.preventDefault();ir(pos+1)}else if(e.key==='ArrowLeft'){e.preventDefault();ir(pos-1)}});
+  if(e.key==='ArrowRight'){e.preventDefault();ir(posGlobal()+1)}else if(e.key==='ArrowLeft'){e.preventDefault();ir(posGlobal()-1)}});
 let disciplinasLista=[];
 function textoPuro(html){return (new DOMParser().parseFromString(String(html||''),'text/html').body.textContent||'').replace(/\s+/g,' ').trim()}
 async function carregarSemDisciplina(){

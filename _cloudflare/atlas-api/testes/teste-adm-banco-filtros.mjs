@@ -83,6 +83,32 @@ ok('O filtro de subtema devolve só a questão dele', r.data.itens.length === 1 
 r = await call('/api/adm/banco?disciplina=Matemática', { token: tAdm });
 ok('Matemática não mostra o professor nem os assuntos de Literatura', r.data.professores.length === 1 && r.data.professores[0].nome === 'Andrey Uchôa' && r.data.assuntos.join(',') === 'Funções');
 
+/* Paginação (04/12/2026): 120 questões de Geografia (assuntos A/B), 3 páginas de 50; só uma página sai de cada vez. */
+const cGeo = [];
+for (let i = 0; i < 120; i++) cGeo.push(item('Geografia', 'edi', i % 3 === 0 ? 'Clima' : 'Relevo', 'S' + i));
+const usada = db.prepare('SELECT id FROM itens WHERE codigo = ?').get(cGeo[0]).id;
+const sel = db.prepare("INSERT INTO selecoes (disciplina, supervisor_id, serie, tipo, situacao) VALUES ('Geografia', ?, 3, 'MED', 'enviada')").run(uid('edi'));
+db.prepare('INSERT INTO selecao_itens (selecao_id, item_id, ordem, versao) VALUES (?, ?, 1, 1)').run(Number(sel.lastInsertRowid), usada);
+r = await call('/api/adm/banco?disciplina=Geografia', { token: tAdm });
+ok('Geografia: total real 120, página 1 de 3, só 50 questões na resposta', r.data.total === 120 && r.data.pagina === 1 && r.data.paginas === 3 && r.data.por_pagina === 50 && r.data.itens.length === 50, JSON.stringify([r.data.total, r.data.pagina, r.data.paginas, r.data.itens.length]));
+ok('O resumo conta a lista inteira, não só a página', r.data.resumo.assunto.map(([a, q]) => a + ':' + q).join(',') === 'Relevo:80,Clima:40' && r.data.resumo.situacao[0][1] === 120, JSON.stringify(r.data.resumo));
+const p1 = r.data.itens.map(i => i.codigo);
+r = await call('/api/adm/banco?disciplina=Geografia&pagina=3', { token: tAdm });
+const p3 = r.data.itens.map(i => i.codigo);
+ok('Página 3 tem as 20 últimas, sem repetir as da página 1', r.data.pagina === 3 && p3.length === 20 && p3.every(c => !p1.includes(c)), JSON.stringify([r.data.pagina, p3.length]));
+r = await call('/api/adm/banco?disciplina=Geografia&pagina=99', { token: tAdm });
+ok('Página fora do limite cai na última', r.data.pagina === 3 && r.data.itens.length === 20);
+r = await call('/api/adm/banco?disciplina=Geografia&pagina=abc', { token: tAdm });
+ok('Página inválida vira a primeira', r.data.pagina === 1 && r.data.itens.length === 50);
+r = await call('/api/adm/banco?disciplina=Geografia&pagina=2&so_pagina=1', { token: tAdm });
+ok('so_pagina=1 vem sem resumo nem listas de filtro (só vira a página)', r.data.itens.length === 50 && r.data.professores.length === 0 && r.data.assuntos.length === 0 && r.data.resumo.situacao.length === 0 && r.data.total === 120);
+r = await call('/api/adm/banco?disciplina=Geografia&assunto=Clima', { token: tAdm });
+ok('Filtro reduz o total (40) e continua paginando', r.data.total === 40 && r.data.paginas === 1 && r.data.itens.length === 40);
+r = await call('/api/adm/banco?disciplina=Geografia&pagina=1', { token: tAdm });
+ok('O histórico de uso vem na questão da página que foi usada (e só nela)', r.data.itens[0].codigo === cGeo[0] && r.data.itens[0].usos.length === 1 && r.data.itens.filter(i => i.usos.length).length === 1, JSON.stringify(r.data.itens.filter(i => i.usos.length).map(i => i.codigo)));
+r = await call('/api/adm/banco?disciplina=Literatura&situacao=aprovado', { token: tAdm });
+ok('Lista curta: 1 página, total igual ao tamanho', r.data.total === 3 && r.data.paginas === 1 && r.data.itens.length === 3);
+
 /* Tela: a disciplina vem primeiro; os outros filtros nascem desligados e há um filtro de subtema. */
 const html = fs.readFileSync(REPO + 'atlas/admin-questoes.html', 'utf8');
 ok('A tela tem "Escolha a disciplina" e o filtro de subtema', html.includes('<option value="">Escolha a disciplina</option>') && html.includes('id="f-subtema"'));
