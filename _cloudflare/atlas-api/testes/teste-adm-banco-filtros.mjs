@@ -67,10 +67,11 @@ item('Literatura', 'edi', 'Romantismo', 'Alencar');
 const cMat = item('Matemática', 'andrey', 'Funções', 'Afim');
 
 let r = await call('/api/adm/banco', { token: tAdm });
-ok('Sem disciplina: nenhuma questão, aviso e listas vazias', r.status === 200 && r.data.exige_disciplina === true && r.data.itens.length === 0 && r.data.professores.length === 0 && r.data.assuntos.length === 0, JSON.stringify(r.data).slice(0, 160));
+ok('Sem disciplina (05/12/2026): abre em todo o banco, paginado, e as listas de professor/assunto vêm vazias', r.status === 200 && r.data.exige_disciplina !== true && r.data.total === 4 && r.data.itens.length === 4 && r.data.professores.length === 0 && r.data.assuntos.length === 0, JSON.stringify([r.data.total, r.data.itens.length, r.data.professores.length]));
+ok('Sem disciplina o resumo conta o banco inteiro', r.data.resumo.situacao[0][0] === 'aprovado' && r.data.resumo.situacao[0][1] === 4, JSON.stringify(r.data.resumo.situacao));
 ok('Sem disciplina a lista de disciplinas continua vindo (para escolher)', r.data.disciplinas.includes('Literatura'));
-r = await call('/api/adm/banco?q=Barroco&situacao=todas', { token: tAdm });
-ok('Busca por texto sem disciplina também exige a disciplina', r.data.exige_disciplina === true && r.data.itens.length === 0);
+r = await call('/api/adm/banco?q=Vieira&situacao=todas', { token: tAdm });
+ok('Busca por texto sem disciplina funciona', r.data.total === 1 && r.data.itens[0].codigo === cLit, JSON.stringify(r.data.itens.map(i => i.codigo)));
 r = await call('/api/adm/banco?q=' + cMat + '&situacao=todas', { token: tAdm });
 ok('Código completo funciona sem disciplina', r.data.exige_disciplina !== true && r.data.itens.length === 1 && r.data.itens[0].codigo === cMat, JSON.stringify(r.data).slice(0, 160));
 r = await call('/api/adm/banco?disciplina=Literatura', { token: tAdm });
