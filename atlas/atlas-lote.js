@@ -344,7 +344,7 @@ const CAMPOS_RICOS_LOTE=['texto-base','comando','alt-a','alt-b','alt-c','alt-d',
 function abrirEdicao(){
   if(ATUAL===null||!RICH)return;
   const q=LOTE.questoes.find(x=>x.n===ATUAL);if(!q)return;
-  if(!q.dados)q.dados={etapa:'em',gabarito:'A','texto-base':q.previa||'',comando:'','alt-a':'','alt-b':'','alt-c':'','alt-d':'','alt-e':''};
+  if(!q.dados)q.dados={etapa:'em',gabarito:(q.rascunho&&/^[A-E]$/.test(q.rascunho.gabarito||''))?q.rascunho.gabarito:'A','texto-base':q.previa||'',comando:'','alt-a':'','alt-b':'','alt-c':'','alt-d':'','alt-e':''};
   if(EXTRAS)EXTRAS.escrever(q.dados);
   for(const id of CAMPOS_RICOS_LOTE)RICH.write(id,q.dados[id]||'');
   $('#ed-referencia').value=q.dados.referencia||'';
@@ -526,7 +526,7 @@ async function enviarTudo(){
         qs.forEach((q,k)=>{RESULTADO[q.n]={ok:true,codigo:(r.grupo.itens||[])[k]||'',grupo:r.grupo.codigo}});
       }else{
         const q=qs[0];
-        const r=await api(CFG.rotas.enviar,{method:'POST',body:{disciplina:q.disciplina,dados:await comImagensSubidas(q.dados),avisos:q.avisos||[],...(LOTE.conserto?{pendencia:LOTE.conserto}:{})}});
+        const r=await api(CFG.rotas.enviar,{method:'POST',body:{disciplina:q.disciplina,dados:await comImagensSubidas(q.dados),avisos:q.avisos||[],...(LOTE.conserto?{pendencia:LOTE.conserto}:{lote:{prova:LOTE.prova,n:q.n}})}});
         RESULTADO[q.n]={ok:true,codigo:r.item.codigo};
       }
     }

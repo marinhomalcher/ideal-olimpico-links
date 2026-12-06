@@ -1102,6 +1102,12 @@ async function enviarSemClassificacao(env, request, autorId, origemEnvio) {
   const avisos = limparAvisosImportacao(body.avisos);
   // Questão que o digitador mandou para consertar: ao entrar no banco, sai das Pendências do ADM (só o ADM manda este campo).
   const pendencia = origemEnvio === 'adm' && Number.isInteger(body.pendencia) && body.pendencia > 0 ? body.pendencia : null;
+  // Questão de um lote (06/12/2026): a manual montada na própria tela do lote resolve a pendência dela ao entrar no banco.
+  // Antes só a sincronização tirava, e ela pula a pendência que já subiu com o rascunho: a questão ficava nas Pendências.
+  let doLote = null;
+  if (!pendencia && body.lote && typeof body.lote === 'object') {
+    try { doLote = { prova: provaDoLote(body.lote.prova), n: numeroDaQuestao(body.lote.n) }; } catch { doLote = null; }
+  }
   const achadas = await repetidasDe(env, disciplina, dadosObj, null, { comDados: body.confirmar_repetida !== true });
   if (body.confirmar_repetida !== true && achadas.some(a => a.tipo === 'repetida')) throw erroRepetida(achadas.filter(a => a.tipo === 'repetida'));
   for (let tentativa = 0; tentativa < 10; tentativa++) {
@@ -1114,7 +1120,9 @@ async function enviarSemClassificacao(env, request, autorId, origemEnvio) {
         env.DB.prepare("INSERT INTO eventos (usuario_id, acao, item_id, detalhe) SELECT ?, 'item_enviado', id, ? FROM itens WHERE codigo = ?")
           .bind(autorId, JSON.stringify({ codigo, versao: 1, sem_classificacao: true, por: origemEnvio, ...(avisos.length ? { avisos } : {}) }), codigo),
         ...opsSuspeita(env, codigo, achadas),
-        ...(pendencia ? [env.DB.prepare("UPDATE lote_pendencias SET resolvida_em = strftime('%Y-%m-%dT%H:%M:%SZ','now'), item_codigo = ? WHERE id = ? AND tipo IN ('manual','reprovada') AND resolvida_em IS NULL").bind(codigo, pendencia)] : [])
+        ...(pendencia ? [env.DB.prepare("UPDATE lote_pendencias SET resolvida_em = strftime('%Y-%m-%dT%H:%M:%SZ','now'), item_codigo = ? WHERE id = ? AND tipo IN ('manual','reprovada') AND resolvida_em IS NULL").bind(codigo, pendencia)] : []),
+        ...(doLote ? [env.DB.prepare("UPDATE lote_pendencias SET resolvida_em = strftime('%Y-%m-%dT%H:%M:%SZ','now'), item_codigo = ? WHERE prova = ? AND n = ? AND tipo = 'manual' AND resolvida_em IS NULL AND (? OR autor_id = ?)")
+          .bind(codigo, doLote.prova, doLote.n, origemEnvio === 'adm' ? 1 : 0, autorId)] : [])
       ]);
       return { ok: true, item: { codigo, disciplina, situacao: 'analise' } };
     } catch (error) {
