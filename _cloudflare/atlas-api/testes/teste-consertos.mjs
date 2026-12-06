@@ -223,7 +223,7 @@ await page.goto('https://idealolimpico.com.br/atlas/admin-questoes.html');
 await page.waitForFunction(c=>document.querySelector('#fix-list').textContent.includes(c),cA);
 ok('Tela ADM: pedido pendente listado', (await page.textContent('#fix-list')).includes('Vírgula faltando'));
 await page.waitForFunction(()=>document.querySelector('#pend-n').textContent==='1'&&!document.querySelector('#pend-n').hidden);ok('Tela ADM: aba Pendências mostra a contagem', true);
-await page.click('#tab-pend');await page.locator('#fix-list tr',{hasText:cA}).locator('button').click();await page.waitForSelector('#details:not([hidden])');
+await page.click('#tab-pend');await page.locator('#fix-list tr',{hasText:cA}).locator('button').click();await page.waitForFunction(c=>document.querySelector('#det-title').textContent.includes(c)&&!document.querySelector('#fix-pending').hidden,cA).catch(()=>{});
 ok('Tela ADM: abre a questão com o pedido em destaque', await page.isVisible('#fix-pending') && (await page.textContent('#fix-item'))==='Fazer o conserto');
 await page.click('#fix-item');await page.waitForSelector('#edit-form:not([hidden])');await page.waitForSelector('#ed-dificuldade option:nth-child(3)',{state:'attached'});await page.selectOption('#ed-dificuldade','Difícil');
 await page.evaluate(()=>document.querySelector('#comando').replaceChildren());await paste('#comando','Comando, com vírgula');
