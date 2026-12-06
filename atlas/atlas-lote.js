@@ -209,6 +209,7 @@ function mostrarPrevia(){
     else{tg.className='tag t-'+q.situacao;tg.textContent=SIT[q.situacao]||q.situacao}
     ts.append(tg);tr.append(ts);
     const tc=document.createElement('td');
+    if(CONFERIDA[q.n]&&!r?.ok&&alternativasIguais(q)){delete CONFERIDA[q.n];guardarConferidas()}   // aprovada antes da regra de 06/12: volta a "Ver"
     if(q.repetida||q.eliminada)tc.textContent='—';
     else if(CONFERIDA[q.n]){const g=document.createElement('span');g.className='tag '+(q.ressalva?'t-ress':'t-conf');g.textContent=q.ressalva?'⚠ com ressalva':'✓ aprovada';tc.append(g)}
     else{const bv=document.createElement('button');bv.type='button';bv.className='btn';bv.style.padding='4px 12px';bv.textContent=q.situacao==='manual'&&!q.previa?'Montar':'Ver';bv.addEventListener('click',()=>abrirInspecao(q.n));tc.append(bv)}
@@ -326,6 +327,13 @@ function abrirInspecao(n){
   if(!manual||q.dados)for(const L of 'ABCDE'){const li=document.createElement('li');if(d.gabarito===L)li.className='certa';
     const b=document.createElement('span');b.className='let';b.textContent=L+')';const sp=document.createElement('span');sp.className='txt';renderSeguro(d['alt-'+L.toLowerCase()],sp);li.append(b,sp);ol.append(li)}
   $('#i-aprovar').disabled=manual;$('#i-ressalva').disabled=manual;$('#i-tirar').disabled=manual;
+  const iguais=manual?'':alternativasIguais(q);
+  if(iguais){
+    if(CONFERIDA[q.n]){delete CONFERIDA[q.n];guardarConferidas();mostrarPrevia()}
+    $('#i-aprovar').disabled=true;$('#i-ressalva').disabled=true;
+    const p=document.createElement('p');p.style.color='#a01e2a';const b=document.createElement('b');b.textContent='Não dá para aprovar ainda: ';
+    p.append(b,'as alternativas '+iguais+' estão iguais e o ATLAS recusaria a questão. Clique em ✎ Editar e corrija uma delas.');cx.prepend(p);cx.hidden=false;
+  }
   $('#i-aprovar').textContent=CONFERIDA[q.n]?'Já aprovada — ver a próxima':'✓ Aprovar e ver a próxima';
   $('#i-editar').textContent=manual?'✎ Montar esta questão':'✎ Editar';
   $('#insp').scrollIntoView({block:'nearest'});
@@ -366,6 +374,7 @@ function fecharRessalva(){
 function confirmarRessalva(){
   if(ATUAL===null)return;
   const q=LOTE.questoes.find(x=>x.n===ATUAL);if(!q||!q.dados)return;
+  if(bloqueadaPorIguais(q))return;
   const texto=$('#ress-texto').value.replace(/\s+/g,' ').trim();
   if(!texto)return void($('#ress-erro').textContent='Escreva o que o supervisor precisa olhar nesta questão.');
   if(texto.length>400)return void($('#ress-erro').textContent='Escreva uma ressalva mais curta (até 400 letras).');
@@ -425,8 +434,21 @@ function irPara(passoN){
   const j=i+passoN;if(j<0||j>=l.length)return fecharInspecao();
   abrirInspecao(l[j].n);
 }
+/* Alternativas iguais (06/12/2026): o servidor recusa a questão, e aprovada ela ficava presa no envio (FALTANTES_2BIM,
+   questão 05, C e D iguais). Agora não dá para aprovar: primeiro corrige no Editar. Devolve "C e D" ou ''. */
+function alternativasIguais(q){
+  if(!q||!q.dados||!window.AtlasRich||!AtlasRich.alternativasRepetidas)return '';
+  const g=AtlasRich.alternativasRepetidas(q.dados)[0];if(!g)return '';
+  const L=g.map(x=>x.toUpperCase());return L.length===2?L.join(' e '):L.slice(0,-1).join(', ')+' e '+L[L.length-1];
+}
+function bloqueadaPorIguais(q){
+  const ig=alternativasIguais(q);if(!ig)return false;
+  status($('#app-status'),'Questão '+String(q.n).padStart(2,'0')+': as alternativas '+ig+' estão iguais. Corrija em ✎ Editar antes de aprovar.',true);
+  return true;
+}
 function aprovarAtual(){
   if(ATUAL===null)return;
+  if(bloqueadaPorIguais(LOTE.questoes.find(x=>x.n===ATUAL)))return;
   CONFERIDA[ATUAL]=true;guardarConferidas();
   const l=paraConferir(),i=l.findIndex(q=>q.n===ATUAL),prox=l.slice(i+1).find(q=>!CONFERIDA[q.n])||l.find(q=>!CONFERIDA[q.n]);
   mostrarPrevia();
