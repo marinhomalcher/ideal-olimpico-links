@@ -72,7 +72,7 @@ function lerArquivo(file){
     if(!j||j.formato!=='atlas-lote-1'||!Array.isArray(j.questoes))return status($('#app-status'),'Esse arquivo não é um lote do ATLAS (esperado: formato atlas-lote-1).',true);
     /* 04/12/2026: lotes antigos trazem avisos que só informam; tiramos ao abrir (o arquivo não muda). */
     if(window.AtlasRich)for(const q of j.questoes){if(Array.isArray(q.avisos)){q.avisos=AtlasRich.avisosUteis(q.avisos);if(q.situacao==='aviso'&&!q.avisos.length)q.situacao='direto'}}
-    LOTE=j;LOTE.arquivo=String(file.name||'').replace(/\.lote\.json$/i,'').replace(/\.json$/i,'');RESULTADO={};FILTRO='todas';carregarConferidas();status($('#app-status'),'');mostrarPrevia();procurarRepetidas()};
+    LOTE=j;LOTE.arquivo=String(file.name||'').replace(/\.lote\.json$/i,'').replace(/\.json$/i,'');RESULTADO={};FILTRO='todas';carregarConferidas();status($('#app-status'),'');mostrarPrevia();procurarRepetidas();abrirAlvo()};
   rd.readAsText(file,'utf-8');
 }
 /* ---- Questões que já estão no banco (30/11/2026) ----
@@ -527,8 +527,19 @@ function resumo(){
   if(LOTE.conserto&&ok)status($('#app-status'),'Questão enviada ao banco, em análise. Ela saiu das suas Pendências.');
 }
 let LIGADO=false;
+/* 06/12/2026: vindo das Pendências ("Ver e completar"): a página pede o arquivo daquele lote e, ao abrir, já mostra a questão. */
+let ALVO=null;
+function abrirAlvo(){
+  if(!ALVO||!LOTE)return;
+  if(LOTE.prova!==ALVO.prova){status($('#app-status'),'Este arquivo é da prova '+LOTE.prova+'. A questão das Pendências é da prova '+ALVO.prova+': escolha o arquivo '+ALVO.prova+'.lote.json.',true);return}
+  const q=LOTE.questoes.find(x=>x.n===ALVO.n);ALVO=null;
+  if(!q){status($('#app-status'),'A questão não está neste arquivo.',true);return}
+  abrirInspecao(q.n);
+}
 function iniciarLote(){
   if(LIGADO)return;LIGADO=true;
+  {const ps=new URLSearchParams(location.search),pv=(ps.get('prova')||'').trim(),nn=Number(ps.get('n'));
+   if(pv&&Number.isInteger(nn)&&nn>0){ALVO={prova:pv,n:nn};status($('#app-status'),'Para abrir a questão Q'+String(nn).padStart(2,'0')+' da prova '+pv+', escolha o arquivo '+pv+'.lote.json (pasta INSERIR QUESTÕES ATLAS).')}}
   $('#arquivo').addEventListener('change',e=>{const f=e.target.files&&e.target.files[0];if(f)lerArquivo(f)});
   $('#trocar').addEventListener('click',()=>{LOTE=null;RESULTADO={};CONFERIDA={};fecharInspecao();$('#arquivo').value='';$('#box-previa').hidden=true;$('#box-arquivo').hidden=false;$('#resultado').hidden=true;passo(1);status($('#app-status'),'')});
   $('#conferir').addEventListener('click',()=>{const n=proximaPendente();abrirInspecao(n===undefined?(paraConferir()[0]||{}).n:n)});

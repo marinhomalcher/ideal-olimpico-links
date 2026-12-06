@@ -248,10 +248,11 @@ const total1=Number(await page.textContent('#nav-total'));
 ok('Tela ADM: começa nas aprovadas, com Editar', total1===db.prepare("SELECT COUNT(*) n FROM itens WHERE situacao='aprovado' AND disciplina='Literatura'").get().n && (await page.textContent('#fix-item'))==='Editar questão', String(total1));
 await page.selectOption('#f-situacao','todas');await page.waitForFunction(n=>Number(document.querySelector('#nav-total').textContent)>n,total1);
 ok('Tela ADM: filtro de situação mostra todas', Number(await page.textContent('#nav-total'))===db.prepare("SELECT COUNT(*) n FROM itens WHERE disciplina='Literatura'").get().n);
-await page.evaluate(()=>ir(0));await page.waitForFunction(()=>document.querySelector('#nav-num').value==='0'&&current&&current.codigo===nav[0]&&document.querySelector('#det-title').textContent.includes('Questão'));await page.waitForTimeout(300);
+// 04/12/2026: a navegação é paginada e o número da questão começa em 1 (era o índice, começando em 0)
+await page.evaluate(()=>ir(0));await page.waitForFunction(()=>document.querySelector('#nav-num').value==='1'&&current&&current.codigo===nav[0]&&document.querySelector('#det-title').textContent.includes('Questão'));await page.waitForTimeout(300);
 const t0=await page.textContent('#det-title');await page.click('#item-content');await page.keyboard.press('ArrowRight');
 await page.waitForFunction(t=>document.querySelector('#det-title').textContent!==t,t0);
-ok('Tela ADM: seta do teclado passa para a próxima', await page.inputValue('#nav-num')==='1');
+ok('Tela ADM: seta do teclado passa para a próxima', await page.inputValue('#nav-num')==='2');
 await page.setViewportSize({width:1920,height:1000});
 const centroA=await page.evaluate(()=>{const r=document.querySelector('#details').getBoundingClientRect();return Math.abs((r.left+r.right)/2-document.documentElement.clientWidth/2)});
 ok('Tela ADM: questão no centro da tela', centroA<=1, String(centroA));
