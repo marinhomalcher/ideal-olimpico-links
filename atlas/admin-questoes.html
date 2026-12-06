@@ -12,12 +12,14 @@
 
 /* Aba Navegar: três colunas com a questão no centro da tela. */
 .abas{display:flex;gap:8px;margin:4px 0 14px}.abas button{border:1px solid #cbaeb2;background:#fff;color:var(--red);border-radius:8px;padding:9px 16px;font-weight:bold}.abas button.ativa{background:var(--red);border-color:var(--red);color:#fff}.abas button.ativa .sit{background:#fff}
-body.modo-largo main{padding-top:18px}body.modo-largo .lead{display:none}
+body.modo-largo main{padding-top:18px;padding-bottom:12px}.tres>.col-centro{align-self:stretch}body.modo-largo .lead{display:none}
 .tres{display:grid;grid-template-columns:320px minmax(0,1fr) 320px;gap:20px;align-items:start}
 .tres>aside.col{display:flex;background:transparent;border:0;padding:0 0 4px}.col{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto;flex-direction:column;gap:12px}
 .caixa{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 16px}.caixa h3{margin:0 0 10px;color:#6e2026;font-size:17px}
 .filtros-col{display:flex;flex-direction:column;gap:8px}.filtros-col select,.filtros-col input{width:100%;border:1px solid #d8cdd0;border-radius:8px;padding:8px 9px;font:inherit;background:#fff}
-.navq{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:#fff;border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin-bottom:14px}
+.navq{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:#fff;border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin-bottom:14px;position:sticky;top:12px;z-index:5;box-shadow:0 -12px 0 #f7f5f5}
+/* Filtros sempre à vista; só os dados da questão rolam por dentro. */
+.col-filtros>.caixa:first-child{flex:none}.col-filtros>.caixa:last-child{flex:0 1 auto;min-height:140px;overflow:auto}
 .navq .setas{display:inline-flex}.navq .setas button{display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--line);background:#fff;color:var(--red);width:40px;height:36px;padding:0}.navq .setas button:hover:not(:disabled){background:var(--soft)}
 .navq .setas button:first-child{border-radius:8px 0 0 8px}.navq .setas button:last-child{border-radius:0 8px 8px 0;border-left:0}.navq .setas button:disabled{color:#c9b9bd;cursor:not-allowed}
 .navq select{width:auto;max-width:none;border:1px solid #d8cdd0;border-radius:8px;padding:7px 9px;font:inherit;background:#fff;min-width:84px}.navq input[type=number]{width:96px;max-width:none;border:1px solid #d8cdd0;border-radius:8px;padding:7px 9px;font:inherit;background:#fff;text-align:center;-moz-appearance:textfield}.navq input[type=number]::-webkit-outer-spin-button,.navq input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}.navq label{display:inline;margin:0;font-weight:normal}.navq label{color:var(--muted)}.navq .atalhos{margin-left:auto;font-size:12px;color:var(--muted)}
@@ -115,7 +117,7 @@ dialog .modal-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:1
 <div class="filtros-col"><input id="f-q" type="search" placeholder="Buscar código, texto ou tag" aria-label="Buscar">
 <select id="f-disciplina" aria-label="Disciplina"><option value="">Escolha a disciplina</option></select>
 <select id="f-professor" aria-label="Professor"><option value="">Todos os professores</option></select>
-<select id="f-situacao" aria-label="Situação"><option value="aprovado">Aprovadas</option><option value="analise">Em análise</option><option value="ajustes">Aguardando ajuste</option><option value="descartado">Descartadas</option><option value="todas">Todas as situações</option></select>
+<select id="f-situacao" aria-label="Situação"><option value="todas">Todas as situações</option><option value="aprovado">Aprovadas</option><option value="analise">Em análise</option><option value="ajustes">Aguardando ajuste</option><option value="descartado">Descartadas</option></select>
 <select id="f-etapa" aria-label="Etapa"><option value="">Todas as etapas</option><option value="em">Ensino Médio</option><option value="ef2">Ensino Fundamental II</option></select>
 <select id="f-assunto" aria-label="Assunto" disabled><option value="">Todos os assuntos</option></select>
 <select id="f-subtema" aria-label="Subtema" disabled><option value="">Todos os subtemas</option></select>
@@ -232,7 +234,7 @@ $('#nav-num').addEventListener('change',e=>irDigitado(e.target.value));$('#nav-n
 const DEPENDENTES={disciplina:['#f-professor','#f-assunto','#f-subtema'],assunto:['#f-subtema']};
 for(const [k,id] of FILTROS)if(k!=='q')$(id).addEventListener('change',()=>{for(const d of DEPENDENTES[k]||[])$(d).value='';buscar(true)});
 let tq;$('#f-q').addEventListener('input',()=>{clearTimeout(tq);tq=setTimeout(()=>buscar(true),400)});
-$('#f-limpar').addEventListener('click',()=>{for(const [,id] of FILTROS)$(id).value='';$('#f-situacao').value='aprovado';buscar(true)});
+$('#f-limpar').addEventListener('click',()=>{for(const [,id] of FILTROS)$(id).value='';$('#f-situacao').value='todas';buscar(true)});
 document.addEventListener('keydown',e=>{if($('#nav-view').hidden||!$('#edit-form').hidden||document.querySelector('dialog[open]'))return;
   if(e.ctrlKey||e.metaKey||e.altKey)return;const t=e.target;if(t&&t.closest&&t.closest('input,select,textarea,[contenteditable="true"]'))return;
   if(e.key==='ArrowRight'){e.preventDefault();ir(posGlobal()+1)}else if(e.key==='ArrowLeft'){e.preventDefault();ir(posGlobal()-1)}});

@@ -77,7 +77,7 @@ body.modo-editor .shell{grid-template-columns:1fr}body.modo-editor .shell>aside,
 .navq .sel-nome{display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:bold;color:#6e2026;min-width:0;white-space:nowrap}.navq .sel-nome #sel-info{display:none}
 .navq .nav-sep{width:1px;height:26px;background:var(--line);margin:0 6px}
 .navq .laterais{margin-left:8px;border:1px solid var(--line);background:#fff;border-radius:8px;padding:5px 9px;font-size:12px;color:var(--red);font-weight:bold;white-space:nowrap}
-body.modo-editor header{position:sticky;top:0;z-index:7}
+body.modo-editor header{position:sticky;top:0;z-index:7}body.modo-editor main{padding-bottom:12px}.tres>.col-centro{align-self:stretch}
 #notice:empty{display:none}
 .tres{display:grid;grid-template-columns:230px minmax(0,1fr) 230px;gap:16px;align-items:start}.tres.sem-laterais{grid-template-columns:minmax(0,1fr)}.tres.sem-laterais>aside.col{display:none}
 .tres>aside.col{background:transparent;border:0;padding:0 0 4px}.col{position:sticky;top:calc(var(--topo,0px) + 12px);max-height:calc(100vh - var(--topo,0px) - 24px);overflow:auto;display:flex;flex-direction:column;gap:12px;padding-bottom:4px}
@@ -112,6 +112,8 @@ body.modo-editor header{position:sticky;top:0;z-index:7}
 .aviso{font-size:12px;color:#7a5600;background:#fff4dc;border-radius:6px;padding:5px 8px;margin-top:8px}
 .linhas{display:flex;flex-direction:column;gap:6px;font-size:13px}.linhas .l{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px}.linhas .l em{grid-column:1/-1;height:5px;border-radius:99px;background:#efe7e9;overflow:hidden;font-style:normal}.linhas .l em i{display:block;height:100%;background:#c46a72}
 .vazio{font-size:13px;color:var(--muted)}
+/* Filtros sempre à vista; só os dados da questão rolam por dentro. */
+.col-filtros>.caixa:first-child{flex:none}.col-filtros>.caixa:last-child{flex:0 1 auto;min-height:140px;overflow:auto}
 @media(max-width:1100px){.tres{grid-template-columns:1fr}.col{position:static;max-height:none}.col-centro{order:-1}.navq .atalhos{display:none}}
 </style>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css" integrity="sha384-WwGtaC6ywCHxA5cstpj/3+xIZvTez8dq2IcBQaXRkenHZ7FVVq1ZROtURwfbtTlG" crossorigin="anonymous">
