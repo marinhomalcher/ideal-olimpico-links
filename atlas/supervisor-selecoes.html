@@ -77,7 +77,7 @@ body.modo-editor .shell{grid-template-columns:1fr}body.modo-editor .shell>aside,
 .navq .sel-nome{display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:bold;color:#6e2026;min-width:0;white-space:nowrap}.navq .sel-nome #sel-info{display:none}
 .navq .nav-sep{width:1px;height:26px;background:var(--line);margin:0 6px}
 .navq .laterais{margin-left:8px;border:1px solid var(--line);background:#fff;border-radius:8px;padding:5px 9px;font-size:12px;color:var(--red);font-weight:bold;white-space:nowrap}
-body.modo-editor header{position:sticky;top:0;z-index:7}
+body.modo-editor header{position:sticky;top:0;z-index:7}body.modo-editor main{padding-bottom:12px}.tres>.col-centro{align-self:stretch}
 #notice:empty{display:none}
 .tres{display:grid;grid-template-columns:230px minmax(0,1fr) 230px;gap:16px;align-items:start}.tres.sem-laterais{grid-template-columns:minmax(0,1fr)}.tres.sem-laterais>aside.col{display:none}
 .tres>aside.col{background:transparent;border:0;padding:0 0 4px}.col{position:sticky;top:calc(var(--topo,0px) + 12px);max-height:calc(100vh - var(--topo,0px) - 24px);overflow:auto;display:flex;flex-direction:column;gap:12px;padding-bottom:4px}
@@ -112,6 +112,8 @@ body.modo-editor header{position:sticky;top:0;z-index:7}
 .aviso{font-size:12px;color:#7a5600;background:#fff4dc;border-radius:6px;padding:5px 8px;margin-top:8px}
 .linhas{display:flex;flex-direction:column;gap:6px;font-size:13px}.linhas .l{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px}.linhas .l em{grid-column:1/-1;height:5px;border-radius:99px;background:#efe7e9;overflow:hidden;font-style:normal}.linhas .l em i{display:block;height:100%;background:#c46a72}
 .vazio{font-size:13px;color:var(--muted)}
+/* Filtros sempre à vista; só os dados da questão rolam por dentro. */
+.col-filtros>.caixa:first-child{flex:none}.col-filtros>.caixa:last-child{flex:0 1 auto;min-height:140px;overflow:auto}
 @media(max-width:1100px){.tres{grid-template-columns:1fr}.col{position:static;max-height:none}.col-centro{order:-1}.navq .atalhos{display:none}}
 </style>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css" integrity="sha384-WwGtaC6ywCHxA5cstpj/3+xIZvTez8dq2IcBQaXRkenHZ7FVVq1ZROtURwfbtTlG" crossorigin="anonymous">
@@ -320,8 +322,9 @@ function atualizarAcao(){const add=$('#add'),st=$('#q-status');const c=nav[pos],
   add.className=na?'secondary':'primary';
   add.textContent=na?(i.grupo?'Remover o grupo da prova':'Remover da prova'):(i.grupo?'+ Adicionar o grupo ('+nG+' questões)':'+ Adicionar questão');
   st.className=na?'na-prova':'';st.textContent=na?'✓ Esta questão já está na prova (nº '+(escolhidas.indexOf(c)+1)+').':''}
-function dadosHTML(i){const linhasD=[['Assunto',i.assunto],['Subtema',i.subtema],['Dificuldade',i.dificuldade],['Bloom',i.bloom],['Origem',originLabel[i.origem]||i.origem],['Fonte',i.fonte]].filter(([,v])=>v);
-  linhasD.push(['Acertos (%)', '']);
+function medidaTexto(m){if(!m)return null;const r=Number(m.discriminacao);return{dif:m.dificuldade+' 🔒 medida pelos alunos',acerto:Math.round(100*(Number(m.acerto)||0))+'% ('+m.alunos+(m.alunos===1?' aluno':' alunos')+')',disc:Number.isFinite(r)&&m.discriminacao!==null?(r<0?'negativa — rever gabarito':r<0.2?'fraca':r<0.3?'razoável':'boa'):'',origem:m.origem||''}}
+function dadosHTML(i,medida){const mt=medidaTexto(medida);const linhasD=[['Assunto',i.assunto],['Subtema',i.subtema],['Dificuldade',mt?mt.dif:(i.dificuldade?i.dificuldade+' (prevista)':'')],['Bloom',i.bloom],['Origem',originLabel[i.origem]||i.origem],['Fonte',i.fonte]].filter(([,v])=>v);
+  linhasD.push(['Acertos (%)', mt?mt.acerto:(medida===undefined?'…':'ainda não medido')]);if(mt&&mt.disc)linhasD.push(['Discriminação',mt.disc]);
   let h='<dl class="dados">'+linhasD.map(([n,v])=>'<dt>'+escapeHTML(n)+'</dt><dd>'+escapeHTML(v)+'</dd>').join('')+'</dl>';
   if(i.tags&&i.tags.length)h+='<div class="qtags" style="margin-top:8px">'+AtlasTags.html(i.tags,escapeHTML)+'</div>';
   const usos=i.usos||[];h+='<p style="margin:10px 0 0;font-weight:bold;font-size:13px;color:#7a676c">Histórico de uso</p>'+(usos.length?'<ul class="usos">'+usos.map(u=>'<li>'+escapeHTML(usoTexto(u))+'</li>').join('')+'</ul>':'<p class="vazio" style="margin:2px 0 0">Nunca aplicada.</p>');
@@ -332,13 +335,14 @@ async function mostrar(){const corpo=$('#q-corpo'),dados=$('#q-dados');const n=n
   if(n)$('#nav-num').value=String(pos);atualizarAcao();
   if(!n){corpo.innerHTML='<div class="empty">Nenhuma questão disponível com estes filtros.</div>';dados.innerHTML='<p class="hint">Nenhuma questão na tela.</p>';return}
   const c=nav[pos],i=cacheBanco.get(c)||{codigo:c};const minha=++vez;
-  dados.innerHTML=dadosHTML(i);dados.querySelectorAll('.atlas-tag-view').forEach(t=>{t.style.cursor='pointer';t.title='Buscar questões com esta tag';t.addEventListener('click',()=>{$('#f-q').value=t.textContent.replace(/^#/,'');buscar()})});
+  const pintarDados=medida=>{dados.innerHTML=dadosHTML(i,medida);dados.querySelectorAll('.atlas-tag-view').forEach(t=>{t.style.cursor='pointer';t.title='Buscar questões com esta tag';t.addEventListener('click',()=>{$('#f-q').value=t.textContent.replace(/^#/,'');buscar()})})};
+  pintarDados(undefined);
   const cab='<div class="q-cab"><span class="cod">'+escapeHTML(c)+'</span><span class="dif '+difClasse(i.dificuldade)+'">'+escapeHTML(i.dificuldade||'Sem dificuldade')+'</span>'+(i.bloom?'<span class="tag">'+escapeHTML(i.bloom)+'</span>':'')+((i.origem==='outros'&&i.fonte)||originLabel[i.origem]?'<span class="tag">'+escapeHTML(i.origem==='outros'&&i.fonte?i.fonte:originLabel[i.origem])+'</span>':'')+'</div>'+
     '<div class="q-assunto">'+escapeHTML(i.assunto||'')+(i.subtema?' › '+escapeHTML(i.subtema):'')+'</div>'+
     (i.grupo?'<div class="q-grupo">Grupo '+escapeHTML(i.grupo.codigo)+' — questão '+(membrosDoGrupo(i).indexOf(c)+1)+' de '+membrosDoGrupo(i).length+'. As questões do grupo usam o mesmo texto-base e entram juntas na prova.</div>':'');
   corpo.innerHTML=cab+'<div class="empty">Carregando a questão…</div>';
   let item;try{item=await carregarCompleto(c)}catch(e){if(minha===vez)corpo.innerHTML=cab+'<div class="empty">'+escapeHTML(e.message)+'</div>';return}
-  if(minha!==vez)return;const d=item.dados||{};
+  if(minha!==vez)return;const d=item.dados||{};pintarDados(item.medida||null);
   let res='<section class="resolucao"><h3>Resposta e resolução</h3><p class="gab">Gabarito: '+escapeHTML(d.gabarito||'—')+'</p>'+(d.resolucao?'<div class="stem">'+AtlasRich.clean(d.resolucao)+'</div>':'<p class="vazio">Esta questão não tem resolução cadastrada.</p>')+'</section>';
   corpo.innerHTML=cab+enunciadoHTML(d)+res;
   if(nav[pos+1])carregarCompleto(nav[pos+1]).catch(()=>{})}

@@ -144,6 +144,13 @@ ok('Eliminar: a reprovada pelo digitador pode ser eliminada pelo ADM', r.status 
 r = await call('/api/adm/pendencias', { token: tAdm });
 ok('Eliminadas: ficam registradas na área do ADM, com o motivo, e não contam como pendência', r.data.eliminadas.length === 2 && r.data.eliminadas.some(e => e.n === 24 && e.motivo === 'Questão com erro grave' && e.detalhe.includes('0,')) && !r.data.pendencias.some(p => p.chave === 'lote:PROVA_X'), JSON.stringify(r.data.eliminadas).slice(0, 200));
 ok('Eliminar: fica no registro de eventos', !!db.prepare("SELECT 1 FROM eventos WHERE acao='lote_questao_eliminada'").get());
+// 07/12/2026: a questão vai junto com a eliminação, para o ADM ver depois nas Pendências
+r = await call('/api/adm/lote/eliminar', { method: 'POST', token: tAdm, body: { prova: 'PROVA_X', n: 24, disciplina: 'Química', motivo: 'Questão com erro grave', detalhe: 'alternativas sem o 0,', dados: { etapa: 'em', comando: '<p>Qual o pH da solução?</p>', 'alt-a': '1', 'alt-b': '2', 'alt-c': '3', 'alt-d': '4', 'alt-e': '5', gabarito: 'C' } } });
+r = await call('/api/adm/lote/eliminar', { method: 'POST', token: tAdm, body: { prova: 'PROVA_X', n: 24, disciplina: 'Química', motivo: 'Questão com erro grave', detalhe: 'alternativas sem o 0,', dados: 'quebrado' } });
+ok('Eliminar: dados inválidos não impedem a eliminação', r.status === 200, JSON.stringify(r.data));
+r = await call('/api/adm/pendencias', { token: tAdm });
+const e24 = r.data.eliminadas.find(e => e.n === 24), e9 = r.data.eliminadas.find(e => e.n === 9);
+ok('Eliminadas: o "Ver questão" recebe a questão guardada (e a eliminada de novo sem questão não a perde)', r.data.eliminadas.length === 2 && e24 && e24.dados && e24.dados.comando.includes('pH') && e24.dados.gabarito === 'C' && e9 && 'dados' in e9, JSON.stringify(e24).slice(0, 200));
 r = await call('/api/itens/digitador/pendencias', { method: 'POST', token: tAna, body: { prova: 'PROVA_X', itens: [{ n: 9, disciplina: 'Química', tipo: 'reprovada', motivo: 'x' }] } });
 ok('A tela do digitador fica sabendo quais o ADM eliminou (e não as traz de volta)', JSON.stringify(r.data.eliminadas) === '[9,24]' && db.prepare("SELECT tipo FROM lote_pendencias WHERE prova='PROVA_X' AND n=9").get().tipo === 'eliminada', JSON.stringify(r.data));
 const idElim = db.prepare("SELECT id FROM lote_pendencias WHERE prova='PROVA_X' AND n=24").get().id;
@@ -236,6 +243,19 @@ r = await call('/api/adm/pendencias/lote/' + linhaZ.id, { token: tAdm });
 ok('Consertar: o ADM abre a questão para editar', r.status === 200 && r.data.conserto.n === 7 && r.data.conserto.dados.comando.includes('para consertar'), JSON.stringify(r.data).slice(0, 160));
 r = await call('/api/itens/digitador', { method: 'POST', token: tAna, body: { disciplina: 'Física', dados: Q('Outra fictícia da digitadora tentando fechar a pendência'), avisos: [], pendencia: linhaZ.id } });
 ok('Consertar: o envio do digitador NÃO resolve pendência (só o do ADM)', r.status === 200 && db.prepare("SELECT resolvida_em FROM lote_pendencias WHERE id=?").get(linhaZ.id).resolvida_em === null);
+
+// 06/12/2026: a manual montada na própria tela do lote resolve a pendência ao entrar no banco (antes ficava nas Pendências)
+r = await call('/api/adm/lote/rascunho', { method: 'POST', token: tAdm, body: { prova: 'PROVA_W', n: 3, total: 5, disciplina: 'Física', motivo: 'imagem nas alternativas', dados: Q('Rascunho fictício do dipolo'), avisos: [] } });
+ok('Lote do ADM: a manual sobe com o rascunho', r.status === 200 && !!db.prepare("SELECT 1 FROM lote_pendencias WHERE prova='PROVA_W' AND n=3 AND tipo='manual' AND dados IS NOT NULL AND resolvida_em IS NULL").get(), JSON.stringify(r.data));
+r = await call('/api/itens/digitador', { method: 'POST', token: tAna, body: { disciplina: 'Física', dados: Q('Digitadora tentando fechar a pendência do ADM pelo lote'), avisos: [], lote: { prova: 'PROVA_W', n: 3 } } });
+ok('Lote: o envio da digitadora não resolve a pendência que é do ADM', r.status === 200 && db.prepare("SELECT resolvida_em FROM lote_pendencias WHERE prova='PROVA_W' AND n=3").get().resolvida_em === null);
+r = await call('/api/adm/itens/enviar', { method: 'POST', token: tAdm, body: { disciplina: 'Física', dados: Q('Dipolo fictício montado na tela do lote'), avisos: [], lote: { prova: 'PROVA_W', n: 3 } } });
+const linhaW = db.prepare("SELECT resolvida_em, item_codigo FROM lote_pendencias WHERE prova='PROVA_W' AND n=3").get();
+ok('Lote: a montada enviada pelo ADM resolve a pendência, com o código', r.status === 200 && linhaW.resolvida_em && linhaW.item_codigo === r.data.item.codigo, JSON.stringify(linhaW));
+r = await call('/api/adm/lote/pendencias', { method: 'POST', token: tAdm, body: { prova: 'PROVA_W', itens: [] } });
+ok('Lote: reabrir o arquivo mostra a questão como resolvida', r.data.resolvidas.some(x => x.n === 3 && x.codigo === linhaW.item_codigo), JSON.stringify(r.data));
+r = await call('/api/adm/itens/enviar', { method: 'POST', token: tAdm, body: { disciplina: 'Física', dados: Q('Outra fictícia com lote estranho'), avisos: [], lote: { prova: '', n: 'x' } } });
+ok('Lote: dado de lote inválido não atrapalha o envio', r.status === 200, JSON.stringify(r.data));
 
 // ================= telas =================
 const server = http.createServer(async (req, res) => { const chunks = []; for await (const c of req) chunks.push(c); const request = new Request('https://atlas-api.test' + req.url, { method: req.method, headers: req.headers, body: ['GET', 'HEAD', 'OPTIONS'].includes(req.method) ? undefined : Buffer.concat(chunks) }); const response = await worker.fetch(request, env); res.writeHead(response.status, Object.fromEntries(response.headers)); res.end(Buffer.from(await response.arrayBuffer())); }).listen(8798);

@@ -223,7 +223,7 @@ await page.goto('https://idealolimpico.com.br/atlas/admin-questoes.html');
 await page.waitForFunction(c=>document.querySelector('#fix-list').textContent.includes(c),cA);
 ok('Tela ADM: pedido pendente listado', (await page.textContent('#fix-list')).includes('Vírgula faltando'));
 await page.waitForFunction(()=>document.querySelector('#pend-n').textContent==='1'&&!document.querySelector('#pend-n').hidden);ok('Tela ADM: aba Pendências mostra a contagem', true);
-await page.click('#tab-pend');await page.locator('#fix-list tr',{hasText:cA}).locator('button').click();await page.waitForSelector('#details:not([hidden])');await page.waitForFunction(()=>document.querySelector('#fix-item').textContent==='Fazer o conserto'&&!document.querySelector('#fix-pending').hidden,null,{timeout:10000}).catch(()=>{});
+await page.click('#tab-pend');await page.locator('#fix-list tr',{hasText:cA}).locator('button').click();await page.waitForFunction(c=>document.querySelector('#det-title').textContent.includes(c)&&!document.querySelector('#fix-pending').hidden,cA).catch(()=>{});
 ok('Tela ADM: abre a questão com o pedido em destaque', await page.isVisible('#fix-pending') && (await page.textContent('#fix-item'))==='Fazer o conserto');
 await page.click('#fix-item');await page.waitForSelector('#edit-form:not([hidden])');await page.waitForSelector('#ed-dificuldade option:nth-child(3)',{state:'attached'});await page.selectOption('#ed-dificuldade','Difícil');
 await page.evaluate(()=>document.querySelector('#comando').replaceChildren());await paste('#comando','Comando, com vírgula');
@@ -245,10 +245,9 @@ ok('Tela ADM: busca sem resultado avisa', await page.isVisible('#nav-vazio') && 
 // navegar pelas aprovadas com filtros e setas
 await page.click('#f-limpar');await page.selectOption('#f-disciplina','Literatura');await page.waitForFunction(()=>Number(document.querySelector('#nav-total').textContent)>=1&&!!document.querySelector('#q-dados .meta'));
 const total1=Number(await page.textContent('#nav-total'));
-ok('Tela ADM: começa nas aprovadas, com Editar', total1===db.prepare("SELECT COUNT(*) n FROM itens WHERE situacao='aprovado' AND disciplina='Literatura'").get().n && (await page.textContent('#fix-item'))==='Editar questão', String(total1));
-await page.selectOption('#f-situacao','todas');await page.waitForFunction(n=>Number(document.querySelector('#nav-total').textContent)>n,total1);
-ok('Tela ADM: filtro de situação mostra todas', Number(await page.textContent('#nav-total'))===db.prepare("SELECT COUNT(*) n FROM itens WHERE disciplina='Literatura'").get().n);
-// 04/12/2026: a navegação é paginada e o número da questão começa em 1 (era o índice, começando em 0)
+ok('Tela ADM: começa com todas as situações', await page.inputValue('#f-situacao')==='todas' && total1===db.prepare("SELECT COUNT(*) n FROM itens WHERE disciplina='Literatura'").get().n, String(total1));
+await page.selectOption('#f-situacao','aprovado');await page.waitForFunction(n=>Number(document.querySelector('#nav-total').textContent)<n&&!!document.querySelector('#q-dados .meta'),total1);
+ok('Tela ADM: filtro de situação mostra só as aprovadas, com Editar', Number(await page.textContent('#nav-total'))===db.prepare("SELECT COUNT(*) n FROM itens WHERE situacao='aprovado' AND disciplina='Literatura'").get().n && (await page.textContent('#fix-item'))==='Editar questão');
 await page.evaluate(()=>ir(0));await page.waitForFunction(()=>document.querySelector('#nav-num').value==='1'&&current&&current.codigo===nav[0]&&document.querySelector('#det-title').textContent.includes('Questão'));await page.waitForTimeout(300);
 const t0=await page.textContent('#det-title');await page.click('#item-content');await page.keyboard.press('ArrowRight');
 await page.waitForFunction(t=>document.querySelector('#det-title').textContent!==t,t0);
