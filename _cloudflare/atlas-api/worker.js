@@ -3376,7 +3376,8 @@ async function listarPendenciasAdm(env) {
     titulo: a.titulo, sub: dataBRcurta(a.criado_em) + (a.texto ? ' · ' + a.texto : ''), botao: 'Marcar como visto', link: a.link || '' });
   const { results: eliminadas } = await env.DB.prepare(
     // Eliminada "vista" (resolvida_em preenchido) sai do quadro, mas continua eliminada e registrada (02/12/2026).
-    "SELECT id, prova, n, disciplina, motivo, detalhe, criado_em FROM lote_pendencias WHERE tipo = 'eliminada' AND resolvida_em IS NULL ORDER BY id DESC LIMIT 200").all();
+    "SELECT id, prova, n, disciplina, motivo, detalhe, criado_em, dados FROM lote_pendencias WHERE tipo = 'eliminada' AND resolvida_em IS NULL ORDER BY id DESC LIMIT 200").all();
+  for (const e of eliminadas) { try { e.dados = e.dados ? JSON.parse(e.dados) : null; } catch { e.dados = null; } }   // para o "Ver questão"
   return { ok: true, total: pendencias.length, pendencias, eliminadas };
 }
 async function rotasPendenciasAdm(request, env, path, sessao) {
@@ -3385,17 +3386,21 @@ async function rotasPendenciasAdm(request, env, path, sessao) {
   if (path === '/api/adm/lote/rascunho' && request.method === 'POST') return await guardarRascunhoDoLote(env, request, await admUsuarioId(env));
   if (path === '/api/adm/lote/eliminar' && request.method === 'POST') {
     // Só o ADM elimina: a questão não vai ao banco nem para inserir à mão; fica o registro, com o motivo.
-    const body = await readJson(request, 16 * 1024);
+    const body = await readJson(request, MAX_ITEM_BYTES + 64 * 1024);
     const prova = provaDoLote(body.prova), n = numeroDaQuestao(body.n);
     const motivo = umaLinha(body.motivo, 80), detalhe = umaLinha(body.detalhe, 400);
+    // 07/12/2026: a questão vai junto, só para o ADM poder vê-la depois nas Pendências. Se não der para guardar, elimina assim mesmo.
+    let dados = null;
+    if (body.dados) { try { dados = await dadosParaConserto(env, body.dados); } catch { dados = null; } }
     if (!MOTIVOS_ELIMINAR.includes(motivo)) throw new HttpError(400, 'Escolha o motivo da eliminação.');
     if (motivo === 'Outro' && detalhe.length < 3) throw new HttpError(400, 'Explique o motivo da eliminação.');
     const autor = await admUsuarioId(env);
     await env.DB.prepare(
-      "INSERT INTO lote_pendencias (prova, n, disciplina, tipo, motivo, detalhe, autor_id) VALUES (?, ?, ?, 'eliminada', ?, ?, ?) " +
+      "INSERT INTO lote_pendencias (prova, n, disciplina, tipo, motivo, detalhe, autor_id, dados) VALUES (?, ?, ?, 'eliminada', ?, ?, ?, ?) " +
       "ON CONFLICT (prova, n) DO UPDATE SET tipo = 'eliminada', disciplina = excluded.disciplina, motivo = excluded.motivo, detalhe = excluded.detalhe, " +
+      "dados = COALESCE(excluded.dados, lote_pendencias.dados), " +
       "autor_id = excluded.autor_id, criado_em = strftime('%Y-%m-%dT%H:%M:%SZ','now'), resolvida_em = NULL")
-      .bind(prova, n, umaLinha(body.disciplina, 60), motivo, detalhe, autor).run();
+      .bind(prova, n, umaLinha(body.disciplina, 60), motivo, detalhe, autor, dados).run();
     await registrar(env, 'lote_questao_eliminada', { adm: sessao.email, prova, n, motivo, detalhe }, autor);
     return { ok: true };
   }

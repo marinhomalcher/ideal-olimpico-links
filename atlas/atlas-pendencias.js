@@ -10,8 +10,8 @@ window.AtlasPendencias = (function () {
     '.pend-tag{display:inline-block;margin-left:8px;border-radius:999px;padding:1px 9px;font-size:11.5px;font-weight:700}.pend-tag.acao,.pend-tag.decisao{background:#ffe3d3;color:#a8320a}.pend-tag.aviso{background:#ece7e8;color:#5b4a4d}.pend-tag.pend-prob{background:#fde3d6;color:#8a2d07}' +
     '.pend-btn{flex:0 0 auto;border-radius:8px;padding:9px 16px;font:inherit;font-weight:700;cursor:pointer;text-decoration:none;text-align:center;border:1px solid #98151d;background:#98151d;color:#fff;min-width:130px}' +
     '.pend-btn.leve{background:#fff;color:#30282b;border-color:#cbbfc2}.pend-btn[disabled]{opacity:.5;cursor:default}' +
-    '.pend-lista{margin:0 0 6px 40px;padding:0;list-style:none}.pend-lista li{display:flex;gap:12px;align-items:center;border-top:1px dashed #eadfe2;padding:7px 0;font-size:13.5px}.pend-lista li span{flex:1;min-width:0}' +
-    '.pend-lista .pend-btn{min-width:0;padding:5px 12px;font-size:13px}' +
+    '.pend-lista{margin:0 0 6px 40px;padding:0;list-style:none}.pend-lista>li{display:flex;gap:12px;align-items:center;border-top:1px dashed #eadfe2;padding:7px 0;font-size:13.5px}.pend-lista>li>span{flex:1;min-width:0}' +
+    '.pend-lista .pend-btn{min-width:0;padding:5px 12px;font-size:13px}.pend-lista>li.pend-elim-q{display:block;border-top:0;padding:2px 0 12px}' +
     '.pend-nota{color:#6b5f62;font-size:12.5px;margin:8px 0 6px}.pend-elim{border-top:1px solid #f0e6e8;padding:8px 0}.pend-elim summary{cursor:pointer;color:#5b4a4d;font-weight:700;font-size:13.5px}' +
     '.pend-aberta{background:#fffaf7;border:1px solid #f0d9cf;border-radius:12px;padding:16px 18px;margin:0 0 10px 40px}' +
     '.pend-origem{display:grid;grid-template-columns:repeat(4,auto);gap:6px 26px;font-size:13.5px;margin:0 0 12px}.pend-origem span{display:block;color:#8b7c80;font-size:11.5px;text-transform:uppercase;letter-spacing:.05em}' +
@@ -35,6 +35,7 @@ window.AtlasPendencias = (function () {
   const IMG_DO_ATLAS = /^https:\/\/atlas-api\.marinhomalcher\.workers\.dev\/img\/[0-9a-f]{32}\?e=\d{1,12}&s=[0-9a-f]{64}$/;
   const KATEX = 'https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min';
   let katexPedido = false;
+  let SEM_IMAGENS = false;           // no painel /adm/ a página não deixa carregar as imagens do ATLAS
   function pedirKatex(depois) {      // as fórmulas só são desenhadas se a página deixar carregar o KaTeX; sem ele, aparece o LaTeX
     if (katexPedido || window.katex) return; katexPedido = true;
     const css = el('link'); css.rel = 'stylesheet'; css.href = KATEX + '.css'; css.crossOrigin = 'anonymous';
@@ -50,6 +51,7 @@ window.AtlasPendencias = (function () {
       if (no.nodeType === 3) return document.createTextNode(no.nodeValue);
       if (no.nodeType !== 1 || !TAGS_OK[no.tagName]) return null;
       if (no.tagName === 'IMG') {
+        if (SEM_IMAGENS) return el('em', 'pq-ref', '[imagem: veja na área do Administrador do ATLAS]');
         const src = no.getAttribute('src') || '';
         if (!IMG_DO_ATLAS.test(src)) return null;
         const im = el('img'); im.src = src; im.alt = 'Imagem da questão';
@@ -93,10 +95,12 @@ window.AtlasPendencias = (function () {
   }
 
   function montar(caixa, { api, base = '' }) {
+    SEM_IMAGENS = !!base;
     if (!document.getElementById('pend-css')) { const st = el('style'); st.id = 'pend-css'; st.textContent = CSS; document.head.append(st); }
     const abertas = new Set();          // listas de lote e questões para consertar que o ADM abriu
     const eliminando = new Set();       // questões para consertar com a caixa do Eliminar aberta
     let erro = '';
+    let elimAberta = false;             // a lista de eliminadas continua aberta quando o quadro é redesenhado
     async function agir(botao, caminho) {
       botao.disabled = true; erro = '';
       try { await api(caminho, { method: 'POST', body: {} }); }
@@ -177,7 +181,7 @@ window.AtlasPendencias = (function () {
             const marcado = fe.querySelector('input[type=radio]:checked'), motivo = marcado ? marcado.value : '', detalhe = det.value.replace(/\s+/g, ' ').trim();
             if (motivo === 'Outro' && detalhe.length < 3) { er.textContent = 'Explique o motivo.'; return; }
             okb.disabled = true;
-            try { await api('/api/adm/lote/eliminar', { method: 'POST', body: { prova: c.prova, n: c.n, disciplina: c.disciplina, motivo, detalhe } }); }
+            try { await api('/api/adm/lote/eliminar', { method: 'POST', body: { prova: c.prova, n: c.n, disciplina: c.disciplina, motivo, detalhe, dados: c.dados || undefined } }); }
             catch (e) { if (e.message !== '__sessao__') er.textContent = e.message; okb.disabled = false; return; }
             eliminando.delete(p.chave); abertas.delete(p.chave); await carregar();
           });
@@ -214,7 +218,8 @@ window.AtlasPendencias = (function () {
         if (!d.pendencias.length) box.append(el('p', 'pend-nota', 'Nenhuma pendência agora.'));
         for (const p of d.pendencias) box.append(linha(p));
         if (d.eliminadas.length) {
-          const det = el('details', 'pend-elim');
+          const det = el('details', 'pend-elim'); det.open = elimAberta;
+          det.addEventListener('toggle', () => { elimAberta = det.open; });
           det.append(el('summary', '', 'Questões eliminadas dos lotes (' + d.eliminadas.length + ') — registro'));
           // "Marcar como visto": a eliminação continua valendo; a questão só sai deste quadro (02/12/2026)
           const todas = el('button', 'pend-btn leve', 'Marcar todas como vistas'); todas.type = 'button';
@@ -224,11 +229,21 @@ window.AtlasPendencias = (function () {
           for (const e of d.eliminadas) {
             const li = el('li');
             li.append(el('span', '', e.prova + ' · ' + q2(e.n) + ' · ' + (e.disciplina || '—') + ' · ' + e.motivo + (e.detalhe ? ' — ' + e.detalhe : '') + ' · ' + dataBR(e.criado_em)));
+            // 07/12/2026: ver a questão antes de marcar como visto ou desfazer
+            const chave = 'elim:' + e.id, aberta = abertas.has(chave);
+            const ver = el('button', 'pend-btn' + (aberta ? ' leve' : ''), aberta ? 'Fechar' : 'Ver questão'); ver.type = 'button';
+            ver.addEventListener('click', () => { aberta ? abertas.delete(chave) : abertas.add(chave); desenhar(ULTIMO); });
             const vis = el('button', 'pend-btn leve', 'Marcar como visto'); vis.type = 'button';
             vis.addEventListener('click', () => agir(vis, '/api/adm/pendencias/lote/' + e.id + '/visto'));
             const des = el('button', 'pend-btn leve', 'Desfazer'); des.type = 'button';
             des.addEventListener('click', () => agir(des, '/api/adm/pendencias/lote/' + e.id + '/desfazer'));
-            li.append(vis, des); ul.append(li);
+            li.append(ver, vis, des); ul.append(li);
+            if (aberta) {
+              const cx = el('li', 'pend-elim-q'); cx.dataset.eliminada = e.id;
+              if (e.dados) cx.append(questao(e.dados, () => desenhar(ULTIMO)));
+              else cx.append(el('p', 'pend-nota', 'O texto desta questão não ficou guardado no ATLAS. Ela é a ' + q2(e.n) + ' da prova ' + e.prova + ', no Word.'));
+              ul.append(cx);
+            }
           }
           det.append(ul); box.append(det);
         }

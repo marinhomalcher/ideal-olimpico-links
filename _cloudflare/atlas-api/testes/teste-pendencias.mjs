@@ -144,6 +144,13 @@ ok('Eliminar: a reprovada pelo digitador pode ser eliminada pelo ADM', r.status 
 r = await call('/api/adm/pendencias', { token: tAdm });
 ok('Eliminadas: ficam registradas na área do ADM, com o motivo, e não contam como pendência', r.data.eliminadas.length === 2 && r.data.eliminadas.some(e => e.n === 24 && e.motivo === 'Questão com erro grave' && e.detalhe.includes('0,')) && !r.data.pendencias.some(p => p.chave === 'lote:PROVA_X'), JSON.stringify(r.data.eliminadas).slice(0, 200));
 ok('Eliminar: fica no registro de eventos', !!db.prepare("SELECT 1 FROM eventos WHERE acao='lote_questao_eliminada'").get());
+// 07/12/2026: a questão vai junto com a eliminação, para o ADM ver depois nas Pendências
+r = await call('/api/adm/lote/eliminar', { method: 'POST', token: tAdm, body: { prova: 'PROVA_X', n: 24, disciplina: 'Química', motivo: 'Questão com erro grave', detalhe: 'alternativas sem o 0,', dados: { etapa: 'em', comando: '<p>Qual o pH da solução?</p>', 'alt-a': '1', 'alt-b': '2', 'alt-c': '3', 'alt-d': '4', 'alt-e': '5', gabarito: 'C' } } });
+r = await call('/api/adm/lote/eliminar', { method: 'POST', token: tAdm, body: { prova: 'PROVA_X', n: 24, disciplina: 'Química', motivo: 'Questão com erro grave', detalhe: 'alternativas sem o 0,', dados: 'quebrado' } });
+ok('Eliminar: dados inválidos não impedem a eliminação', r.status === 200, JSON.stringify(r.data));
+r = await call('/api/adm/pendencias', { token: tAdm });
+const e24 = r.data.eliminadas.find(e => e.n === 24), e9 = r.data.eliminadas.find(e => e.n === 9);
+ok('Eliminadas: o "Ver questão" recebe a questão guardada (e a eliminada de novo sem questão não a perde)', r.data.eliminadas.length === 2 && e24 && e24.dados && e24.dados.comando.includes('pH') && e24.dados.gabarito === 'C' && e9 && 'dados' in e9, JSON.stringify(e24).slice(0, 200));
 r = await call('/api/itens/digitador/pendencias', { method: 'POST', token: tAna, body: { prova: 'PROVA_X', itens: [{ n: 9, disciplina: 'Química', tipo: 'reprovada', motivo: 'x' }] } });
 ok('A tela do digitador fica sabendo quais o ADM eliminou (e não as traz de volta)', JSON.stringify(r.data.eliminadas) === '[9,24]' && db.prepare("SELECT tipo FROM lote_pendencias WHERE prova='PROVA_X' AND n=9").get().tipo === 'eliminada', JSON.stringify(r.data));
 const idElim = db.prepare("SELECT id FROM lote_pendencias WHERE prova='PROVA_X' AND n=24").get().id;
