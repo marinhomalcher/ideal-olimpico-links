@@ -103,7 +103,7 @@ const qAn=await aprovada({comando:'Ainda em análise'},tEdi,null);
 const qQ=await aprovada({assunto:'Estequiometria',comando:'Mols'},tProfQ,tSupQ);
 env.ATLAS_AVISOS_ATIVOS='1';
 let r=await call('/api/saude');
-ok('Schema 27', r.data.schema==='27', r.data.schema);
+ok('Schema 28', r.data.schema=== '28', r.data.schema);
 r=await call('/api/supervisor/selecoes',{token:tEdi});
 ok('Professor não usa seleções', r.status===403);
 r=await call('/api/supervisor/selecoes',{method:'POST',token:tMarcio,body:{serie:4,tipo:'REG'}});
@@ -244,11 +244,16 @@ const largAntes=await page.evaluate(()=>document.querySelector('#q-corpo').getBo
 const semLat=await page.evaluate(()=>({asides:[...document.querySelectorAll('#editor-bloco>aside')].every(a=>a.offsetHeight===0),larg:document.querySelector('#q-corpo').getBoundingClientRect().width,rotulo:document.querySelector('#laterais').textContent}));
 ok('Recolher laterais esconde as duas colunas e alarga a questão', semLat.asides && semLat.larg>largAntes+300 && semLat.rotulo==='Mostrar laterais', JSON.stringify(semLat));
 await page.click('#laterais');ok('Mostrar laterais devolve as colunas', await page.evaluate(()=>document.querySelectorAll('#editor-bloco>aside').length===2 && [...document.querySelectorAll('#editor-bloco>aside')].every(a=>a.offsetHeight>0)));
-ok('Dados da questão: acerto em branco e sem código ou autor repetidos',await page.evaluate(()=>{
-  const box=document.createElement('div');box.innerHTML=dadosHTML({codigo:'TESTE',autor:'AUTOR',assunto:'Funções'});
+ok('Dados da questão: acerto com a medida dos alunos (07/12/2026)',await page.evaluate(()=>{
+  const b=document.createElement('div');b.innerHTML=dadosHTML({codigo:'T',assunto:'Funções',dificuldade:'Média'},{dificuldade:'Difícil',acerto:0.31,alunos:145,discriminacao:0.42,origem:'2º bim'});
+  const dd=t=>[...b.querySelectorAll('dt')].find(n=>n.textContent===t)?.nextElementSibling.textContent;
+  return dd('Acertos (%)')==='31% (145 alunos)'&&/Difícil/.test(dd('Dificuldade'))&&dd('Discriminação')==='boa';
+}));
+ok('Dados da questão: sem medida diz que não foi medido e sem código ou autor repetidos',await page.evaluate(()=>{
+  const box=document.createElement('div');box.innerHTML=dadosHTML({codigo:'TESTE',autor:'AUTOR',assunto:'Funções'},null);
   const titulos=[...box.querySelectorAll('dt')].map(n=>n.textContent);
   const acerto=[...box.querySelectorAll('dt')].find(n=>n.textContent==='Acertos (%)');
-  return !titulos.includes('Código')&&!titulos.includes('Autor (código)')&&acerto?.nextElementSibling.textContent===''&&!box.textContent.includes('vai aparecer aqui');
+  return !titulos.includes('Código')&&!titulos.includes('Autor (código)')&&acerto?.nextElementSibling.textContent==='ainda não medido'&&!box.textContent.includes('vai aparecer aqui');
 }));
 ok('Tela Sup: dados da questão mostram o histórico de uso', await page.evaluate(t=>{for(let k=0;k<nav.length;k++){ir(k);if(document.querySelector('#q-dados').textContent.includes(t))return true}return false},'Aplicada: 1ª REG '+ANO));
 await page.evaluate(()=>ir(0));await pronta();await page.click('#q-corpo');await page.keyboard.press('ArrowRight');

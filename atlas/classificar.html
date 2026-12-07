@@ -65,7 +65,7 @@ dialog .modal-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:1
 <script src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js" integrity="sha384-a1WQdjRj162i159OYq041X6I4K8NenkrI09LlPmiHg0YOb7CR+wJOraXwK9abpnE" crossorigin="anonymous"></script>
 <script src="atlas-editor.js?v=20261205a"></script>
 <script src="atlas-tags.js?v=20261205a"></script>
-<script src="atlas-classificacao.js?v=20261205a"></script>
+<script src="atlas-classificacao.js?v=20261207b"></script>
 <script>
 const $=s=>document.querySelector(s);
 const rich=AtlasRich.setup();const tagsEdit=AtlasTags.setup('tags-edit');const extrasCampo=AtlasRich.extras(rich);
@@ -79,7 +79,7 @@ async function proxima(){if(ocupado)return;ocupado=true;$('#cl-proxima').disable
     await carregar(r.item,r.reserva_ate);msg('Questão reservada para você até '+hora(r.reserva_ate)+'.')}
   catch(e){msg(e.message,true)}finally{ocupado=false;$('#cl-proxima').disabled=false}}
 async function carregar(item){atual=item;const d=item.dados||{};classif=null;
-  try{classif=await AtlasClassificacao.montar($('#cl-classif'),{disciplina:item.disciplina,dados:d,prefixo:'cl',comDificuldade:!d.dificuldade})}catch{$('#cl-classif').textContent='Não foi possível carregar os assuntos da disciplina. Tente "Próxima questão" de novo.'}
+  try{classif=await AtlasClassificacao.montar($('#cl-classif'),{disciplina:item.disciplina,dados:d,prefixo:'cl',comDificuldade:!d.dificuldade||!!item.medida,medida:item.medida||null})}catch{$('#cl-classif').textContent='Não foi possível carregar os assuntos da disciplina. Tente "Próxima questão" de novo.'}
   for(const id of AtlasRich.ids)rich.write(id,d[id]||'');$('#referencia').value=d.referencia||'';extrasCampo.escrever(d);$('#gabarito').value=d.gabarito||'A';tagsEdit.set(d.tags||[]);
   $('#cl-info').textContent='Enviada por '+(item.autor_tipo==='adm'?'ADM (Administração)':item.autor+' (colaborador)')+'.';
   $('#cl-erro').hidden=true;$('#cl-devolver-confirm').hidden=true;const f=$('#cl-form');f.hidden=false;f.scrollIntoView({behavior:'smooth',block:'start'})}
