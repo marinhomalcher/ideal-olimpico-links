@@ -159,7 +159,9 @@ async function confirmarEliminar(){
   if(motivo==='Outro'&&detalhe.length<3)return void($('#elim-erro').textContent='Explique o motivo.');
   $('#elim-ok').disabled=true;
   try{
-    await api(CFG.rotas.eliminar,{method:'POST',body:{prova:LOTE.prova,n:q.n,disciplina:q.disciplina,motivo,detalhe}});
+    // a questão vai junto, para o ADM poder vê-la depois nas Pendências (07/12/2026); sem ela, elimina assim mesmo
+    const vista=q.dados||q.rascunho||(q.previa?{etapa:'em',comando:q.previa}:null);let dados;try{dados=vista?await comImagensSubidas(vista):undefined}catch{dados=undefined}
+    await api(CFG.rotas.eliminar,{method:'POST',body:{prova:LOTE.prova,n:q.n,disciplina:q.disciplina,motivo,detalhe,dados}});
     q.eliminada=true;q.motivo_eliminada=motivo+(detalhe?' — '+detalhe:'');delete CONFERIDA[q.n];guardarConferidas();
     LOTE.manuais=(LOTE.manuais||[]).filter(m=>m.n!==q.n);
     fecharEliminar();const prox=proximaPendente();mostrarPrevia();
