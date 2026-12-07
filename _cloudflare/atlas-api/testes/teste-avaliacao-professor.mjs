@@ -100,7 +100,7 @@ const qQ = await aprovada({ assunto: 'Estequiometria', comando: 'Mols e massa mo
 const itemId = codigo => db.prepare('SELECT id FROM itens WHERE codigo = ?').get(codigo).id;
 
 let r = await call('/api/saude');
-ok('Schema 27', r.data.schema === '27', r.data.schema);
+ok('Schema 28', r.data.schema === '28', r.data.schema);
 { const m = new DatabaseSync(':memory:');
   m.exec(SQL.split('-- ---------- v23 ----------')[0]); m.exec(fs.readFileSync(REPO + '_cloudflare/atlas-api/migrations/0023_avaliacao_votos.sql', 'utf8'));
   ok('Migração 0023 cria avaliacao_votos sobre o schema 22 e marca a versão 23', m.prepare("SELECT COUNT(*) AS n FROM sqlite_master WHERE name = 'avaliacao_votos'").get().n === 1 && m.prepare("SELECT valor FROM meta WHERE chave = 'schema_versao'").get().valor === '23');
