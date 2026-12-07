@@ -1465,7 +1465,7 @@ async function rotasItens(request, env, path) {
     const { id, grupo_id, ...resumo } = item;
     const inj = await injetarGrupo(env, grupo_id, JSON.parse(versao.dados));
     const repetidas = item.situacao === 'descartado' ? [] : semId(await repetidasDe(env, item.disciplina, inj.dados, item.id, { comDados: user.papel === 'supervisor' }));
-    return { ok: true, item: { ...resumo, dados: inj.dados, grupo: inj.grupo, repetidas, revisoes, versoes, consertos, classificacao: await classificacaoDe(env, item.id), e_autor: autorId === user.id,
+    return { ok: true, item: { ...resumo, dados: inj.dados, grupo: inj.grupo, repetidas, revisoes, versoes, consertos, classificacao: await classificacaoDe(env, item.id), e_autor: autorId === user.id, medida: await medidaDe(env, item.id, inj.dados),
       // Os avisos da importação só aparecem enquanto a questão está em análise ou em ajuste; depois ficam só no histórico.
       avisos_importacao: ['analise', 'ajustes'].includes(item.situacao) ? await avisosImportacaoDe(env, item.id) : [], em_conferencia: confere } };
   }
@@ -1478,6 +1478,7 @@ async function rotasItens(request, env, path) {
     if (item.situacao !== 'ajustes') throw new HttpError(409, 'Esta questão não está aguardando ajuste.');
     const body = await readJson(request, MAX_ITEM_BYTES + 64 * 1024);
     if (body.versao !== item.versao_atual) throw new HttpError(409, 'A questão mudou desde que você a abriu. Recarregue a página.');
+    await travarDificuldade(env, item.id, body.dados);
     const dadosProf = await validarDadosComImagens(env, body.dados);
     exigirTags(dadosProf);
     const grp = await gravacaoDoGrupo(env, item, dadosProf, user.id, 'professor');
@@ -1537,6 +1538,7 @@ async function rotasSupervisor(request, env, path, url) {
     if (body.dados && typeof body.dados === 'object') {
       for (const k of ['etapa', 'ano', 'origem', 'fonte']) body.dados[k] = atualSup[k] ?? '';
       if (atualSup.dificuldade) body.dados.dificuldade = atualSup.dificuldade;   // só define quando a questão chegou sem dificuldade
+      await travarDificuldade(env, item.id, body.dados);
     }
     const grp = await gravacaoDoGrupo(env, item, await validarDadosComImagens(env, body.dados, { importacao: !classificacaoCompleta(atualSup) }), user.id, 'supervisor');
     const dados = grp.dados;
@@ -1761,6 +1763,7 @@ async function rotasClassificar(request, env, path) {
   // Como o supervisor: etapa, origem e fonte ficam; a dificuldade só é preenchida quando veio vazia.
   for (const k of ['etapa', 'ano', 'origem', 'fonte']) body.dados[k] = atual[k] ?? '';
   if (atual.dificuldade) body.dados.dificuldade = atual.dificuldade;
+  await travarDificuldade(env, item.id, body.dados);
   const dados = await validarDadosComImagens(env, body.dados, { importacao: true });
   const novo = JSON.parse(dados);
   if (!classificacaoCompleta(novo)) throw new HttpError(400, 'Preencha assunto, nível cognitivo (Bloom) e dificuldade.');
@@ -1854,6 +1857,84 @@ async function classificacaoDe(env, itemId) {
   ).bind(itemId).first();
   return cl ? { por: cl.nome, em: cl.criado_em, mudou: (JSON.parse(cl.detalhe || '{}').mudou) || [] } : null;
 }
+/* Dificuldade medida pelos alunos (07/12/2026): vem da calibragem que o ADM grava (POST /api/adm/medidas).
+   Enquanto a questão tem medida, ninguém muda a dificuldade pela tela: ao salvar, o servidor troca pelo valor medido.
+   A medida vale para a questão como foi aplicada: se o gabarito ou as alternativas mudarem, ela deixa de valer
+   (a questão virou outra) e a dificuldade volta a ser "prevista". Correção de texto não mexe na medida. */
+const DIFICULDADES = ['Fácil', 'Média', 'Difícil'];
+// A medida só vale enquanto o gabarito e as alternativas forem os que os alunos responderam ("chave").
+async function medidaDe(env, itemId, dados) {
+  const m = await env.DB.prepare('SELECT dificuldade, acerto, alunos, discriminacao, regua, erro, origem, chave, atualizado_em FROM item_medidas WHERE item_id = ?').bind(itemId).first();
+  if (!m || !dados || m.chave !== chaveDaMedida(dados)) return null;
+  const { chave, ...resto } = m;
+  return resto;
+}
+const chaveDaMedida = d => JSON.stringify([d.gabarito || '', ...['a', 'b', 'c', 'd', 'e'].map(l => textoDaMedida(d['alt-' + l] || ''))]);
+// Texto da alternativa para a chave: sem marcação, entidades, espaços e maiúsculas (a tela regrava o HTML de outro jeito);
+// imagem conta só como "tem imagem" (o endereço muda entre o assinado da tela e o guardado).
+function textoDaMedida(html) {
+  const ent = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
+  return String(html || '').replace(/<img(?=[\s>\/])[^>]*>/gi, ' [img] ').replace(/<[^>]*>/g, ' ')
+    .replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (m, e) => e[0] === '#' ? String.fromCodePoint(parseInt(e[1].toLowerCase() === 'x' ? e.slice(2) : e.slice(1), e[1].toLowerCase() === 'x' ? 16 : 10) || 32) : (ent[e.toLowerCase()] ?? m))
+    .normalize('NFC').replace(/\s+/g, '').toLowerCase();
+}
+// Antes de gravar uma nova versão: se a questão continua a mesma (gabarito e alternativas), a dificuldade é a medida.
+// Se mudou, não trava: a medida deixa de valer sozinha (medidaDe compara com a versão atual).
+async function travarDificuldade(env, itemId, dados) {
+  if (!dados || typeof dados !== 'object') return null;
+  const m = await medidaDe(env, itemId, dados);
+  if (m) dados.dificuldade = m.dificuldade;
+  return m;
+}
+async function gravarMedidas(env, request, sessao) {
+  const body = await readJson(request, 128 * 1024);
+  const lista = Array.isArray(body.medidas) ? body.medidas : [];
+  // Poucas por vez: uma consulta para achar as questões e lotes de 50 gravações (limite de consultas do Worker).
+  if (!lista.length || lista.length > 80) throw new HttpError(400, 'Mande de 1 a 80 medidas por vez.');
+  const origem = umaLinha(body.origem, 200);
+  if (origem.length < 3) throw new HttpError(400, 'Diga de onde vêm as medidas (prova e período).');
+  const num = (v, min, max) => { const n = Number(v); return v !== null && v !== '' && v !== undefined && Number.isFinite(n) && n >= min && n <= max ? n : null; };
+  const limpas = new Map();
+  for (const m of lista) {
+    const codigo = String((m && m.codigo) || '').trim().toUpperCase();
+    if (!/^[A-Z]\d{7}$/.test(codigo)) throw new HttpError(400, 'Código inválido: ' + codigo.slice(0, 20) + '.');
+    if (!DIFICULDADES.includes(m.dificuldade)) throw new HttpError(400, 'Dificuldade inválida na questão ' + codigo + '.');
+    if (!['A', 'B', 'C', 'D', 'E'].includes(m.gabarito)) throw new HttpError(400, 'Falta o gabarito aplicado na questão ' + codigo + '.');
+    const acerto = num(m.acerto, 0, 1), alunos = num(m.alunos, 1, 100000);
+    if (acerto === null || alunos === null) throw new HttpError(400, 'Faltam o acerto (0 a 1) ou o número de alunos na questão ' + codigo + '.');
+    limpas.set(codigo, { dificuldade: m.dificuldade, gabarito: m.gabarito, acerto, alunos: Math.trunc(alunos), discriminacao: num(m.discriminacao, -1, 1), regua: num(m.regua, -10, 10), erro: num(m.erro, 0, 10) });
+  }
+  const codigos = [...limpas.keys()];
+  const { results: itens } = await env.DB.prepare(
+    'SELECT i.id, i.codigo, i.situacao, i.versao_atual, v.dados FROM itens i JOIN item_versoes v ON v.item_id = i.id AND v.versao = i.versao_atual WHERE i.codigo IN (' + codigos.map(() => '?').join(',') + ')'
+  ).bind(...codigos).all();
+  const adm = await admUsuarioId(env);
+  const ops = []; let novasVersoes = 0; const recusadas = [];
+  for (const it of itens) {
+    const m = limpas.get(it.codigo);
+    const dados = JSON.parse(it.dados);
+    // Segurança da ligação: o gabarito do banco tem de ser o que foi aplicado; descartada não recebe medida.
+    if (it.situacao === 'descartado') { recusadas.push({ codigo: it.codigo, motivo: 'descartada' }); continue; }
+    if (dados.gabarito !== m.gabarito) { recusadas.push({ codigo: it.codigo, motivo: 'gabarito do banco diferente do aplicado' }); continue; }
+    ops.push(env.DB.prepare(
+      'INSERT INTO item_medidas (item_id, dificuldade, acerto, alunos, discriminacao, regua, erro, origem, chave) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) ' +
+      'ON CONFLICT (item_id) DO UPDATE SET dificuldade = excluded.dificuldade, acerto = excluded.acerto, alunos = excluded.alunos, discriminacao = excluded.discriminacao, ' +
+      "regua = excluded.regua, erro = excluded.erro, origem = excluded.origem, chave = excluded.chave, atualizado_em = strftime('%Y-%m-%dT%H:%M:%SZ','now')")
+      .bind(it.id, m.dificuldade, m.acerto, m.alunos, m.discriminacao, m.regua, m.erro, origem, chaveDaMedida(dados)));
+    // A dificuldade da questão passa a ser a medida (nova versão, como as correções do ADM), para filtros e provas.
+    if (dados.dificuldade !== m.dificuldade) {
+      dados.dificuldade = m.dificuldade; const nova = it.versao_atual + 1; novasVersoes++;
+      ops.push(env.DB.prepare('INSERT INTO item_versoes (item_id, versao, dados, autor_id) VALUES (?, ?, ?, ?)').bind(it.id, nova, JSON.stringify(dados), adm),
+        env.DB.prepare("UPDATE itens SET versao_atual = ?, assinatura = NULL, atualizado_em = strftime('%Y-%m-%dT%H:%M:%SZ','now') WHERE id = ? AND versao_atual = ?").bind(nova, it.id, it.versao_atual));
+    }
+  }
+  for (let k = 0; k < ops.length; k += 50) await env.DB.batch(ops.slice(k, k + 50));
+  const achados = new Set(itens.map(i => i.codigo));
+  const naoAchadas = codigos.filter(c => !achados.has(c));
+  const gravadas = itens.length - recusadas.length;
+  await registrar(env, 'dificuldade_medida', { adm: sessao.email, origem, gravadas, novas_versoes: novasVersoes, recusadas, nao_achadas: naoAchadas }, adm);
+  return { ok: true, gravadas, novas_versoes: novasVersoes, recusadas, nao_achadas: naoAchadas };
+}
 async function detalheCompleto(env, item) {
   const autor = await env.DB.prepare('SELECT autor_id FROM itens WHERE id = ?').bind(item.id).first();
   const versao = await env.DB.prepare('SELECT dados FROM item_versoes WHERE item_id = ? AND versao = ?').bind(item.id, item.versao_atual).first();
@@ -1870,7 +1951,7 @@ async function detalheCompleto(env, item) {
   const { id, grupo_id, ...resumo } = item;
   const inj = await injetarGrupo(env, grupo_id, JSON.parse(versao.dados));
   const repetidas = item.situacao === 'descartado' ? [] : semId(await repetidasDe(env, item.disciplina, inj.dados, item.id, { comDados: true }));
-  return { ...resumo, dados: inj.dados, grupo: inj.grupo, repetidas, revisoes, versoes, consertos, classificacao, autor_id: autor.autor_id };
+  return { ...resumo, dados: inj.dados, grupo: inj.grupo, repetidas, revisoes, versoes, consertos, classificacao, autor_id: autor.autor_id, medida: await medidaDe(env, item.id, inj.dados) };
 }
 
 async function rotasAdmItens(request, env, path, sessao) {
@@ -1928,7 +2009,7 @@ async function rotasAdmItens(request, env, path, sessao) {
     // (50 por vez, o D1 aceita no máximo 100 parâmetros por consulta), o total real e o resumo já contado no banco.
     const POR_PAGINA = 50;
     const onde = filtros.length ? 'WHERE ' + filtros.join(' AND ') + ' ' : '';
-    const doBanco = "FROM itens i JOIN item_versoes v ON v.item_id = i.id AND v.versao = i.versao_atual " + onde;
+    const doBanco = "FROM itens i JOIN item_versoes v ON v.item_id = i.id AND v.versao = i.versao_atual LEFT JOIN item_medidas md ON md.item_id = i.id " + onde;
     const total = Number((await env.DB.prepare('SELECT COUNT(*) AS n ' + doBanco).bind(...args).first())?.n || 0);
     const paginas = Math.max(1, Math.ceil(total / POR_PAGINA));
     const pagina = Math.min(paginas, Math.max(1, Math.trunc(Number(sp.get('pagina'))) || 1));
@@ -1948,7 +2029,9 @@ async function rotasAdmItens(request, env, path, sessao) {
     const soPagina = sp.get('so_pagina') === '1';
     const resumo = total && !soPagina ? {
       situacao: await contar('i.situacao'),
-      dificuldade: await contar("json_extract(v.dados, '$.dificuldade')"),
+      // 07/12/2026: a dificuldade medida pelos alunos conta separada do palpite ("Média · medida" / "Média · prevista").
+      dificuldade: await contar("CASE WHEN COALESCE(json_extract(v.dados, '$.dificuldade'), '') = '' THEN '' WHEN md.item_id IS NOT NULL AND md.dificuldade = json_extract(v.dados, '$.dificuldade') " +
+        "THEN json_extract(v.dados, '$.dificuldade') || ' · medida' ELSE json_extract(v.dados, '$.dificuldade') || ' · prevista' END"),
       assunto: await contar("json_extract(v.dados, '$.assunto')", 8)
     } : { situacao: [], dificuldade: [], assunto: [] };
     // Histórico de uso só das questões desta página.
@@ -2110,6 +2193,7 @@ async function rotasAdmItens(request, env, path, sessao) {
     // Questão do acervo que ainda não foi classificada (o professor/supervisor faz isso) pode ser corrigida pelo ADM sem
     // classificação, como o Supervisor já pode (30/11/2026: normalizar referências). Para APROVAR, a classificação continua exigida.
     const atualAdm = JSON.parse((await env.DB.prepare('SELECT dados FROM item_versoes WHERE item_id = ? AND versao = ?').bind(item.id, item.versao_atual).first()).dados);
+    await travarDificuldade(env, item.id, body.dados);   // nem o ADM muda pela tela: só a calibragem
     const grp = await gravacaoDoGrupo(env, item, await validarDadosComImagens(env, body.dados, { importacao: !aprovar && !classificacaoCompleta(atualAdm) }), await admUsuarioId(env), 'adm');
     const dados = grp.dados;
     if (aprovar) {
@@ -2964,6 +3048,7 @@ async function rotasConferenciaProfessor(request, env, path, user) {
     // O que vier em body.dados cai por cima da versão atual: dá para mandar só a catalogação.
     const entrada = body.dados && typeof body.dados === 'object' ? { ...atual, ...body.dados } : null;
     if (entrada) for (const campo of ['etapa', 'ano', 'origem', 'fonte']) entrada[campo] = atual[campo] ?? '';
+    if (entrada) await travarDificuldade(env, item.id, entrada);
     const finais = entrada || atual;
     if (estado === 'conferida') {
       if (!classificacaoCompleta(finais)) throw new HttpError(400, 'Catalogue a questão (assunto, nível cognitivo e dificuldade) antes de mandar ao supervisor.');
@@ -3382,6 +3467,7 @@ async function listarPendenciasAdm(env) {
 }
 async function rotasPendenciasAdm(request, env, path, sessao) {
   if (path === '/api/adm/pendencias' && request.method === 'GET') return await listarPendenciasAdm(env);
+  if (path === '/api/adm/medidas' && request.method === 'POST') return await gravarMedidas(env, request, sessao);
   if (path === '/api/adm/lote/pendencias' && request.method === 'POST') return await sincronizarPendenciasDoLote(env, request, await admUsuarioId(env));
   if (path === '/api/adm/lote/rascunho' && request.method === 'POST') return await guardarRascunhoDoLote(env, request, await admUsuarioId(env));
   if (path === '/api/adm/lote/eliminar' && request.method === 'POST') {
