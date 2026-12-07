@@ -1067,7 +1067,10 @@ function opsEsquecerRepetidas(env, id) {
   return [
     env.DB.prepare('DELETE FROM repetidas_ignoradas WHERE a_id = ? OR b_id = ?').bind(id, id),
     env.DB.prepare('UPDATE itens SET suspeita_id = NULL, suspeita = NULL WHERE suspeita_id = ?').bind(id),
-    env.DB.prepare('UPDATE itens SET repetida_de_id = NULL WHERE repetida_de_id = ?').bind(id)
+    env.DB.prepare('UPDATE itens SET repetida_de_id = NULL WHERE repetida_de_id = ?').bind(id),
+    // 07/12/2026: questão na fila de conferência de um professor ou com dificuldade medida não se excluía ("Erro interno").
+    env.DB.prepare('DELETE FROM conferencias WHERE item_id = ?').bind(id),
+    env.DB.prepare('DELETE FROM item_medidas WHERE item_id = ?').bind(id)
   ];
 }
 

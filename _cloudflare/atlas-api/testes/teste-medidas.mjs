@@ -128,5 +128,15 @@ ok('Gabarito trocado: a medida deixa de valer e a dificuldade fica livre', r.sta
 r = await call('/api/adm/itens/' + cod[0], { token: tAdm });
 ok('Gabarito trocado: a questão não mostra mais a medida', r.data.item && r.data.item.medida === null);
 
+// ---- excluir (07/12/2026): na conferência de um professor ou com medida dava "Erro interno" ----
+{
+  const naConf = db.prepare("SELECT i.codigo FROM conferencias c JOIN itens i ON i.id=c.item_id WHERE c.estado='esperando' LIMIT 1").get()?.codigo;
+  r = await call('/api/adm/itens/' + naConf, { method: 'DELETE', token: tAdm, body: { confirmo_exclusao: true, codigo_confirmacao: naConf } });
+  ok('Excluir questão que está na conferência de um professor', !!naConf && r.status === 200 && !db.prepare('SELECT 1 FROM itens WHERE codigo=?').get(naConf), naConf + ' ' + r.status + ' ' + JSON.stringify(r.data).slice(0, 120));
+  ok('Tinha medida antes de excluir', !!db.prepare('SELECT 1 FROM item_medidas m JOIN itens i ON i.id=m.item_id WHERE i.codigo=?').get(cod[0]));
+  r = await call('/api/adm/itens/' + cod[0], { method: 'DELETE', token: tAdm, body: { confirmo_exclusao: true, codigo_confirmacao: cod[0] } });
+  ok('Excluir questão com dificuldade medida', r.status === 200 && db.prepare('SELECT COUNT(*) n FROM item_medidas').get().n === 0, r.status + ' ' + JSON.stringify(r.data).slice(0, 120));
+}
+
 for (const [s, n, e] of results) console.log(s, n, e ? '— ' + e : '');
 console.log(results.filter(r => r[0] !== 'OK  ').length + ' falha(s) de ' + results.length);
