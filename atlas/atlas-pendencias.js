@@ -127,9 +127,11 @@ window.AtlasPendencias = (function () {
           for (const i of p.itens) {
             const li = el('li');
             li.append(el('span', '', q2(i.n) + ' · ' + (i.disciplina || '—') + ' · ' + (i.tipo === 'reprovada' ? 'reprovada por ' + i.por : 'não lida pela rotina') + (i.motivo ? ' — ' + i.motivo : '')));
-            const ok = el('button', 'pend-btn leve', 'Já inseri'); ok.type = 'button';
+            // 06/12/2026: abrir a questão no lote para ver e completar (não só confirmar)
+            const ver = el('a', 'pend-btn', 'Ver e completar'); ver.href = base + 'admin-enviar-lote.html?prova=' + encodeURIComponent(p.chave.slice(5)) + '&n=' + i.n;
+            const ok = el('button', 'pend-btn leve', 'Já inseri por fora'); ok.type = 'button'; ok.style.fontSize = '12px';
             ok.addEventListener('click', () => agir(ok, '/api/adm/pendencias/lote/' + i.id + '/resolver'));
-            li.append(ok); ul.append(li);
+            li.append(ver, ok); ul.append(li);
           }
           frag.append(ul);
         }

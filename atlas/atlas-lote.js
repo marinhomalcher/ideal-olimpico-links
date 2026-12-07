@@ -24,11 +24,11 @@ const HTML_DA_TELA=`<p class="status" id="app-status" role="status"></p>
 <div class="insp-acoes"><button type="button" class="btn r" id="ress-ok">Aprovar com esta ressalva</button><button type="button" class="btn" id="ress-cancelar">Cancelar</button></div>
 </div>
   <div class="insp-ress" id="i-repr" hidden>
-<label for="repr-texto">O que você não conseguiu ajustar nesta questão</label>
+<label for="repr-texto">Descreva o que você não conseguiu fazer nesta questão</label>
 <textarea id="repr-texto" rows="3" maxlength="400" placeholder="Ex.: a figura saiu cortada e não dá para ver o ângulo."></textarea>
 <p class="obs">A questão vai inteira para o Administrador, com este motivo. Ele vê a questão e a prova, conserta e envia ao banco.</p>
 <p class="status" id="repr-erro" role="alert"></p>
-<div class="insp-acoes"><button type="button" class="btn x" id="repr-ok">Reprovar e mandar ao ADM</button><button type="button" class="btn" id="repr-cancelar">Cancelar</button></div>
+<div class="insp-acoes"><button type="button" class="btn x" id="repr-ok">↩ Devolver ao ADM</button><button type="button" class="btn" id="repr-cancelar">Cancelar</button></div>
 </div>
 <div class="insp-elim" id="i-elim" hidden>
 <b id="elim-tit">Eliminar esta questão?</b>
@@ -72,7 +72,7 @@ function lerArquivo(file){
     if(!j||j.formato!=='atlas-lote-1'||!Array.isArray(j.questoes))return status($('#app-status'),'Esse arquivo não é um lote do ATLAS (esperado: formato atlas-lote-1).',true);
     /* 04/12/2026: lotes antigos trazem avisos que só informam; tiramos ao abrir (o arquivo não muda). */
     if(window.AtlasRich)for(const q of j.questoes){if(Array.isArray(q.avisos)){q.avisos=AtlasRich.avisosUteis(q.avisos);if(q.situacao==='aviso'&&!q.avisos.length)q.situacao='direto'}}
-    LOTE=j;LOTE.arquivo=String(file.name||'').replace(/\.lote\.json$/i,'').replace(/\.json$/i,'');RESULTADO={};FILTRO='todas';carregarConferidas();status($('#app-status'),'');mostrarPrevia();procurarRepetidas()};
+    LOTE=j;LOTE.arquivo=String(file.name||'').replace(/\.lote\.json$/i,'').replace(/\.json$/i,'');RESULTADO={};FILTRO='todas';carregarConferidas();status($('#app-status'),'');mostrarPrevia();procurarRepetidas();abrirAlvo()};
   rd.readAsText(file,'utf-8');
 }
 /* ---- Questões que já estão no banco (30/11/2026) ----
@@ -174,7 +174,7 @@ async function confirmarEliminar(){
 function ajustarTextos(){
   const adm=!!CFG.adm;
   $('#i-eliminar').hidden=!CFG.rotas.eliminar;
-  if(!adm){$('#i-tirar').textContent=CFG.rotas.consertar?'✗ Reprovar — mandar ao ADM':'✗ Reprovar — vai para o ADM inserir';$('#t-manual').textContent='ficam para o ADM inserir à mão';$('#baixar').hidden=true}
+  if(!adm){$('#i-tirar').textContent=CFG.rotas.consertar?'↩ Devolver ao ADM — não consegui ajustar':'↩ Devolver ao ADM — vai para ele inserir';$('#t-manual').textContent='ficam para o ADM inserir à mão';$('#baixar').hidden=true}
 }
 function contar(){const c={direto:0,aviso:0,manual:0,repetida:0};
   for(const q of LOTE.questoes){if(q.resolvida!==undefined)c.resolvida=(c.resolvida||0)+1;else if(q.eliminada)c.eliminada=(c.eliminada||0)+1;else if(q.repetida)c.repetida++;else c[q.situacao]=(c[q.situacao]||0)+1}
@@ -483,14 +483,14 @@ async function confirmarReprovar(){
   if(ATUAL===null)return;
   const q=LOTE.questoes.find(x=>x.n===ATUAL);if(!q||!q.dados)return;
   const motivo=$('#repr-texto').value.replace(/\s+/g,' ').trim();
-  if(motivo.length<5)return void status($('#repr-erro'),'Escreva o que você não conseguiu ajustar.',true);
-  $('#repr-ok').disabled=true;$('#repr-cancelar').disabled=true;status($('#repr-erro'),'Mandando a questão ao Administrador…');
+  if(motivo.length<5)return void status($('#repr-erro'),'Descreva o que você não conseguiu fazer.',true);
+  $('#repr-ok').disabled=true;$('#repr-cancelar').disabled=true;status($('#repr-erro'),'Devolvendo a questão ao Administrador…');
   try{
     await api(CFG.rotas.consertar,{method:'POST',body:{prova:LOTE.prova,n:q.n,total:LOTE.questoes.length,disciplina:q.disciplina,motivo,arquivo:LOTE.arquivo||'',dados:await comImagensSubidas(q.dados),avisos:q.avisos||[]}});
     fecharReprovar();reprovar(q,'reprovada: '+motivo+' — está com o ADM para consertar');guardarConferidas();
     const prox=proximaPendente();mostrarPrevia();
     if(prox!==undefined)abrirInspecao(prox);else fecharInspecao();
-    status($('#app-status'),'Questão '+String(q.n).padStart(2,'0')+' mandada ao Administrador, com o motivo. Ele vê a questão nas Pendências dele.');
+    status($('#app-status'),'Questão '+String(q.n).padStart(2,'0')+' devolvida ao Administrador, com a sua descrição. Ele vê a questão nas Pendências dele.');
   }catch(e){if(e.message!=='__sessao__')status($('#repr-erro'),e.message,true)}
   finally{$('#repr-ok').disabled=false;$('#repr-cancelar').disabled=false}
 }
@@ -551,8 +551,19 @@ function resumo(){
   if(LOTE.conserto&&ok)status($('#app-status'),'Questão enviada ao banco, em análise. Ela saiu das suas Pendências.');
 }
 let LIGADO=false;
+/* 06/12/2026: vindo das Pendências ("Ver e completar"): a página pede o arquivo daquele lote e, ao abrir, já mostra a questão. */
+let ALVO=null;
+function abrirAlvo(){
+  if(!ALVO||!LOTE)return;
+  if(LOTE.prova!==ALVO.prova){status($('#app-status'),'Este arquivo é da prova '+LOTE.prova+'. A questão das Pendências é da prova '+ALVO.prova+': escolha o arquivo '+ALVO.prova+'.lote.json.',true);return}
+  const q=LOTE.questoes.find(x=>x.n===ALVO.n);ALVO=null;
+  if(!q){status($('#app-status'),'A questão não está neste arquivo.',true);return}
+  abrirInspecao(q.n);
+}
 function iniciarLote(){
   if(LIGADO)return;LIGADO=true;
+  {const ps=new URLSearchParams(location.search),pv=(ps.get('prova')||'').trim(),nn=Number(ps.get('n'));
+   if(pv&&Number.isInteger(nn)&&nn>0){ALVO={prova:pv,n:nn};status($('#app-status'),'Para abrir a questão Q'+String(nn).padStart(2,'0')+' da prova '+pv+', escolha o arquivo '+pv+'.lote.json (pasta INSERIR QUESTÕES ATLAS).')}}
   $('#arquivo').addEventListener('change',e=>{const f=e.target.files&&e.target.files[0];if(f)lerArquivo(f)});
   $('#trocar').addEventListener('click',()=>{LOTE=null;RESULTADO={};CONFERIDA={};fecharInspecao();$('#arquivo').value='';$('#box-previa').hidden=true;$('#box-arquivo').hidden=false;$('#resultado').hidden=true;passo(1);status($('#app-status'),'')});
   $('#conferir').addEventListener('click',()=>{const n=proximaPendente();abrirInspecao(n===undefined?(paraConferir()[0]||{}).n:n)});
