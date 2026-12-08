@@ -2896,21 +2896,34 @@ async function professoresDe(env, disciplina) {
   return results;
 }
 
-/* Divide em roda, pulando o professor que escreveu a questão. Devolve [{item_id, professor_id}]. */
-function dividirEmRoda(itens, professores, comecar = 0) {
+/* Divide as questões pulando o professor que escreveu a questão. Devolve [{item_id, professor_id}].
+   07/12/2026: cada questão vai para quem tem MENOS esperando na fila (contando as que já recebeu nesta
+   rodada); no empate, segue a roda. Assim, se uma fila crescer demais (ex.: professor desativado e
+   reativado), as rodadas seguintes se equilibram sozinhas. fila = { professor_id: esperando }. */
+function dividirEmRoda(itens, professores, comecar = 0, fila = {}) {
   const divisao = [];
   if (!professores.length) return divisao;
+  const conta = Object.fromEntries(professores.map(p => [p.id, Number(fila[p.id]) || 0]));
   let k = comecar % professores.length;
   for (const item of itens) {
-    let tentativas = 0, escolhido = null;
-    while (tentativas < professores.length) {
-      const p = professores[k % professores.length];
-      k++; tentativas++;
-      if (p.id !== item.autor_id) { escolhido = p; break; }
+    let escolhido = null, pos = -1;
+    for (let t = 0; t < professores.length; t++) {
+      const j = (k + t) % professores.length, p = professores[j];
+      if (p.id === item.autor_id) continue;
+      if (!escolhido || conta[p.id] < conta[escolhido.id]) { escolhido = p; pos = j; }
     }
-    if (escolhido) divisao.push({ item_id: item.id, professor_id: escolhido.id });
+    if (!escolhido) continue;
+    conta[escolhido.id]++;
+    k = pos + 1;
+    divisao.push({ item_id: item.id, professor_id: escolhido.id });
   }
   return divisao;
+}
+async function filaDe(env, disciplina) {
+  const { results } = await env.DB.prepare(
+    "SELECT c.professor_id, COUNT(*) n FROM conferencias c JOIN itens i ON i.id = c.item_id " +
+    "WHERE c.estado = 'esperando' AND i.disciplina = ? GROUP BY c.professor_id").bind(disciplina).all();
+  return Object.fromEntries(results.map(r => [r.professor_id, r.n]));
 }
 
 async function rotasConferenciaAdm(request, env, path, sessao) {
@@ -2963,7 +2976,7 @@ async function rotasConferenciaAdm(request, env, path, sessao) {
     const disciplina = limparDisciplina(body.disciplina);
     const professores = await professoresDe(env, disciplina);
     const { results: itens } = await env.DB.prepare(SQL_A_DISTRIBUIR + 'AND i.disciplina = ? ORDER BY i.id').bind(disciplina).all();
-    const divisao = dividirEmRoda(itens, professores, await giroDe(env, disciplina));
+    const divisao = dividirEmRoda(itens, professores, await giroDe(env, disciplina), await filaDe(env, disciplina));
     const conta = {};
     for (const d of divisao) conta[d.professor_id] = (conta[d.professor_id] || 0) + 1;
     return { ok: true, disciplina, questoes: itens.length,
@@ -2977,7 +2990,7 @@ async function rotasConferenciaAdm(request, env, path, sessao) {
     if (!professores.length) throw new HttpError(400, 'Esta disciplina não tem professor cadastrado; as questões seguem direto para o Supervisor.');
     const { results: itens } = await env.DB.prepare(SQL_A_DISTRIBUIR + 'AND i.disciplina = ? ORDER BY i.id').bind(disciplina).all();
     if (!itens.length) throw new HttpError(400, 'Não há questão esperando distribuição nesta disciplina.');
-    const divisao = dividirEmRoda(itens, professores, await giroDe(env, disciplina));
+    const divisao = dividirEmRoda(itens, professores, await giroDe(env, disciplina), await filaDe(env, disciplina));
     // A questão que volta de um professor que saiu da escola é redistribuída por cima da linha antiga.
     const ops = divisao.map(d => env.DB.prepare(
       "INSERT INTO conferencias (item_id, professor_id) VALUES (?, ?) ON CONFLICT(item_id) DO UPDATE SET " +

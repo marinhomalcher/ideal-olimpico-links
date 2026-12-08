@@ -349,6 +349,10 @@ ok('Tela: o botão de enviar conta só as aprovadas', (await page.textContent('#
 await page.click('#enviar');
 await page.waitForSelector('#resultado:not([hidden])', { timeout: 20000 });
 ok('Tela: o resumo diz quantas foram enviadas', (await page.textContent('#resultado')).includes('5 questões enviadas'), (await page.textContent('#resultado')).slice(0, 120));
+// 07/12/2026: "Atualizar" confere de novo com o banco, sem escolher o arquivo outra vez
+await page.evaluate(() => document.querySelector('#atualizar').click());
+await page.waitForFunction(() => Number(document.querySelector('#c-repetida').textContent) > 2, null, { timeout: 15000 }).catch(() => {});
+ok('Tela: "Atualizar" mostra as recém-enviadas como já no banco, sem escolher o arquivo de novo', Number(await page.textContent('#c-repetida')) >= 6 && (await page.textContent('#app-status')).length > 0, await page.textContent('#c-repetida') + ' | ' + await page.textContent('#app-status'));
 ok('Tela: a questão editada foi enviada com o texto corrigido', !!db.prepare("SELECT 1 FROM item_versoes WHERE json_extract(dados,'$.comando') LIKE '%corrigido no teste%' AND json_extract(dados,'$.gabarito') = 'C'").get());
 const naTela = db.prepare("SELECT i.codigo, i.disciplina, i.situacao FROM itens i JOIN item_versoes v ON v.item_id = i.id AND v.versao = i.versao_atual WHERE json_extract(v.dados,'$.comando') LIKE '%fictício da questão%' OR json_extract(v.dados,'$.comando') LIKE '%corrigido no teste%'").all();
 ok('Tela: as aprovadas chegaram ao banco, em análise', naTela.length === 4   /* 1 e 2, mais as 5 e 6 do grupo */ && naTela.every(r => r.situacao === 'analise') && naTela.some(r => r.disciplina === 'Literatura') && naTela.some(r => r.disciplina === 'Geografia'), JSON.stringify(naTela));

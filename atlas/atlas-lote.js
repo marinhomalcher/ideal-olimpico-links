@@ -7,7 +7,7 @@ const HTML_DA_TELA=`<p class="status" id="app-status" role="status"></p>
 <div class="passos"><span class="passo on" id="p1">1. Escolher o arquivo</span><span class="passo" id="p2">2. Conferir uma a uma</span><span class="passo" id="p3">3. Enviar</span></div>
 <div class="card" id="box-arquivo"><label class="arq"><input type="file" id="arquivo" accept=".json,application/json"><span class="hint">Escolha o arquivo <b>.lote.json</b> da prova (gerado pela rotina de importação).</span></label></div>
 <div id="box-previa" hidden>
-<div class="card arq"><div><div class="nome" id="l-nome"></div><small id="l-sub"></small></div><button type="button" class="btn" id="trocar">Trocar arquivo</button></div>
+<div class="card arq"><div><div class="nome" id="l-nome"></div><small id="l-sub"></small></div><button type="button" class="btn" id="atualizar" title="Lê o arquivo de novo e confere outra vez com o banco">↻ Atualizar</button><button type="button" class="btn" id="trocar">Trocar arquivo</button></div>
 <div class="cont"><div class="v"><b id="c-direto">0</b>sobem direto, sem aviso</div><div class="a"><b id="c-aviso">0</b>sobem com aviso ao Supervisor</div><div class="r"><b id="c-manual">0</b><span id="t-manual">ficam para você inserir à mão</span></div><div class="b" id="box-repetidas" hidden><b id="c-repetida">0</b>já estão no banco</div></div>
 <p class="obs" id="obs-manual"></p>
 <div class="conf-topo"><div><b id="conf-n">0</b> de <b id="conf-total">0</b> conferidas</div><div class="barra"><i id="conf-barra"></i></div><button type="button" class="btn v" id="conferir">Conferir as questões, uma a uma</button></div>
@@ -65,15 +65,32 @@ let CFG=null;
 let LOTE=null,FILTRO='todas',ENVIANDO=false,RESULTADO={};
 const SIT={direto:'direto',aviso:'com aviso',manual:'manual'};
 function passo(n){for(let i=1;i<=3;i++)$('#p'+i).classList.toggle('on',i===n)}
+/* 07/12/2026: "Atualizar" lê de novo o mesmo arquivo (pega correções feitas nele) e confere outra vez com o banco,
+   sem precisar escolher o arquivo de novo. Se o navegador não conseguir reler, usa o conteúdo já lido. */
+let ARQ=null,ARQ_TEXTO='';
+async function atualizarLote(){
+  if(!ARQ&&!ARQ_TEXTO)return;
+  const b=$('#atualizar');b.disabled=true;status($('#app-status'),'Atualizando o lote…');
+  let texto=ARQ_TEXTO;try{if(ARQ)texto=await ARQ.text()}catch{}
+  const aberta=ATUAL;fecharInspecao();
+  abrirTexto(texto,ARQ?ARQ.name:(LOTE&&LOTE.arquivo)||'');
+  b.disabled=false;status($('#app-status'),'Lote atualizado: a conferência com o banco foi refeita.');
+  if(aberta!==null&&LOTE&&LOTE.questoes.some(q=>q.n===aberta&&q.dados))abrirInspecao(aberta);
+}
 function lerArquivo(file){
+  ARQ=file;
   const rd=new FileReader();
   rd.onerror=()=>status($('#app-status'),'Não foi possível ler o arquivo.',true);
-  rd.onload=()=>{let j;try{j=JSON.parse(rd.result)}catch{return status($('#app-status'),'O arquivo não é um lote válido (JSON quebrado).',true)}
+  rd.onload=()=>abrirTexto(rd.result,file.name);
+  rd.readAsText(file,'utf-8');
+}
+function abrirTexto(texto,nome){
+  ARQ_TEXTO=texto;
+  {let j;try{j=JSON.parse(texto)}catch{return status($('#app-status'),'O arquivo não é um lote válido (JSON quebrado).',true)}
     if(!j||j.formato!=='atlas-lote-1'||!Array.isArray(j.questoes))return status($('#app-status'),'Esse arquivo não é um lote do ATLAS (esperado: formato atlas-lote-1).',true);
     /* 04/12/2026: lotes antigos trazem avisos que só informam; tiramos ao abrir (o arquivo não muda). */
     if(window.AtlasRich)for(const q of j.questoes){if(Array.isArray(q.avisos)){q.avisos=AtlasRich.avisosUteis(q.avisos);if(q.situacao==='aviso'&&!q.avisos.length)q.situacao='direto'}}
-    LOTE=j;LOTE.arquivo=String(file.name||'').replace(/\.lote\.json$/i,'').replace(/\.json$/i,'');RESULTADO={};FILTRO='todas';carregarConferidas();status($('#app-status'),'');mostrarPrevia();procurarRepetidas();abrirAlvo()};
-  rd.readAsText(file,'utf-8');
+    LOTE=j;LOTE.arquivo=String(nome||'').replace(/\.lote\.json$/i,'').replace(/\.json$/i,'');RESULTADO={};FILTRO='todas';carregarConferidas();status($('#app-status'),'');mostrarPrevia();procurarRepetidas();abrirAlvo()}
 }
 /* ---- Questões que já estão no banco (30/11/2026) ----
    Provas do mesmo bimestre repetem questões. Em vez de descobrir isso só no envio, a tela
@@ -569,7 +586,8 @@ function iniciarLote(){
    bx.addEventListener('dragover',e=>{e.preventDefault();bx.classList.add('arrastando')});
    bx.addEventListener('dragleave',()=>bx.classList.remove('arrastando'));
    bx.addEventListener('drop',e=>{e.preventDefault();bx.classList.remove('arrastando');const f=e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files[0];if(f)lerArquivo(f)})}
-  $('#trocar').addEventListener('click',()=>{LOTE=null;RESULTADO={};CONFERIDA={};fecharInspecao();$('#arquivo').value='';$('#box-previa').hidden=true;$('#box-arquivo').hidden=false;$('#resultado').hidden=true;passo(1);status($('#app-status'),'')});
+  $('#atualizar').addEventListener('click',atualizarLote);
+  $('#trocar').addEventListener('click',()=>{ARQ=null;ARQ_TEXTO='';LOTE=null;RESULTADO={};CONFERIDA={};fecharInspecao();$('#arquivo').value='';$('#box-previa').hidden=true;$('#box-arquivo').hidden=false;$('#resultado').hidden=true;passo(1);status($('#app-status'),'')});
   $('#conferir').addEventListener('click',()=>{const n=proximaPendente();abrirInspecao(n===undefined?(paraConferir()[0]||{}).n:n)});
   $('#i-fechar').addEventListener('click',fecharInspecao);
   RICH=window.AtlasRich?AtlasRich.setup():null;
