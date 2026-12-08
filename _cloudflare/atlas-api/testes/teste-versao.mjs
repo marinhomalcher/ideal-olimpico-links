@@ -37,5 +37,8 @@ servidor='20261114c';paginaVersao='20261114b';const antes=pedidos.length;
 await page.goto('https://idealolimpico.com.br/atlas/index.html');await page.waitForTimeout(4500);
 const recargas=pedidos.slice(antes).filter(p=>p.includes('_v=20261114c')).length;
 ok('Cache teimoso: recarrega uma vez só e depois só avisa (sem ciclo)', recargas===1, recargas);
+// 07/12/2026: uma junção deixou 7 páginas com a versão antiga e o aviso "Saiu uma versão nova" não sumia mais
+{const atual=JSON.parse(fs.readFileSync(R+'versao.json','utf8')).versao;const fora=fs.readdirSync(R).filter(f=>f.endsWith('.html')).filter(f=>{const m=fs.readFileSync(R+f,'utf8').match(/<meta name="atlas-versao" content="([^"]*)">/);return m&&m[1]!==atual});
+ok('Todas as páginas com a mesma versão do versao.json', fora.length===0, fora.join(' '));}
 ok('Sem erros de JavaScript', errors.length===0, errors.join('|'));
 await browser.close();for(const [s,n,e] of results)console.log(s,n,e?'— '+e:'');console.log(results.filter(r=>r[0]!=='OK  ').length+' falha(s) de '+results.length);
