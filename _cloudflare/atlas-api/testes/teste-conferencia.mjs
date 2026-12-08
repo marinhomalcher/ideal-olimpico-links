@@ -166,6 +166,15 @@ const naFila = r.data.itens.filter(i => codigos.includes(i.codigo));
 ok('Depois de conferida, a questão aparece para o supervisor', naFila.length >= 2, JSON.stringify(naFila.map(i => [i.codigo, i.conferencia_estado])));
 ok('O supervisor vê quem conferiu e o que achou', naFila.some(i => i.conferencia_estado === 'conferida' && i.conferida_por === 'Ana Geo') && naFila.some(i => i.conferencia_estado === 'descarte' && (i.conferencia_motivo || '').includes('gabarito')), JSON.stringify(naFila.map(i => [i.codigo, i.conferencia_estado, i.conferida_por])));
 
+// 07/12/2026: a questão nova vai para quem tem MENOS esperando (a fila desequilibrada se corrige sozinha)
+{ const guarda = db.prepare("SELECT c.item_id, c.professor_id FROM conferencias c JOIN itens i ON i.id = c.item_id WHERE i.disciplina = 'Geografia' AND c.estado = 'esperando'").all();
+  const idAna = db.prepare("SELECT id FROM usuarios WHERE nome='Ana Geo'").get().id;
+  db.prepare("UPDATE conferencias SET professor_id = ? WHERE estado = 'esperando' AND item_id IN (SELECT id FROM itens WHERE disciplina = 'Geografia')").run(idAna);
+  for (let n = 0; n < 4; n++) await call('/api/adm/itens/enviar', { method: 'POST', token: tAdm, body: { disciplina: 'Geografia', dados: Q('Questão fictícia extra ' + n + ' para a fila') } });
+  const rr = await call('/api/adm/conferencia/previa', { method: 'POST', token: tAdm, body: { disciplina: 'Geografia' } });
+  const daAnaAgora = (rr.data.divisao || []).find(p => p.id === idAna);
+  ok('Distribuição: quem tem a fila maior não recebe as novas', rr.status === 200 && daAnaAgora && daAnaAgora.questoes === 0 && rr.data.questoes >= 1 && guarda.length >= 1, JSON.stringify(rr.data));
+  for (const g of guarda) db.prepare("UPDATE conferencias SET professor_id = ? WHERE item_id = ?").run(g.professor_id, g.item_id); }
 // 07/12/2026: o relatório de produtividade mostra a conferência de cada professor
 { const idAna = db.prepare("SELECT id FROM usuarios WHERE nome='Ana Geo'").get().id;
   const esp = db.prepare("SELECT estado, COUNT(*) n FROM conferencias WHERE professor_id=? GROUP BY estado").all(idAna).reduce((o, x) => (o[x.estado] = x.n, o), {});
