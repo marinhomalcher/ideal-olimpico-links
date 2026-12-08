@@ -166,6 +166,16 @@ const naFila = r.data.itens.filter(i => codigos.includes(i.codigo));
 ok('Depois de conferida, a questão aparece para o supervisor', naFila.length >= 2, JSON.stringify(naFila.map(i => [i.codigo, i.conferencia_estado])));
 ok('O supervisor vê quem conferiu e o que achou', naFila.some(i => i.conferencia_estado === 'conferida' && i.conferida_por === 'Ana Geo') && naFila.some(i => i.conferencia_estado === 'descarte' && (i.conferencia_motivo || '').includes('gabarito')), JSON.stringify(naFila.map(i => [i.codigo, i.conferencia_estado, i.conferida_por])));
 
+// 07/12/2026: o relatório de produtividade mostra a conferência de cada professor
+{ const idAna = db.prepare("SELECT id FROM usuarios WHERE nome='Ana Geo'").get().id;
+  const esp = db.prepare("SELECT estado, COUNT(*) n FROM conferencias WHERE professor_id=? GROUP BY estado").all(idAna).reduce((o, x) => (o[x.estado] = x.n, o), {});
+  let rr = await call('/api/adm/relatorio?recorte=disciplina&valor=Geografia', { token: tAdm });
+  const la = rr.data.linhas.find(l => l.id === idAna);
+  ok('Relatório: conta a fila e as conferidas de cada professor', la && la.conf_esperando === (esp.esperando || 0) && la.conf_conferida === (esp.conferida || 0) && la.conf_descarte === (esp.descarte || 0) && rr.data.totais.conf_conferida >= la.conf_conferida, JSON.stringify([la && [la.conf_esperando, la.conf_conferida, la.conf_descarte], esp]));
+  rr = await call('/api/adm/relatorio/conferencias?professor=' + idAna, { token: tAdm });
+  ok('Relatório: a lista das questões do professor, com o estado', rr.status === 200 && rr.data.itens.length === Object.values(esp).reduce((s, n) => s + n, 0) && rr.data.itens.every(i => i.codigo && i.estado && 'assunto' in i), JSON.stringify(rr.data).slice(0, 200));
+  rr = await call('/api/adm/relatorio/conferencias?professor=' + idAna, { token: tSup });
+  ok('Relatório: só o ADM vê a lista', rr.status === 401 || rr.status === 403, rr.status); }
 r = await call('/api/adm/conferencia/professor/' + db.prepare("SELECT id FROM usuarios WHERE nome='Bruno Geo'").get().id, { method: 'DELETE', token: tAdm });
 ok('ADM devolve à fila a parte de quem não vai conferir', r.status === 200 && r.data.devolvidas >= 1, JSON.stringify(r.data));
 r = await call('/api/adm/conferencia', { token: tAdm });
@@ -309,6 +319,21 @@ ok('Tela: com a catalogação preenchida a questão vai ao supervisor', /enviada
   ok('Tela: a catalogação escolhida foi gravada', !!(j.assunto && j.bloom && j.dificuldade && (j.tags || []).length >= 2), JSON.stringify([j.assunto, j.bloom, j.dificuldade, j.tags]));
 }
 ok('Tela: nenhuma caixa do navegador (confirm/alert)', caixas.length === 0, caixas.join(' | '));
+// 07/12/2026: relatório de produtividade com a conferência; Enviar questões com o lote em aba própria
+const foto = async nome => { if (process.env.ATLAS_PRINTS) await page.screenshot({ path: process.env.ATLAS_PRINTS + '/' + nome + '.png', fullPage: true }); };
+await page.goto('https://idealolimpico.com.br/atlas/admin-relatorio.html'); await page.evaluate(t => sessionStorage.setItem('atlas_adm_token', t), tAdm); await page.reload();
+await page.waitForSelector('#f-recorte'); await page.selectOption('#f-recorte', 'disciplina'); await page.selectOption('#f-valor', 'Geografia'); await page.click('#f-gerar');
+await page.waitForSelector('table.rel');
+ok('Tela Relatório: colunas da conferência', (await page.textContent('table.rel thead')).includes('Na fila p/ conferir') && (await page.textContent('table.rel thead')).includes('Conferidas'));
+await page.locator('table.rel tr', { hasText: 'Ana Geo' }).locator('button.conf-num').first().click();
+await page.waitForSelector('#conf-det .conf-lista tbody tr');
+ok('Tela Relatório: o número abre a lista das questões do professor', (await page.textContent('#conf-det h4')).includes('Ana Geo') && (await page.$$('#conf-det .conf-lista tbody tr')).length >= 1, await page.textContent('#conf-det'));
+await foto('relatorio-conferencia');
+await page.goto('https://idealolimpico.com.br/atlas/admin-enviar.html'); await page.waitForSelector('.abas-envio a.on');
+ok('Tela Enviar: abas "Uma questão por vez" e "Lote de provas antigas"', (await page.textContent('.abas-envio a.on')) === 'Uma questão por vez' && await page.isVisible('.abas-envio a[href="admin-enviar-lote.html"]'));
+await page.click('.abas-envio a[href="admin-enviar-lote.html"]'); await page.waitForSelector('.lote-secao #box-arquivo');
+ok('Tela Enviar: a aba do lote abre a seção do lote', (await page.textContent('.abas-envio a.on')) === 'Lote de provas antigas' && (await page.textContent('.lote-secao h2')) === 'Lote de provas antigas');
+await foto('enviar-lote-secao');
 ok('Tela: sem erros de JavaScript', errosJs.length === 0, errosJs.join(' | '));
 await browser.close(); server.close();
 

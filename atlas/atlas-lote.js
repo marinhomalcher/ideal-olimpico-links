@@ -565,6 +565,10 @@ function iniciarLote(){
   {const ps=new URLSearchParams(location.search),pv=(ps.get('prova')||'').trim(),nn=Number(ps.get('n'));
    if(pv&&Number.isInteger(nn)&&nn>0){ALVO={prova:pv,n:nn};status($('#app-status'),'Para abrir a questão Q'+String(nn).padStart(2,'0')+' da prova '+pv+', escolha o arquivo '+pv+'.lote.json (pasta INSERIR QUESTÕES ATLAS).')}}
   $('#arquivo').addEventListener('change',e=>{const f=e.target.files&&e.target.files[0];if(f)lerArquivo(f)});
+  {const bx=$('#box-arquivo');   // 07/12/2026: dá para arrastar o arquivo para a caixa
+   bx.addEventListener('dragover',e=>{e.preventDefault();bx.classList.add('arrastando')});
+   bx.addEventListener('dragleave',()=>bx.classList.remove('arrastando'));
+   bx.addEventListener('drop',e=>{e.preventDefault();bx.classList.remove('arrastando');const f=e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files[0];if(f)lerArquivo(f)})}
   $('#trocar').addEventListener('click',()=>{LOTE=null;RESULTADO={};CONFERIDA={};fecharInspecao();$('#arquivo').value='';$('#box-previa').hidden=true;$('#box-arquivo').hidden=false;$('#resultado').hidden=true;passo(1);status($('#app-status'),'')});
   $('#conferir').addEventListener('click',()=>{const n=proximaPendente();abrirInspecao(n===undefined?(paraConferir()[0]||{}).n:n)});
   $('#i-fechar').addEventListener('click',fecharInspecao);

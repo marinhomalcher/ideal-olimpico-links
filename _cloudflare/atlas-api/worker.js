@@ -3117,6 +3117,11 @@ async function relatorioProducao(env, url) {
     "SELECT e.usuario_id, COUNT(*) AS n FROM eventos e JOIN itens i ON i.id = e.item_id " +
     "WHERE e.acao = 'item_classificado' AND strftime('%Y', datetime(e.criado_em, '-3 hours')) = ? AND i.disciplina IN (" + marcas + ")" + (autorId ? ' AND e.usuario_id = ?' : '') + " GROUP BY e.usuario_id"
   ).bind(...args).all();
+  // 07/12/2026: a conferência do acervo, por professor (o estado de agora, sem filtro de ano: é uma fila).
+  const { results: conferencias } = await env.DB.prepare(
+    "SELECT c.professor_id, c.estado, COUNT(*) AS n FROM conferencias c JOIN itens i ON i.id = c.item_id " +
+    "WHERE i.disciplina IN (" + marcas + ")" + (autorId ? ' AND c.professor_id = ?' : '') + " GROUP BY c.professor_id, c.estado"
+  ).bind(...disciplinas, ...(autorId ? [autorId] : [])).all();
   // Professores ativos do recorte aparecem mesmo sem envio (para ver quem não está alimentando o banco).
   let pessoas;
   if (autorId) {
@@ -3133,18 +3138,36 @@ async function relatorioProducao(env, url) {
       id: p.id, nome: p.papel === 'adm' ? 'ADM' : p.nome,
       tipo: p.papel === 'adm' ? 'adm' : p.digitador === 1 ? 'digitador' : (p.papel === 'supervisor' ? 'supervisor' : 'professor'),
       disciplina: p.disciplina || '', ativo: p.ativo === 1,
-      meses: Array(12).fill(0), total: 0, aprovado: 0, analise: 0, ajustes: 0, descartado: 0, corrigidas: 0, classificadas: 0
+      meses: Array(12).fill(0), total: 0, aprovado: 0, analise: 0, ajustes: 0, descartado: 0, corrigidas: 0, classificadas: 0,
+      conf_esperando: 0, conf_conferida: 0, conf_problema: 0, conf_descarte: 0
     });
   }
   for (const r of meses) { const l = linhas.get(r.autor_id); if (l) { l.meses[r.mes - 1] += r.n; l.total += r.n; } }
   for (const r of situacoes) { const l = linhas.get(r.autor_id); if (l && r.situacao in l) l[r.situacao] += r.n; }
   for (const r of correcoes) { const l = linhas.get(r.autor_id); if (l) l.corrigidas += r.n; }
   for (const r of classificadas) { const l = linhas.get(r.usuario_id); if (l) l.classificadas += r.n; }
+  for (const r of conferencias) { const l = linhas.get(r.professor_id); if (l && ('conf_' + r.estado) in l) l['conf_' + r.estado] += r.n; }
   const ordemTipo = { professor: 0, supervisor: 0, digitador: 1, adm: 2 };
   const lista = [...linhas.values()].sort((a, b) => (ordemTipo[a.tipo] - ordemTipo[b.tipo]) || (b.total - a.total) || a.nome.localeCompare(b.nome, 'pt-BR'));
-  const totais = { meses: Array(12).fill(0), total: 0, aprovado: 0, analise: 0, ajustes: 0, descartado: 0, corrigidas: 0, classificadas: 0 };
-  for (const l of lista) { l.meses.forEach((n, k) => { totais.meses[k] += n; }); for (const k of ['total', 'aprovado', 'analise', 'ajustes', 'descartado', 'corrigidas', 'classificadas']) totais[k] += l[k]; }
+  const CONTAS = ['total', 'aprovado', 'analise', 'ajustes', 'descartado', 'corrigidas', 'classificadas', 'conf_esperando', 'conf_conferida', 'conf_problema', 'conf_descarte'];
+  const totais = { meses: Array(12).fill(0) };
+  for (const k of CONTAS) totais[k] = 0;
+  for (const l of lista) { l.meses.forEach((n, k) => { totais.meses[k] += n; }); for (const k of CONTAS) totais[k] += l[k]; }
   return { ok: true, ano, recorte, valor, areas: AREAS, disciplinas: DISCIPLINAS, linhas: lista, totais };
+}
+
+// As questões que um professor tem para conferir e as que já conferiu (07/12/2026, relatório de produtividade).
+async function conferenciasDoProfessor(env, url) {
+  const professorId = Number(url.searchParams.get('professor'));
+  if (!Number.isInteger(professorId) || professorId <= 0) throw new HttpError(400, 'Escolha o professor.');
+  const { results } = await env.DB.prepare(
+    "SELECT i.codigo, i.disciplina, i.situacao, c.estado, c.motivo, c.distribuido_em, c.respondido_em, " +
+    "substr(json_extract(v.dados, '$.comando'), 1, 300) AS comando, " +
+    "COALESCE(json_extract(v.dados, '$.assunto'), '') AS assunto " +
+    "FROM conferencias c JOIN itens i ON i.id = c.item_id JOIN item_versoes v ON v.item_id = i.id AND v.versao = i.versao_atual " +
+    "WHERE c.professor_id = ? ORDER BY (c.estado = 'esperando') DESC, c.respondido_em DESC, i.id LIMIT 1000"
+  ).bind(professorId).all();
+  return { ok: true, itens: results.map(r => ({ ...r, comando: textoCurto(r.comando) })) };
 }
 
 // ---------- retirada das questões autorais de professor desligado ----------
@@ -3556,6 +3579,7 @@ async function rotasAdm(request, env, path) {
     return { ok: true, versoes_com_imagem_antiga: r.n, r2: !!env.IMAGENS };
   }
   if (path === '/api/adm/relatorio' && request.method === 'GET') return await relatorioProducao(env, new URL(request.url));
+  if (path === '/api/adm/relatorio/conferencias' && request.method === 'GET') return await conferenciasDoProfessor(env, new URL(request.url));
   if (path === '/api/adm/itens/enviar' && request.method === 'POST') return await enviarSemClassificacao(env, request, await admUsuarioId(env), 'adm');
   if (path === '/api/adm/itens/grupo' && request.method === 'POST') return await criarGrupoSemClassificacao(env, request, await admUsuarioId(env), 'adm');
   if (path === '/api/adm/itens/repetidas' && request.method === 'POST') return await conferirRepetidasDoLote(env, request);
