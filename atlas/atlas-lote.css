@@ -26,6 +26,8 @@
 .lote .atlas-equation{display:inline;vertical-align:baseline;white-space:nowrap}.lote .atlas-equation .katex{font-size:1.15em}
 .lote .insp-q p:not(.ref):not(.texto-tit),.lote .insp-q .cmd{text-align:justify;text-align-last:left}   /* como sai no Word do Diagramador */
 .lote .insp-q img{max-width:100%;height:auto;display:block;margin:8px 0}
+.lote .insp-q table{border-collapse:collapse;margin:8px 0;max-width:100%;font-size:14px}.lote .insp-q td,.lote .insp-q th{border:1px solid #bfb3b6;padding:4px 8px;vertical-align:top;text-align:left}.lote .insp-q th{background:#f4eef0;font-weight:700}.lote .insp-q td p,.lote .insp-q th p{margin:0}
+.lote .insp-q .versos p{margin:0;text-align:left}.lote .insp-q .versos{margin:0 0 10px}
 .lote .insp-q>div>p{margin:0 0 10px}.lote .insp-q .cmd p{margin:0}
 .lote .insp-q .ref{font-size:11.5px;color:#4c4346;margin:4px 0 12px;text-align:right}.lote .insp-q .texto-tit{text-align:center;font-weight:700;margin:16px 0 6px;letter-spacing:.03em}.lote .insp-q .cmd{margin:10px 0;text-align:justify;text-align-last:left}
 .lote .insp-q .alts{list-style:none;padding:0;margin:0}.lote .insp-q .alts li{padding:6px;border-radius:6px;display:flex;gap:8px;align-items:baseline}
