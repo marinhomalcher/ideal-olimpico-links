@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
-<meta name="atlas-versao" content="20261206a"><script src="atlas-versao.js?v=20261206a" defer></script>
+<meta name="atlas-versao" content="20261207d"><script src="atlas-versao.js?v=20261207d" defer></script>
 <meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>ATLAS | Relatório de produtividade</title>
@@ -16,8 +16,16 @@
 .rel{min-width:1050px;font-size:13px}.rel th,.rel td{padding:7px 6px;text-align:center;white-space:nowrap}.rel th:first-child,.rel td:first-child{text-align:left;white-space:normal;min-width:180px;position:sticky;left:0;background:#fff}.rel td.zero{color:#c4b8bb}.rel tr.tot td{font-weight:bold;border-top:2px solid #98151d;background:#fbf6f7}.rel tr.tot td:first-child{background:#fbf6f7}.rel .sep{border-left:2px solid #eadde0}.rel td small{display:block;color:var(--muted);font-size:11px}.rel tr.inativo td:first-child{color:#8b7c80}
 .tipo{display:inline-block;margin-left:6px;border-radius:999px;padding:1px 7px;font-size:10.5px;font-weight:bold;vertical-align:1px}.tipo.digitador{background:#eef1fb;color:#2e4b8f}.tipo.adm{background:#fff4dc;color:#7a5600}.tipo.supervisor{background:#fbecef;color:#98151d}
 .legenda{font-size:12px;color:var(--muted);margin:12px 0 0}
+.rel th.conf,.rel td.conf{background:#f3f4fd}.rel th.conf{color:#3b44a8}
+.conf-num{border:0;background:none;color:#3b44a8;font:inherit;font-weight:bold;text-decoration:underline;cursor:pointer;padding:2px 6px}
+.rel tr.conf-on td{background:#eef0fb}
+.conf-caixa{background:#fbfaff;border:1px solid #dfe2f6;border-left:5px solid #4f5bd5;border-radius:14px;padding:12px 14px;margin-top:14px}.conf-fechar{margin-top:10px}.conf-caixa h4{margin:0 0 8px;color:#3b44a8;font-size:14px}
+.conf-lista{width:100%;border-collapse:collapse;font-size:12.5px}.conf-lista th{text-align:left;font-size:11px;color:#7b7075;padding:6px 8px;text-transform:uppercase}
+.conf-lista td{padding:7px 8px;border-top:1px solid #eceaf6;text-align:left;white-space:normal;position:static;background:none;min-width:0}.conf-lista td.cod{font-weight:bold;white-space:nowrap}.conf-lista td.enun{max-width:420px;color:#5d5054}
+.conf-lista small{display:block;color:#7b7075;margin-top:3px}
+.conf-tag{display:inline-block;border-radius:999px;padding:2px 9px;font-size:11.5px;font-weight:bold;white-space:nowrap}.conf-tag.esperando{background:#fff1d6;color:#8a5a00}.conf-tag.conferida{background:#dff5ee;color:#0e7a67}.conf-tag.problema{background:#fde3d6;color:#8a2d07}.conf-tag.descarte{background:#eee;color:#555}
 </style>
-<link rel="icon" type="image/png" href="atlas-favicon.png"><link rel="stylesheet" href="atlas-marca.css?v=20261206a"><link rel="stylesheet" href="atlas-visual.css?v=20261206a"></head>
+<link rel="icon" type="image/png" href="atlas-favicon.png"><link rel="stylesheet" href="atlas-marca.css?v=20261207d"><link rel="stylesheet" href="atlas-visual.css?v=20261207d"></head>
 <body class="vn vn-adm">
 <header><div class="brand"><img class="brand-atlas" src="atlas-horizontal-claro.png" alt="ATLAS"></div><div class="role"><a class="back-link" href="../adm/#atlas">← Voltar ao painel</a><span id="user-box" class="user" hidden><span id="user-email"></span><button type="button" class="secondary" id="logout">Sair</button></span><span id="role-label">Área do Administrador</span></div><img class="ideal-dir" src="ideal-logo-hd.png" alt="Ideal 50 anos"></header>
 
@@ -90,33 +98,65 @@ async function gerar(){const b=$('#f-gerar');b.disabled=true;msg('Gerando relat�
   try{const d=await api('/api/adm/relatorio?'+p.toString());ultimo=d;desenhar(d);msg('');$('#f-excel').disabled=false}
   catch(e){if(e.message!=='__sessao__')msg(e.message,true)}finally{b.disabled=false}}
 $('#f-gerar').addEventListener('click',gerar);
-function celula(n,cls=''){const td=document.createElement('td');td.textContent=String(n);if(!n)td.classList.add('zero');if(cls)td.classList.add(cls);return td}
+function celula(n,cls=''){const td=document.createElement('td');td.textContent=String(n);if(!n)td.classList.add('zero');if(cls)td.classList.add(...cls.split(' '));return td}
+/* Conferência do acervo (07/12/2026): cada número abre, logo abaixo do professor, a lista das questões */
+const CONF=['esperando','conferida','problema','descarte'];
+const NOME_CONF={esperando:'esperando',conferida:'conferida',problema:'com problema',descarte:'descarte'};
+function celulaConf(l,k,j){const n=l['conf_'+k]||0;const td=celula(n,j?'conf':'sep conf');
+  if(n){td.textContent='';const b=document.createElement('button');b.type='button';b.className='conf-num';b.textContent=String(n);b.title='Ver as questões';
+    b.addEventListener('click',()=>abrirConferencia(l,k,td.parentElement));td.append(b)}
+  return td}
+function dataCurta(s){if(!s)return '';const d=new Date(s);return isNaN(d)?'':d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit',timeZone:'America/Sao_Paulo'})}
+function diasDesde(s){const d=new Date(s);return isNaN(d)?0:Math.max(0,Math.floor((Date.now()-d.getTime())/86400000))}
+async function abrirConferencia(l,k,tr){
+  let caixa=$('#conf-det');const chave=l.id+':'+k;
+  for(const x of document.querySelectorAll('table.rel tr.conf-on'))x.classList.remove('conf-on');
+  if(caixa&&caixa.dataset.chave===chave){caixa.remove();return}
+  if(!caixa){caixa=document.createElement('div');caixa.id='conf-det';caixa.className='conf-caixa';$('#rel-tabela').after(caixa)}
+  caixa.dataset.chave=chave;tr.classList.add('conf-on');caixa.textContent='Carregando…';caixa.scrollIntoView({block:'nearest',behavior:'smooth'});
+  try{const d=await api('/api/adm/relatorio/conferencias?professor='+encodeURIComponent(l.id));
+    const itens=d.itens.filter(i=>i.estado===k);caixa.replaceChildren();
+    const h=document.createElement('h4');h.textContent=l.nome+' · '+itens.length+' '+(k==='esperando'?(itens.length===1?'questão na fila para conferir':'questões na fila para conferir'):NOME_CONF[k]);caixa.append(h);
+    const t=document.createElement('table');t.className='conf-lista';
+    t.innerHTML='<thead><tr><th>Código</th><th>Disciplina</th><th>Início do enunciado</th><th>Distribuída em</th><th>Situação</th><th>Classificou?</th></tr></thead>';
+    const tb=document.createElement('tbody');
+    for(const i of itens){const r=document.createElement('tr');
+      const c=(txt,cls)=>{const x=document.createElement('td');x.textContent=txt;if(cls)x.className=cls;r.append(x);return x};
+      c(i.codigo,'cod');c(i.disciplina);c(i.comando||'—','enun');c(dataCurta(i.distribuido_em));
+      const s=c('');const tag=document.createElement('span');tag.className='conf-tag '+i.estado;
+      const dd=diasDesde(i.distribuido_em);tag.textContent=i.estado==='esperando'?(dd?'esperando há '+dd+(dd===1?' dia':' dias'):'esperando desde hoje'):NOME_CONF[i.estado]+(i.respondido_em?' em '+dataCurta(i.respondido_em):'');s.append(tag);
+      if(i.motivo){const m=document.createElement('small');m.textContent=i.motivo;s.append(m)}
+      c(i.estado==='esperando'?'—':i.assunto?'sim · '+i.assunto:'não');tb.append(r)}
+    t.append(tb);caixa.append(t);const f=document.createElement('button');f.type='button';f.className='secondary conf-fechar';f.textContent='Fechar a lista';
+    f.addEventListener('click',()=>{caixa.remove();tr.classList.remove('conf-on')});caixa.append(f)}
+  catch(e){if(e.message!=='__sessao__')caixa.textContent=e.message}}
 function desenhar(d){
   $('#rel-titulo').textContent='Painel de produção · '+tituloRecorte(d);
   const t=d.totais;$('#rel-resumo').innerHTML='';
   for(const [txt,n] of [['enviadas',t.total],['aprovadas',t.aprovado],['em análise',t.analise],['com ajuste pedido',t.ajustes],['descartadas',t.descartado],['correções reenviadas',t.corrigidas],['classificadas pela força-tarefa',t.classificadas||0]]){const c=document.createElement('span');c.className='chip';c.textContent=n+' '+txt;$('#rel-resumo').append(c)}
-  const box=$('#rel-tabela');if(!d.linhas.length){box.innerHTML='<div class="empty">Nenhum professor ou questão neste recorte.</div>';return}
+  {const c=$('#conf-det');if(c)c.remove()}const box=$('#rel-tabela');if(!d.linhas.length){box.innerHTML='<div class="empty">Nenhum professor ou questão neste recorte.</div>';return}
   const tab=document.createElement('table');tab.className='rel';
-  tab.innerHTML='<thead><tr><th>Professor</th>'+MESES.map(m=>'<th>'+m+'</th>').join('')+'<th class="sep">Enviadas</th><th>Aprov.</th><th>Análise</th><th>Ajuste</th><th>Descart.</th><th class="sep">Corrig.</th><th>Classif.</th></tr></thead>';
+  tab.innerHTML='<thead><tr><th>Professor</th>'+MESES.map(m=>'<th>'+m+'</th>').join('')+'<th class="sep">Enviadas</th><th>Aprov.</th><th>Análise</th><th>Ajuste</th><th>Descart.</th><th class="sep">Corrig.</th><th>Classif.</th><th class="sep conf">Na fila p/ conferir</th><th class="conf">Conferidas</th><th class="conf">Com problema</th><th class="conf">Descarte</th></tr></thead>';
   const tb=document.createElement('tbody');
   for(const l of d.linhas){const tr=document.createElement('tr');if(!l.ativo)tr.className='inativo';const td=document.createElement('td');td.textContent=l.nome;
     if(NOME_TIPO[l.tipo]&&l.tipo!=='adm'){const s=document.createElement('span');s.className='tipo '+l.tipo;s.textContent=NOME_TIPO[l.tipo];td.append(s)}
     const sub=document.createElement('small');sub.textContent=l.tipo==='adm'?'Enviadas pela Administração':l.tipo==='digitador'?'Colaborador (digitação de questões)':(l.disciplina||'')+(l.ativo?'':' · inativo');td.append(sub);tr.append(td);
-    l.meses.forEach(n=>tr.append(celula(n)));tr.append(celula(l.total,'sep'),celula(l.aprovado),celula(l.analise),celula(l.ajustes),celula(l.descartado),celula(l.corrigidas,'sep'),celula(l.classificadas||0));tb.append(tr)}
-  const tr=document.createElement('tr');tr.className='tot';const td=document.createElement('td');td.textContent='Total';tr.append(td);t.meses.forEach(n=>tr.append(celula(n)));tr.append(celula(t.total,'sep'),celula(t.aprovado),celula(t.analise),celula(t.ajustes),celula(t.descartado),celula(t.corrigidas,'sep'),celula(t.classificadas||0));tb.append(tr);
+    l.meses.forEach(n=>tr.append(celula(n)));tr.append(celula(l.total,'sep'),celula(l.aprovado),celula(l.analise),celula(l.ajustes),celula(l.descartado),celula(l.corrigidas,'sep'),celula(l.classificadas||0));
+    CONF.forEach((k,j)=>tr.append(celulaConf(l,k,j)));tb.append(tr)}
+  const tr=document.createElement('tr');tr.className='tot';const td=document.createElement('td');td.textContent='Total';tr.append(td);t.meses.forEach(n=>tr.append(celula(n)));tr.append(celula(t.total,'sep'),celula(t.aprovado),celula(t.analise),celula(t.ajustes),celula(t.descartado),celula(t.corrigidas,'sep'),celula(t.classificadas||0));CONF.forEach((k,j)=>tr.append(celula(t['conf_'+k]||0,j?'conf':'sep conf')));tb.append(tr);
   tab.append(tb);box.replaceChildren(tab)}
 function carregarExcelJS(){return new Promise((ok,erro)=>{if(window.ExcelJS)return ok();const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js';s.integrity='sha384-Pqp51FUN2/qzfxZxBCtF0stpc9ONI6MYZpVqmo8m20SoaQCzf+arZvACkLkirlPz';s.crossOrigin='anonymous';s.onload=()=>ok();s.onerror=()=>erro(new Error('Não foi possível carregar o gerador de Excel. Tente de novo.'));document.head.append(s)})}
 $('#f-excel').addEventListener('click',async()=>{if(!ultimo)return;const b=$('#f-excel');b.disabled=true;msg('Gerando o Excel…');
   try{await carregarExcelJS();const d=ultimo;const wb=new ExcelJS.Workbook();wb.creator='ATLAS';const ws=wb.addWorksheet('Produção '+d.ano,{views:[{state:'frozen',xSplit:3,ySplit:4}]});
-    const cab=['Professor','Tipo','Disciplina',...MESES,'Enviadas','Aprovadas','Em análise','Ajuste pedido','Descartadas','Correções reenviadas','Classificadas'];
+    const cab=['Professor','Tipo','Disciplina',...MESES,'Enviadas','Aprovadas','Em análise','Ajuste pedido','Descartadas','Correções reenviadas','Classificadas','Na fila p/ conferir','Conferidas','Com problema','Descarte'];
     ws.mergeCells(1,1,1,cab.length);ws.getCell(1,1).value='ATLAS · Relatório de produtividade '+d.ano+' · '+tituloRecorte(d);ws.getCell(1,1).font={bold:true,size:14,color:{argb:'FF98151D'}};
     ws.mergeCells(2,1,2,cab.length);ws.getCell(2,1).value='Gerado em '+new Date().toLocaleString('pt-BR');ws.getCell(2,1).font={italic:true,color:{argb:'FF70676B'}};
     const h=ws.getRow(4);h.values=cab;h.font={bold:true,color:{argb:'FFFFFFFF'}};h.alignment={horizontal:'center',vertical:'middle',wrapText:true};h.height=32;
     h.eachCell(c=>{c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF98151D'}}});
     const tipoTxt={professor:'Professor',supervisor:'Supervisor',digitador:'Colaborador',adm:'ADM'};
     const linha=(v)=>{const r=ws.addRow(v);for(let k=4;k<=cab.length;k++)r.getCell(k).alignment={horizontal:'center'};return r};
-    for(const l of d.linhas)linha([l.nome,tipoTxt[l.tipo]||'',l.tipo==='adm'?'Todas':l.disciplina||'',...l.meses,l.total,l.aprovado,l.analise,l.ajustes,l.descartado,l.corrigidas,l.classificadas||0]);
-    const t=d.totais;const rt=linha(['Total','','',...t.meses,t.total,t.aprovado,t.analise,t.ajustes,t.descartado,t.corrigidas,t.classificadas||0]);rt.font={bold:true};rt.eachCell(c=>{c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFFBECEF'}};c.border={top:{style:'medium',color:{argb:'FF98151D'}}}});
+    for(const l of d.linhas)linha([l.nome,tipoTxt[l.tipo]||'',l.tipo==='adm'?'Todas':l.disciplina||'',...l.meses,l.total,l.aprovado,l.analise,l.ajustes,l.descartado,l.corrigidas,l.classificadas||0,l.conf_esperando||0,l.conf_conferida||0,l.conf_problema||0,l.conf_descarte||0]);
+    const t=d.totais;const rt=linha(['Total','','',...t.meses,t.total,t.aprovado,t.analise,t.ajustes,t.descartado,t.corrigidas,t.classificadas||0,t.conf_esperando||0,t.conf_conferida||0,t.conf_problema||0,t.conf_descarte||0]);rt.font={bold:true};rt.eachCell(c=>{c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFFBECEF'}};c.border={top:{style:'medium',color:{argb:'FF98151D'}}}});
     ws.getColumn(1).width=34;ws.getColumn(2).width=12;ws.getColumn(3).width=14;for(let k=4;k<=15;k++)ws.getColumn(k).width=7;for(let k=16;k<=cab.length;k++)ws.getColumn(k).width=12;
     const buf=await wb.xlsx.writeBuffer();const blob=new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
     const nome='ATLAS-producao-'+d.ano+(d.recorte==='todos'?'':'-'+tituloRecorte(d).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^A-Za-z0-9]+/g,'-'))+'.xlsx';
