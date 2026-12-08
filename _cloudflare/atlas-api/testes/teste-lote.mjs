@@ -260,6 +260,13 @@ ok('Tela: a equação aparece desenhada na inspeção, não como código',
     return !!desenho && !desenho.textContent.includes('_')}),
   await page.evaluate(()=>{const d=document.createElement('div');
     renderSeguro('<p><span class="atlas-equation" data-latex="S_{A}">S_{A}</span></p>',d);return d.innerHTML.slice(0,120)}));
+// 07/12/2026: tabela e versos aparecem na inspeção (antes a tela descartava a tabela e juntava as células numa linha)
+const tab = await page.evaluate(() => { const d = document.createElement('div');
+  renderSeguro('<table><thead><tr><th>Ano</th><th>Valor</th></tr></thead><tbody><tr><td colspan="2">Linha cheia</td></tr><tr><td onclick="x()">2025</td><td>10</td></tr></tbody></table><div class="versos"><p>Verso um</p><p>Verso dois</p></div><ul><li>item</li></ul><script>alert(1)</script>', d);
+  return { tds: d.querySelectorAll('td').length, ths: d.querySelectorAll('th').length, colspan: d.querySelector('td').getAttribute('colspan'),
+    onclick: !!d.querySelector('[onclick]'), versos: !!d.querySelector('div.versos'), li: d.querySelectorAll('li').length, script: !!d.querySelector('script') }; });
+ok('Tela: tabela aparece na inspeção com cabeçalho, células e colspan', tab.tds === 3 && tab.ths === 2 && tab.colspan === '2', JSON.stringify(tab));
+ok('Tela: bloco de versos e lista aparecem; script e onclick continuam fora', tab.versos && tab.li === 1 && !tab.script && !tab.onclick, JSON.stringify(tab));
 ok('Tela: o gabarito aparece marcado em verde', (await page.textContent('#i-alts li.certa')).includes('B'), await page.textContent('#i-alts li.certa'));
 await page.click('#i-editar');
 await page.waitForSelector('#i-edit:not([hidden])');

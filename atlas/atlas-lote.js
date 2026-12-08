@@ -286,8 +286,9 @@ let CONFERIDA={},ATUAL=null;
 function chaveConf(){return 'atlas_lote_conf_'+(LOTE?LOTE.prova+(LOTE.conserto?'#conserto'+LOTE.conserto:''):'')}
 function carregarConferidas(){try{CONFERIDA=JSON.parse(sessionStorage.getItem(chaveConf())||'{}')||{}}catch{CONFERIDA={}}}
 function guardarConferidas(){try{sessionStorage.setItem(chaveConf(),JSON.stringify(CONFERIDA))}catch{}}
-/* Mostra a questão sem usar innerHTML: só as marcas que a rotina gera (parágrafo, imagem colada, negrito/itálico). */
-const TAGS_OK={P:1,BR:1,B:1,I:1,EM:1,STRONG:1,U:1,SUP:1,SUB:1,IMG:1,DIV:1,SPAN:1};
+/* Mostra a questão sem usar innerHTML: só as marcas que a rotina gera (parágrafo, imagem colada, negrito/itálico).
+   Tabela e lista entraram em 07/12/2026: o editor, as Pendências e o Word do Diagramador já aceitavam; só esta tela descartava. */
+const TAGS_OK={P:1,BR:1,B:1,I:1,EM:1,STRONG:1,U:1,SUP:1,SUB:1,IMG:1,DIV:1,SPAN:1,UL:1,OL:1,LI:1,TABLE:1,THEAD:1,TBODY:1,TR:1,TD:1,TH:1};
 // imagem que já está guardada no ATLAS (a questão veio das Pendências do ADM): link assinado do servidor
 const IMG_DO_ATLAS=/^https:\/\/atlas-api\.marinhomalcher\.workers\.dev\/img\/[0-9a-f]{32}\?e=\d{1,12}&s=[0-9a-f]{64}$/;
 function renderSeguro(htmlTexto,destino){
@@ -309,6 +310,9 @@ function renderSeguro(htmlTexto,destino){
       try{formula.innerHTML=AtlasRich.mathMarkup(latex);}catch{formula.textContent=latex;}
       return formula}
     const el=document.createElement(no.tagName.toLowerCase());
+    // só o que muda o desenho: bloco de versos e célula que ocupa mais de uma linha/coluna
+    if(no.tagName==='DIV'&&no.classList.contains('versos'))el.className='versos';
+    if(no.tagName==='TD'||no.tagName==='TH')for(const at of ['colspan','rowspan']){const v=no.getAttribute(at);if(/^[1-9]\d?$/.test(v||''))el.setAttribute(at,v)}
     for(const f of no.childNodes){const c=copia(f);if(c)el.append(c)}
     return el;
   };
