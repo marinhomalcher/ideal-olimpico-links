@@ -100,7 +100,7 @@ const qQ = await aprovada({ assunto: 'Estequiometria', comando: 'Mols e massa mo
 const itemId = codigo => db.prepare('SELECT id FROM itens WHERE codigo = ?').get(codigo).id;
 
 let r = await call('/api/saude');
-ok('Schema 28', r.data.schema === '28', r.data.schema);
+ok('Schema 29', r.data.schema === '29', r.data.schema);
 { const m = new DatabaseSync(':memory:');
   m.exec(SQL.split('-- ---------- v23 ----------')[0]); m.exec(fs.readFileSync(REPO + '_cloudflare/atlas-api/migrations/0023_avaliacao_votos.sql', 'utf8'));
   ok('Migração 0023 cria avaliacao_votos sobre o schema 22 e marca a versão 23', m.prepare("SELECT COUNT(*) AS n FROM sqlite_master WHERE name = 'avaliacao_votos'").get().n === 1 && m.prepare("SELECT valor FROM meta WHERE chave = 'schema_versao'").get().valor === '23');
@@ -110,6 +110,17 @@ ok('Schema 28', r.data.schema === '28', r.data.schema);
   ok('Migração 0025 acrescenta as colunas das repetidas e a tabela repetidas_ignoradas sobre o schema 24 e marca a versão 25',
     ['busca','suspeita_id','suspeita','repetida_de_id'].every(c => m.prepare("SELECT COUNT(*) AS n FROM pragma_table_info('itens') WHERE name = ?").get(c).n === 1) &&
     m.prepare("SELECT COUNT(*) AS n FROM sqlite_master WHERE name = 'repetidas_ignoradas'").get().n === 1 && m.prepare("SELECT valor FROM meta WHERE chave = 'schema_versao'").get().valor === '25'); }
+{ const m = new DatabaseSync(':memory:');
+  m.exec(SQL.split('-- Carga horária (CH) dos professores')[0]);
+  const mig = fs.readFileSync(REPO + '_cloudflare/atlas-api/migrations/0029_carga_horaria.sql', 'utf8');
+  m.exec("INSERT INTO usuarios (id, nome, email, papel) VALUES (" + Number(mig.match(/WHERE id = (\d+)/)[1]) + ", 'Pessoa Fictícia', 'ficticia.ch@grupoideal.com.br', 'professor'), (99999, 'Outra Fictícia', 'outra.ch@grupoideal.com.br', 'professor')");
+  m.exec(mig);
+  const idMig = Number(mig.match(/WHERE id = (\d+)/)[1]), chMig = Number(mig.match(/SET carga_horaria = (\d+)/)[1]);
+  ok('Migração 0029 acrescenta a CH (carga_horaria) sobre o schema 28, preenche pelo número interno e marca a versão 29',
+    m.prepare("SELECT COUNT(*) AS n FROM pragma_table_info('usuarios') WHERE name = 'carga_horaria'").get().n === 1 &&
+    m.prepare('SELECT carga_horaria c FROM usuarios WHERE id = ?').get(idMig).c === chMig && m.prepare('SELECT carga_horaria c FROM usuarios WHERE id = 99999').get().c === null &&
+    m.prepare("SELECT valor FROM meta WHERE chave = 'schema_versao'").get().valor === '29');
+  ok('Migração 0029 não traz nomes nem e-mails (repositório público)', !/@|[A-ZÀ-Ú][a-zà-ú]+ [A-ZÀ-Ú][a-zà-ú]+/.test(mig.split(String.fromCharCode(10)).filter(l => l.startsWith('UPDATE')).join(' '))); }
 ok('Cópia de segurança inclui as tabelas da aprovação (etapas A e B)', /'professor_series', 'dias_nao_uteis', 'avaliacao_professores', 'avaliacao_visualizacoes', 'avaliacao_pedidos', 'avaliacao_mensagens', 'avaliacao_votos'/.test(fs.readFileSync(REPO + '_cloudflare/atlas-api/worker.js', 'utf8')));
 
 // ---- e-mail de aviso: só o aviso, sem a prova ----

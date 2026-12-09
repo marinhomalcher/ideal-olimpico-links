@@ -55,6 +55,13 @@ function lerLinha(l, n, h, atual) {
     if (nums.some(x => ![1, 2, 3].includes(x))) falha('Séries: use 1, 2 e/ou 3, separadas por vírgula (ex.: 1, 2).');
     else p.series = [...new Set(nums)].sort();
   }
+  // CH: só vale quando a planilha traz a coluna (undefined = modelo antigo, não mexe). Em branco = não informada.
+  if (l.ch !== undefined && l.ch !== null) {
+    const t = String(l.ch).trim();
+    const n = t === '' ? null : Number(t.replace(',', '.'));
+    if (n !== null && (!Number.isInteger(n) || n < 1 || n > 80)) falha('CH: informe o número de aulas por semana (inteiro de 1 a 80) ou deixe em branco.');
+    else p.ch = n;
+  }
   return { p, problemas };
 }
 
@@ -67,12 +74,13 @@ const soCadastroDaLinha = l => {
 /* O que a pessoa é hoje, só nas partes que a planilha controla, para saber se a linha muda algo. */
 const bancoAtual = x => x.digitador ? 'digitador' : x.disciplina ? (x.papel === 'supervisor' ? 'supervisor' : 'professor') : null;
 const seriesDe = x => (x.series || []).slice().sort();
-const retrato = x => JSON.stringify({ nome: x.nome, banco: bancoAtual(x), disciplina: x.disciplina || null, redacao: !!x.redacao.professor, series: seriesDe(x) });
+const retrato = x => JSON.stringify({ nome: x.nome, banco: bancoAtual(x), disciplina: x.disciplina || null, redacao: !!x.redacao.professor, series: seriesDe(x), ch: x.carga_horaria ?? null });
 const retratoDaLinha = (p, atual) => JSON.stringify({ nome: p.nome,
   banco: p.banco === undefined ? (atual ? bancoAtual(atual) : null) : p.banco,
   disciplina: p.banco === undefined ? (atual ? atual.disciplina || null : null) : p.disciplina,
   redacao: p.redacao || (atual ? !!atual.redacao.professor : false),
-  series: p.series !== undefined ? p.series : (atual ? seriesDe(atual) : []) });
+  series: p.series !== undefined ? p.series : (atual ? seriesDe(atual) : []),
+  ch: p.ch !== undefined ? p.ch : (atual ? atual.carga_horaria ?? null : null) });
 
 /* Prévia: confere a planilha inteira sem gravar nada. */
 export async function prepararPessoas(env, linhas, ano, h) {
@@ -129,6 +137,7 @@ export async function importarPessoas(env, prep, h) {
     }
     /* Séries só de quem é professor/supervisor do banco (na planilha ou já cadastrado assim). */
     if (p.series !== undefined && (p.banco === 'professor' || p.banco === 'supervisor' || (p.banco === undefined && p.atualDisciplina))) c.series = p.series;
+    if (p.ch !== undefined) c.carga_horaria = p.ch;
     /* Só quando a planilha escreveu Redação: marca a função mantendo a turma e as unidades de hoje. */
     if (p.redacao) {
       const r = p.atualRedacao || {};
