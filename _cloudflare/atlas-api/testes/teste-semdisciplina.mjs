@@ -16,6 +16,12 @@ const ANO = Number(new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Pau
 
 // ---- D1 falso (SQLite real) ----
 const db = new DatabaseSync(':memory:');
+
+// Desde 09/12/2026 a questão do lote só chega ao supervisor depois de passar pelo professor (conferência).
+// Simula a conferência ("tem problema", sem catalogar) de tudo o que o ADM/digitador mandou e ainda não passou por professor.
+const passarPeloProfessor = () => db.exec("INSERT OR IGNORE INTO conferencias (item_id, professor_id, estado, respondido_em) " +
+  "SELECT i.id, COALESCE((SELECT id FROM usuarios WHERE papel='professor' ORDER BY id LIMIT 1),(SELECT MIN(id) FROM usuarios)), 'problema', strftime('%Y-%m-%dT%H:%M:%SZ','now') " +
+  "FROM itens i JOIN usuarios u ON u.id = i.autor_id WHERE u.papel = 'adm' OR u.digitador = 1");
 db.exec('PRAGMA foreign_keys = ON;');
 db.exec(fs.readFileSync(REPO + '_cloudflare/atlas-api/schema.sql', 'utf8'));
 function stmt(sql, args = []) {
@@ -128,7 +134,7 @@ ok('Avisos: formato errado é recusado', r.status===400, r.status);
 r=await call('/api/itens/digitador',{method:'POST',token:tHel,body:{disciplina:'Matemática',dados:C('Digitador tenta mandar aviso'),avisos:AV}});
 const xDigAv=r.data.item.codigo;
 // 3) filas
-r=await call('/api/supervisor/fila?situacao=analise',{token:tSupMat});
+passarPeloProfessor();r=await call('/api/supervisor/fila?situacao=analise',{token:tSupMat});
 let cods=r.data.itens.map(i=>i.codigo);
 ok('Fila do Supervisor de Matemática tem as X de Matemática e não a sem disciplina', cods.includes(xMat)&&cods.includes(xAdm)&&!cods.includes(xSem), cods.join(','));
 {const fa=r.data.itens.find(i=>i.codigo===xAv),fd=r.data.itens.find(i=>i.codigo===xDigAv),fp=r.data.itens.find(i=>i.codigo===mProf);
@@ -136,7 +142,7 @@ ok('Avisos: fila do supervisor conta 2 avisos', fa&&fa.avisos_importacao===2, JS
 ok('Avisos: os do digitador valem (ele envia lotes desde 02/12/2026); professor não tem avisos', fd&&fd.avisos_importacao===2&&fp&&fp.avisos_importacao===0, JSON.stringify([fd&&fd.avisos_importacao,fp&&fp.avisos_importacao]));}
 r=await call('/api/itens/'+xAv,{token:tSupMat});
 ok('Avisos: detalhe devolve os avisos com o trecho', r.data.item.avisos_importacao.length===2&&r.data.item.avisos_importacao[0].trecho==='três'&&r.data.item.avisos_importacao[0].sugestao==='dura cerca de três séculos', JSON.stringify(r.data.item.avisos_importacao));
-r=await call('/api/supervisor/fila?situacao=analise',{token:tMarcio});
+passarPeloProfessor();r=await call('/api/supervisor/fila?situacao=analise',{token:tMarcio});
 ok('Outra disciplina não vê nenhuma delas', !r.data.itens.some(i=>[xSem,xMat,xAdm].includes(i.codigo)));
 r=await call('/api/adm/sem-disciplina',{token:tAdm});
 ok('ADM: lista "Sem disciplina" tem 1 questão, do digitador', r.status===200&&r.data.itens.length===1&&r.data.itens[0].codigo===xSem&&r.data.itens[0].autor_tipo==='digitador'&&!r.data.itens[0].devolvida_de, JSON.stringify(r.data.itens));
@@ -152,7 +158,7 @@ r=await call('/api/supervisor/itens/'+xMat+'/devolver-adm',{method:'POST',token:
 ok('Devolver com versão antiga é recusado', r.status===409, r.status);
 r=await call('/api/supervisor/itens/'+xMat+'/devolver-adm',{method:'POST',token:tSupMat,body:{versao:await verDe(xMat)}});
 ok('Supervisor devolve questão do digitador ao ADM', r.status===200&&r.data.item.disciplina==='Sem disciplina', JSON.stringify(r.data));
-r=await call('/api/supervisor/fila?situacao=analise',{token:tSupMat});
+passarPeloProfessor();r=await call('/api/supervisor/fila?situacao=analise',{token:tSupMat});
 ok('Devolvida sai da fila do supervisor', !r.data.itens.some(i=>i.codigo===xMat));
 r=await call('/api/adm/sem-disciplina',{token:tAdm});
 const dev=r.data.itens.find(i=>i.codigo===xMat);
@@ -166,7 +172,7 @@ r=await call('/api/adm/itens/'+xSem+'/disciplina',{method:'POST',token:tAdm,body
 ok('ADM define a disciplina', r.status===200&&r.data.item.disciplina==='Matemática', JSON.stringify(r.data));
 r=await call('/api/adm/itens/'+xSem+'/disciplina',{method:'POST',token:tAdm,body:{disciplina:'Física'}});
 ok('Não redefine questão que já tem disciplina', r.status===409);
-r=await call('/api/supervisor/fila?situacao=analise',{token:tSupMat});
+passarPeloProfessor();r=await call('/api/supervisor/fila?situacao=analise',{token:tSupMat});
 ok('Questão definida entra na fila do supervisor (ainda com X)', r.data.itens.some(i=>i.codigo===xSem));
 r=await call('/api/adm/sem-disciplina',{token:tAdm});ok('Lista do ADM diminui', r.data.itens.length===1);
 // 6) aprovação: X vira a letra da disciplina, mesmos números
@@ -232,11 +238,11 @@ ok('Tela Sup: questão de professor não tem "Devolver ao ADM"', await page.isHi
 await page.click('#back');await page.waitForSelector('#list table');
 ok('Tela Sup: selo "⚠ 2 avisos" na fila', (await page.textContent('#list')).includes('⚠ 2 avisos'));
 await page.evaluate(c=>openItem(c),xAv);await page.waitForSelector('#details:not([hidden]) .aviso-imp');
-ok('Tela Sup: quadro "Aviso da importação" com as 2 linhas', (await page.$$('.aviso-imp tbody tr')).length===2&&(await page.textContent('.aviso-imp')).includes('dura cerca de três séculos'));
+ok('Tela Sup: quadro "Aviso da importação" com as 2 linhas', (await page.$$('.aviso-imp tbody tr')).length===2&&(await page.textContent('.aviso-imp:has(table)')).includes('dura cerca de três séculos'));
 ok('Tela Sup: trecho grifado na questão (fora do quadro)', await page.$$eval('#item-content mark.trecho-aviso',m=>m.length===1&&m[0].textContent==='três'&&!m[0].closest('.aviso-imp')));
 await page.screenshot({path:S+'aviso-importacao.png',fullPage:true});
 await page.click('#back');await page.evaluate(c=>openItem(c),mProf);await page.waitForSelector('#details:not([hidden])');
-ok('Tela Sup: questão sem aviso não mostra o quadro', !(await page.$('.aviso-imp')));
+ok('Tela Sup: questão sem aviso não mostra o quadro', !(await page.$('.aviso-imp:has(table)')));
 await page.click('#back');await page.evaluate(c=>openItem(c),xTela);await page.waitForSelector('#details:not([hidden])');
 ok('Tela Sup: questão do digitador tem "Devolver ao ADM"', await page.isVisible('#devolver-adm'));
 await page.click('#devolver-adm');
