@@ -261,6 +261,36 @@ function limparColado(t){return String(t||'').replace(/\r\n?/g,'\n').split('\n')
 const AVISO_SEM_ACAO=/recortad|corrigiu esta quest|estava marcada em|letras eram autom/i;
 /* 04/12/2026: não repete o rótulo quando o problema já diz a mesma coisa ("Referência: sem referência no Word…"). */
 function rotuloAviso(a){const sem=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();const onde=String(a&&a.onde||'').trim();if(!onde)return '';const palavra=sem(onde).split(/\s+/)[0];return palavra&&sem(a.problema).includes(palavra)?'':onde+': '}
+/* 09/12/2026 (Marinho): cada aviso vira uma frase direta, "Falta …" ou "Verifique …", com o lugar dentro da frase. */
+function lugarAviso(onde,prep){const o=String(onde||'').trim();if(!o)return '';const m=o.charAt(0).toLowerCase()+o.slice(1);const sem=m.normalize('NFD').replace(/[̀-ͯ]/g,'');
+  const art=/^alternativas\b/.test(sem)?'as':/^(alternativa|referencia|imagem|origem|montagem|figura|tabela|legenda|fonte)\b/.test(sem)?'a':/^(comando|enunciado|texto|gabarito|titulo|grafico|mapa)\b/.test(sem)?'o':'';
+  if(!prep)return art?art+' '+m:m;return art?({a:'na',o:'no',as:'nas'})[art]+' '+m:'em '+m}
+function fraseAviso(a){const onde=String(a&&a.onde||'').trim();let p=String(a&&a.problema||'').trim().replace(/\s+/g,' ');
+  const n=p.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();const ponto=t=>/[.!?…]$/.test(t)?t:t+'.';
+  const no=lugarAviso(onde,true),obj=lugarAviso(onde,false);const em=no?' '+no:'';
+  if(/^ressalva/i.test(onde))return ponto(onde+': '+p);
+  if(/^origem$/i.test(onde))return ponto('Origem: '+p);
+  let m;
+  if(/sem referencia/.test(n))return 'Falta '+(obj||'a referência')+(/autoria/.test(n)?' (ou confirme que o texto é autoral)':'')+'.';
+  if(/sem ano de publicacao/.test(n))return 'Falta o ano de publicação'+(em||' na referência')+'.';
+  if(/^(referencia )?sem cidade\s*\/\s*editora/.test(n))return 'Falta a cidade e a editora'+(em||' na referência')+'.';
+  if(/falta a data de acesso/.test(n))return 'Falta a data de acesso'+(em||' na referência')+'.';
+  if(/falta "?disponivel em/.test(n))return 'Falta o "Disponível em:"'+(em||' na referência')+'.';
+  if((m=p.match(/sugerido pela IA \(([A-E])\)/i)))return 'Verifique o gabarito: a IA sugeriu '+m[1]+' e não há gabarito oficial.';
+  if((m=p.match(/s[óo] por uma IA \(([A-E])\)/i)))return 'Verifique o gabarito: só uma IA sugeriu '+m[1]+'; a outra não confirmou.';
+  if(/nao traz o gabarito|sem gabarito oficial/.test(n))return 'Falta o gabarito oficial: confira a alternativa certa.';
+  if(/anulada/.test(n))return ponto('Verifique o gabarito: '+p.charAt(0).toLowerCase()+p.slice(1));
+  if(/^gabarito duvidoso\.?$/.test(n))return 'Verifique o gabarito.';
+  if((m=n.match(/^(erro de )?(digitacao|concordancia)\b\s*[:.]?\s*/))){const resto=p.slice(m[0].length).trim();return ponto('Verifique a '+(m[2]==='digitacao'?'digitação':'concordância')+em+(resto?': '+resto:''))}
+  if(/truncad|cortad/.test(n)&&n.length<40)return 'Verifique '+(obj||'o texto')+': parece cortado.';
+  if(/vazio\.?$/.test(n)&&n.length<40)return 'Falta '+(obj||'o texto')+'.';
+  if(/^falta\b/.test(n)){const base=p.replace(/[.!?…]+$/,'');const ja=no&&n.includes(onde.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().split(/\s+/)[0]);return ponto('F'+base.slice(1)+(ja?'':em))}
+  if(/^verifique\b|^confira\b|^conferir\b/.test(n))return ponto(p.charAt(0).toUpperCase()+p.slice(1));
+  if(/^(referencia|endereco) (quebrad|incomplet)/.test(n))return 'Verifique '+(/^endereco/.test(n)?'o endereço'+(em||' da referência'):(obj||'a referência'))+': está '+(/quebrad/.test(n)?(/^endereco/.test(n)?'quebrado':'quebrada'):(/^endereco/.test(n)?'incompleto':'incompleta'))+'.';
+  const prim=p.length>1&&p.charAt(1)===p.charAt(1).toLowerCase()?p.charAt(0).toLowerCase()+p.slice(1):p;
+  const palavra=onde.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().split(/[\s-]+/)[0];
+  if(palavra&&n.includes(palavra.replace(/s$/,'')))return ponto('Verifique: '+prim);
+  return ponto('Verifique '+(obj||'a questão')+': '+prim)}
 function avisosUteis(lista){return(Array.isArray(lista)?lista:[]).filter(a=>!AVISO_SEM_ACAO.test((a&&a.onde||'')+' '+(a&&a.problema||'')))}
-window.AtlasRich={rotuloAviso,recolherRef,avisosUteis,alternativasRepetidas,setup,clean,oldText,mathMarkup,ids,formatarReferencia,textosHTML,altRefHTML,refHTML,extras,barraLargura};
+window.AtlasRich={rotuloAviso,fraseAviso,recolherRef,avisosUteis,alternativasRepetidas,setup,clean,oldText,mathMarkup,ids,formatarReferencia,textosHTML,altRefHTML,refHTML,extras,barraLargura};
 })();
