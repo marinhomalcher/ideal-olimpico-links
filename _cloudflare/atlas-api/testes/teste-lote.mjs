@@ -283,7 +283,7 @@ ok('Tela: o gabarito escolhido na edição passa a valer', (await page.textConte
 await page.click('#i-aprovar');
 await page.waitForFunction(() => document.querySelector('#i-tit').textContent.includes('02'));
 ok('Tela: aprovar leva à próxima e conta 1 conferida', (await page.textContent('#conf-n')) === '1', await page.textContent('#conf-n'));
-ok('Tela: a questão com aviso mostra o aviso na inspeção', await page.isVisible('#i-avisos') && (await page.textContent('#i-avisos')).includes('Espaço duplo no enunciado (pode faltar uma palavra)'));
+ok('Tela: a questão com aviso mostra o aviso na inspeção, em frase direta (Verifique …)', await page.isVisible('#i-avisos') && (await page.textContent('#i-avisos')).includes('Verifique a imagem: espaço duplo no enunciado (pode faltar uma palavra).'));
 ok('Tela: com dois textos de apoio, aparecem TEXTO I e TEXTO II', await page.$$eval('#i-base .texto-tit', t => t.map(x => x.textContent).join(',') === 'TEXTO I,TEXTO II'), await page.$$eval('#i-base .texto-tit', t => t.map(x => x.textContent).join(',')));
 ok('Tela: cada texto fica com a sua referência', await page.$$eval('#i-base .ref', r => r.length === 2 && r[0].textContent.includes('exemplo.test/figura') && r[1].textContent.includes('OUTRO AUTOR')), await page.$$eval('#i-base .ref', r => r.map(x => x.textContent.slice(0, 30))));
 ok('Tela: a imagem da questão aparece na inspeção', await page.$eval('#i-base img', im => im.naturalWidth > 0 || im.complete));
