@@ -16,6 +16,12 @@ const ANO = Number(new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Pau
 
 // ---- D1 falso (SQLite real) ----
 const db = new DatabaseSync(':memory:');
+
+// Desde 09/12/2026 a questão do lote só chega ao supervisor depois de passar pelo professor (conferência).
+// Simula a conferência ("tem problema", sem catalogar) de tudo o que o ADM/digitador mandou e ainda não passou por professor.
+const passarPeloProfessor = () => db.exec("INSERT OR IGNORE INTO conferencias (item_id, professor_id, estado, respondido_em) " +
+  "SELECT i.id, COALESCE((SELECT id FROM usuarios WHERE papel='professor' ORDER BY id LIMIT 1),(SELECT MIN(id) FROM usuarios)), 'problema', strftime('%Y-%m-%dT%H:%M:%SZ','now') " +
+  "FROM itens i JOIN usuarios u ON u.id = i.autor_id WHERE u.papel = 'adm' OR u.digitador = 1");
 db.exec('PRAGMA foreign_keys = ON;');
 db.exec(fs.readFileSync(REPO + '_cloudflare/atlas-api/schema.sql', 'utf8'));
 function stmt(sql, args = []) {
@@ -120,7 +126,7 @@ const cA=r.data.item.codigo;
 r=await call('/api/adm/itens/enviar',{method:'POST',body:{disciplina:'Literatura',dados:conteudo}});
 ok('Envio do ADM exige login', r.status===401);
 // ----- supervisor -----
-r=await call('/api/supervisor/fila?situacao=analise',{token:tMarcio});
+passarPeloProfessor();r=await call('/api/supervisor/fila?situacao=analise',{token:tMarcio});
 let it=r.data.itens.find(i=>i.codigo===cA);
 ok('Fila do Supervisor marca "classificar" e autor ADM', it&&it.classificar===1&&it.autor_tipo==='adm', JSON.stringify(it).slice(0,200));
 let det=(await call('/api/itens/'+cA,{token:tMarcio})).data.item;
@@ -273,7 +279,7 @@ ok('Tela Cadastros: supervisores não oferecem digitador', !(await page.textCont
 // --- Supervisor ---
 await page.evaluate(()=>{sessionStorage.clear();localStorage.removeItem('atlas_user_auth')});
 db.exec('DELETE FROM login_rate_limits');await page.goto('https://idealolimpico.com.br/atlas/');await page.click('[data-role="Supervisor"]');await page.fill('#email','sup.mat');await page.click('#loginButton');await page.waitForSelector('#code-step:not([hidden])');await page.fill('#code',lastCode());await page.click('#verifyButton');
-await page.waitForURL(/supervisor\.html/);await page.waitForSelector('.selo-classificar');
+passarPeloProfessor();await page.waitForURL(/supervisor\.html/);await page.waitForSelector('.selo-classificar');
 ok('Tela Sup: selo CLASSIFICAR na fila', (await page.$$('.selo-classificar')).length>=1);
 ok('Tela Sup: autor aparece como Digitador, sem o nome', (await page.textContent('#queue, body')).includes('Digitador'));
 await page.locator('tr:has(.selo-classificar) button, tr:has(.selo-classificar) a').first().click();

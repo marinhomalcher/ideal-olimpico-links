@@ -89,6 +89,12 @@ ok('ADM vê o que há para distribuir, por disciplina', r.status === 200 && r.da
 ok('A questão escrita pela professora não entra na conferência', r.data.disciplinas.Geografia.a_distribuir === 7);
 ok('Disciplina sem professor aparece, mas sem ninguém para dividir', r.data.disciplinas.Sociologia.a_distribuir === 1 && r.data.disciplinas.Sociologia.professores.length === 0);
 
+r = await call('/api/supervisor/fila?situacao=analise', { token: tSup });
+ok('Antes de distribuir, a questão do lote não aparece na fila do supervisor (09/12/2026)',
+  r.status === 200 && !r.data.itens.some(i => codigos.includes(i.codigo)) && r.data.itens.some(i => i.codigo === rProf.data.item.codigo), JSON.stringify(r.data.itens?.map(i => i.codigo)));
+{ const tSoc = await tok('sup.soc@grupoideal.com.br'); const rs = await call('/api/supervisor/fila?situacao=analise', { token: tSoc });
+  ok('Disciplina sem professor (Sociologia): a questão do lote vai direto ao supervisor', rs.status === 200 && rs.data.itens.length === 1, JSON.stringify(rs.data).slice(0, 160)); }
+
 r = await call('/api/adm/conferencia/previa', { method: 'POST', token: tAdm, body: { disciplina: 'Geografia' } });
 ok('Prévia divide em roda, o mais parelho possível', r.status === 200 && r.data.divisao.map(p => p.questoes).sort().join(',') === '2,2,3', JSON.stringify(r.data.divisao));
 

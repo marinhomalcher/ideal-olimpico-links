@@ -1521,8 +1521,13 @@ async function rotasSupervisor(request, env, path, url) {
     await preencherIndices(env, user.disciplina);
     // Questões do ADM/digitador já classificadas pela força-tarefa vêm primeiro ("Pronta para aprovar").
     // Enquanto está na mão do professor (primeira conferência), a questão não aparece aqui.
+    // Questão do lote (ADM/digitador, sem classificação) que ainda nem foi distribuída aos professores
+    // também não aparece: ela passa primeiro pelo professor (Marinho, 09/12/2026). Exceção: disciplina sem
+    // nenhum professor com acesso (ex.: Sociologia) continua indo direto ao supervisor (decisão de 30/11/2026).
     const { results } = await env.DB.prepare(SQL_RESUMO_ITEM + "WHERE i.disciplina = ? AND i.situacao = ? " +
-      "AND i.id NOT IN (SELECT item_id FROM conferencias WHERE estado = 'esperando') ORDER BY (classificada_por IS NOT NULL AND NOT classificar) DESC, i.atualizado_em ASC, i.id ASC LIMIT 300")
+      "AND i.id NOT IN (SELECT item_id FROM conferencias WHERE estado = 'esperando') " +
+      "AND NOT (i.id IN (SELECT id FROM (" + SQL_A_DISTRIBUIR + ")) AND EXISTS (SELECT 1 FROM usuarios u2 WHERE u2.papel = 'professor' " +
+      "AND u2.disciplina = i.disciplina AND " + SQL_PROFESSOR_COM_ACESSO + ")) ORDER BY (classificada_por IS NOT NULL AND NOT classificar) DESC, i.atualizado_em ASC, i.id ASC LIMIT 300")
       .bind(user.disciplina, situacao).all();
     return { ok: true, disciplina: user.disciplina, itens: results.map(({ id, grupo_id, tags, ...r }) => ({ ...r, tags: tags ? JSON.parse(tags) : [] })) };
   }
