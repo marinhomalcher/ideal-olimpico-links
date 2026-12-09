@@ -17,7 +17,7 @@ import { tabelaDeCodigos } from './codigo-supervisor.js';
 export async function listarPessoas(env) {
   const codigos = (await tabelaDeCodigos(env, { obrigatorio: false })).porId; // código que o Supervisor vê no lugar do nome
   const pessoas = (await env.DB.prepare(
-    "SELECT id, nome, email, disciplina, papel, ativo, digitador, acesso_ate, classificador, diagramador FROM usuarios WHERE papel IN ('professor','supervisor') ORDER BY nome COLLATE NOCASE"
+    "SELECT id, nome, email, disciplina, papel, ativo, digitador, acesso_ate, classificador, diagramador, carga_horaria FROM usuarios WHERE papel IN ('professor','supervisor') ORDER BY nome COLLATE NOCASE"
   ).all()).results;
   const equipe = new Map((await env.DB.prepare('SELECT usuario_id, professor, digitalizador, ativo FROM redacao_equipe').all()).results.map(e => [e.usuario_id, e]));
   const turmas = (await env.DB.prepare('SELECT usuario_id, turma_id FROM redacao_professor_turmas').all()).results;
@@ -40,7 +40,15 @@ export async function listarPessoas(env) {
   });
 }
 
-/* Cria (id = null) ou altera uma pessoa. Só mexe nas partes enviadas: banco, redacao, coordenacao, series, diagramador. */
+/* CH (carga horária): aulas por semana no Grupo Ideal; vazio = não informado. Usada na distribuição proporcional (09/12/2026). */
+export function limparCargaHoraria(v) {
+  if (v === null || v === undefined || String(v).trim() === '') return null;
+  const n = Number(String(v).trim().replace(',', '.'));
+  if (!Number.isInteger(n) || n < 1 || n > 80) erro(400, 'CH: informe o número de aulas por semana (inteiro de 1 a 80) ou deixe em branco.');
+  return n;
+}
+
+/* Cria (id = null) ou altera uma pessoa. Só mexe nas partes enviadas: banco, redacao, coordenacao, series, diagramador, carga_horaria. */
 export async function salvarPessoa(env, id, body, h) {
   const { limparNome, limparEmail, limparAcessoAte, emailEmUso, DISCIPLINAS, registrar, sessao } = h;
   if (!body || typeof body !== 'object') erro(400, 'Dados inválidos.');
@@ -59,7 +67,7 @@ export async function salvarPessoa(env, id, body, h) {
       .bind(nome, email, limparAcessoAte(body.acesso_ate)).run();
     id = r.meta?.last_row_id;
   }
-  const atual = await env.DB.prepare("SELECT id, nome, email, disciplina, papel, ativo, digitador, acesso_ate, classificador, diagramador FROM usuarios WHERE id = ? AND papel IN ('professor','supervisor')").bind(id).first();
+  const atual = await env.DB.prepare("SELECT id, nome, email, disciplina, papel, ativo, digitador, acesso_ate, classificador, diagramador, carga_horaria FROM usuarios WHERE id = ? AND papel IN ('professor','supervisor')").bind(id).first();
   if (!atual) erro(404, 'Pessoa não encontrada.');
   const nome = body.nome !== undefined ? limparNome(body.nome) : atual.nome;
   const email = body.email !== undefined ? limparEmail(body.email) : atual.email;
@@ -67,6 +75,7 @@ export async function salvarPessoa(env, id, body, h) {
   const ativo = body.ativo !== undefined ? (body.ativo ? 1 : 0) : atual.ativo;
   const acessoAte = body.acesso_ate !== undefined ? limparAcessoAte(body.acesso_ate) : atual.acesso_ate;
   let { disciplina, digitador, classificador, diagramador } = atual;
+  const cargaHoraria = body.carga_horaria !== undefined ? limparCargaHoraria(body.carga_horaria) : (atual.carga_horaria ?? null);
   if (body.diagramador !== undefined) diagramador = body.diagramador ? 1 : 0;
   if (body.banco !== undefined) {
     const b = body.banco;
@@ -86,8 +95,8 @@ export async function salvarPessoa(env, id, body, h) {
   if (profRedacao && disciplina && !LINGUAGENS.includes(disciplina)) {
     erro(400, 'Professor de redação só pode ser quem não tem disciplina no banco de questões ou é da área de linguagens (' + LINGUAGENS.join(', ') + ').');
   }
-  const ops = [env.DB.prepare('UPDATE usuarios SET nome = ?, email = ?, disciplina = ?, ativo = ?, papel = ?, digitador = ?, acesso_ate = ?, classificador = ?, diagramador = ? WHERE id = ?')
-    .bind(nome, email, disciplina, ativo, papel, digitador, acessoAte, classificador, diagramador, id)];
+  const ops = [env.DB.prepare('UPDATE usuarios SET nome = ?, email = ?, disciplina = ?, ativo = ?, papel = ?, digitador = ?, acesso_ate = ?, classificador = ?, diagramador = ?, carga_horaria = ? WHERE id = ?')
+    .bind(nome, email, disciplina, ativo, papel, digitador, acessoAte, classificador, diagramador, cargaHoraria, id)];
   if (!classificador || !ativo || disciplina !== atual.disciplina) ops.push(env.DB.prepare('DELETE FROM reservas WHERE usuario_id = ?').bind(id));
   // Devolve só a conferência pendente. As respostas já concluídas guardam seu autor.
   if (!ativo || digitador || !disciplina || disciplina !== atual.disciplina)
@@ -141,7 +150,7 @@ export async function salvarPessoa(env, id, body, h) {
   }
   await env.DB.batch(ops);
   await registrar(env, 'pessoa_salva', { adm: sessao.email, id, nome, email, ativo, disciplina, digitador, classificador, diagramador,
-    redacao: body.redacao, coordenacao: body.coordenacao, series: body.series });
+    redacao: body.redacao, coordenacao: body.coordenacao, series: body.series, carga_horaria: cargaHoraria });
   return id;
 }
 

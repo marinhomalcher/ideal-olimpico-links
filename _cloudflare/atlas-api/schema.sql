@@ -811,3 +811,10 @@ CREATE TABLE IF NOT EXISTS item_medidas (
 );
 
 UPDATE meta SET valor = '28' WHERE chave = 'schema_versao';
+
+-- Carga horária (CH) dos professores (09/12/2026, pedido do Marinho): número de aulas por semana no
+-- Grupo Ideal, usado para distribuir as questões do lote em proporção à CH (quem tem mais aulas recebe mais).
+-- Vazio = não informado (na distribuição, entra com a média da disciplina). Só ACRESCENTA uma coluna.
+ALTER TABLE usuarios ADD COLUMN carga_horaria INTEGER;
+
+UPDATE meta SET valor = '29' WHERE chave = 'schema_versao';

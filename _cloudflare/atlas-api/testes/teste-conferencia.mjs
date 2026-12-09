@@ -196,6 +196,26 @@ ok('ADM devolve à fila a parte de quem não vai conferir', r.status === 200 && 
 r = await call('/api/adm/conferencia', { token: tAdm });
 ok('O que foi devolvido volta a esperar distribuição', r.data.disciplinas.Geografia.a_distribuir >= 1, JSON.stringify(r.data.disciplinas.Geografia));
 
+// 09/12/2026: divisão proporcional à CH (aulas por semana); sem CH = média da disciplina
+{ db.exec("INSERT INTO usuarios (nome, email, disciplina, papel, ativo, digitador, carga_horaria) VALUES " +
+    "('Fil Trinta', 'fil.trinta@grupoideal.com.br', 'Filosofia', 'professor', 1, 0, 30), " +
+    "('Fil Dez', 'fil.dez@grupoideal.com.br', 'Filosofia', 'professor', 1, 0, 10), " +
+    "('Fil Sem CH', 'fil.semch@grupoideal.com.br', 'Filosofia', 'professor', 1, 0, NULL)");
+  const PAL = ['Sócrates', 'Platão', 'Aristóteles', 'Descartes', 'Kant', 'Hegel', 'Nietzsche', 'Sartre', 'Hume', 'Locke', 'Rousseau', 'Espinosa', 'Pascal', 'Agostinho', 'Tomás', 'Bacon', 'Hobbes', 'Leibniz', 'Marx', 'Comte'];
+  for (let n = 0; n < 12; n++) {
+    const w = k => PAL[(n * 5 + k) % PAL.length] + ' ' + (n * 7 + k) + ' ' + ['ética', 'lógica', 'estética', 'política', 'metafísica'][k];
+    const dados = { etapa: 'em', comando: '<p>Pergunta inédita número ' + n + ' sobre ' + PAL[n] + ' e o tema ' + w(0) + '</p>', 'alt-a': '<p>' + w(0) + '</p>', 'alt-b': '<p>' + w(1) + '</p>', 'alt-c': '<p>' + w(2) + '</p>', 'alt-d': '<p>' + w(3) + '</p>', 'alt-e': '<p>' + w(4) + '</p>', gabarito: 'A' };
+    const e = await call('/api/adm/itens/enviar', { method: 'POST', token: tAdm, body: { disciplina: 'Filosofia', dados } });
+    if (e.status !== 200) console.log('envio Filosofia', n, e.status, JSON.stringify(e.data).slice(0, 120));
+  }
+  const lista = (await call('/api/adm/conferencia', { token: tAdm })).data.disciplinas.Filosofia;
+  const semCh = lista.professores.find(p => p.nome === 'Fil Sem CH');
+  ok('Tela Distribuir recebe a CH de cada professor; sem CH entra com a média (20)', lista.professores.length === 3 && semCh && semCh.ch === null && semCh.peso === 20 && lista.professores.find(p => p.nome === 'Fil Trinta').ch === 30, JSON.stringify(lista.professores));
+  const rr = await call('/api/adm/conferencia/distribuir', { method: 'POST', token: tAdm, body: { disciplina: 'Filosofia' } });
+  const q = nome => (rr.data.divisao || []).find(p => p.nome === nome)?.agora;
+  ok('Distribuição proporcional à CH: 12 questões com CH 30, 10 e média 20 = 6, 2 e 4', rr.status === 200 && q('Fil Trinta') === 6 && q('Fil Dez') === 2 && q('Fil Sem CH') === 4, JSON.stringify(rr.data).slice(0, 400) + ' a_distribuir=' + lista.a_distribuir);
+  ok('"Como ficou" traz a CH de cada um', (rr.data.divisao || []).every(p => 'ch' in p && 'peso' in p)); }
+
 // ---- o professor que sai da escola devolve a fila dele ----
 {
   const idCarla = db.prepare("SELECT id FROM usuarios WHERE nome='Carla Geo'").get().id;
@@ -260,7 +280,7 @@ ok('Tela do professor pede o motivo na própria página, sem caixa do navegador'
 ok('Tela do professor diz que só o supervisor descarta', prof.includes('Só o supervisor descarta'));
 ok('Tela do professor tem a catalogação obrigatória', prof.includes('cl-classif') && prof.includes('tags-conf') && prof.includes('atlas-classificacao.js') && prof.includes('atlas-tags.js'));
 const adm = fs.readFileSync(REPO + 'atlas/admin-conferir.html', 'utf8');
-ok('Tela do ADM explica a roda e a regra da classificação', adm.includes('em roda') && adm.includes('sem classificação'));
+ok('Tela do ADM explica a divisão por CH e a regra da classificação', adm.includes('proporcional à CH') && adm.includes('sem classificação'));
 ok('Tela do ADM avisa que o professor desativado devolve a fila dele', adm.includes('Professor desativado no cadastro devolve sozinho'));
 ok('Tela do ADM distribui direto pelo botão da linha, sem prévia, e mostra como ficou depois',
   !adm.includes('Ver a divisão') && !adm.includes('/api/adm/conferencia/previa') && adm.includes("b.addEventListener('click',()=>distribuir(nome,b))") && adm.includes('como ficou'));
@@ -349,6 +369,22 @@ ok('Tela Enviar: abas "Uma questão por vez" e "Lote de provas antigas"', (await
 await page.click('.abas-envio a[href="admin-enviar-lote.html"]'); await page.waitForSelector('.lote-secao #box-arquivo');
 ok('Tela Enviar: a aba do lote abre a seção do lote', (await page.textContent('.abas-envio a.on')) === 'Lote de provas antigas' && (await page.textContent('.lote-secao h2')) === 'Lote de provas antigas');
 await foto('enviar-lote-secao');
+// 09/12/2026: CH na tela Distribuir e no cadastro
+for (let n = 0; n < 3; n++) await call('/api/adm/itens/enviar', { method: 'POST', token: tAdm, body: { disciplina: 'Filosofia', dados: { etapa: 'em', comando: '<p>Outra pergunta inédita ' + n + ' sobre o empirismo de ' + ['Berkeley', 'Bentham', 'Mill'][n] + '</p>', 'alt-a': '<p>vento ' + n + '</p>', 'alt-b': '<p>chuva ' + n + '</p>', 'alt-c': '<p>trovão ' + n + '</p>', 'alt-d': '<p>neblina ' + n + '</p>', 'alt-e': '<p>granizo ' + n + '</p>', gabarito: 'B' } } });
+await page.goto('https://idealolimpico.com.br/atlas/admin-conferir.html'); await page.waitForSelector('#tb-disc tr');
+const linhaFil = page.locator('#tb-disc tr', { hasText: 'Filosofia' });
+ok('Tela Distribuir: avisa quem está sem CH', (await linhaFil.textContent()).includes('1 sem CH: Fil Sem CH'), await linhaFil.textContent());
+await linhaFil.locator('button').click(); await page.waitForSelector('#ficou:not([hidden]) #tb-ficou tr');
+const ficou = await page.textContent('#tb-ficou');
+ok('Tela Distribuir: "como ficou" mostra a CH (e a média com * para quem não tem)', (await page.textContent('#ficou thead')).includes('CH') && ficou.includes('30') && ficou.includes('20*'), ficou);
+await foto('distribuir-ch');
+await page.goto('https://idealolimpico.com.br/atlas/admin.html'); await page.waitForSelector('#list table');
+ok('Tela Cadastro: coluna CH na lista, com "— falta" para professor sem CH', (await page.textContent('#list thead')).includes('CH') && (await page.locator('#list tr', { hasText: 'Fil Trinta' }).textContent()).includes('30') && (await page.locator('#list tr', { hasText: 'Fil Sem CH' }).textContent()).includes('falta'));
+await page.locator('#list tr', { hasText: 'Fil Dez' }).locator('button.edit').click(); await page.waitForSelector('#carga-horaria');
+ok('Tela Cadastro: Editar mostra a CH', (await page.inputValue('#carga-horaria')) === '10');
+await page.fill('#carga-horaria', '12'); await page.click('#save'); await page.waitForFunction(() => /Cadastro atualizado/.test(document.querySelector('#app-status')?.textContent || ''));
+ok('Tela Cadastro: salvar grava a CH nova', db.prepare("SELECT carga_horaria c FROM usuarios WHERE email = 'fil.dez@grupoideal.com.br'").get().c === 12);
+await foto('cadastro-ch');
 ok('Tela: sem erros de JavaScript', errosJs.length === 0, errosJs.join(' | '));
 await browser.close(); server.close();
 

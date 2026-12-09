@@ -240,6 +240,22 @@ r = await api('/api/adm/pessoas/previa', 'POST', { pessoas: [{ linha: 2, nome: '
 ok('Série fora de 1 a 3 é erro da linha', r.status === 200 && r.data.erros.length === 1 && /Séries/.test(r.data.erros[0].motivo), JSON.stringify(r.data.erros));
 r = await api('/api/adm/pessoas/importar', 'POST', { pessoas: [{ linha: 2, nome: 'Sérgio Séries', email: 'sergio.series', disciplina: 'Física', funcao: '', series: '' }] });
 ok('SÉRIES em branco tira todas as séries', r.status === 200 && seriesDe('sergio.series@grupoideal.com.br') === '');
+// 09/12/2026: coluna CH (aulas por semana no Grupo Ideal)
+const chDe = email => db.prepare('SELECT carga_horaria c FROM usuarios WHERE id = ?').get(pessoa(email).id).c;
+r = await api('/api/adm/pessoas/importar', 'POST', { pessoas: [{ linha: 2, nome: 'Sérgio Séries', email: 'sergio.series', disciplina: 'Física', funcao: '', ch: '22' }] });
+ok('CH: a planilha grava a carga horária', r.status === 200 && chDe('sergio.series@grupoideal.com.br') === 22, JSON.stringify(r.data).slice(0, 200));
+r = await api('/api/adm/pessoas/importar', 'POST', { pessoas: [{ linha: 2, nome: 'Sérgio Séries', email: 'sergio.series', disciplina: 'Física', funcao: '' }] });
+ok('Sem a coluna CH a carga horária fica como está', r.status === 200 && chDe('sergio.series@grupoideal.com.br') === 22);
+r = await api('/api/adm/pessoas/previa', 'POST', { pessoas: [{ linha: 2, nome: 'Sérgio Séries', email: 'sergio.series', disciplina: 'Física', funcao: '', ch: '22' }] });
+ok('Mesma CH na planilha: linha sem mudança', r.status === 200 && r.data.iguais === 1, JSON.stringify(r.data).slice(0, 200));
+r = await api('/api/adm/pessoas/previa', 'POST', { pessoas: [{ linha: 2, nome: 'Sérgio Séries', email: 'sergio.series', disciplina: 'Física', funcao: '', ch: 'vinte' }] });
+ok('CH que não é número é erro da linha', r.status === 200 && r.data.erros.length === 1 && /CH/.test(r.data.erros[0].motivo), JSON.stringify(r.data.erros));
+r = await api('/api/adm/pessoas/' + pessoa('sergio.series@grupoideal.com.br').id, 'PUT', { carga_horaria: 18 });
+ok('CH pela tela (Editar cadastro) grava e aparece na lista', r.status === 200 && chDe('sergio.series@grupoideal.com.br') === 18 && (r.data.pessoas || []).find(x => x.email === 'sergio.series@grupoideal.com.br')?.carga_horaria === 18, JSON.stringify(r.data).slice(0, 160));
+r = await api('/api/adm/pessoas/' + pessoa('sergio.series@grupoideal.com.br').id, 'PUT', { carga_horaria: 0 });
+ok('CH fora de 1 a 80 é recusada', r.status === 400 && /CH/.test(r.data.error || ''), JSON.stringify(r.data));
+r = await api('/api/adm/pessoas/importar', 'POST', { pessoas: [{ linha: 2, nome: 'Sérgio Séries', email: 'sergio.series', disciplina: 'Física', funcao: '', ch: '' }] });
+ok('CH em branco na planilha apaga a carga horária', r.status === 200 && chDe('sergio.series@grupoideal.com.br') === null);
 /* Tela: o quadro existe, carrega o ExcelJS com integridade e monta o modelo com as 4 colunas. */
 const html = fs.readFileSync(repo + 'atlas/admin.html', 'utf8');
 ok('admin.html tem o quadro "Cadastro por planilha" com baixar, conferir e importar', /id="sec-planilha"/.test(html) && /id="pl-baixar"/.test(html) && /id="pl-previa"/.test(html) && /id="pl-importar"/.test(html) && /id="pl-arquivo"/.test(html));

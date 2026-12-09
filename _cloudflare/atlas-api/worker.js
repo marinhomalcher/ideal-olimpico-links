@@ -2896,27 +2896,33 @@ const SQL_A_DISTRIBUIR =
 
 async function professoresDe(env, disciplina) {
   const { results } = await env.DB.prepare(
-    "SELECT u2.id, u2.nome FROM usuarios u2 WHERE u2.papel = 'professor' AND u2.disciplina = ? AND " +
+    "SELECT u2.id, u2.nome, u2.carga_horaria FROM usuarios u2 WHERE u2.papel = 'professor' AND u2.disciplina = ? AND " +
     SQL_PROFESSOR_COM_ACESSO + " ORDER BY u2.nome, u2.id"
   ).bind(disciplina).all();
-  return results;
+  // Peso na distribuição = CH (aulas por semana). Sem CH no cadastro: a média da disciplina (09/12/2026).
+  const comCh = results.filter(p => Number(p.carga_horaria) > 0);
+  const media = comCh.length ? Math.round(comCh.reduce((t, p) => t + Number(p.carga_horaria), 0) / comCh.length) : 1;
+  return results.map(p => ({ ...p, ch: Number(p.carga_horaria) > 0 ? Number(p.carga_horaria) : null, peso: Number(p.carga_horaria) > 0 ? Number(p.carga_horaria) : media }));
 }
 
 /* Divide as questões pulando o professor que escreveu a questão. Devolve [{item_id, professor_id}].
    07/12/2026: cada questão vai para quem tem MENOS esperando na fila (contando as que já recebeu nesta
    rodada); no empate, segue a roda. Assim, se uma fila crescer demais (ex.: professor desativado e
-   reativado), as rodadas seguintes se equilibram sozinhas. fila = { professor_id: esperando }. */
+   reativado), as rodadas seguintes se equilibram sozinhas. fila = { professor_id: esperando }.
+   09/12/2026: proporcional à CH. Vai para quem fica com a MENOR fila por aula ((fila + 1) / peso); com todos
+   do mesmo peso, é a regra anterior (a menor fila). */
 function dividirEmRoda(itens, professores, comecar = 0, fila = {}) {
   const divisao = [];
   if (!professores.length) return divisao;
   const conta = Object.fromEntries(professores.map(p => [p.id, Number(fila[p.id]) || 0]));
   let k = comecar % professores.length;
   for (const item of itens) {
-    let escolhido = null, pos = -1;
+    let escolhido = null, pos = -1, melhor = Infinity;
     for (let t = 0; t < professores.length; t++) {
       const j = (k + t) % professores.length, p = professores[j];
       if (p.id === item.autor_id) continue;
-      if (!escolhido || conta[p.id] < conta[escolhido.id]) { escolhido = p; pos = j; }
+      const carga = (conta[p.id] + 1) / (Number(p.peso) > 0 ? Number(p.peso) : 1);
+      if (!escolhido || carga < melhor) { escolhido = p; pos = j; melhor = carga; }
     }
     if (!escolhido) continue;
     conta[escolhido.id]++;
@@ -2948,7 +2954,7 @@ async function rotasConferenciaAdm(request, env, path, sessao) {
       const estados = {};
       for (const a of andamento) if (a.disciplina === nome) estados[a.estado] = a.n;
       if (!aDistribuir && !Object.keys(estados).length) continue;
-      porDisciplina[nome] = { a_distribuir: aDistribuir, professores: professores.map(p => ({ id: p.id, nome: p.nome })), estados };
+      porDisciplina[nome] = { a_distribuir: aDistribuir, professores: professores.map(p => ({ id: p.id, nome: p.nome, ch: p.ch, peso: p.peso })), estados };
     }
     return { ok: true, disciplinas: porDisciplina };
   }
@@ -2986,7 +2992,7 @@ async function rotasConferenciaAdm(request, env, path, sessao) {
     const conta = {};
     for (const d of divisao) conta[d.professor_id] = (conta[d.professor_id] || 0) + 1;
     return { ok: true, disciplina, questoes: itens.length,
-      divisao: professores.map(p => ({ id: p.id, nome: p.nome, questoes: conta[p.id] || 0 })) };
+      divisao: professores.map(p => ({ id: p.id, nome: p.nome, ch: p.ch, peso: p.peso, questoes: conta[p.id] || 0 })) };
   }
 
   if (path === '/api/adm/conferencia/distribuir' && request.method === 'POST') {
@@ -3015,7 +3021,7 @@ async function rotasConferenciaAdm(request, env, path, sessao) {
       "WHERE c.estado = 'esperando' AND i.disciplina = ? GROUP BY c.professor_id").bind(disciplina).all();
     const esperando = Object.fromEntries(fila.map(f => [f.professor_id, f.n]));
     return { ok: true, disciplina, distribuidas: divisao.length, professores: professores.length,
-      divisao: professores.map(p => ({ id: p.id, nome: p.nome, agora: agora[p.id] || 0, esperando: esperando[p.id] || 0 })) };
+      divisao: professores.map(p => ({ id: p.id, nome: p.nome, ch: p.ch, peso: p.peso, agora: agora[p.id] || 0, esperando: esperando[p.id] || 0 })) };
   }
 
   const devolver = path.match(/^\/api\/adm\/conferencia\/professor\/(\d+)$/);
