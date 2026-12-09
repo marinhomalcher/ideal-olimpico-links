@@ -133,8 +133,8 @@ ok('Cada um tem uma reserva só', db.prepare('SELECT COUNT(*) AS n FROM reservas
 const cls={assunto:'Funções',bloom:'Aplicar',dificuldade:'Média',tags:['funções','gráficos']};
 r=await call('/api/classificar/itens/'+qA,{method:'POST',token:tClara,body:{versao:verA,dados:{...C('Questão A para classificar')}}});
 ok('Sem classificação não salva', r.status===400, r.data?.error);
-r=await call('/api/classificar/itens/'+qA,{method:'POST',token:tClara,body:{versao:verA,dados:{...C('Questão A para classificar'),assunto:'Funções',bloom:'Aplicar',dificuldade:'Média',tags:['só uma']}}});
-ok('Com menos de 2 tags não salva', r.status===400, r.data?.error);
+r=await call('/api/classificar/itens/'+qA,{method:'POST',token:tClara,body:{versao:verA,dados:{...C('Questão A para classificar'),assunto:'Funções',bloom:'Aplicar',dificuldade:'Média',tags:[]}}});
+ok('Sem tag não salva', r.status===400, r.data?.error);
 r=await call('/api/classificar/itens/'+qA,{method:'POST',token:tCaio,body:{versao:verA,dados:{...C('x'),...cls}}});
 ok('Quem não reservou não salva', r.status===409, r.data?.error);
 r=await call('/api/classificar/itens/'+qA,{method:'POST',token:tClara,body:{versao:verA,dados:{...C('Questão A para classificar, corrigida'),...cls,etapa:'ef2',origem:'enem'}}});
@@ -211,7 +211,7 @@ const ass=await page.$$eval('#cl-assunto option',o=>o.map(x=>x.value).filter(Boo
 const subs=await page.$$eval('#cl-subtema option',o=>o.map(x=>x.value).filter(Boolean));if(subs.length)await page.selectOption('#cl-subtema',subs[0]);
 await page.selectOption('#cl-bloom','Aplicar');await page.selectOption('#cl-dificuldade','Fácil');
 await page.click('#cl-salvar');await page.waitForTimeout(150);
-ok('Tela Class: pede 2 tags', /2 tags/.test(await page.textContent('#cl-erro')));
+ok('Tela Class: pede 1 tag', /1 tag/.test(await page.textContent('#cl-erro')));
 await page.evaluate(()=>tagsEdit.set(['tela','teste']));
 await page.click('#cl-salvar');await page.waitForFunction(()=>/Classificação salva/.test(document.querySelector('#notice').textContent));
 ok('Tela Class: salva e já traz a próxima (D)', (await page.textContent('#comando')).includes('Questão D')&&(await page.textContent('#cl-minhas'))==='2', await page.textContent('#notice'));

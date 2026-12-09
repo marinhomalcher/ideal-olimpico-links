@@ -133,10 +133,10 @@ ok('Supervisor classifica parcialmente (sem dificuldade) e salva', r.status===20
 det=(await call('/api/itens/'+cA,{token:tMarcio})).data.item;
 r=await call('/api/supervisor/itens/'+cA+'/decisao',{method:'POST',token:tMarcio,body:{decisao:'aprovar',motivo:'',versao:det.versao_atual}});
 ok('Ainda sem dificuldade: aprovação continua bloqueada', r.status===409);
-r=await call('/api/supervisor/itens/'+cA,{method:'PUT',token:tMarcio,body:{dados:{...det.dados,dificuldade:'Difícil',tags:['só uma']},versao:det.versao_atual}});
+r=await call('/api/supervisor/itens/'+cA,{method:'PUT',token:tMarcio,body:{dados:{...det.dados,dificuldade:'Difícil',tags:[]},versao:det.versao_atual}});
 det=(await call('/api/itens/'+cA,{token:tMarcio})).data.item;
 r=await call('/api/supervisor/itens/'+cA+'/decisao',{method:'POST',token:tMarcio,body:{decisao:'aprovar',motivo:'',versao:det.versao_atual}});
-ok('Questão do ADM com menos de 2 tags: aprovação bloqueada', r.status===409&&/2 tags/.test(r.data.error), r.data?.error);
+ok('Questão do ADM sem tag: aprovação bloqueada', r.status===409&&/1 tag/.test(r.data.error), r.data?.error);
 r=await call('/api/supervisor/itens/'+cA,{method:'PUT',token:tMarcio,body:{dados:{...det.dados,tags:['romantismo','prova antiga']},versao:det.versao_atual}});
 det=(await call('/api/itens/'+cA,{token:tMarcio})).data.item;
 ok('Supervisor define a dificuldade quando estava vazia e a origem continua acervo', r.status===200&&det.dados.dificuldade==='Difícil'&&det.dados.origem==='acervo', r.data?.error);
@@ -280,6 +280,7 @@ await page.locator('tr:has(.selo-classificar) button, tr:has(.selo-classificar) 
 await page.waitForSelector('.aviso-classificar');
 ok('Tela Sup: aviso de classificação no detalhe', (await page.textContent('.aviso-classificar')).includes('digitador'));
 ok('Tela Sup: sem botão Solicitar ajuste para digitador', await page.isHidden('#request-adjustment'));
+ok('Tela Sup: sem catalogação, o botão Aprovar item não aparece (09/12/2026)', await page.isHidden('#approve'));
 await page.click('#edit-item');await page.waitForSelector('#ed-dificuldade',{state:'attached'});
 ok('Tela Sup: editor mostra dificuldade quando está vazia', !!(await page.$('#ed-dificuldade')));
 ok('Tela Sup: origem aparece como Acervo Ideal', (await page.textContent('#item-content, body')).includes('Acervo Ideal'));
