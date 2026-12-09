@@ -918,7 +918,7 @@ const SQL_RESUMO_ITEM =
   'SELECT i.id, i.codigo, i.disciplina, i.situacao, i.versao_atual, i.criado_em, i.atualizado_em, i.grupo_id, i.ordem_grupo, (SELECT gg.codigo FROM grupos gg WHERE gg.id = i.grupo_id) AS grupo_codigo, ' +
   'u.nome AS autor, json_extract(v.dados, \'$.assunto\') AS assunto, json_extract(v.dados, \'$.tags\') AS tags, (v.autor_id <> i.autor_id AND ue.papel = \'supervisor\') AS editada_supervisor, (v.autor_id <> i.autor_id AND ue.papel = \'adm\') AS corrigida_adm, ' +
   '(SELECT r.motivo FROM revisoes r WHERE r.item_id = i.id ORDER BY r.id DESC LIMIT 1) AS ultimo_motivo, ' +
-  '(COALESCE(json_extract(v.dados, \'$.assunto\'), \'\') = \'\' OR COALESCE(json_extract(v.dados, \'$.bloom\'), \'\') = \'\' OR COALESCE(json_extract(v.dados, \'$.dificuldade\'), \'\') = \'\' OR ((u.papel = \'adm\' OR u.digitador = 1) AND json_array_length(COALESCE(json_extract(v.dados, \'$.tags\'), \'[]\')) < 2)) AS classificar, ' +
+  '(COALESCE(json_extract(v.dados, \'$.assunto\'), \'\') = \'\' OR COALESCE(json_extract(v.dados, \'$.bloom\'), \'\') = \'\' OR COALESCE(json_extract(v.dados, \'$.dificuldade\'), \'\') = \'\' OR ((u.papel = \'adm\' OR u.digitador = 1) AND json_array_length(COALESCE(json_extract(v.dados, \'$.tags\'), \'[]\')) < 1)) AS classificar, ' +
   '(CASE WHEN u.papel = \'adm\' THEN \'adm\' WHEN u.digitador = 1 THEN \'digitador\' ELSE \'professor\' END) AS autor_tipo, ' +
   SQL_SUSPEITA_VALE + ' AS tem_repetida, (CASE WHEN ' + SQL_SUSPEITA_VALE + ' THEN i.suspeita END) AS suspeita, ' +
   '(SELECT rr.codigo FROM itens rr WHERE rr.id = i.suspeita_id) AS suspeita_codigo, (SELECT rd.codigo FROM itens rd WHERE rd.id = i.repetida_de_id) AS repetida_de, ' +
@@ -1140,10 +1140,10 @@ async function enviarSemClassificacao(env, request, autorId, origemEnvio) {
 // Cada questão do grupo continua com código, versões e análise próprios; no banco, o texto-base dela fica vazio
 // e o servidor injeta o texto do grupo ao devolver a questão. Ao salvar, o texto volta para o grupo.
 const MIN_ITENS_GRUPO = 2, MAX_ITENS_GRUPO = 10;
-const MIN_TAGS = 2;
+const MIN_TAGS = 1;  // reduzido de 2 para 1 em 09/12/2026 (decisão do Marinho)
 function exigirTags(dadosJson, prefixo = '') {
   const d = JSON.parse(dadosJson);
-  if (!Array.isArray(d.tags) || d.tags.length < MIN_TAGS) throw new HttpError(400, prefixo + 'Coloque pelo menos ' + MIN_TAGS + ' tags (palavras-chave) na questão.');
+  if (!Array.isArray(d.tags) || d.tags.length < MIN_TAGS) throw new HttpError(400, prefixo + 'Coloque pelo menos 1 tag (palavra-chave) na questão.');
 }
 
 function gerarCodigoGrupo(disciplina) {
@@ -1637,7 +1637,7 @@ async function rotasSupervisor(request, env, path, url) {
     if (decisao === 'aprovar') {
       const dv = JSON.parse((await env.DB.prepare('SELECT dados FROM item_versoes WHERE item_id = ? AND versao = ?').bind(item.id, item.versao_atual).first()).dados);
       if (!classificacaoCompleta(dv)) throw new HttpError(409, 'Classifique a questão antes de aprovar: assunto, nível cognitivo (Bloom) e dificuldade. Use "Editar item".');
-      if (item.autor_tipo !== 'professor' && !(Array.isArray(dv.tags) && dv.tags.length >= 2)) throw new HttpError(409, 'Coloque pelo menos 2 tags antes de aprovar. Use "Editar item".');
+      if (item.autor_tipo !== 'professor' && !(Array.isArray(dv.tags) && dv.tags.length >= MIN_TAGS)) throw new HttpError(409, 'Coloque pelo menos 1 tag antes de aprovar. Use "Editar item".');
     }
     if (decisao === 'ajuste' && item.autor_tipo !== 'professor') {
       throw new HttpError(409, 'Esta questão foi enviada pela Administração/digitação: não há professor para corrigir. Use "Editar item" para ajustar você mesmo.');
@@ -1770,7 +1770,7 @@ async function rotasClassificar(request, env, path) {
   const dados = await validarDadosComImagens(env, body.dados, { importacao: true });
   const novo = JSON.parse(dados);
   if (!classificacaoCompleta(novo)) throw new HttpError(400, 'Preencha assunto, nível cognitivo (Bloom) e dificuldade.');
-  if (!Array.isArray(novo.tags) || novo.tags.length < MIN_TAGS) throw new HttpError(400, 'Coloque pelo menos ' + MIN_TAGS + ' tags (palavras-chave).');
+  if (!Array.isArray(novo.tags) || novo.tags.length < MIN_TAGS) throw new HttpError(400, 'Coloque pelo menos 1 tag (palavra-chave).');
   const nova = item.versao_atual + 1;
   const mudou = camposMudados(atual, novo);
   try {
@@ -2203,7 +2203,7 @@ async function rotasAdmItens(request, env, path, sessao) {
       if (item.disciplina === SEM_DISCIPLINA) throw new HttpError(409, 'Defina a disciplina da questão antes de aprovar.');
       const dv = JSON.parse(dados);
       if (!classificacaoCompleta(dv)) throw new HttpError(409, 'Para aprovar, complete a classificação: assunto, nível cognitivo (Bloom) e dificuldade.');
-      if (!(Array.isArray(dv.tags) && dv.tags.length >= 2)) throw new HttpError(409, 'Para aprovar, coloque pelo menos 2 tags.');
+      if (!(Array.isArray(dv.tags) && dv.tags.length >= MIN_TAGS)) throw new HttpError(409, 'Para aprovar, coloque pelo menos 1 tag.');
     }
     const consertoId = body.conserto_id === undefined || body.conserto_id === null ? null : Number(body.conserto_id);
     let conserto = null;
@@ -3068,7 +3068,7 @@ async function rotasConferenciaProfessor(request, env, path, user) {
     const finais = entrada || atual;
     if (estado === 'conferida') {
       if (!classificacaoCompleta(finais)) throw new HttpError(400, 'Catalogue a questão (assunto, nível cognitivo e dificuldade) antes de mandar ao supervisor.');
-      if (!Array.isArray(finais.tags) || finais.tags.length < 2) throw new HttpError(400, 'Coloque pelo menos 2 tags (palavras-chave) na questão.');
+      if (!Array.isArray(finais.tags) || finais.tags.length < MIN_TAGS) throw new HttpError(400, 'Coloque pelo menos 1 tag (palavra-chave) na questão.');
     }
     if (entrada) {          // "está certa" com catalogação ou "corrigir e mandar": nova versão
       if (item.situacao !== 'analise') throw new HttpError(409, 'A questão saiu da análise.');

@@ -1,10 +1,10 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
-<meta name="atlas-versao" content="20261207f"><script src="atlas-versao.js?v=20261207f" defer></script>
+<meta name="atlas-versao" content="20261209b"><script src="atlas-versao.js?v=20261209b" defer></script>
 <meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ATLAS | Classificar questões</title>
-<script src="atlas-ferias.js?v=20261207f"></script><script src="auth.js?v=20261207f"></script>
+<script src="atlas-ferias.js?v=20261209b"></script><script src="auth.js?v=20261209b"></script>
 <style>
 .question img{display:block;max-width:100%;max-height:380px;height:auto;margin:10px 0}.question table{border-collapse:collapse;margin:12px 0;max-width:100%;width:auto}.question td,.question th{border:1px solid #a99498;padding:7px 10px;min-width:64px}.question .atlas-equation{display:inline-block;vertical-align:middle;max-width:100%;overflow-x:auto}
 
@@ -44,7 +44,7 @@ dialog .modal-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:1
 </style>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css" integrity="sha384-WwGtaC6ywCHxA5cstpj/3+xIZvTez8dq2IcBQaXRkenHZ7FVVq1ZROtURwfbtTlG" crossorigin="anonymous">
 <style>.selo-classificar{display:inline-block;margin-left:6px;background:#2e4b8f;color:#fff;border-radius:999px;padding:1px 8px;font-size:10.5px;font-weight:bold;text-transform:uppercase;letter-spacing:.04em;vertical-align:1px}.aviso-classificar{background:#eef1fb;border:1px solid #c3cdea;border-left:4px solid #2e4b8f;color:#23396b;border-radius:9px;padding:12px 15px;margin:0 0 16px}.aviso-classificar strong{display:block;margin-bottom:2px}.aviso-classificar p{margin:0}</style>
-<link rel="icon" type="image/png" href="atlas-favicon.png"><link rel="stylesheet" href="atlas-marca.css?v=20261207f"></head>
+<link rel="icon" type="image/png" href="atlas-favicon.png"><link rel="stylesheet" href="atlas-marca.css?v=20261209b"></head>
 <body>
 <header><div class="brand"><img class="brand-atlas" src="atlas-horizontal-claro.png" alt="ATLAS"></div><div class="role"><a class="back-link" href="professor.html">← Voltar à minha área</a>Classificação · <strong id="cl-nome">Carregando…</strong> <button type="button" onclick="ATLAS_SAIR()" style="margin-left:12px;border:1px solid #cbaeb2;background:#fff;color:#98151d;border-radius:8px;padding:6px 10px;cursor:pointer">Sair</button></div><img class="ideal-dir" src="ideal-logo-hd.png" alt="Ideal 50 anos"></header>
 <div class="shell"><aside><small>ÁREA DO PROFESSOR</small><a href="professor.html" style="background:transparent">Nova questão</a><a href="classificar.html" style="margin-top:6px">Classificar questões</a></aside><main>
@@ -53,7 +53,7 @@ dialog .modal-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:1
 <section class="panel" id="cl-resumo"><div style="display:flex;gap:28px;flex-wrap:wrap;align-items:center;justify-content:space-between"><div style="display:flex;gap:28px;flex-wrap:wrap"><div><div style="font-size:30px;font-weight:bold;color:#98151d" id="cl-restantes">–</div><small>esperando classificação</small></div><div><div style="font-size:30px;font-weight:bold;color:#30282b" id="cl-minhas">–</div><small>classificadas por você</small></div></div><button type="button" class="primary" id="cl-proxima">Próxima questão</button></div></section>
 <form class="panel edit-form" id="cl-form" hidden><h2>Classificar esta questão</h2><p class="hint" id="cl-info"></p>
 <h4 style="margin:16px 0 2px;color:#6e2026">Classificação</h4><div id="cl-classif"></div>
-<label for="tags-edit">Tags (palavras-chave) — mínimo de 2</label><input id="tags-edit" placeholder="Digite e tecle Enter (ou vírgula)">
+<label for="tags-edit">Tags (palavras-chave) — mínimo de 1</label><input id="tags-edit" placeholder="Digite e tecle Enter (ou vírgula)">
 <h4 style="margin:22px 0 2px;color:#6e2026">Conteúdo</h4><p class="hint" style="margin:0 0 8px">Corrija só erros de digitação. O Supervisor vê o que você mudou.</p>
 <label for="texto-base">Texto-base</label><textarea id="texto-base" class="long" placeholder="Texto-base (opcional)"></textarea><label for="referencia">Referência do texto-base</label><textarea id="referencia" maxlength="1000" style="min-height:58px"></textarea><label for="comando">Comando</label><textarea id="comando" placeholder="Comando da questão"></textarea><label for="alt-a">Alternativa A</label><textarea id="alt-a" aria-label="Alternativa A" placeholder="Alternativa A"></textarea><label for="alt-b">Alternativa B</label><textarea id="alt-b" aria-label="Alternativa B" placeholder="Alternativa B"></textarea><label for="alt-c">Alternativa C</label><textarea id="alt-c" aria-label="Alternativa C" placeholder="Alternativa C"></textarea><label for="alt-d">Alternativa D</label><textarea id="alt-d" aria-label="Alternativa D" placeholder="Alternativa D"></textarea><label for="alt-e">Alternativa E</label><textarea id="alt-e" aria-label="Alternativa E" placeholder="Alternativa E"></textarea><label for="gabarito">Gabarito</label><select id="gabarito"><option>A</option><option>B</option><option>C</option><option>D</option><option>E</option></select><label for="resolucao">Resolução e comentários</label><textarea id="resolucao" class="long" placeholder="Resolução (opcional)"></textarea>
 <p class="field-error" id="cl-erro" hidden></p>
@@ -63,9 +63,9 @@ dialog .modal-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:1
 </main></div>
 <dialog id="equation-dialog" aria-labelledby="eq-title"><h2 id="eq-title">Inserir equação</h2><label for="equation-input">Escreva a expressão em LaTeX</label><input id="equation-input" placeholder="Ex.: \tan(\frac{\alpha+\beta}{2})"><p class="hint">Para um expoente solto (cm², H₂O) não precisa de equação: use <strong>Ctrl + .</strong> para sobrescrito e <strong>Ctrl + ,</strong> para subscrito, direto no texto. Aceita LaTeX matemático, incluindo frações, raízes, funções trigonométricas e símbolos gregos. Use \sen para seno em português. Dê dois cliques na equação para editar.</p><div id="equation-preview" aria-label="Prévia da equação"></div><p id="equation-error" class="field-error" role="alert" hidden>Revise a expressão: há um comando ou agrupamento inválido.</p><div class="modal-actions"><button type="button" class="secondary" onclick="this.closest('dialog').close()">Cancelar</button><button type="button" class="primary" id="equation-insert">Inserir</button></div></dialog>
 <script src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js" integrity="sha384-a1WQdjRj162i159OYq041X6I4K8NenkrI09LlPmiHg0YOb7CR+wJOraXwK9abpnE" crossorigin="anonymous"></script>
-<script src="atlas-editor.js?v=20261209a"></script>
-<script src="atlas-tags.js?v=20261207f"></script>
-<script src="atlas-classificacao.js?v=20261207f"></script>
+<script src="atlas-editor.js?v=20261209b"></script>
+<script src="atlas-tags.js?v=20261209b"></script>
+<script src="atlas-classificacao.js?v=20261209b"></script>
 <script>
 const $=s=>document.querySelector(s);
 const rich=AtlasRich.setup();const tagsEdit=AtlasTags.setup('tags-edit');const extrasCampo=AtlasRich.extras(rich);
@@ -87,7 +87,7 @@ $('#cl-proxima').addEventListener('click',proxima);
 $('#cl-form').addEventListener('submit',async ev=>{ev.preventDefault();if(!atual)return;const err=$('#cl-erro');
   if(!classif){err.textContent='A classificação não carregou. Clique em "Próxima questão".';err.hidden=false;return}
   const falta=classif.faltando();if(falta){err.textContent=falta;err.hidden=false;return}
-  if(tagsEdit.get().length<2){err.textContent='Coloque pelo menos 2 tags (palavras-chave).';err.hidden=false;return}
+  if(tagsEdit.get().length<1){err.textContent='Coloque pelo menos 1 tag (palavra-chave).';err.hidden=false;return}
   const dados={...(atual.dados||{})};for(const id of AtlasRich.ids)dados[id]=rich.valid(id)?rich.read(id):'';dados.referencia=$('#referencia').value.trim();dados.gabarito=$('#gabarito').value;dados.tags=tagsEdit.get();Object.assign(dados,extrasCampo.ler());Object.assign(dados,classif.ler());
   const b=$('#cl-salvar');b.disabled=true;err.hidden=true;
   try{const r=await ATLAS_API('/api/classificar/itens/'+encodeURIComponent(atual.codigo),{method:'POST',body:{dados,versao:atual.versao_atual}});contagem(r);$('#cl-form').hidden=true;atual=null;await proxima();if(!$('#notice').style.color)msg('Classificação salva. '+$('#notice').textContent)}

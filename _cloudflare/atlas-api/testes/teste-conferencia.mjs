@@ -127,8 +127,8 @@ ok('Outro professor não abre essa questão', r.status === 404, r.status);
 
 r = await call('/api/itens/conferir/' + daAna[0], { method: 'POST', token: tAna, body: { estado: 'conferida' } });
 ok('"Está certa" sem catalogar é recusado', r.status === 400 && /[Cc]atalogue/.test(r.data.error || ''), r.status + ' ' + (r.data.error || ''));
-r = await call('/api/itens/conferir/' + daAna[0], { method: 'POST', token: tAna, body: { estado: 'conferida', dados: { ...CAT, tags: ['uma'] } } });
-ok('"Está certa" com menos de 2 tags é recusado', r.status === 400 && /tags/.test(r.data.error || ''), r.status + ' ' + (r.data.error || ''));
+r = await call('/api/itens/conferir/' + daAna[0], { method: 'POST', token: tAna, body: { estado: 'conferida', dados: { ...CAT, tags: [] } } });
+ok('"Está certa" sem tag é recusado', r.status === 400 && /1 tag/.test(r.data.error || ''), r.status + ' ' + (r.data.error || ''));
 r = await call('/api/itens/conferir/' + daAna[0], { method: 'POST', token: tAna, body: { estado: 'conferida', dados: CAT } });
 ok('"Está certa" com a catalogação marca a conferência', r.status === 200 && r.data.item.estado === 'conferida', JSON.stringify(r.data));
 {

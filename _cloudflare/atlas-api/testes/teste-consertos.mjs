@@ -142,7 +142,7 @@ r=await call('/api/adm/itens/'+cV,{method:'PUT',token:tAdm,body:{dados:{...dados
 ok('ADM edita questão aguardando ajuste sem mudar a situação', r.status===200 && r.data.item.situacao==='ajustes' && r.data.item.versao===2 && db.prepare('SELECT situacao s FROM itens WHERE codigo=?').get(cV).s==='ajustes', JSON.stringify(r.data));
 const cX=await novo();
 r=await call('/api/adm/itens/'+cX,{method:'PUT',token:tAdm,body:{dados:{...dados,tags:[]},versao:1,aprovar:true}});
-ok('Salvar e aprovar exige 2 tags', r.status===409 && /2 tags/.test(r.data.error) && db.prepare('SELECT situacao s FROM itens WHERE codigo=?').get(cX).s==='analise', r.data.error);
+ok('Salvar e aprovar exige 1 tag', r.status===409 && /1 tag/.test(r.data.error) && db.prepare('SELECT situacao s FROM itens WHERE codigo=?').get(cX).s==='analise', r.data.error);
 r=await call('/api/adm/itens/'+cX,{method:'PUT',token:tAdm,body:{dados:{...dados,bloom:''},versao:1,aprovar:true}});
 ok('Sem a classificação completa não salva nem aprova', r.status>=400 && db.prepare('SELECT situacao s FROM itens WHERE codigo=?').get(cX).s==='analise', r.data.error);
 n0=mails.length; r=await call('/api/adm/itens/'+cX,{method:'PUT',token:tAdm,body:{dados:{...dados,tags:['romantismo','poesia']},versao:1,aprovar:true}}); await espera();
