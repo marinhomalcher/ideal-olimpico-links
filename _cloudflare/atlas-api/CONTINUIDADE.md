@@ -102,7 +102,7 @@ cd _cloudflare/atlas-api/testes && ./rodar.sh            # todas
   - só o ADM desfaz descarte (30 dias), faz consertos e **edita questão em qualquer situação** (desde 28/11: "Salvar sem mudar a situação" ou "Salvar e aprovar");
   - o Supervisor vê o autor pelo **código P-xxxx** (HMAC com `SUPERVISOR_CODIGO_SECRET`), nunca pelo nome; nomes só para o ADM.
 - **Férias:**
-  - professor, supervisor e classificador: julho e de 15/12 a 09/01 (voltam em **10/01**, regra de 18/11/2026, PR #133);
+  - professor, supervisor e classificador: julho e de 22/12 a 04/01 (voltam em **05/01**, regra de 09/12/2026; antes 15/12 a 09/01, PR #133);
   - digitador e digitalizador: só julho;
   - ADM: entra sempre.
 - **Redação:**
