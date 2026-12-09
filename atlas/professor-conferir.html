@@ -158,7 +158,7 @@ if(matchMedia('(pointer:coarse)').matches&&Math.min(screen.width,screen.height)<
 <dialog id="equation-dialog" aria-labelledby="eq-title"><h2 id="eq-title">Inserir equação</h2><label for="equation-input">Escreva a expressão em LaTeX</label><input id="equation-input" placeholder="Ex.: \frac{a}{b}"><p class="hint">Para um expoente solto (cm², H₂O) não precisa de equação: use <strong>Ctrl + .</strong> para sobrescrito e <strong>Ctrl + ,</strong> para subscrito, direto no texto. </p><div id="equation-preview" aria-label="Prévia da equação"></div><p id="equation-error" class="field-error" role="alert" hidden>Revise a expressão.</p><div class="modal-actions"><button type="button" class="secondary" onclick="this.closest('dialog').close()">Cancelar</button><button type="button" class="primary" id="equation-insert">Inserir</button></div></dialog>
 <p class="status" id="status" role="status" hidden></p>
 <script src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js" integrity="sha384-a1WQdjRj162i159OYq041X6I4K8NenkrI09LlPmiHg0YOb7CR+wJOraXwK9abpnE" crossorigin="anonymous"></script>
-<script src="atlas-editor.js?v=20261207f"></script>
+<script src="atlas-editor.js?v=20261209a"></script>
 <script src="atlas-classificacao.js?v=20261207f"></script>
 <script src="atlas-tags.js?v=20261207f"></script>
 <script>
@@ -214,7 +214,7 @@ async function abrir(codigo){
   $('#q-sub').textContent=d.disciplina+' · gabarito '+(d.dados&&d.dados.gabarito||'?');
   const cx=$('#q-avisos');cx.replaceChildren();
   const avisos=AtlasRich.avisosUteis(d.avisos_importacao);cx.hidden=!avisos.length;
-  for(const a of avisos){const p=document.createElement('p');const b=document.createElement('b');b.textContent=(a.onde?a.onde+': ':'');
+  for(const a of avisos){const p=document.createElement('p');const b=document.createElement('b');b.textContent=AtlasRich.rotuloAviso(a);
     p.append(b,document.createTextNode(a.problema+(a.sugestao?' → '+a.sugestao:'')));cx.append(p)}
   mostrarQuestao();
   await montarCatalogo(d);

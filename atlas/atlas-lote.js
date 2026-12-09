@@ -341,7 +341,7 @@ function abrirInspecao(n){
     const p2=document.createElement('p');p2.style.margin='3px 0 0';p2.textContent='Prova: '+c.arquivo;cm.append(t,p1,p2)}
   const cx=$('#i-avisos');cx.replaceChildren();const av=q.avisos||[];cx.hidden=!av.length&&!q.parecida;
   if(q.parecida){const t=document.createElement('p');const b=document.createElement('b');b.textContent='Parecida com '+q.parecida.codigo+': ';t.append(b,'as 5 alternativas são iguais, mas o enunciado é outro. Se for a mesma questão, reprove; se for diferente, aprove.');cx.append(t);if(q.parecida.dados&&q.dados)cx.append(AtlasRepetidas.painel(q.dados,q.parecida.dados,{tituloMinha:'Questão '+String(q.n).padStart(2,'0')+' · desta prova',tituloOutra:q.parecida.codigo+' · no banco',rep:q.parecida}))}
-  for(const a of av){const p3=document.createElement('p');const b=document.createElement('b');b.textContent=(a.onde?a.onde+': ':'');p3.append(b,document.createTextNode(a.problema+(a.sugestao?' → '+a.sugestao:'')));cx.append(p3)}
+  for(const a of av){const p3=document.createElement('p');const b=document.createElement('b');b.textContent=(window.AtlasRich?AtlasRich.rotuloAviso(a):(a.onde?a.onde+': ':''));p3.append(b,document.createTextNode(a.problema+(a.sugestao?' → '+a.sugestao:'')));cx.append(p3)}
   const d=q.dados||{};
   montarTextos($('#i-base'),d,manual&&!q.dados?(q.previa||''):null);
   $('#i-ref').textContent='';

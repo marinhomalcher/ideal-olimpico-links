@@ -259,6 +259,8 @@ function limparColado(t){return String(t||'').replace(/\r\n?/g,'\n').split('\n')
       const g=new Map();for(const l of 'abcde'){const k=chave(item['alt-'+l]);if(!k)continue;if(!g.has(k))g.set(k,[]);g.get(k).push(l)}return [...g.values()].filter(x=>x.length>1)}
 /* 04/12/2026: avisos da importação que só informam (nada para o professor/supervisor fazer) não aparecem. */
 const AVISO_SEM_ACAO=/recortad|corrigiu esta quest|estava marcada em|letras eram autom/i;
+/* 04/12/2026: não repete o rótulo quando o problema já diz a mesma coisa ("Referência: sem referência no Word…"). */
+function rotuloAviso(a){const sem=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();const onde=String(a&&a.onde||'').trim();if(!onde)return '';const palavra=sem(onde).split(/\s+/)[0];return palavra&&sem(a.problema).includes(palavra)?'':onde+': '}
 function avisosUteis(lista){return(Array.isArray(lista)?lista:[]).filter(a=>!AVISO_SEM_ACAO.test((a&&a.onde||'')+' '+(a&&a.problema||'')))}
-window.AtlasRich={recolherRef,avisosUteis,alternativasRepetidas,setup,clean,oldText,mathMarkup,ids,formatarReferencia,textosHTML,altRefHTML,refHTML,extras,barraLargura};
+window.AtlasRich={rotuloAviso,recolherRef,avisosUteis,alternativasRepetidas,setup,clean,oldText,mathMarkup,ids,formatarReferencia,textosHTML,altRefHTML,refHTML,extras,barraLargura};
 })();
