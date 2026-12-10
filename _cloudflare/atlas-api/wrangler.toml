@@ -8,6 +8,11 @@ preview_urls = false
 [observability]
 enabled = true
 
+# Plano Workers Paid (10/12/2026): até 30 s de processamento por pedido. A conferência de
+# repetidas de um lote de 150 questões gasta de 0,5 a 2 s e caía no limite do plano gratuito.
+[limits]
+cpu_ms = 30000
+
 # Valores públicos (não são segredos).
 [vars]
 GOOGLE_CLIENT_ID = "432003570373-cscu1nvoldack2luihm9lnlsi9q2p115.apps.googleusercontent.com"
