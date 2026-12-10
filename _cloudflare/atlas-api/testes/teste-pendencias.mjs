@@ -244,6 +244,17 @@ ok('Consertar: o ADM abre a questão para editar', r.status === 200 && r.data.co
 r = await call('/api/itens/digitador', { method: 'POST', token: tAna, body: { disciplina: 'Física', dados: Q('Outra fictícia da digitadora tentando fechar a pendência'), avisos: [], pendencia: linhaZ.id } });
 ok('Consertar: o envio do digitador NÃO resolve pendência (só o do ADM)', r.status === 200 && db.prepare("SELECT resolvida_em FROM lote_pendencias WHERE id=?").get(linhaZ.id).resolvida_em === null);
 
+// 10/12/2026: quando é a digitadora que abre o lote, a manual também sobe com o rascunho (o ADM abre direto nas Pendências)
+r = await call('/api/itens/digitador/pendencias', { method: 'POST', token: tAna, body: { prova: 'PROVA_DR', itens: [{ n: 4, disciplina: 'Física', tipo: 'manual', motivo: 'só 4 alternativas' }] } });
+ok('Lote da digitadora: a manual entra nas Pendências', r.status === 200 && !!db.prepare("SELECT 1 FROM lote_pendencias WHERE prova='PROVA_DR' AND n=4 AND dados IS NULL").get(), JSON.stringify(r.data));
+r = await call('/api/itens/digitador/rascunho', { method: 'POST', token: tAna, body: { prova: 'PROVA_DR', n: 4, total: 6, disciplina: 'Física', motivo: 'só 4 alternativas', dados: Q('Rascunho fictício da digitadora'), avisos: [] } });
+ok('Lote da digitadora: a manual sobe com o rascunho', r.status === 200 && r.data.guardado === true && !!db.prepare("SELECT 1 FROM lote_pendencias WHERE prova='PROVA_DR' AND n=4 AND tipo='manual' AND dados IS NOT NULL AND resolvida_em IS NULL").get(), JSON.stringify(r.data));
+r = await call('/api/itens/digitador/pendencias', { method: 'POST', token: tAna, body: { prova: 'PROVA_DR', itens: [] } });
+ok('Lote da digitadora: reabrir o arquivo não apaga a manual que já tem rascunho', !!db.prepare("SELECT 1 FROM lote_pendencias WHERE prova='PROVA_DR' AND n=4 AND resolvida_em IS NULL").get());
+r = await call('/api/itens/digitador/rascunho', { method: 'POST', token: tAdm, body: { prova: 'PROVA_DR', n: 4, dados: Q('ADM pela rota do digitador') } });
+ok('Rascunho: a rota do digitador não aceita o ADM', r.status === 401 || r.status === 403 || r.status === 404, r.status);
+db.prepare("DELETE FROM lote_pendencias WHERE prova='PROVA_DR'").run();   // não interfere nos cartões conferidos adiante
+
 // 06/12/2026: a manual montada na própria tela do lote resolve a pendência ao entrar no banco (antes ficava nas Pendências)
 r = await call('/api/adm/lote/rascunho', { method: 'POST', token: tAdm, body: { prova: 'PROVA_W', n: 3, total: 5, disciplina: 'Física', motivo: 'imagem nas alternativas', dados: Q('Rascunho fictício do dipolo'), avisos: [] } });
 ok('Lote do ADM: a manual sobe com o rascunho', r.status === 200 && !!db.prepare("SELECT 1 FROM lote_pendencias WHERE prova='PROVA_W' AND n=3 AND tipo='manual' AND dados IS NOT NULL AND resolvida_em IS NULL").get(), JSON.stringify(r.data));

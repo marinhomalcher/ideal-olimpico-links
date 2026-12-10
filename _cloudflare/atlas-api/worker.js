@@ -1384,6 +1384,8 @@ async function rotasItens(request, env, path) {
     if (path === '/api/itens/digitador/repetidas' && request.method === 'POST') return await conferirRepetidasDoLote(env, request);
     if (path === '/api/itens/digitador/pendencias' && request.method === 'POST') return await sincronizarPendenciasDoLote(env, request, user.id);
     if (path === '/api/itens/digitador/consertar' && request.method === 'POST') return await mandarParaConsertar(env, request, user);
+    // 10/12/2026: a manual que a rotina não completou sobe com o rascunho também quando é o digitador que abre o lote (o ADM abre direto nas Pendências)
+    if (path === '/api/itens/digitador/rascunho' && request.method === 'POST') return await guardarRascunhoDoLote(env, request, user.id);
     if (path === '/api/itens/meus' && request.method === 'GET') {
       const { results } = await env.DB.prepare(SQL_RESUMO_ITEM + 'WHERE i.autor_id = ? ORDER BY i.id DESC LIMIT 300').bind(user.id).all();
       return { ok: true, itens: results.map(({ id, grupo_id, tags, ...r }) => ({ ...r, tags: tags ? JSON.parse(tags) : [] })) };
