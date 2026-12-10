@@ -146,7 +146,7 @@ async function sincronizarPendencias(){
     // 04/12/2026: a questão que a rotina não completou sobe com o rascunho (o que deu para ler) para o ADM abrir nas Pendências
     if(CFG.rotas.rascunho){const ja=new Set(d.com_rascunho||[]);
       for(const m of (LOTE.manuais||[])){const q=LOTE.questoes.find(x=>x.n===m.n);if(!q||q.eliminada||q.repetida||q.resolvida!==undefined||ja.has(q.n)||/^reprovada/.test(m.motivo||''))continue;
-        const rasc=q.rascunho||(q.previa?{etapa:'em',comando:q.previa}:null);if(!rasc)continue;
+        const rasc=q.rascunho||q.dados||(q.previa?{etapa:'em',comando:q.previa}:null);if(!rasc)continue;
         try{await api(CFG.rotas.rascunho,{method:'POST',body:{prova:LOTE.prova,n:q.n,total:LOTE.questoes.length,disciplina:q.disciplina,motivo:m.motivo||q.motivo||'',arquivo:LOTE.arquivo||'',dados:await comImagensSubidas(rasc),avisos:q.avisos||[]}})}catch(e){if(e.message==='__sessao__')return}}}
     if(mudou){const qa=ATUAL===null?null:LOTE.questoes.find(x=>x.n===ATUAL);if(ATUAL!==null&&(!qa||qa.eliminada||(!qa.dados&&!qa.previa&&qa.situacao!=='manual')))fecharInspecao();mostrarPrevia()}
   }catch(e){if(e.message!=='__sessao__')console.warn('Pendências do lote não gravadas:',e.message)}
