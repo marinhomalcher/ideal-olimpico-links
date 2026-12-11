@@ -622,10 +622,35 @@ async function irParaProximoConserto(){
 let LIGADO=false;
 /* 06/12/2026: vindo das Pendências ("Ver e completar"): a página pede o arquivo daquele lote e, ao abrir, já mostra a questão. */
 let ALVO=null;
+/* 11/12/2026: a pasta INSERIR QUESTÕES ATLAS fica ligada a esta página (no próprio navegador, não vai ao servidor).
+   Vindo das Pendências, um clique abre o .lote.json certo da pasta (ou de uma subpasta), sem procurar o arquivo. */
+function bancoLocal(){return new Promise((ok,erro)=>{const r=indexedDB.open('atlas-lote',1);r.onupgradeneeded=()=>r.result.createObjectStore('pastas');r.onsuccess=()=>ok(r.result);r.onerror=()=>erro(r.error)})}
+async function pastaGuardada(){try{const db=await bancoLocal();return await new Promise(ok=>{const t=db.transaction('pastas').objectStore('pastas').get('inserir');t.onsuccess=()=>ok(t.result||null);t.onerror=()=>ok(null)})}catch{return null}}
+async function guardarPasta(h){try{const db=await bancoLocal();await new Promise(ok=>{const t=db.transaction('pastas','readwrite');t.objectStore('pastas').put(h,'inserir');t.oncomplete=ok;t.onerror=ok})}catch{}}
+async function acharNaPasta(dir,nome,nivel=0){
+  try{return await (await dir.getFileHandle(nome)).getFile()}catch{}
+  if(nivel>=2)return null;
+  for await(const h of dir.values()){if(h.kind==='directory'){const f=await acharNaPasta(h,nome,nivel+1);if(f)return f}}
+  return null;
+}
+async function abrirDaPasta(nome){
+  const sit=$('#alvo-sit'),b=$('#alvo-abrir');if(b)b.disabled=true;
+  try{
+    let dir=await pastaGuardada();
+    if(dir&&dir.queryPermission&&(await dir.queryPermission({mode:'read'}))!=='granted'&&(await dir.requestPermission({mode:'read'}))!=='granted')dir=null;
+    if(!dir){dir=await window.showDirectoryPicker({id:'atlas-inserir',mode:'read'});await guardarPasta(dir)}
+    if(sit)sit.textContent='Procurando '+nome+' na pasta '+dir.name+'…';
+    const f=await acharNaPasta(dir,nome);
+    if(!f){if(sit)sit.textContent='Não achei '+nome+' na pasta '+dir.name+' nem nas subpastas. Escolha o arquivo pelo botão de baixo (ou ligue outra pasta clicando de novo).';await guardarPasta(null);return}
+    if(sit)sit.textContent='';lerArquivo(f);
+  }catch(e){if(e&&e.name!=='AbortError'&&sit)sit.textContent='Não deu para abrir pela pasta: '+(e.message||e)+'. Escolha o arquivo pelo botão de baixo.'}
+  finally{if(b)b.disabled=false}
+}
 function abrirAlvo(){
   if(!ALVO||!LOTE)return;
-  if(LOTE.prova!==ALVO.prova){status($('#app-status'),'Este arquivo é da prova '+LOTE.prova+'. A questão das Pendências é da prova '+ALVO.prova+': escolha o arquivo '+ALVO.prova+'.lote.json.',true);return}
-  const q=LOTE.questoes.find(x=>x.n===ALVO.n);ALVO=null;
+  if(LOTE.prova!==ALVO.prova){status($('#app-status'),'Este arquivo é da prova '+LOTE.prova+'. A questão das Pendências é da prova '+ALVO.prova+': escolha o arquivo '+ALVO.prova+'.lote.json.',true);
+    const ax=$('#alvo-box');if(ax){ax.hidden=false;ax.classList.add('errado')}return}
+  const q=LOTE.questoes.find(x=>x.n===ALVO.n);ALVO=null;{const ax=$('#alvo-box');if(ax)ax.hidden=true}
   if(!q){status($('#app-status'),'A questão não está neste arquivo.',true);return}
   abrirInspecao(q.n);
 }
@@ -633,7 +658,18 @@ function iniciarLote(){
   if(LIGADO)return;LIGADO=true;
   {const ps=new URLSearchParams(location.search),pv=(ps.get('prova')||'').trim(),nn=Number(ps.get('n'));
    {const pid=Number(ps.get('pend'));if(pv&&Number.isInteger(nn)&&nn>0&&Number.isInteger(pid)&&pid>0)PEND={prova:pv,n:nn,id:pid}}
-   if(pv&&Number.isInteger(nn)&&nn>0){ALVO={prova:pv,n:nn};status($('#app-status'),'Para abrir a questão Q'+String(nn).padStart(2,'0')+' da prova '+pv+', escolha o arquivo '+pv+'.lote.json (pasta INSERIR QUESTÕES ATLAS).')}}
+   if(pv&&Number.isInteger(nn)&&nn>0){ALVO={prova:pv,n:nn};
+     /* 11/12/2026: o pedido do arquivo num quadro grande no topo (o recado em letra pequena passava despercebido) */
+     const ax=document.createElement('div');ax.id='alvo-box';ax.className='alvo-box';ax.setAttribute('role','status');
+     const t=document.createElement('b');t.className='alvo-tit';t.textContent='📄 Para ver a Q'+String(nn).padStart(2,'0')+', escolha o arquivo desta prova';
+     const nome=document.createElement('code');nome.className='alvo-nome';nome.textContent=pv+'.lote.json';
+     const p=document.createElement('p');p.textContent='Ele fica na pasta INSERIR QUESTÕES ATLAS. Esta questão ainda não está guardada no ATLAS, só no arquivo do lote: assim que você escolher o arquivo, ela abre sozinha aqui embaixo.';
+     ax.append(t,nome,p);
+     if(window.showDirectoryPicker){const b=document.createElement('button');b.type='button';b.className='btn p alvo-abrir';b.id='alvo-abrir';
+       b.textContent='Abrir este arquivo sozinho';const s=document.createElement('p');s.className='alvo-sit';s.id='alvo-sit';
+       pastaGuardada().then(h=>{s.textContent=h?'A pasta '+h.name+' já está ligada: um clique abre o arquivo.':'Na primeira vez, escolha a pasta INSERIR QUESTÕES ATLAS. Depois disso, um clique abre o arquivo certo.'});
+       b.addEventListener('click',()=>abrirDaPasta(pv+'.lote.json'));ax.append(b,s)}
+     const bx=$('#box-arquivo');bx.parentNode.insertBefore(ax,bx)}}
   $('#arquivo').addEventListener('change',e=>{const f=e.target.files&&e.target.files[0];if(f)lerArquivo(f)});
   {const bx=$('#box-arquivo');   // 07/12/2026: dá para arrastar o arquivo para a caixa
    bx.addEventListener('dragover',e=>{e.preventDefault();bx.classList.add('arrastando')});

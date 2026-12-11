@@ -387,8 +387,17 @@ await padm.waitForSelector('.pend-lista li');
 { const li = padm.locator('.pend-lista li', { hasText: 'Q03' });
   const href = await li.locator('a.pend-btn').getAttribute('href');
   ok('Lista do lote: um botão só, "Ver questão", que leva à questão com a pendência', (await li.locator('a.pend-btn').textContent()) === 'Ver questão' && /admin-enviar-lote\.html\?prova=PROVA_DO_DIGITADOR&n=3&pend=\d+$/.test(href) && (await padm.locator('.pend-lista button:has-text("Já inseri")').count()) === 0, href);
+  await padm.addInitScript(conteudo => { window.showDirectoryPicker = async () => {
+    const arq = { kind: 'file', name: 'PROVA_DO_DIGITADOR.lote.json', getFile: async () => new File([conteudo], 'PROVA_DO_DIGITADOR.lote.json', { type: 'application/json' }) };
+    const sub = { kind: 'directory', name: 'JÁ NO BANCO', getFileHandle: async n => { if (n === arq.name) return arq; throw new Error('nf'); }, values: async function* () {} };
+    return { kind: 'directory', name: 'INSERIR QUESTÕES ATLAS', getFileHandle: async () => { throw new Error('nf'); }, values: async function* () { yield sub; } }; }; }, JSON.stringify(loteTela));
   await padm.goto('https://idealolimpico.com.br/atlas/' + href); await padm.waitForSelector('#box-arquivo');
-  await padm.setInputFiles('#arquivo', arquivoLote); await padm.waitForSelector('#insp:not([hidden])');
+  ok('Vindo das Pendências: quadro grande pede o arquivo, com o nome dele', await padm.isVisible('#alvo-box') && (await padm.textContent('#alvo-box .alvo-nome')) === 'PROVA_DO_DIGITADOR.lote.json' && (await padm.textContent('#alvo-box .alvo-tit')).includes('Q03'), await padm.textContent('#alvo-box'));
+  await foto(padm, '9-adm-quadro-arquivo');
+  // 11/12/2026: com a pasta INSERIR QUESTÕES ATLAS ligada, um clique acha o arquivo (aqui numa subpasta)
+  ok('Vindo das Pendências: o quadro tem o botão que abre o arquivo da pasta', await padm.isVisible('#alvo-abrir'));
+  await padm.click('#alvo-abrir'); await padm.waitForSelector('#insp:not([hidden])');
+  ok('Vindo das Pendências: escolhido o arquivo, o quadro some e a questão abre', await padm.isHidden('#alvo-box'));
   ok('Dentro da questão: aparece "Já inseri por fora"', await padm.isVisible('#i-fora') && (await padm.textContent('#i-tit')).includes('03'), await padm.textContent('#i-tit'));
   await padm.click('#i-fora'); await padm.waitForSelector('#i-fora-box:not([hidden])');
   ok('Dentro da questão: "Já inseri por fora" pede confirmação antes', !db.prepare("SELECT 1 FROM lote_pendencias WHERE prova='PROVA_DO_DIGITADOR' AND n=3 AND resolvida_em IS NOT NULL").get() && await padm.isDisabled('#i-aprovar'));
