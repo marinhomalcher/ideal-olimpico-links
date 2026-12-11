@@ -111,17 +111,19 @@ const server = http.createServer(async (req, res) => {
   res.writeHead(response.status, Object.fromEntries(response.headers)); res.end(Buffer.from(await response.arrayBuffer()));
 }).listen(8788);
 const browser = await chromium.launch(); const ctx = await browser.newContext();
+await ctx.addInitScript(() => { window.ATLAS_INSERIR_PROFESSOR = false; }); // como no site: "Inserir questão" oculto (11/12/2026)
 await ctx.route('https://idealolimpico.com.br/atlas/**', route => { const f = new URL(route.request().url()).pathname.replace('/atlas/','')||'index.html'; const p = REPO+'atlas/'+f; if(!fs.existsSync(p)) return route.fulfill({status:404,body:'nf'}); route.fulfill({status:200,contentType:f.endsWith('.html')?'text/html':f.endsWith('.js')?'application/javascript':f.endsWith('.json')?'application/json':f.endsWith('.css')?'text/css':'image/png',body:fs.readFileSync(p)}); });
 await ctx.route('https://cdn.jsdelivr.net/**', r2 => r2.fulfill({status:200,contentType:'text/plain',body:''}));
 await ctx.route('https://atlas-api.marinhomalcher.workers.dev/**', async route => { const u = route.request().url().replace('https://atlas-api.marinhomalcher.workers.dev','http://localhost:8788'); const resp = await route.fetch({ url: u, headers: { ...route.request().headers(), origin: ORIGIN } }); route.fulfill({ response: resp }); });
 const page = await ctx.newPage();
 async function loginVia(card, user){ await page.goto('https://idealolimpico.com.br/atlas/'); await page.click(`[data-role="${card}"]`); await page.fill('#email', user); await page.click('#loginButton'); await page.waitForSelector('#code-step:not([hidden])'); await page.fill('#code', lastCode()); await page.click('#verifyButton'); }
 await loginVia('Supervisor','telma.paes');
-await page.waitForURL(/professor\.html/, {timeout:6000}).catch(()=>{});
-ok('Tela: professor no card Supervisor vai para a área do Professor', page.url().endsWith('professor.html'), page.url());
+await page.waitForURL(/professor(-conferir)?\.html/, {timeout:6000}).catch(()=>{});
+ok('Tela: professor cai em "Catalogar questões", sem "Inserir questão" no menu (11/12/2026)', page.url().endsWith('professor-conferir.html') && await page.isHidden('#aba-nova') && (await page.textContent('aside')).includes('Catalogar questões'), page.url());
+ok('Tela: professor no card Supervisor vai para a área do Professor', /\/professor(-conferir)?\.html$/.test(page.url()), page.url());
 await page.goto('https://idealolimpico.com.br/atlas/supervisor.html');
-await page.waitForURL(/professor\.html/, {timeout:6000}).catch(()=>{});
-ok('Tela: professor que digita supervisor.html é levado à sua área', page.url().endsWith('professor.html'), page.url());
+await page.waitForURL(/professor(-conferir)?\.html/, {timeout:6000}).catch(()=>{});
+ok('Tela: professor que digita supervisor.html é levado à sua área', /\/professor(-conferir)?\.html$/.test(page.url()), page.url());
 await page.waitForFunction(()=>document.querySelector('#professor-nome')?.textContent==='Telma Paes',null,{timeout:6000}).catch(()=>{});
 ok('Tela: continua logado e vê o próprio nome', (await page.textContent('#professor-nome'))==='Telma Paes');
 /* Sai da página atual antes de limpar a sessão: senão ela mesma redireciona para index.html?perfil=…, que abre o login. */
@@ -149,8 +151,8 @@ const nMails=mails.length;await page.goto('https://idealolimpico.com.br/atlas/')
 ok('Tela: página inicial mostra que está conectado', (await page.textContent('.sessao-ativa')).includes('Márcio Alex'));
 await page.click('[data-role="Supervisor"]');await page.waitForURL(/supervisor\.html/);
 ok('Tela: com sessão de 7 dias, entra direto sem pedir código', mails.length===nMails && !(await page.isVisible('#overlay.open')));
-await page.goto('https://idealolimpico.com.br/atlas/');await page.click('[data-role="Professor"]');await page.waitForURL(/professor\.html/);
-ok('Tela: supervisor que clica em Professor vai para a área do Professor', page.url().endsWith('professor.html'));
+await page.goto('https://idealolimpico.com.br/atlas/');await page.click('[data-role="Professor"]');await page.waitForURL(/professor(-conferir)?\.html/);
+ok('Tela: supervisor que clica em Professor vai para a área do Professor', /\/professor(-conferir)?\.html$/.test(page.url()));
 await page.goto('https://idealolimpico.com.br/atlas/');await page.waitForSelector('.sessao-ativa');await page.click('.sessao-ativa button');await page.waitForTimeout(300);
 await page.click('[data-role="Supervisor"]');await page.waitForTimeout(400);
 ok('Tela: depois de Sair, volta a pedir o código', await page.isVisible('#email'));

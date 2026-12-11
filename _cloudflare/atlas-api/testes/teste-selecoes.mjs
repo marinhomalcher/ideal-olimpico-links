@@ -303,9 +303,9 @@ ok('ADM marca a prova como aplicada: a seleção fica aplicada', r.status===200 
 await page.screenshot({path:S+'admsel.png'});
 ok('Tela: sem erros de JavaScript nem caixas do navegador', errors.length===0 && dialogs.length===0, errors.join(' ; ')+dialogs.join(';'));
 // professor não abre a página de seleções
-await login('Professor','edi.franco');await page.waitForURL(/professor\.html/);
-await page.goto('https://idealolimpico.com.br/atlas/supervisor-selecoes.html');await page.waitForURL(/professor\.html/);
-ok('Professor é levado para a própria área', page.url().endsWith('professor.html'));
+await login('Professor','edi.franco');await page.waitForURL(/professor(-conferir)?\.html/);
+await page.goto('https://idealolimpico.com.br/atlas/supervisor-selecoes.html');await page.waitForURL(/professor(-conferir)?\.html/);
+ok('Professor é levado para a própria área', /\/professor(-conferir)?\.html$/.test(page.url()));
 
 await browser.close(); server.close();
 for (const x of results) console.log(x.join(' | '));

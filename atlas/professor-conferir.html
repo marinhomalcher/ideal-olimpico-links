@@ -1,10 +1,10 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
-<meta name="atlas-versao" content="20261211c"><script src="atlas-versao.js?v=20261211c" defer></script><script src="atlas-botoes.js?v=20261211c"></script>
+<meta name="atlas-versao" content="20261211d"><script src="atlas-versao.js?v=20261211d" defer></script><script src="atlas-botoes.js?v=20261211d"></script>
 <meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ATLAS | Conferir questões</title>
-<script src="atlas-ferias.js?v=20261211c"></script><script src="auth.js?v=20261211c"></script>
+<title>ATLAS | Catalogar questões</title>
+<script src="atlas-ferias.js?v=20261211d"></script><script src="auth.js?v=20261211d"></script>
 <style>
 /* Avaliar provas (etapa B da aprovação das provas, 28/11/2026; mockups aprov-p-lista.png e aprov-p-ver.png aprovados em 27/11/2026).
    A questão é desenhada em IMAGEM (canvas) com marca-d'água "GRUPO IDEAL · uso interno" + código do professor: sem texto
@@ -50,7 +50,7 @@ textarea#pedido-texto{width:100%;min-height:120px;border:1px solid #d8cdd0;borde
 @media(max-width:740px){.shell{grid-template-columns:1fr}aside{border-right:0;border-bottom:1px solid var(--line)}.cartao{grid-template-columns:1fr}}
 </style>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css" integrity="sha384-WwGtaC6ywCHxA5cstpj/3+xIZvTez8dq2IcBQaXRkenHZ7FVVq1ZROtURwfbtTlG" crossorigin="anonymous">
-<link rel="icon" type="image/png" href="atlas-favicon.png"><link rel="stylesheet" href="atlas-marca.css?v=20261211c"><link rel="stylesheet" href="atlas-visual.css?v=20261211c"><style>
+<link rel="icon" type="image/png" href="atlas-favicon.png"><link rel="stylesheet" href="atlas-marca.css?v=20261211d"><link rel="stylesheet" href="atlas-visual.css?v=20261211d"><style>
 .cont{display:flex;gap:12px;flex-wrap:wrap;margin:0 0 10px}
 .cont div{flex:1;min-width:140px;border:1px solid #e6dadd;border-radius:10px;padding:10px 14px;background:#fff}
 .cont b{display:block;font-size:24px}
@@ -95,10 +95,10 @@ if(matchMedia('(pointer:coarse)').matches&&Math.min(screen.width,screen.height)<
 </script>
 <header><div class="brand"><img class="brand-atlas" src="atlas-horizontal-escuro.png" alt="ATLAS"></div><div class="role"><a class="back-link" href="index.html">← Voltar ao início</a>Área do Professor · <strong id="professor-nome">Carregando…</strong> <button type="button" onclick="ATLAS_SAIR()" style="margin-left:12px;border:1px solid #cbaeb2;background:#fff;color:#98151d;border-radius:8px;padding:6px 10px;cursor:pointer">Sair</button></div><img class="ideal-dir" src="ideal-logo-hd.png" alt="Ideal 50 anos"></header>
 <div class="shell" id="lista-view">
-<aside><small>ÁREA DO PROFESSOR</small><a id="aba-nova" href="professor.html">Inserir questão</a><a id="aba-avaliar" href="professor-avaliar.html">Avaliar provas</a><a class="active" href="professor-conferir.html">Conferir questões <span class="badge" id="badge-n" hidden></span></a><a id="aba-resumo" href="professor.html#resumo">Meu resumo</a></aside>
+<aside><small>ÁREA DO PROFESSOR</small><a id="aba-nova" href="professor.html">Inserir questão</a><a id="aba-avaliar" href="professor-avaliar.html">Avaliar provas</a><a class="active" href="professor-conferir.html">Catalogar questões <span class="badge" id="badge-n" hidden></span></a><a id="aba-resumo" href="professor.html#resumo">Meu resumo</a></aside>
 <main>
-<h1>Questões para você conferir</h1>
-<p class="lead">São questões de provas antigas da escola, que o ATLAS leu do Word e ainda não foram classificadas. Você confere se o texto está certo antes de ir ao supervisor. As questões que você mesmo escreve continuam em "Inserir questão", e vão direto ao supervisor.</p>
+<h1>Questões para você catalogar</h1>
+<p class="lead">São questões de provas antigas da escola, que o ATLAS leu do Word e ainda não foram classificadas. Você confere se o texto está certo antes de ir ao supervisor.</p>
 <p id="notice" class="notice" role="alert" hidden></p>
 <div class="cont" id="contagem" hidden>
   <div><b id="c-esperando">0</b>esperando você</div>
@@ -114,7 +114,7 @@ if(matchMedia('(pointer:coarse)').matches&&Math.min(screen.width,screen.height)<
 
 <main id="ver-view" hidden>
 <button type="button" class="back" id="voltar">← Voltar à lista</button>
-<h1 id="q-tit">Conferir a questão</h1>
+<h1 id="q-tit">Catalogar a questão</h1>
 <p class="lead" id="q-sub"></p>
 <div class="aviso-imp" id="q-avisos" hidden></div>
 <div class="questao" id="q-corpo"></div>
@@ -158,9 +158,9 @@ if(matchMedia('(pointer:coarse)').matches&&Math.min(screen.width,screen.height)<
 <dialog id="equation-dialog" aria-labelledby="eq-title"><h2 id="eq-title">Inserir equação</h2><label for="equation-input">Escreva a expressão em LaTeX</label><input id="equation-input" placeholder="Ex.: \frac{a}{b}"><p class="hint">Para um expoente solto (cm², H₂O) não precisa de equação: use <strong>Ctrl + .</strong> para sobrescrito e <strong>Ctrl + ,</strong> para subscrito, direto no texto. </p><div id="equation-preview" aria-label="Prévia da equação"></div><p id="equation-error" class="field-error" role="alert" hidden>Revise a expressão.</p><div class="modal-actions"><button type="button" class="secondary" onclick="this.closest('dialog').close()">Cancelar</button><button type="button" class="primary" id="equation-insert">Inserir</button></div></dialog>
 <p class="status" id="status" role="status" hidden></p>
 <script src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js" integrity="sha384-a1WQdjRj162i159OYq041X6I4K8NenkrI09LlPmiHg0YOb7CR+wJOraXwK9abpnE" crossorigin="anonymous"></script>
-<script src="atlas-editor.js?v=20261211c"></script>
-<script src="atlas-classificacao.js?v=20261211c"></script>
-<script src="atlas-tags.js?v=20261211c"></script>
+<script src="atlas-editor.js?v=20261211d"></script>
+<script src="atlas-classificacao.js?v=20261211d"></script>
+<script src="atlas-tags.js?v=20261211d"></script>
 <script>
 const $=s=>document.querySelector(s);
 function msg(el,texto,erro=false){if(!el)return;el.textContent=texto||'';el.hidden=!texto;el.classList.toggle('error',!!erro)}
@@ -181,7 +181,7 @@ function desenharLista(){
   const itens=LISTA.filter(i=>FILTRO==='todas'||(FILTRO==='esperando'?i.estado==='esperando':i.estado!=='esperando'));
   document.querySelectorAll('.filtros .f').forEach(b=>b.classList.toggle('on',b.dataset.f===FILTRO));
   if(!itens.length){const p=document.createElement('div');p.className='empty';
-    p.textContent=LISTA.length?'Nada aqui com esse filtro.':'Nenhuma questão para você conferir por enquanto.';box.append(p);return}
+    p.textContent=LISTA.length?'Nada aqui com esse filtro.':'Nenhuma questão para você catalogar por enquanto.';box.append(p);return}
   const t=document.createElement('table');t.className='lista-tab';
   t.innerHTML='<thead><tr><th>Código</th><th>Questão</th><th>Avisos</th><th>Situação</th><th></th></tr></thead>';
   const tb=document.createElement('tbody');
@@ -194,7 +194,7 @@ function desenharLista(){
     const ts=document.createElement('td');const s=document.createElement('span');
     s.className='selo '+i.estado;s.textContent=SELO[i.estado]||i.estado;ts.append(s);tr.append(ts);
     const ta=document.createElement('td');
-    if(i.estado==='esperando'){const b=document.createElement('button');b.type='button';b.className='secondary';b.textContent='Conferir';
+    if(i.estado==='esperando'){const b=document.createElement('button');b.type='button';b.className='secondary';b.textContent='Catalogar';
       b.addEventListener('click',()=>abrir(i.codigo));ta.append(b)}
     else{ta.className='obs';ta.textContent=i.motivo?i.motivo.slice(0,80):'foi ao supervisor'}
     tr.append(ta);tb.append(tr);
@@ -210,7 +210,7 @@ async function abrir(codigo){
   let d;try{({item:d}=await ATLAS_API('/api/itens/'+encodeURIComponent(codigo)))}catch(e){msg($('#notice'),e.message,true);return}
   ATUAL=d;
   $('#lista-view').hidden=true;$('#ver-view').hidden=false;
-  $('#q-tit').textContent='Conferir a questão '+d.codigo;
+  $('#q-tit').textContent='Catalogar a questão '+d.codigo;
   $('#q-sub').textContent=d.disciplina+' · gabarito '+(d.dados&&d.dados.gabarito||'?');
   const cx=$('#q-avisos');cx.replaceChildren();
   const avisos=AtlasRich.avisosUteis(d.avisos_importacao);cx.hidden=!avisos.length;

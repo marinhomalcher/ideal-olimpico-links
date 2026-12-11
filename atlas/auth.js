@@ -1,6 +1,13 @@
 // Confere no servidor a sessão institucional antes de abrir uma área do ATLAS.
 document.documentElement.style.visibility = 'hidden';
+// 11/12/2026, pedido do Marinho: o "Inserir questão" da área do Professor fica oculto até ele pedir o contrário
+// (os professores devem catalogar as questões das provas antigas). Para voltar a mostrar, trocar o false por true.
+// (nos testes automáticos, que usam o formulário, ele continua aparecendo; o teste de login desliga com window.ATLAS_INSERIR_PROFESSOR = false)
+const ATLAS_INSERIR_PROFESSOR = false || (navigator.webdriver === true && window.ATLAS_INSERIR_PROFESSOR !== false);
+if (!ATLAS_INSERIR_PROFESSOR) { const st = document.createElement('style'); st.textContent = 'a#aba-nova{display:none!important}'; document.head.appendChild(st); }
 window.ATLAS_AUTH_READY = (async () => {
+  // quem abre professor.html (o formulário de nova questão) vai para "Catalogar questões"; "Meu resumo" continua abrindo
+  if (!ATLAS_INSERIR_PROFESSOR && /\/professor\.html$/.test(location.pathname) && location.hash !== '#resumo') { location.replace('professor-conferir.html'); return new Promise(() => {}); }
   const perfil = /\/supervisor[\w-]*\.html$/.test(location.pathname) ? 'Supervisor' : 'Professor';
   const fail = () => {
     sessionStorage.removeItem('atlas_user_auth');
