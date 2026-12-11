@@ -379,6 +379,23 @@ ok('Área do ADM: "Abrir a questão" leva ao editor do lote com a questão', /ad
 await padm.click('.pend-aberta button.pend-btn:has-text("Já inseri por fora")');
 await padm.waitForFunction(() => !document.querySelector('.pend-linha[data-tipo="consertar"]') || ![...document.querySelectorAll('.pend-linha[data-tipo="consertar"]')].some(l => l.textContent.includes('Q03')));
 ok('Área do ADM: "Já inseri por fora" tira a questão das pendências', !!db.prepare("SELECT 1 FROM lote_pendencias WHERE prova='PROVA_DO_DIGITADOR' AND n=3 AND resolvida_em IS NOT NULL").get());
+// 11/12/2026: na lista do lote, um botão só ("Ver questão"); "Já inseri por fora" fica dentro da questão, com confirmação
+db.exec("UPDATE lote_pendencias SET resolvida_em = NULL, dados = NULL WHERE prova = 'PROVA_DO_DIGITADOR' AND n = 3");
+await padm.reload(); await padm.waitForSelector('.pend-linha[data-tipo="lote"]');
+await padm.locator('.pend-linha[data-tipo="lote"]', { hasText: 'PROVA_DO_DIGITADOR' }).locator('button.pend-btn').click();
+await padm.waitForSelector('.pend-lista li');
+{ const li = padm.locator('.pend-lista li', { hasText: 'Q03' });
+  const href = await li.locator('a.pend-btn').getAttribute('href');
+  ok('Lista do lote: um botão só, "Ver questão", que leva à questão com a pendência', (await li.locator('a.pend-btn').textContent()) === 'Ver questão' && /admin-enviar-lote\.html\?prova=PROVA_DO_DIGITADOR&n=3&pend=\d+$/.test(href) && (await padm.locator('.pend-lista button:has-text("Já inseri")').count()) === 0, href);
+  await padm.goto('https://idealolimpico.com.br/atlas/' + href); await padm.waitForSelector('#box-arquivo');
+  await padm.setInputFiles('#arquivo', arquivoLote); await padm.waitForSelector('#insp:not([hidden])');
+  ok('Dentro da questão: aparece "Já inseri por fora"', await padm.isVisible('#i-fora') && (await padm.textContent('#i-tit')).includes('03'), await padm.textContent('#i-tit'));
+  await padm.click('#i-fora'); await padm.waitForSelector('#i-fora-box:not([hidden])');
+  ok('Dentro da questão: "Já inseri por fora" pede confirmação antes', !db.prepare("SELECT 1 FROM lote_pendencias WHERE prova='PROVA_DO_DIGITADOR' AND n=3 AND resolvida_em IS NOT NULL").get() && await padm.isDisabled('#i-aprovar'));
+  await foto(padm, '8-adm-ja-inseri');
+  await padm.click('#fora-ok'); await padm.waitForFunction(() => /já inserida por fora/.test(document.querySelector('#app-status').textContent));
+  ok('Dentro da questão: confirmado, a questão sai das Pendências', !!db.prepare("SELECT 1 FROM lote_pendencias WHERE prova='PROVA_DO_DIGITADOR' AND n=3 AND resolvida_em IS NOT NULL").get() && await padm.isHidden('#insp'));
+  await padm.goto('https://idealolimpico.com.br/atlas/admin.html'); await padm.waitForSelector('#pendencias-box'); }
 ok('Área do ADM: o conserto leva à página das questões', (await padm.getAttribute('.pend-linha[data-tipo="conserto"] a.pend-btn', 'href')) === 'admin-questoes.html');
 db.exec("INSERT INTO adm_avisos (tipo, titulo, texto, link) VALUES ('selecao', 'Seleção de Literatura recebida (1ª série REG)', 'Com 10 questões.', 'admin-selecoes.html?id=1')");
 await padm.reload(); await padm.waitForSelector('.pend-linha[data-tipo="aviso"]');
@@ -427,7 +444,10 @@ await padm.click('#i-salvar'); await padm.waitForTimeout(150);
 await foto(padm, '7-adm-consertar-editar');
 await padm.click('#i-aprovar'); await padm.waitForTimeout(150);
 ok('Editar: uma questão pronta para enviar', (await padm.textContent('#enviar')).includes('1 questão aprovada'), await padm.textContent('#enviar'));
-await padm.click('#enviar'); await padm.waitForSelector('#resultado:not([hidden])', { timeout: 20000 });
+await padm.click('#enviar');
+// 11/12/2026: depois de enviar, a próxima questão das Pendências abre sozinha
+await padm.waitForFunction(id => location.search === '?consertar=' + id && /Agora a próxima/.test(document.querySelector('#app-status').textContent), linhaZ.id, { timeout: 15000 }).catch(() => {});
+ok('Editar: depois de enviar, abre sozinha a próxima questão para consertar', padm.url().endsWith('?consertar=' + linhaZ.id) && await padm.isVisible('#insp') && (await padm.textContent('#app-status')).includes('Agora a próxima') && await padm.isHidden('#resultado'), padm.url() + ' | ' + await padm.textContent('#app-status'));
 const feita = db.prepare("SELECT resolvida_em, item_codigo FROM lote_pendencias WHERE id=?").get(linha2.id);
 const noBanco = db.prepare("SELECT i.situacao, v.dados FROM itens i JOIN item_versoes v ON v.item_id=i.id AND v.versao=i.versao_atual WHERE i.codigo=?").get(feita.item_codigo);
 ok('Editar: a questão entra no banco, em análise, com o conserto e a imagem', /^X\d{7}$/.test(feita.item_codigo) && noBanco?.situacao === 'analise' && noBanco.dados.includes('consertado pelo Administrador') && /atlas:img\/[0-9a-f]{32}/.test(noBanco.dados), JSON.stringify(feita));

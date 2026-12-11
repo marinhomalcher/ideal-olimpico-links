@@ -30,6 +30,12 @@ const HTML_DA_TELA=`<p class="status" id="app-status" role="status"></p>
 <p class="status" id="repr-erro" role="alert"></p>
 <div class="insp-acoes"><button type="button" class="btn x" id="repr-ok">↩ Devolver ao ADM</button><button type="button" class="btn" id="repr-cancelar">Cancelar</button></div>
 </div>
+<div class="insp-elim" id="i-fora-box" hidden>
+<b id="fora-tit">Esta questão já está no banco?</b>
+<p class="obs">Use só se você já inseriu esta questão por outro caminho. Ela sai das Pendências e não é enviada daqui.</p>
+<p class="status error" id="fora-erro" role="alert"></p>
+<div class="insp-acoes"><button type="button" class="btn" id="fora-cancelar">Cancelar</button><button type="button" class="btn v" id="fora-ok">Sim, já inseri por fora</button></div>
+</div>
 <div class="insp-elim" id="i-elim" hidden>
 <b id="elim-tit">Eliminar esta questão?</b>
 <p class="obs">Ela não será enviada ao banco nem irá para inserir à mão. Fica registrado na sua área, com o motivo.</p>
@@ -49,7 +55,7 @@ const HTML_DA_TELA=`<p class="status" id="app-status" role="status"></p>
 <p class="status error" id="i-edit-erro" role="alert"></p>
 <div class="insp-acoes"><button type="button" class="btn p" id="i-salvar">Salvar a correção</button><button type="button" class="btn" id="i-cancelar">Cancelar</button></div>
 </div>
-<div class="insp-acoes"><button type="button" class="btn v" id="i-aprovar">✓ Aprovar e ver a próxima</button><button type="button" class="btn r" id="i-ressalva">⚠ Aprovar com ressalva</button><button type="button" class="btn" id="i-editar">✎ Editar</button><button type="button" class="btn x" id="i-tirar">✗ Reprovar — vai para inserir à mão</button><button type="button" class="btn e" id="i-eliminar" hidden>🗑 Eliminar — não entra no banco</button><span class="espaco"></span><button type="button" class="btn" id="i-ant">← Anterior</button><button type="button" class="btn" id="i-prox">Próxima →</button></div>
+<div class="insp-acoes"><button type="button" class="btn v" id="i-aprovar">✓ Aprovar e ver a próxima</button><button type="button" class="btn r" id="i-ressalva">⚠ Aprovar com ressalva</button><button type="button" class="btn" id="i-editar">✎ Editar</button><button type="button" class="btn x" id="i-tirar">✗ Reprovar — vai para inserir à mão</button><button type="button" class="btn e" id="i-eliminar" hidden>🗑 Eliminar — não entra no banco</button><button type="button" class="btn" id="i-fora" hidden>✓ Já inseri por fora</button><span class="espaco"></span><button type="button" class="btn" id="i-ant">← Anterior</button><button type="button" class="btn" id="i-prox">Próxima →</button></div>
 </div>
 <div class="filtros" role="tablist"><button type="button" class="f on" data-f="todas">Todas</button><button type="button" class="f" data-f="direto">Só as diretas</button><button type="button" class="f" data-f="aviso">Só com aviso</button><button type="button" class="f" data-f="manual">Só manuais</button><button type="button" class="f" id="f-repetida" data-f="repetida" hidden>Só as que já estão no banco</button></div>
 <div class="card"><table><thead><tr><th>Nº</th><th>Disciplina</th><th>Questão</th><th>Situação</th><th>Conferida</th><th>Motivo / o que acontece</th></tr></thead><tbody id="tbody"></tbody></table></div>
@@ -153,7 +159,32 @@ async function sincronizarPendencias(){
 }
 /* ---- Eliminar (só o ADM): a questão não entra no banco nem vai para inserir à mão ---- */
 const MOTIVOS_ELIMINAR=['Questão com erro grave','Fora do padrão da escola','Conteúdo desatualizado','Outro'];
-const BOTOES_INSP=['#i-aprovar','#i-ressalva','#i-tirar','#i-editar','#i-eliminar','#i-ant','#i-prox'];
+const BOTOES_INSP=['#i-aprovar','#i-ressalva','#i-tirar','#i-editar','#i-eliminar','#i-fora','#i-ant','#i-prox'];
+/* ---- Já inseri por fora (11/12/2026): só para a questão que veio das Pendências, com confirmação ---- */
+let PEND=null;
+function abrirFora(){
+  if(!PEND||ATUAL!==PEND.n)return;
+  $('#fora-tit').textContent='A questão '+String(ATUAL).padStart(2,'0')+' já está no banco?';$('#fora-erro').textContent='';$('#i-fora-box').hidden=false;
+  for(const b of BOTOES_INSP)$(b).disabled=true;
+  $('#i-fora-box').scrollIntoView({block:'nearest'});
+}
+function fecharFora(){
+  const caixa=$('#i-fora-box');if(!caixa||caixa.hidden)return;
+  caixa.hidden=true;for(const b of BOTOES_INSP){const el=$(b);if(el)el.disabled=false}
+}
+async function confirmarFora(){
+  if(!PEND||ATUAL!==PEND.n)return;
+  const q=LOTE.questoes.find(x=>x.n===ATUAL);if(!q)return;
+  $('#fora-ok').disabled=true;
+  try{
+    await api('/api/adm/pendencias/lote/'+PEND.id+'/resolver',{method:'POST',body:{}});
+    PEND=null;q.resolvida='';delete CONFERIDA[q.n];guardarConferidas();
+    LOTE.manuais=(LOTE.manuais||[]).filter(m=>m.n!==q.n);
+    fecharFora();fecharInspecao();mostrarPrevia();
+    status($('#app-status'),'Questão '+String(q.n).padStart(2,'0')+' marcada como já inserida por fora: saiu das Pendências.');
+  }catch(e){if(e.message!=='__sessao__')$('#fora-erro').textContent=e.message}
+  finally{$('#fora-ok').disabled=false}
+}
 function abrirEliminar(){
   if(ATUAL===null||!CFG.rotas.eliminar)return;
   $('#elim-tit').textContent='Eliminar a questão '+String(ATUAL).padStart(2,'0')+'?';
@@ -359,6 +390,7 @@ function abrirInspecao(n){
   }
   $('#i-aprovar').textContent=CONFERIDA[q.n]?'Já aprovada — ver a próxima':'✓ Aprovar e ver a próxima';
   $('#i-editar').textContent=manual?'✎ Montar esta questão':'✎ Editar';
+  $('#i-fora').hidden=!(CFG.adm&&PEND&&LOTE&&LOTE.prova===PEND.prova&&PEND.n===q.n);$('#i-fora-box').hidden=true;
   $('#insp').scrollIntoView({block:'nearest'});
 }
 /* ---- Editar a questão antes de enviar (29/11/2026) ---- */
@@ -451,7 +483,7 @@ function montarTextos(destino,dados,previa){
     if(t.referencia){const r=document.createElement('p');r.className='ref';r.textContent=t.referencia;destino.append(r)}
   });
 }
-function fecharInspecao(){ATUAL=null;fecharEdicao();fecharRessalva();fecharEliminar();fecharReprovar();$('#insp').hidden=true}
+function fecharInspecao(){ATUAL=null;fecharEdicao();fecharRessalva();fecharEliminar();fecharReprovar();fecharFora();$('#insp').hidden=true}
 function irPara(passoN){
   const l=visiveis(),i=l.findIndex(q=>q.n===ATUAL);if(i<0)return;
   const j=i+passoN;if(j<0||j>=l.length)return fecharInspecao();
@@ -517,14 +549,14 @@ async function confirmarReprovar(){
 }
 /* O ADM abre uma questão das Pendências: ela entra aqui como um lote de uma questão só, para editar, aprovar e
    enviar pelo mesmo caminho do lote. O servidor tira a pendência quando a questão entra no banco. */
-async function carregarConserto(id){
+async function carregarConserto(id,aviso){
   status($('#app-status'),'Abrindo a questão…');
   try{
     const c=(await api('/api/adm/pendencias/lote/'+id)).conserto;
     const titulo=String((c.dados&&c.dados.comando)||'').replace(/<[^>]*>/g,' ').replace(/&nbsp;/g,' ').replace(/\s+/g,' ').trim().slice(0,110);
     LOTE={formato:'atlas-lote-1',prova:c.prova,conserto:c.id,info:c,manuais:[],
       questoes:[{n:c.n,disciplina:c.disciplina,titulo,situacao:(c.avisos||[]).length?'aviso':'direto',dados:c.dados,avisos:c.avisos||[]}]};
-    RESULTADO={};FILTRO='todas';carregarConferidas();status($('#app-status'),'');mostrarPrevia();abrirInspecao(c.n);procurarRepetidas();
+    RESULTADO={};FILTRO='todas';carregarConferidas();status($('#app-status'),'');mostrarPrevia();abrirInspecao(c.n);await procurarRepetidas();if(aviso)status($('#app-status'),aviso);
   }catch(e){if(e.message!=='__sessao__')status($('#app-status'),e.message,true)}
 }
 async function enviarTudo(){
@@ -569,7 +601,23 @@ function resumo(){
   box.append(ul);
   if(er||rep){const p=document.createElement('p');p.className='obs';p.textContent='Para tentar de novo só as que falharam, clique em "Enviar de novo as pendentes": as já enviadas não são repetidas.';box.append(p)}
   $('#enviar').disabled=false;$('#enviar').textContent='Enviar de novo as pendentes';
-  if(LOTE.conserto&&ok)status($('#app-status'),'Questão enviada ao banco, em análise. Ela saiu das suas Pendências.');
+  if(LOTE.conserto&&ok){status($('#app-status'),'Questão enviada ao banco, em análise. Ela saiu das suas Pendências.');irParaProximoConserto()}
+}
+/* 11/12/2026: depois de enviar uma questão das Pendências, a próxima abre sozinha (de preferência da mesma prova,
+   na ordem), sem voltar ao painel. */
+async function irParaProximoConserto(){
+  const atual=LOTE&&LOTE.info;if(!atual)return;
+  let prox=null;
+  try{const d=await api('/api/adm/pendencias');
+    const cs=(d.pendencias||[]).map(p=>p.tipo==='consertar'?p.conserto:null).filter(c=>c&&c.dados&&c.id!==atual.id);
+    const mesma=cs.filter(c=>c.prova===atual.prova).sort((a,b)=>a.n-b.n);
+    prox=mesma.find(c=>c.n>atual.n)||mesma[0]||cs[0]||null}
+  catch(e){return}
+  const q2=n=>'Q'+String(n).padStart(2,'0');
+  if(!prox)return void status($('#app-status'),q2(atual.n)+' enviada ao banco, em análise; ela saiu das suas Pendências. Não há mais questões para consertar.');
+  history.replaceState(null,'',location.pathname+'?consertar='+prox.id);
+  $('#resultado').hidden=true;$('#enviar').textContent='Enviar questões ao banco';passo(2);
+  await carregarConserto(prox.id,q2(atual.n)+' enviada; ela saiu das suas Pendências. Agora a próxima: '+q2(prox.n)+' · '+(prox.disciplina||'—')+' · '+prox.prova+'.');
 }
 let LIGADO=false;
 /* 06/12/2026: vindo das Pendências ("Ver e completar"): a página pede o arquivo daquele lote e, ao abrir, já mostra a questão. */
@@ -584,6 +632,7 @@ function abrirAlvo(){
 function iniciarLote(){
   if(LIGADO)return;LIGADO=true;
   {const ps=new URLSearchParams(location.search),pv=(ps.get('prova')||'').trim(),nn=Number(ps.get('n'));
+   {const pid=Number(ps.get('pend'));if(pv&&Number.isInteger(nn)&&nn>0&&Number.isInteger(pid)&&pid>0)PEND={prova:pv,n:nn,id:pid}}
    if(pv&&Number.isInteger(nn)&&nn>0){ALVO={prova:pv,n:nn};status($('#app-status'),'Para abrir a questão Q'+String(nn).padStart(2,'0')+' da prova '+pv+', escolha o arquivo '+pv+'.lote.json (pasta INSERIR QUESTÕES ATLAS).')}}
   $('#arquivo').addEventListener('change',e=>{const f=e.target.files&&e.target.files[0];if(f)lerArquivo(f)});
   {const bx=$('#box-arquivo');   // 07/12/2026: dá para arrastar o arquivo para a caixa
@@ -591,6 +640,7 @@ function iniciarLote(){
    bx.addEventListener('dragleave',()=>bx.classList.remove('arrastando'));
    bx.addEventListener('drop',e=>{e.preventDefault();bx.classList.remove('arrastando');const f=e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files[0];if(f)lerArquivo(f)})}
   $('#atualizar').addEventListener('click',atualizarLote);
+  $('#i-fora').addEventListener('click',abrirFora);$('#fora-cancelar').addEventListener('click',fecharFora);$('#fora-ok').addEventListener('click',confirmarFora);
   $('#trocar').addEventListener('click',()=>{ARQ=null;ARQ_TEXTO='';LOTE=null;RESULTADO={};CONFERIDA={};fecharInspecao();$('#arquivo').value='';$('#box-previa').hidden=true;$('#box-arquivo').hidden=false;$('#resultado').hidden=true;passo(1);status($('#app-status'),'')});
   $('#conferir').addEventListener('click',()=>{const n=proximaPendente();abrirInspecao(n===undefined?(paraConferir()[0]||{}).n:n)});
   $('#i-fechar').addEventListener('click',fecharInspecao);
