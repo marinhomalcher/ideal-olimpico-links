@@ -549,14 +549,14 @@ async function confirmarReprovar(){
 }
 /* O ADM abre uma questão das Pendências: ela entra aqui como um lote de uma questão só, para editar, aprovar e
    enviar pelo mesmo caminho do lote. O servidor tira a pendência quando a questão entra no banco. */
-async function carregarConserto(id){
+async function carregarConserto(id,aviso){
   status($('#app-status'),'Abrindo a questão…');
   try{
     const c=(await api('/api/adm/pendencias/lote/'+id)).conserto;
     const titulo=String((c.dados&&c.dados.comando)||'').replace(/<[^>]*>/g,' ').replace(/&nbsp;/g,' ').replace(/\s+/g,' ').trim().slice(0,110);
     LOTE={formato:'atlas-lote-1',prova:c.prova,conserto:c.id,info:c,manuais:[],
       questoes:[{n:c.n,disciplina:c.disciplina,titulo,situacao:(c.avisos||[]).length?'aviso':'direto',dados:c.dados,avisos:c.avisos||[]}]};
-    RESULTADO={};FILTRO='todas';carregarConferidas();status($('#app-status'),'');mostrarPrevia();abrirInspecao(c.n);procurarRepetidas();
+    RESULTADO={};FILTRO='todas';carregarConferidas();status($('#app-status'),'');mostrarPrevia();abrirInspecao(c.n);await procurarRepetidas();if(aviso)status($('#app-status'),aviso);
   }catch(e){if(e.message!=='__sessao__')status($('#app-status'),e.message,true)}
 }
 async function enviarTudo(){
@@ -601,7 +601,23 @@ function resumo(){
   box.append(ul);
   if(er||rep){const p=document.createElement('p');p.className='obs';p.textContent='Para tentar de novo só as que falharam, clique em "Enviar de novo as pendentes": as já enviadas não são repetidas.';box.append(p)}
   $('#enviar').disabled=false;$('#enviar').textContent='Enviar de novo as pendentes';
-  if(LOTE.conserto&&ok)status($('#app-status'),'Questão enviada ao banco, em análise. Ela saiu das suas Pendências.');
+  if(LOTE.conserto&&ok){status($('#app-status'),'Questão enviada ao banco, em análise. Ela saiu das suas Pendências.');irParaProximoConserto()}
+}
+/* 11/12/2026: depois de enviar uma questão das Pendências, a próxima abre sozinha (de preferência da mesma prova,
+   na ordem), sem voltar ao painel. */
+async function irParaProximoConserto(){
+  const atual=LOTE&&LOTE.info;if(!atual)return;
+  let prox=null;
+  try{const d=await api('/api/adm/pendencias');
+    const cs=(d.pendencias||[]).map(p=>p.tipo==='consertar'?p.conserto:null).filter(c=>c&&c.dados&&c.id!==atual.id);
+    const mesma=cs.filter(c=>c.prova===atual.prova).sort((a,b)=>a.n-b.n);
+    prox=mesma.find(c=>c.n>atual.n)||mesma[0]||cs[0]||null}
+  catch(e){return}
+  const q2=n=>'Q'+String(n).padStart(2,'0');
+  if(!prox)return void status($('#app-status'),q2(atual.n)+' enviada ao banco, em análise; ela saiu das suas Pendências. Não há mais questões para consertar.');
+  history.replaceState(null,'',location.pathname+'?consertar='+prox.id);
+  $('#resultado').hidden=true;$('#enviar').textContent='Enviar questões ao banco';passo(2);
+  await carregarConserto(prox.id,q2(atual.n)+' enviada; ela saiu das suas Pendências. Agora a próxima: '+q2(prox.n)+' · '+(prox.disciplina||'—')+' · '+prox.prova+'.');
 }
 let LIGADO=false;
 /* 06/12/2026: vindo das Pendências ("Ver e completar"): a página pede o arquivo daquele lote e, ao abrir, já mostra a questão. */

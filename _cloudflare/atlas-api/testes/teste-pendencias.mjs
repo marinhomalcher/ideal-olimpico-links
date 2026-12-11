@@ -444,7 +444,10 @@ await padm.click('#i-salvar'); await padm.waitForTimeout(150);
 await foto(padm, '7-adm-consertar-editar');
 await padm.click('#i-aprovar'); await padm.waitForTimeout(150);
 ok('Editar: uma questão pronta para enviar', (await padm.textContent('#enviar')).includes('1 questão aprovada'), await padm.textContent('#enviar'));
-await padm.click('#enviar'); await padm.waitForSelector('#resultado:not([hidden])', { timeout: 20000 });
+await padm.click('#enviar');
+// 11/12/2026: depois de enviar, a próxima questão das Pendências abre sozinha
+await padm.waitForFunction(id => location.search === '?consertar=' + id && /Agora a próxima/.test(document.querySelector('#app-status').textContent), linhaZ.id, { timeout: 15000 }).catch(() => {});
+ok('Editar: depois de enviar, abre sozinha a próxima questão para consertar', padm.url().endsWith('?consertar=' + linhaZ.id) && await padm.isVisible('#insp') && (await padm.textContent('#app-status')).includes('Agora a próxima') && await padm.isHidden('#resultado'), padm.url() + ' | ' + await padm.textContent('#app-status'));
 const feita = db.prepare("SELECT resolvida_em, item_codigo FROM lote_pendencias WHERE id=?").get(linha2.id);
 const noBanco = db.prepare("SELECT i.situacao, v.dados FROM itens i JOIN item_versoes v ON v.item_id=i.id AND v.versao=i.versao_atual WHERE i.codigo=?").get(feita.item_codigo);
 ok('Editar: a questão entra no banco, em análise, com o conserto e a imagem', /^X\d{7}$/.test(feita.item_codigo) && noBanco?.situacao === 'analise' && noBanco.dados.includes('consertado pelo Administrador') && /atlas:img\/[0-9a-f]{32}/.test(noBanco.dados), JSON.stringify(feita));
