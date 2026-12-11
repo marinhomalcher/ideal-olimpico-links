@@ -325,6 +325,7 @@ await page.click('#verifyButton');
 await page.waitForURL(/professor\.html/);
 await page.goto('https://idealolimpico.com.br/atlas/professor-conferir.html');
 await page.waitForSelector('#lista tr', { timeout: 15000 });
+if (process.env.ATLAS_PRINTS) await page.screenshot({ path: process.env.ATLAS_PRINTS + '/professor-catalogar.png' });
 await page.locator('#lista tr button').first().click();
 await page.waitForSelector('#ver-view:not([hidden])');
 await page.waitForSelector('#cl-assunto', { timeout: 15000 });
