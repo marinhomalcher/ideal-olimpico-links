@@ -863,7 +863,8 @@ async function entregarImagem(request, env, url) {
   };
   // "Copiar imagem" nas páginas do ATLAS busca a imagem com fetch (CORS): só para as origens do site.
   const origem = request.headers.get('Origin') || '';
-  if (ALLOWED_ORIGINS.includes(origem)) { headers['Access-Control-Allow-Origin'] = origem; headers['Vary'] = 'Origin'; }
+  headers['Vary'] = 'Origin';   // sempre: a mesma figura carregada sem CORS (tag img) não pode ser reaproveitada pelo fetch do "Copiar imagem"
+  if (ALLOWED_ORIGINS.includes(origem)) headers['Access-Control-Allow-Origin'] = origem;
   return new Response(obj.body, { headers });
 }
 // ADM: move as imagens antigas (embutidas como data:) de todas as versões para o R2, aos poucos.

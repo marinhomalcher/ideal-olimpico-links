@@ -235,7 +235,8 @@ function limparColado(t){return String(t||'').replace(/\r\n?/g,'\n').split('\n')
     let menu=null,alvo=null;
     function fechar(){if(menu){menu.remove();menu=null}alvo=null}
     async function copiar(img){
-      const r=await fetch(img.currentSrc||img.src,{mode:'cors',credentials:'omit'});if(!r.ok)throw new Error('HTTP '+r.status);
+      // cache:'reload': a figura já aparece na tela (carregada sem CORS) e o navegador guardou essa resposta sem o cabeçalho de CORS; sem isto o fetch falhava (10/12/2026)
+      const r=await fetch(img.currentSrc||img.src,{mode:'cors',credentials:'omit',cache:'reload'});if(!r.ok)throw new Error('HTTP '+r.status);
       const bmp=await createImageBitmap(await r.blob());const c=document.createElement('canvas');c.width=bmp.width;c.height=bmp.height;
       const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(bmp,0,0);
       const png=await new Promise((res,rej)=>c.toBlob(b=>b?res(b):rej(new Error('canvas')),'image/png'));
