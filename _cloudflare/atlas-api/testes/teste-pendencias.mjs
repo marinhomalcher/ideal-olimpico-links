@@ -379,6 +379,23 @@ ok('Área do ADM: "Abrir a questão" leva ao editor do lote com a questão', /ad
 await padm.click('.pend-aberta button.pend-btn:has-text("Já inseri por fora")');
 await padm.waitForFunction(() => !document.querySelector('.pend-linha[data-tipo="consertar"]') || ![...document.querySelectorAll('.pend-linha[data-tipo="consertar"]')].some(l => l.textContent.includes('Q03')));
 ok('Área do ADM: "Já inseri por fora" tira a questão das pendências', !!db.prepare("SELECT 1 FROM lote_pendencias WHERE prova='PROVA_DO_DIGITADOR' AND n=3 AND resolvida_em IS NOT NULL").get());
+// 11/12/2026: na lista do lote, um botão só ("Ver questão"); "Já inseri por fora" fica dentro da questão, com confirmação
+db.exec("UPDATE lote_pendencias SET resolvida_em = NULL, dados = NULL WHERE prova = 'PROVA_DO_DIGITADOR' AND n = 3");
+await padm.reload(); await padm.waitForSelector('.pend-linha[data-tipo="lote"]');
+await padm.locator('.pend-linha[data-tipo="lote"]', { hasText: 'PROVA_DO_DIGITADOR' }).locator('button.pend-btn').click();
+await padm.waitForSelector('.pend-lista li');
+{ const li = padm.locator('.pend-lista li', { hasText: 'Q03' });
+  const href = await li.locator('a.pend-btn').getAttribute('href');
+  ok('Lista do lote: um botão só, "Ver questão", que leva à questão com a pendência', (await li.locator('a.pend-btn').textContent()) === 'Ver questão' && /admin-enviar-lote\.html\?prova=PROVA_DO_DIGITADOR&n=3&pend=\d+$/.test(href) && (await padm.locator('.pend-lista button:has-text("Já inseri")').count()) === 0, href);
+  await padm.goto('https://idealolimpico.com.br/atlas/' + href); await padm.waitForSelector('#box-arquivo');
+  await padm.setInputFiles('#arquivo', arquivoLote); await padm.waitForSelector('#insp:not([hidden])');
+  ok('Dentro da questão: aparece "Já inseri por fora"', await padm.isVisible('#i-fora') && (await padm.textContent('#i-tit')).includes('03'), await padm.textContent('#i-tit'));
+  await padm.click('#i-fora'); await padm.waitForSelector('#i-fora-box:not([hidden])');
+  ok('Dentro da questão: "Já inseri por fora" pede confirmação antes', !db.prepare("SELECT 1 FROM lote_pendencias WHERE prova='PROVA_DO_DIGITADOR' AND n=3 AND resolvida_em IS NOT NULL").get() && await padm.isDisabled('#i-aprovar'));
+  await foto(padm, '8-adm-ja-inseri');
+  await padm.click('#fora-ok'); await padm.waitForFunction(() => /já inserida por fora/.test(document.querySelector('#app-status').textContent));
+  ok('Dentro da questão: confirmado, a questão sai das Pendências', !!db.prepare("SELECT 1 FROM lote_pendencias WHERE prova='PROVA_DO_DIGITADOR' AND n=3 AND resolvida_em IS NOT NULL").get() && await padm.isHidden('#insp'));
+  await padm.goto('https://idealolimpico.com.br/atlas/admin.html'); await padm.waitForSelector('#pendencias-box'); }
 ok('Área do ADM: o conserto leva à página das questões', (await padm.getAttribute('.pend-linha[data-tipo="conserto"] a.pend-btn', 'href')) === 'admin-questoes.html');
 db.exec("INSERT INTO adm_avisos (tipo, titulo, texto, link) VALUES ('selecao', 'Seleção de Literatura recebida (1ª série REG)', 'Com 10 questões.', 'admin-selecoes.html?id=1')");
 await padm.reload(); await padm.waitForSelector('.pend-linha[data-tipo="aviso"]');
