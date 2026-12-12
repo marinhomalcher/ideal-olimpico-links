@@ -408,6 +408,39 @@ ok('Manual montada passa à conferência e preserva o número',await page.evalua
 await page.click('#i-editar');
 ok('Montagem salva reabre com o conteúdo',(await page.textContent('#comando')).includes('Conteúdo comando'));
 await page.screenshot({ path: S + 'enviar-lote.png', fullPage: true });
+// ---- ENEM do PDF original (12/12/2026): a repetida aparece lado a lado e o ADM decide ----
+{
+  const um = db.prepare("SELECT i.codigo, v.dados FROM itens i JOIN item_versoes v ON v.item_id=i.id AND v.versao=i.versao_atual WHERE json_extract(v.dados,'$.comando') LIKE '%corrigido no teste%'").get();
+  const base = JSON.parse(um.dados);
+  const loteEnem = { formato: 'atlas-lote-1', prova: 'ENEM_TESTE_TELA', manuais: [], questoes: [
+    { n: 91, disciplina: 'Literatura', situacao: 'direto', titulo: 'ENEM repetida', dados: { ...base, gabarito: 'C', 'alt-e': '<p>cinco ENEM</p>', origem: 'enem', habilidade: 'H5' }, avisos: [],
+      medida_inep: { escala: 'inep', dificuldade: 'Média', gabarito: 'C', pontos: 580, posicao: 0.5 } },
+    { n: 92, disciplina: 'Geografia', situacao: 'direto', titulo: 'ENEM nova', dados: { ...Q('Questão inédita do ENEM sobre bacias hidrográficas brasileiras'), origem: 'enem' }, avisos: [],
+      medida_inep: { escala: 'inep', dificuldade: 'Difícil', gabarito: 'B', pontos: 700, posicao: 0.9 } } ] };
+  await page.evaluate(() => document.querySelector('#trocar').click());
+  await page.setInputFiles('#arquivo', { name: 'ENEM_TESTE_TELA.lote.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(loteEnem), 'utf8') });
+  await page.waitForSelector('#box-previa:not([hidden])');
+  await page.waitForFunction(() => /lado a lado/.test(document.querySelector('#app-status').textContent), null, { timeout: 15000 }).catch(() => {});
+  ok('ENEM: a repetida continua na lista, marcada', (await page.textContent('#tbody')).includes('parece repetida') && (await page.$$eval('#tbody tr', ls => ls.some(l => l.children[0].textContent.trim() === '91'))), await page.textContent('#app-status'));
+  await page.evaluate(() => abrirInspecao(91));
+  await page.waitForSelector('.rep-enem .atlas-rep-lado', { timeout: 15000 });
+  ok('ENEM: mostra as duas lado a lado, com a do banco', (await page.textContent('.rep-enem')).includes(um.codigo) && await page.isDisabled('#i-aprovar'));
+  await page.screenshot({ path: S + 'lote-enem-repetida.png', fullPage: true });
+  await page.click('.rep-enem .btn.v');
+  await page.waitForSelector('#insp:not([hidden])');
+  if (await page.evaluate(() => ATUAL) === 92) await page.click('#i-aprovar');
+  ok('ENEM: decisão "trocar" fica marcada', await page.evaluate(() => CONFERIDA[91] === 'trocar'));
+  await page.waitForFunction(() => !document.querySelector('#enviar').disabled, null, { timeout: 5000 }).catch(() => {});
+  await page.click('#enviar');
+  await page.waitForSelector('#resultado:not([hidden])', { timeout: 20000 });
+  const dep = db.prepare("SELECT i.codigo, i.versao_atual, v.dados FROM itens i JOIN item_versoes v ON v.item_id=i.id AND v.versao=i.versao_atual WHERE i.codigo=?").get(um.codigo);
+  const dd = JSON.parse(dep.dados);
+  ok('ENEM: a do banco foi trocada (mesmo código, gabarito e origem da nova)', dd.gabarito === 'C' && dd.origem === 'enem' && dd.habilidade === 'H5', dep.dados.slice(0, 160));
+  const nova = db.prepare("SELECT i.codigo FROM itens i JOIN item_versoes v ON v.item_id=i.id AND v.versao=i.versao_atual WHERE json_extract(v.dados,'$.comando') LIKE '%bacias hidrográficas%'").get();
+  ok('ENEM: a não repetida entrou como nova, com origem ENEM', !!nova);
+  const meds = db.prepare("SELECT i.codigo, m.escala, m.pontos FROM item_medidas m JOIN itens i ON i.id=m.item_id WHERE m.escala='inep'").all();
+  ok('ENEM: a dificuldade do INEP foi gravada para as duas', meds.length === 2 && meds.some(m => m.codigo === um.codigo) && meds.some(m => m.codigo === nova?.codigo), JSON.stringify(meds));
+}
 ok('Tela: sem erros de JavaScript', errors.length === 0, errors.join(' | '));
 ok('Tela: nenhum alert/confirm', dialogs.length === 0, dialogs.join('|'));
 await browser.close(); server.close();

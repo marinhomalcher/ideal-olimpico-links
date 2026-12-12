@@ -1105,7 +1105,8 @@ async function enviarSemClassificacao(env, request, autorId, origemEnvio) {
   const entrada = { ...(body.dados || {}) };
   for (const k of ['assunto', 'subtema', 'nivel4', 'nivel5', 'bloom', 'dificuldade', 'fonte']) entrada[k] = '';
   // Prova antiga da escola: origem fixa "Acervo Ideal"; as tags ficam com o Supervisor.
-  entrada.origem = 'acervo'; entrada.tags = [];
+  // Exceção (12/12/2026): lote do ADM tirado do PDF original do ENEM continua com origem "enem".
+  entrada.origem = origemEnvio === 'adm' && body.dados && body.dados.origem === 'enem' ? 'enem' : 'acervo'; entrada.tags = [];
   if (!entrada.etapa) entrada.etapa = 'em';
   const dados = await validarDadosComImagens(env, entrada, { importacao: true });
   const dadosObj = JSON.parse(dados);
@@ -1605,7 +1606,7 @@ async function rotasSupervisor(request, env, path, url) {
     if (item.autor_tipo === 'professor') throw new HttpError(409, 'Questões de professor são sempre da disciplina dele: não podem ser devolvidas ao ADM.');
     if (item.situacao !== 'analise') throw new HttpError(409, 'Só questões em análise podem ser devolvidas ao ADM.');
     const body = await readJson(request);
-    return await devolverAoAdm(env, user, item, body.versao);
+    return await devolverAoAdm(env, user, item, body.versao, body.sugestao);
   }
 
   // "Não é repetida" (01/12/2026): o Supervisor olhou as duas lado a lado e decidiu que são questões diferentes.
@@ -1698,8 +1699,17 @@ async function rotasSupervisor(request, env, path, url) {
   throw new HttpError(404, 'Rota indisponível.');
 }
 
+// Disciplinas que já devolveram a questão ("não é da minha disciplina", 12/12/2026): a questão nunca mais volta para elas.
+async function disciplinasRecusadas(env, itemId) {
+  const { results } = await env.DB.prepare(
+    "SELECT DISTINCT json_extract(detalhe, '$.disciplina_anterior') AS d FROM eventos WHERE item_id = ? AND acao = 'devolvida_adm'"
+  ).bind(itemId).all();
+  return results.map(r => r.d).filter(Boolean);
+}
+const sugestaoDeDisciplina = (v, propria) => { const d = String(v || '').trim(); return DISCIPLINAS.includes(d) && d !== propria ? d : ''; };
+
 // Supervisor ou classificador devolve ao ADM questão do ADM/digitador que não é da disciplina dele.
-async function devolverAoAdm(env, user, item, versao) {
+async function devolverAoAdm(env, user, item, versao, sugestao = '') {
   if (versao !== item.versao_atual) throw new HttpError(409, 'A questão mudou desde que você a abriu. Volte e abra de novo.');
   const alterado = await env.DB.prepare(
     "UPDATE itens SET disciplina = ?, assinatura = NULL, suspeita_id = NULL, suspeita = NULL, atualizado_em = strftime('%Y-%m-%dT%H:%M:%SZ','now') WHERE id = ? AND situacao = 'analise' AND disciplina = ? AND versao_atual = ? RETURNING id"
@@ -1707,7 +1717,7 @@ async function devolverAoAdm(env, user, item, versao) {
   if (!alterado) throw new HttpError(409, 'Esta questão acabou de ser alterada.');
   await env.DB.batch([
     env.DB.prepare("INSERT INTO eventos (usuario_id, acao, item_id, detalhe) VALUES (?, 'devolvida_adm', ?, ?)")
-      .bind(user.id, item.id, JSON.stringify({ codigo: item.codigo, disciplina_anterior: user.disciplina })),
+      .bind(user.id, item.id, JSON.stringify({ codigo: item.codigo, disciplina_anterior: user.disciplina, ...(sugestaoDeDisciplina(sugestao, user.disciplina) ? { sugestao: sugestaoDeDisciplina(sugestao, user.disciplina) } : {}) })),
     env.DB.prepare('DELETE FROM reservas WHERE item_id = ?').bind(item.id)
   ]);
   return { ok: true, item: { codigo: item.codigo, disciplina: SEM_DISCIPLINA } };
@@ -1775,7 +1785,7 @@ async function rotasClassificar(request, env, path) {
   const reserva = await env.DB.prepare('SELECT usuario_id, expira_em FROM reservas WHERE item_id = ?').bind(item.id).first();
   if (!reserva || reserva.usuario_id !== user.id || reserva.expira_em <= agora) throw new HttpError(409, 'A reserva desta questão venceu. Clique em "Próxima questão".');
   const body = await readJson(request, MAX_ITEM_BYTES + 64 * 1024);
-  if (m[2]) return await devolverAoAdm(env, user, item, body.versao);
+  if (m[2]) return await devolverAoAdm(env, user, item, body.versao, body.sugestao);
 
   if (body.versao !== item.versao_atual) throw new HttpError(409, 'A questão mudou desde que você a abriu. Clique em "Próxima questão".');
   const atual = JSON.parse((await env.DB.prepare('SELECT dados FROM item_versoes WHERE item_id = ? AND versao = ?').bind(item.id, item.versao_atual).first()).dados);
@@ -2094,11 +2104,50 @@ async function rotasAdmItens(request, env, path, sessao) {
       "SELECT i.codigo, i.criado_em, i.atualizado_em, u.nome AS autor, CASE WHEN u.papel = 'adm' THEN 'adm' WHEN u.digitador = 1 THEN 'digitador' ELSE 'professor' END AS autor_tipo, " +
       "(SELECT json_extract(e.detalhe, '$.disciplina_anterior') FROM eventos e WHERE e.item_id = i.id AND e.acao = 'devolvida_adm' ORDER BY e.id DESC LIMIT 1) AS devolvida_de, " +
       "(SELECT uu.nome FROM eventos e JOIN usuarios uu ON uu.id = e.usuario_id WHERE e.item_id = i.id AND e.acao = 'devolvida_adm' ORDER BY e.id DESC LIMIT 1) AS devolvida_por, " +
+      "(SELECT uu.papel FROM eventos e JOIN usuarios uu ON uu.id = e.usuario_id WHERE e.item_id = i.id AND e.acao = 'devolvida_adm' ORDER BY e.id DESC LIMIT 1) AS devolvida_papel, " +
+      "(SELECT json_extract(e.detalhe, '$.sugestao') FROM eventos e WHERE e.item_id = i.id AND e.acao = 'devolvida_adm' ORDER BY e.id DESC LIMIT 1) AS sugestao, " +
+      "(SELECT json_group_array(DISTINCT json_extract(e.detalhe, '$.disciplina_anterior')) FROM eventos e WHERE e.item_id = i.id AND e.acao = 'devolvida_adm') AS recusadas, " +
       "substr(json_extract(v.dados, '$.comando'), 1, 400) AS comando " +
       "FROM itens i JOIN usuarios u ON u.id = i.autor_id JOIN item_versoes v ON v.item_id = i.id AND v.versao = i.versao_atual " +
       "WHERE i.disciplina = ? AND i.situacao = 'analise' ORDER BY i.atualizado_em ASC, i.id ASC LIMIT 500"
     ).bind(SEM_DISCIPLINA).all();
-    return { ok: true, itens: results, disciplinas: DISCIPLINAS };
+    return { ok: true, itens: results.map(r => ({ ...r, recusadas: JSON.parse(r.recusadas || '[]').filter(Boolean) })), disciplinas: DISCIPLINAS };
+  }
+  // Questão do ENEM tirada do PDF original (12/12/2026, decisão do Marinho): quando o ADM confirma que é a mesma
+  // que já está no banco, a do banco é que muda. Fica o código (provas e seleções guardam a versão congelada);
+  // texto, gabarito, competência e habilidade passam a ser os da nova; a catalogação antiga sai e a questão volta
+  // para a conferência (o professor cataloga de novo). A versão antiga fica no histórico.
+  const substituir = path.match(/^\/api\/adm\/itens\/([A-Z]\d{7})\/substituir$/);
+  if (substituir && request.method === 'POST') {
+    const item = await itemPorCodigo(env, substituir[1]);
+    if (item.situacao === 'descartado') throw new HttpError(409, 'A questão do banco foi descartada: envie a nova como questão nova.');
+    const grupo = await env.DB.prepare('SELECT grupo_id FROM itens WHERE id = ?').bind(item.id).first();
+    if (grupo && grupo.grupo_id) throw new HttpError(409, 'A questão do banco faz parte de um grupo (texto compartilhado): troque à mão.');
+    const body = await readJson(request, MAX_ITEM_BYTES + 64 * 1024);
+    if (Number(body.versao) !== item.versao_atual) throw new HttpError(409, 'A questão do banco mudou desde que você a abriu. Abra de novo.');
+    const disciplina = limparDisciplina(body.disciplina || item.disciplina);
+    const entrada = { ...(body.dados || {}) };
+    for (const k of ['assunto', 'subtema', 'nivel4', 'nivel5', 'bloom', 'dificuldade', 'fonte']) entrada[k] = '';
+    entrada.origem = entrada.origem === 'enem' ? 'enem' : 'acervo'; entrada.tags = [];
+    if (!entrada.etapa) entrada.etapa = 'em';
+    const dados = await validarDadosComImagens(env, entrada, { importacao: true });
+    const dadosObj = JSON.parse(dados);
+    const adm = await admUsuarioId(env);
+    const nova = item.versao_atual + 1;
+    const r = await env.DB.prepare(
+      "UPDATE itens SET disciplina = ?, situacao = 'analise', versao_atual = ?, assinatura = ?, busca = ?, suspeita_id = NULL, suspeita = NULL, " +
+      "atualizado_em = strftime('%Y-%m-%dT%H:%M:%SZ','now') WHERE id = ? AND versao_atual = ? RETURNING id"
+    ).bind(disciplina, nova, await assinaturaDe(dadosObj), buscaDe(dadosObj), item.id, item.versao_atual).first();
+    if (!r) throw new HttpError(409, 'A questão do banco acabou de mudar. Abra de novo.');
+    await env.DB.batch([
+      env.DB.prepare('INSERT INTO item_versoes (item_id, versao, dados, autor_id) VALUES (?, ?, ?, ?)').bind(item.id, nova, dados, adm),
+      env.DB.prepare('DELETE FROM item_medidas WHERE item_id = ?').bind(item.id),
+      env.DB.prepare('DELETE FROM conferencias WHERE item_id = ?').bind(item.id),
+      env.DB.prepare('DELETE FROM reservas WHERE item_id = ?').bind(item.id),
+      env.DB.prepare("INSERT INTO eventos (usuario_id, acao, item_id, detalhe) VALUES (?, 'item_substituido', ?, ?)")
+        .bind(adm, item.id, JSON.stringify({ adm: sessao.email, codigo: item.codigo, versao_antiga: item.versao_atual, situacao_antiga: item.situacao, disciplina_antiga: item.disciplina, lote: String(body.lote || '').slice(0, 120) }))
+    ]);
+    return { ok: true, item: { codigo: item.codigo, disciplina, situacao: 'analise', versao: nova } };
   }
   const definir = path.match(/^\/api\/adm\/itens\/([A-Z]\d{7})\/disciplina$/);
   if (definir && request.method === 'POST') {
@@ -2106,6 +2155,7 @@ async function rotasAdmItens(request, env, path, sessao) {
     const body = await readJson(request);
     const disciplina = limparDisciplina(body.disciplina);
     if (item.disciplina !== SEM_DISCIPLINA || item.situacao !== 'analise') throw new HttpError(409, 'Esta questão já tem disciplina.');
+    if ((await disciplinasRecusadas(env, item.id)).includes(disciplina)) throw new HttpError(409, disciplina + ' já devolveu esta questão (não é da disciplina). Escolha outra.');
     const alterado = await env.DB.prepare(
       "UPDATE itens SET disciplina = ?, assinatura = NULL, suspeita_id = NULL, suspeita = NULL, atualizado_em = strftime('%Y-%m-%dT%H:%M:%SZ','now') WHERE id = ? AND disciplina = ? AND situacao = 'analise' RETURNING id"
     ).bind(disciplina, item.id, SEM_DISCIPLINA).first();
@@ -3076,6 +3126,29 @@ async function rotasConferenciaProfessor(request, env, path, user) {
     const conta = { esperando: 0, conferida: 0, problema: 0, descarte: 0 };
     for (const r of results) conta[r.estado] = (conta[r.estado] || 0) + 1;
     return { ok: true, itens: results.map(r => ({ ...r, comando: textoCurto(r.comando) })), contagem: conta };
+  }
+
+  // "Não é da minha disciplina" (12/12/2026): o professor é o primeiro a receber; a questão volta ao ADM
+  // sem disciplina e nunca mais é distribuída para a disciplina dele.
+  const devolver = path.match(/^\/api\/itens\/conferir\/([A-Z]\d{7})\/devolver$/);
+  if (devolver && request.method === 'POST') {
+    const item = await itemPorCodigo(env, devolver[1]);
+    const conf = await env.DB.prepare('SELECT * FROM conferencias WHERE item_id = ?').bind(item.id).first();
+    if (!conf || conf.professor_id !== user.id) throw new HttpError(404, 'Questão não encontrada na sua conferência.');
+    if (conf.estado !== 'esperando') throw new HttpError(409, 'Você já conferiu esta questão.');
+    const body = await readJson(request);
+    const alterado = await env.DB.prepare(
+      "UPDATE itens SET disciplina = ?, assinatura = NULL, suspeita_id = NULL, suspeita = NULL, atualizado_em = strftime('%Y-%m-%dT%H:%M:%SZ','now') WHERE id = ? AND situacao = 'analise' AND disciplina = ? RETURNING id"
+    ).bind(SEM_DISCIPLINA, item.id, item.disciplina).first();
+    if (!alterado) throw new HttpError(409, 'Esta questão acabou de ser alterada.');
+    const sugestao = sugestaoDeDisciplina(body.sugestao, item.disciplina);
+    await env.DB.batch([
+      env.DB.prepare("INSERT INTO eventos (usuario_id, acao, item_id, detalhe) VALUES (?, 'devolvida_adm', ?, ?)")
+        .bind(user.id, item.id, JSON.stringify({ codigo: item.codigo, disciplina_anterior: item.disciplina, por: 'professor', ...(sugestao ? { sugestao } : {}) })),
+      env.DB.prepare('DELETE FROM conferencias WHERE item_id = ?').bind(item.id),
+      env.DB.prepare('DELETE FROM reservas WHERE item_id = ?').bind(item.id)
+    ]);
+    return { ok: true, item: { codigo: item.codigo, disciplina: SEM_DISCIPLINA } };
   }
 
   const uma = path.match(/^\/api\/itens\/conferir\/([A-Z]\d{7})$/);

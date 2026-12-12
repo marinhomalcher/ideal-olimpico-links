@@ -102,6 +102,7 @@ function abrirTexto(texto,nome){
    Provas do mesmo bimestre repetem questões. Em vez de descobrir isso só no envio, a tela
    pergunta ao banco, assim que o arquivo é escolhido, quais daquele lote já existem. */
 const SITUACAO_BANCO={analise:'em análise',ajustes:'aguardando ajuste',aprovado:'aprovada',rascunho:'rascunho'};
+const loteEnem=()=>!!(LOTE&&LOTE.questoes.some(q=>q.dados&&q.dados.origem==='enem'));
 function semImagens(dados){
   const limpo={...dados};
   for(const k of Object.keys(limpo))if(typeof limpo[k]==='string')limpo[k]=limpo[k].replace(/src="data:image\/[^"]*"/g,'src=""');
@@ -120,10 +121,12 @@ async function procurarRepetidas(){
     let n=0;
     for(const q of LOTE.questoes){
       const achadas=d.repetidas[String(q.n)];
-      delete q.repetida;delete q.parecida;
+      delete q.repetida;delete q.parecida;delete q.substitui;
+      // ENEM do PDF original (12/12/2026): a nova nunca some; o ADM vê as duas lado a lado e decide (trocar a do banco ou entrar como nova).
+      if(achadas&&achadas.length&&loteEnem()){q.substitui=achadas[0];n++;continue}
       if(achadas&&achadas.length){if(achadas[0].tipo==='parecida')q.parecida=achadas[0];else{q.repetida=achadas[0];n++}}
     }
-    status($('#app-status'),n?(n+(n===1?' questão desta prova já está no banco e foi deixada de fora da conferência.':' questões desta prova já estão no banco e foram deixadas de fora da conferência.')):'Nenhuma questão desta prova está no banco ainda.');
+    status($('#app-status'),n&&loteEnem()?(n+(n===1?' questão parece já estar no banco: confira as duas lado a lado e decida.':' questões parecem já estar no banco: confira cada uma lado a lado e decida.')):n?(n+(n===1?' questão desta prova já está no banco e foi deixada de fora da conferência.':' questões desta prova já estão no banco e foram deixadas de fora da conferência.')):'Nenhuma questão desta prova está no banco ainda.');
     mostrarPrevia();
     sincronizarPendencias();
   }catch(e){
@@ -256,6 +259,7 @@ function mostrarPrevia(){
     else if(r){tg.className='tag t-'+(r.ok?'ok':r.repetida?'rep':'erro');tg.textContent=r.ok?'enviada':r.repetida?'repetida':'erro'}
     else if(q.repetida){tg.className='tag t-rep';tg.textContent='já está no banco'}
     else if(q.parecida&&!CONFERIDA[q.n]){tg.className='tag t-parecida';tg.textContent='parecida · decidir'}
+    else if(q.substitui){const dz=CONFERIDA[q.n];tg.className='tag '+(dz?'t-ok':'t-rep');tg.textContent=dz==='trocar'?'troca '+q.substitui.codigo:dz==='nova'?'entra como nova':'parece repetida'}
     else{tg.className='tag t-'+q.situacao;tg.textContent=SIT[q.situacao]||q.situacao}
     ts.append(tg);tr.append(ts);
     const tc=document.createElement('td');
@@ -372,6 +376,7 @@ function abrirInspecao(n){
     const p2=document.createElement('p');p2.style.margin='3px 0 0';p2.textContent='Prova: '+c.arquivo;cm.append(t,p1,p2)}
   const cx=$('#i-avisos');cx.replaceChildren();const av=q.avisos||[];cx.hidden=!av.length&&!q.parecida;
   if(q.parecida){const t=document.createElement('p');const b=document.createElement('b');b.textContent='Parecida com '+q.parecida.codigo+': ';t.append(b,'as 5 alternativas são iguais, mas o enunciado é outro. Se for a mesma questão, reprove; se for diferente, aprove.');cx.append(t);if(q.parecida.dados&&q.dados)cx.append(AtlasRepetidas.painel(q.dados,q.parecida.dados,{tituloMinha:'Questão '+String(q.n).padStart(2,'0')+' · desta prova',tituloOutra:q.parecida.codigo+' · no banco',rep:q.parecida}))}
+  if(q.substitui)painelSubstituir(q,cx);
   for(const a of av){const p3=document.createElement('p');p3.textContent=(window.AtlasRich?AtlasRich.fraseAviso(a):((a.onde?a.onde+': ':'')+a.problema))+(a.sugestao?' → '+a.sugestao:'');cx.append(p3)}
   const d=q.dados||{};
   montarTextos($('#i-base'),d,manual&&!q.dados?(q.previa||''):null);
@@ -388,10 +393,35 @@ function abrirInspecao(n){
     const p=document.createElement('p');p.style.color='#a01e2a';const b=document.createElement('b');b.textContent='Não dá para aprovar ainda: ';
     p.append(b,'as alternativas '+iguais+' estão iguais e o ATLAS recusaria a questão. Clique em ✎ Editar e corrija uma delas.');cx.prepend(p);cx.hidden=false;
   }
+  if(q.substitui){$('#i-aprovar').disabled=true;$('#i-ressalva').disabled=true}   // decide pelos botões do quadro da repetida
   $('#i-aprovar').textContent=CONFERIDA[q.n]?'Já aprovada — ver a próxima':'✓ Aprovar e ver a próxima';
   $('#i-editar').textContent=manual?'✎ Montar esta questão':'✎ Editar';
   $('#i-fora').hidden=!(CFG.adm&&PEND&&LOTE&&LOTE.prova===PEND.prova&&PEND.n===q.n);$('#i-fora-box').hidden=true;
   $('#insp').scrollIntoView({block:'nearest'});
+}
+/* ---- Repetida do ENEM lado a lado (12/12/2026, mockup aprovado pelo Marinho) ----
+   A questão nova continua na lista. O ADM compara com a do banco: "É a mesma" troca a do banco pela nova
+   (o código fica; a catalogação antiga sai); "Não é repetida" manda a nova como questão nova. */
+async function painelSubstituir(q,cx){
+  cx.hidden=false;const s=q.substitui;
+  const box=document.createElement('div');box.className='rep-enem';
+  const t=document.createElement('p');const b=document.createElement('b');b.textContent='Parece a questão '+s.codigo+', que já está no banco ';
+  t.append(b,'('+AtlasRepetidas.rotulo(s)+'). Confira as duas; as diferenças estão grifadas.');box.append(t);
+  const lugar=document.createElement('div');lugar.textContent='Carregando a questão do banco…';box.append(lugar);
+  const acoes=document.createElement('div');acoes.className='insp-acoes';
+  const bt1=document.createElement('button');bt1.type='button';bt1.className='btn v';bt1.textContent='✓ É a mesma: trocar a do banco pela nova';
+  const bt2=document.createElement('button');bt2.type='button';bt2.className='btn';bt2.textContent='✗ Não é repetida: entra como questão nova';
+  const nota=document.createElement('p');nota.className='nota';nota.textContent='"Trocar" mantém o código '+s.codigo+' (provas e seleções que usam a questão continuam funcionando), mas o texto, o gabarito e a classificação passam a ser os da nova. A versão antiga fica no histórico da questão.';
+  if(q.grupo){bt1.disabled=true;nota.textContent='Esta questão faz parte de um grupo (texto compartilhado): a troca automática não vale para grupo. Envie como nova ou troque à mão.'}
+  const dz=CONFERIDA[q.n];if(dz){const f=document.createElement('p');f.style.fontWeight='bold';f.textContent=dz==='trocar'?'Decidido: trocar a do banco pela nova.':'Decidido: entra como questão nova.';box.append(f)}
+  acoes.append(bt1,bt2);box.append(acoes,nota);cx.prepend(box);
+  const decidir=(v)=>{if(v==='trocar'&&!s.versao)return;CONFERIDA[q.n]=v;guardarConferidas();mostrarPrevia();const p=proximaPendente();if(p!==undefined)abrirInspecao(p);else abrirInspecao(q.n)};
+  bt1.addEventListener('click',()=>decidir('trocar'));bt2.addEventListener('click',()=>decidir('nova'));
+  bt1.disabled=true;
+  try{const r=await api('/api/adm/itens/'+encodeURIComponent(s.codigo));if(ATUAL!==q.n)return;
+    s.versao=r.item.versao_atual;lugar.replaceChildren(AtlasRepetidas.painel(q.dados,r.item.dados||{},{tituloMinha:'Nova — do PDF original do ENEM',tituloOutra:'No banco — '+s.codigo}));
+    if(!q.grupo)bt1.disabled=false}
+  catch(e){if(e.message!=='__sessao__')lugar.textContent='Não deu para abrir a questão do banco ('+e.message+').'}
 }
 /* ---- Editar a questão antes de enviar (29/11/2026) ---- */
 let RICH=null,EXTRAS=null,EDITANDO=false;
@@ -579,10 +609,18 @@ async function enviarTudo(){
         for(const q of qs)itens.push({dados:await comImagensSubidas({...q.dados,'texto-base':'',referencia:'',textos_extras:[]}),avisos:q.avisos||[]});
         const r=await api(CFG.rotas.grupo,{method:'POST',body:{disciplina:qs[0].disciplina,texto,itens}});
         qs.forEach((q,k)=>{RESULTADO[q.n]={ok:true,codigo:(r.grupo.itens||[])[k]||'',grupo:r.grupo.codigo}});
+        const meds=qs.map((q,k)=>q.medida_inep&&(r.grupo.itens||[])[k]?{codigo:r.grupo.itens[k],...q.medida_inep}:null).filter(Boolean);
+        if(meds.length&&CFG.adm){try{await api('/api/adm/medidas',{method:'POST',body:{origem:String(LOTE.prova||'ENEM').replace(/_/g,' '),medidas:meds}})}catch(e){for(const q of qs)RESULTADO[q.n].aviso='enviada, mas a dificuldade do INEP não foi gravada ('+e.message+')'}}
       }else{
         const q=qs[0];
-        const r=await api(CFG.rotas.enviar,{method:'POST',body:{disciplina:q.disciplina,dados:await comImagensSubidas(q.dados),avisos:q.avisos||[],...(LOTE.conserto?{pendencia:LOTE.conserto}:{lote:{prova:LOTE.prova,n:q.n}})}});
-        RESULTADO[q.n]={ok:true,codigo:r.item.codigo};
+        let r;
+        if(q.substitui&&CONFERIDA[q.n]==='trocar')
+          r=await api('/api/adm/itens/'+encodeURIComponent(q.substitui.codigo)+'/substituir',{method:'POST',body:{versao:q.substitui.versao,disciplina:q.disciplina,dados:await comImagensSubidas(q.dados),lote:LOTE.prova}});
+        else r=await api(CFG.rotas.enviar,{method:'POST',body:{disciplina:q.disciplina,dados:await comImagensSubidas(q.dados),avisos:q.avisos||[],...(q.substitui?{confirmar_repetida:true}:{}),...(LOTE.conserto?{pendencia:LOTE.conserto}:{lote:{prova:LOTE.prova,n:q.n}})}});
+        RESULTADO[q.n]={ok:true,codigo:r.item.codigo,trocada:!!(q.substitui&&CONFERIDA[q.n]==='trocar')};
+        // ENEM: a dificuldade é a medida do INEP, gravada à parte e travada na régua
+        if(q.medida_inep&&CFG.adm){try{await api('/api/adm/medidas',{method:'POST',body:{origem:String(LOTE.prova||'ENEM').replace(/_/g,' '),medidas:[{codigo:r.item.codigo,...q.medida_inep}]}})}
+          catch(e){RESULTADO[q.n].aviso='enviada, mas a dificuldade do INEP não foi gravada ('+e.message+')'}}
       }
     }
     catch(e){if(e.message==='__sessao__'){ENVIANDO=false;$('#trocar').disabled=false;return}

@@ -1,10 +1,10 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
-<meta name="atlas-versao" content="20261212c"><script src="atlas-versao.js?v=20261212c" defer></script><script src="atlas-botoes.js?v=20261212c"></script>
+<meta name="atlas-versao" content="20261212d"><script src="atlas-versao.js?v=20261212d" defer></script><script src="atlas-botoes.js?v=20261212d"></script>
 <meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ATLAS | Catalogar questões</title>
-<script src="atlas-ferias.js?v=20261212c"></script><script src="auth.js?v=20261212c"></script>
+<script src="atlas-ferias.js?v=20261212d"></script><script src="auth.js?v=20261212d"></script>
 <style>
 /* Avaliar provas (etapa B da aprovação das provas, 28/11/2026; mockups aprov-p-lista.png e aprov-p-ver.png aprovados em 27/11/2026).
    A questão é desenhada em IMAGEM (canvas) com marca-d'água "GRUPO IDEAL · uso interno" + código do professor: sem texto
@@ -50,7 +50,7 @@ textarea#pedido-texto{width:100%;min-height:120px;border:1px solid #d8cdd0;borde
 @media(max-width:740px){.shell{grid-template-columns:1fr}aside{border-right:0;border-bottom:1px solid var(--line)}.cartao{grid-template-columns:1fr}}
 </style>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css" integrity="sha384-WwGtaC6ywCHxA5cstpj/3+xIZvTez8dq2IcBQaXRkenHZ7FVVq1ZROtURwfbtTlG" crossorigin="anonymous">
-<link rel="icon" type="image/png" href="atlas-favicon.png"><link rel="stylesheet" href="atlas-marca.css?v=20261212c"><link rel="stylesheet" href="atlas-visual.css?v=20261212c"><style>
+<link rel="icon" type="image/png" href="atlas-favicon.png"><link rel="stylesheet" href="atlas-marca.css?v=20261212d"><link rel="stylesheet" href="atlas-visual.css?v=20261212d"><style>
 .cont{display:flex;gap:12px;flex-wrap:wrap;margin:0 0 10px}
 .cont div{flex:1;min-width:140px;border:1px solid #e6dadd;border-radius:10px;padding:10px 14px;background:#fff}
 .cont b{display:block;font-size:24px}
@@ -72,6 +72,10 @@ textarea#pedido-texto{width:100%;min-height:120px;border:1px solid #d8cdd0;borde
 .acoes .v{background:#1f7a3d!important;border-color:#1f7a3d!important}
 .acoes .x{color:#98151d}
 .acoes .d{border-style:dashed}
+.secondary.dv{color:#2c5d8f;border:2px solid #7fa6cf;background:#f1f6fc}
+.devolver{border:1px solid #b9cfe6;border-left:5px solid #2c5d8f;background:#f1f6fc;border-radius:10px;padding:14px 16px;margin:14px 0 0;max-width:900px}
+.devolver p{margin:0 0 8px}.devolver select{font-size:14px;padding:6px 8px;border-radius:8px;border:1px solid #b9cfe6}
+.devolver .primary{background:#2c5d8f!important;background-image:none!important;border-color:#2c5d8f!important;color:#fff!important}
 .motivo{border:1px solid #e3a9ad;border-left:5px solid #98151d;background:#fdeeee;border-radius:10px;padding:14px 16px;margin:14px 0 0;max-width:900px}
 .motivo label{display:block;font-weight:700;color:#6b1a20;margin:0 0 6px;font-size:13.5px}
 .motivo textarea{width:100%;border:1px solid #e3a9ad;border-radius:8px;padding:10px 12px;font:inherit;resize:vertical}
@@ -131,6 +135,14 @@ if(matchMedia('(pointer:coarse)').matches&&Math.min(screen.width,screen.height)<
   <button type="button" class="secondary" id="b-corrigir">✎ Corrigir e mandar</button>
   <button type="button" class="secondary x" id="b-problema">⚠ Tem problema</button>
   <button type="button" class="secondary d" id="b-descarte">🗑 Pedir para descartar</button>
+  <button type="button" class="secondary dv" id="b-devolver">↩ Não é da minha disciplina</button>
+</div>
+<div class="devolver" id="q-devolver" hidden role="alertdialog" aria-labelledby="devolver-titulo">
+  <p id="devolver-titulo"><strong>Devolver esta questão?</strong> Ela sai da sua fila e volta ao ADM, que escolhe a disciplina certa. Ela nunca mais vem para <span id="devolver-disc"></span>.</p>
+  <p><label for="devolver-sugestao">De qual disciplina você acha que é? <i>(opcional)</i></label></p>
+  <select id="devolver-sugestao"><option value="">Não sei</option></select>
+  <p class="status error" id="devolver-erro" role="alert"></p>
+  <div class="acoes"><button type="button" class="primary" id="devolver-ok">Devolver ao ADM</button><button type="button" class="secondary" id="devolver-cancelar">Cancelar</button></div>
 </div>
 <div class="motivo" id="q-motivo" hidden>
   <label for="motivo-texto" id="motivo-rotulo"></label>
@@ -153,14 +165,14 @@ if(matchMedia('(pointer:coarse)').matches&&Math.min(screen.width,screen.height)<
   <p class="status error" id="editar-erro" role="alert"></p>
   <div class="acoes"><button type="button" class="primary" id="editar-ok">Salvar e mandar ao supervisor</button><button type="button" class="secondary" id="editar-cancelar">Cancelar</button></div>
 </div>
-<p class="obs" style="margin:14px 0 0">Em qualquer um dos quatro caminhos a questão segue para o supervisor, que faz a segunda checagem. Só o supervisor descarta.</p>
+<p class="obs" style="margin:14px 0 0">Nos quatro primeiros caminhos a questão segue para o supervisor, que faz a segunda checagem. Só o supervisor descarta. "Não é da minha disciplina" devolve a questão ao ADM.</p>
 </main>
 <dialog id="equation-dialog" aria-labelledby="eq-title"><h2 id="eq-title">Inserir equação</h2><label for="equation-input">Escreva a expressão em LaTeX</label><input id="equation-input" placeholder="Ex.: \frac{a}{b}"><p class="hint">Para um expoente solto (cm², H₂O) não precisa de equação: use <strong>Ctrl + .</strong> para sobrescrito e <strong>Ctrl + ,</strong> para subscrito, direto no texto. </p><div id="equation-preview" aria-label="Prévia da equação"></div><p id="equation-error" class="field-error" role="alert" hidden>Revise a expressão.</p><div class="modal-actions"><button type="button" class="secondary" onclick="this.closest('dialog').close()">Cancelar</button><button type="button" class="primary" id="equation-insert">Inserir</button></div></dialog>
 <p class="status" id="status" role="status" hidden></p>
 <script src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js" integrity="sha384-a1WQdjRj162i159OYq041X6I4K8NenkrI09LlPmiHg0YOb7CR+wJOraXwK9abpnE" crossorigin="anonymous"></script>
-<script src="atlas-editor.js?v=20261212c"></script>
-<script src="atlas-classificacao.js?v=20261212c"></script>
-<script src="atlas-tags.js?v=20261212c"></script>
+<script src="atlas-editor.js?v=20261212d"></script>
+<script src="atlas-classificacao.js?v=20261212d"></script>
+<script src="atlas-tags.js?v=20261212d"></script>
 <script>
 const $=s=>document.querySelector(s);
 function msg(el,texto,erro=false){if(!el)return;el.textContent=texto||'';el.hidden=!texto;el.classList.toggle('error',!!erro)}
@@ -208,7 +220,7 @@ async function carregarLista(){
 }
 async function abrir(codigo){
   let d;try{({item:d}=await ATLAS_API('/api/itens/'+encodeURIComponent(codigo)))}catch(e){msg($('#notice'),e.message,true);return}
-  ATUAL=d;
+  ATUAL=d;$("#q-devolver").hidden=true;
   $('#lista-view').hidden=true;$('#ver-view').hidden=false;
   $('#q-tit').textContent='Catalogar a questão '+d.codigo;
   $('#q-sub').textContent=d.disciplina+' · '+(d.dados&&d.dados.gabarito?'gabarito '+d.dados.gabarito:'SEM GABARITO: marque o gabarito ao catalogar');
@@ -304,6 +316,17 @@ $('#b-certa').addEventListener('click',async()=>{const cat=catalogoOuAviso();if(
 $('#b-problema').addEventListener('click',()=>pedirMotivo('problema'));
 $('#b-descarte').addEventListener('click',()=>pedirMotivo('descarte'));
 $('#b-corrigir').addEventListener('click',abrirEdicao);
+// "Não é da minha disciplina" (12/12/2026): volta ao ADM e nunca mais vem para esta disciplina.
+const DISCIPLINAS_ATLAS=['Artes','Biologia','Filosofia','Física','Geografia','História','Inglês','Literatura','Matemática','Português','Química','Sociologia'];
+$('#b-devolver').addEventListener('click',()=>{if(!ATUAL)return;$('#q-motivo').hidden=true;$('#q-editar').hidden=true;
+  const disc=ATUAL.disciplina||'';$('#devolver-disc').textContent=disc||'a sua disciplina';
+  const sel=$('#devolver-sugestao');sel.replaceChildren(new Option('Não sei',''));for(const d of DISCIPLINAS_ATLAS)if(d!==disc)sel.append(new Option(d,d));
+  $('#devolver-erro').textContent='';$('#q-devolver').hidden=false;$('#q-devolver').scrollIntoView({block:'nearest'})});
+$('#devolver-cancelar').addEventListener('click',()=>{$('#q-devolver').hidden=true});
+$('#devolver-ok').addEventListener('click',async()=>{if(!ATUAL)return;const b=$('#devolver-ok');b.disabled=true;const codigo=ATUAL.codigo;
+  try{await ATLAS_API('/api/itens/conferir/'+encodeURIComponent(codigo)+'/devolver',{method:'POST',body:{sugestao:$('#devolver-sugestao').value}})}
+  catch(e){b.disabled=false;return void($('#devolver-erro').textContent=e.message)}
+  b.disabled=false;$('#q-devolver').hidden=true;voltar('Questão '+codigo+' devolvida ao ADM.')});
 $('#motivo-ok').addEventListener('click',enviarMotivo);
 $('#motivo-cancelar').addEventListener('click',()=>{$('#q-motivo').hidden=true});
 $('#editar-ok').addEventListener('click',salvarEdicao);
