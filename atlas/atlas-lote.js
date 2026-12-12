@@ -396,7 +396,14 @@ function abrirInspecao(n){
   if(LOTE.conserto&&LOTE.info&&!manual){cm.hidden=false;const c=LOTE.info;
     const t=document.createElement('b');t.textContent=(c.origem==='leitura'?'Vinda das Pendências: a leitura automática não completou esta questão':'Mandada por '+c.por+' para consertar')+(c.total?' · questão '+c.n+' de '+c.total:'');
     const p1=document.createElement('p');p1.style.margin='3px 0 0';p1.textContent='Motivo do digitador: '+c.motivo;
-    const p2=document.createElement('p');p2.style.margin='3px 0 0';p2.textContent='Prova: '+c.arquivo;cm.append(t,p1,p2)}
+    const p2=document.createElement('p');p2.style.margin='3px 0 0';
+    // 12/12/2026: "Documento em:" só com o caminho do Word; o número da questão vai à parte, com botão de copiar
+    const mm=String(c.arquivo||'').match(/^([A-Za-z]:\\.*?\.docx)(?:\s*·\s*questão\s*(.+))?$/i);
+    if(mm){const cam=mm[1];p2.append('Documento em: ');const cd=document.createElement('code');cd.textContent=cam;p2.append(cd);
+      if(mm[2]){const b=document.createElement('b');b.textContent=' — questão '+mm[2];p2.append(b)}
+      const bt=document.createElement('button');bt.type='button';bt.className='btn i-copiar';bt.style.marginLeft='8px';bt.textContent='Copiar caminho';
+      bt.onclick=async()=>{try{await navigator.clipboard.writeText(cam);bt.textContent='Copiado ✓'}catch{bt.textContent='Não deu para copiar'}setTimeout(()=>bt.textContent='Copiar caminho',2000)};p2.append(bt)}
+    else p2.textContent='Prova: '+c.arquivo;cm.append(t,p1,p2)}
   const cx=$('#i-avisos');cx.replaceChildren();const av=q.avisos||[];cx.hidden=!av.length&&!q.parecida;
   if(q.parecida){const t=document.createElement('p');const b=document.createElement('b');b.textContent='Parecida com '+q.parecida.codigo+': ';t.append(b,'as 5 alternativas são iguais, mas o enunciado é outro. Se for a mesma questão, reprove; se for diferente, aprove.');cx.append(t);if(q.parecida.dados&&q.dados)cx.append(AtlasRepetidas.painel(q.dados,q.parecida.dados,{tituloMinha:'Questão '+String(q.n).padStart(2,'0')+' · desta prova',tituloOutra:q.parecida.codigo+' · no banco',rep:q.parecida}))}
   if(q.substitui)painelSubstituir(q,cx);

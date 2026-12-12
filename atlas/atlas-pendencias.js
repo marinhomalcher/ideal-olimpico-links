@@ -154,12 +154,15 @@ window.AtlasPendencias = (function () {
         }
         const daLeitura = c.origem === 'leitura';
         const mot = el('div', 'pend-motivo'); mot.append(el('b', '', daLeitura ? 'O que falta: ' : 'Motivo do digitador: '), document.createTextNode(c.motivo));
+        // 12/12/2026: "D:\...\prova.docx · questão 54" → só o caminho para copiar; o número vai escrito à parte
+        const mArq = String(c.arquivo || '').match(/^(.*?\.docx)\s*·\s*questão\s*(.+)$/i);
+        const caminho = mArq ? mArq[1] : c.arquivo;
         const arq = el('div', 'pend-arq'); const copiar = el('button', 'pend-btn leve', 'Copiar o caminho'); copiar.type = 'button';
         copiar.addEventListener('click', async () => {
-          try { await navigator.clipboard.writeText(c.arquivo); copiar.textContent = 'Copiado'; } catch { copiar.textContent = 'Selecione e copie'; }
+          try { await navigator.clipboard.writeText(caminho); copiar.textContent = 'Copiado'; } catch { copiar.textContent = 'Selecione e copie'; }
           setTimeout(() => { copiar.textContent = 'Copiar o caminho'; }, 2500);
         });
-        arq.append(document.createTextNode('📄'), el('code', '', c.arquivo), copiar);
+        arq.append(document.createTextNode('📄 Documento em: '), el('code', '', caminho), ...(mArq ? [el('b', '', ' — questão ' + mArq[2])] : []), copiar);
         cx.append(og, mot, arq, questao(c.dados, () => desenhar(ULTIMO)));
         if (c.avisos && c.avisos.length) cx.append(el('p', 'pend-leitura', 'Avisos da leitura automática: ' + c.avisos.map(a => (a.onde ? a.onde + ' — ' : '') + a.problema).join(' · ')));
         const acoes = el('div', 'pend-acoes');
