@@ -347,6 +347,8 @@ function renderSeguro(htmlTexto,destino){
     const el=document.createElement(no.tagName.toLowerCase());
     // só o que muda o desenho: bloco de versos e célula que ocupa mais de uma linha/coluna
     if(no.tagName==='DIV'&&no.classList.contains('versos'))el.className='versos';
+    if(no.tagName==='OL'&&no.classList.contains('atlas-linhas'))el.className='atlas-linhas';   // texto com as linhas numeradas (12/12/2026)
+    if(no.tagName==='LI'&&no.classList.contains('recuo'))el.className='recuo';
     if(no.tagName==='TD'||no.tagName==='TH')for(const at of ['colspan','rowspan']){const v=no.getAttribute(at);if(/^[1-9]\d?$/.test(v||''))el.setAttribute(at,v)}
     for(const f of no.childNodes){const c=copia(f);if(c)el.append(c)}
     return el;
