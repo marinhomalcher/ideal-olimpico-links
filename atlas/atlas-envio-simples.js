@@ -1,7 +1,7 @@
 // Formulário de envio sem classificação (ADM e digitador): só disciplina + conteúdo.
 // A classificação (assunto, subtema, Bloom, dificuldade) fica com o Supervisor da disciplina.
 window.AtlasEnvioSimples = (function () {
-  const DISCIPLINAS = ['Artes', 'Biologia', 'Filosofia', 'Física', 'Geografia', 'História', 'Inglês', 'Literatura', 'Matemática', 'Português', 'Química', 'Sociologia'];
+  const DISCIPLINAS = ['Artes', 'Biologia', 'Educação Física', 'Filosofia', 'Física', 'Geografia', 'História', 'Inglês', 'Literatura', 'Matemática', 'Português', 'Química', 'Sociologia'];
   const CSS = `
 .envio-simples .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:17px}.envio-simples .wide{grid-column:1/-1}
 .envio-simples label{display:block;color:#5d5054;font-size:13px;font-weight:bold;margin-bottom:6px}

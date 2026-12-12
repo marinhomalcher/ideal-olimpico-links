@@ -179,7 +179,7 @@ await page.evaluate(() => { window.__useBad = false; }); await page.click('#gbtn
 await page.waitForSelector('#app-view:not([hidden])');
 await page.waitForFunction(() => document.querySelectorAll('#list tbody tr').length > 0);
 ok('Tela: admin entra e vê professores do banco', (await page.$$eval('#list tbody tr', r => r.length)) === 5, await page.textContent('#user-email'));
-ok('Tela: 12 seletores de supervisor', (await page.$$eval('.sup-select', s => s.length)) === 12);
+ok('Tela: 13 seletores de supervisor (com Educação Física, 12/12/2026)', (await page.$$eval('.sup-select', s => s.length)) === 13);
 // cadastrar novo pelo seletor de supervisor
 await page.selectOption('#sup-Física', 'novo');
 await page.waitForSelector('#dialog[open]');

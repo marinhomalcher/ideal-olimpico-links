@@ -1,10 +1,10 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
-<meta name="atlas-versao" content="20261212f"><script src="atlas-versao.js?v=20261212f" defer></script><script src="atlas-botoes.js?v=20261212f"></script>
+<meta name="atlas-versao" content="20261212g"><script src="atlas-versao.js?v=20261212g" defer></script><script src="atlas-botoes.js?v=20261212g"></script>
 <meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ATLAS | Catalogar questões</title>
-<script src="atlas-ferias.js?v=20261212f"></script><script src="auth.js?v=20261212f"></script>
+<script src="atlas-ferias.js?v=20261212g"></script><script src="auth.js?v=20261212g"></script>
 <style>
 /* Avaliar provas (etapa B da aprovação das provas, 28/11/2026; mockups aprov-p-lista.png e aprov-p-ver.png aprovados em 27/11/2026).
    A questão é desenhada em IMAGEM (canvas) com marca-d'água "GRUPO IDEAL · uso interno" + código do professor: sem texto
@@ -50,7 +50,7 @@ textarea#pedido-texto{width:100%;min-height:120px;border:1px solid #d8cdd0;borde
 @media(max-width:740px){.shell{grid-template-columns:1fr}aside{border-right:0;border-bottom:1px solid var(--line)}.cartao{grid-template-columns:1fr}}
 </style>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css" integrity="sha384-WwGtaC6ywCHxA5cstpj/3+xIZvTez8dq2IcBQaXRkenHZ7FVVq1ZROtURwfbtTlG" crossorigin="anonymous">
-<link rel="icon" type="image/png" href="atlas-favicon.png"><link rel="stylesheet" href="atlas-marca.css?v=20261212f"><link rel="stylesheet" href="atlas-visual.css?v=20261212f"><style>
+<link rel="icon" type="image/png" href="atlas-favicon.png"><link rel="stylesheet" href="atlas-marca.css?v=20261212g"><link rel="stylesheet" href="atlas-visual.css?v=20261212g"><style>
 .cont{display:flex;gap:12px;flex-wrap:wrap;margin:0 0 10px}
 .cont div{flex:1;min-width:140px;border:1px solid #e6dadd;border-radius:10px;padding:10px 14px;background:#fff}
 .cont b{display:block;font-size:24px}
@@ -170,9 +170,9 @@ if(matchMedia('(pointer:coarse)').matches&&Math.min(screen.width,screen.height)<
 <dialog id="equation-dialog" aria-labelledby="eq-title"><h2 id="eq-title">Inserir equação</h2><label for="equation-input">Escreva a expressão em LaTeX</label><input id="equation-input" placeholder="Ex.: \frac{a}{b}"><p class="hint">Para um expoente solto (cm², H₂O) não precisa de equação: use <strong>Ctrl + .</strong> para sobrescrito e <strong>Ctrl + ,</strong> para subscrito, direto no texto. </p><div id="equation-preview" aria-label="Prévia da equação"></div><p id="equation-error" class="field-error" role="alert" hidden>Revise a expressão.</p><div class="modal-actions"><button type="button" class="secondary" onclick="this.closest('dialog').close()">Cancelar</button><button type="button" class="primary" id="equation-insert">Inserir</button></div></dialog>
 <p class="status" id="status" role="status" hidden></p>
 <script src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js" integrity="sha384-a1WQdjRj162i159OYq041X6I4K8NenkrI09LlPmiHg0YOb7CR+wJOraXwK9abpnE" crossorigin="anonymous"></script>
-<script src="atlas-editor.js?v=20261212f"></script>
-<script src="atlas-classificacao.js?v=20261212f"></script>
-<script src="atlas-tags.js?v=20261212f"></script>
+<script src="atlas-editor.js?v=20261212g"></script>
+<script src="atlas-classificacao.js?v=20261212g"></script>
+<script src="atlas-tags.js?v=20261212g"></script>
 <script>
 const $=s=>document.querySelector(s);
 function msg(el,texto,erro=false){if(!el)return;el.textContent=texto||'';el.hidden=!texto;el.classList.toggle('error',!!erro)}
@@ -317,7 +317,7 @@ $('#b-problema').addEventListener('click',()=>pedirMotivo('problema'));
 $('#b-descarte').addEventListener('click',()=>pedirMotivo('descarte'));
 $('#b-corrigir').addEventListener('click',abrirEdicao);
 // "Não é da minha disciplina" (12/12/2026): volta ao ADM e nunca mais vem para esta disciplina.
-const DISCIPLINAS_ATLAS=['Artes','Biologia','Filosofia','Física','Geografia','História','Inglês','Literatura','Matemática','Português','Química','Sociologia'];
+const DISCIPLINAS_ATLAS=['Artes','Biologia','Educação Física','Filosofia','Física','Geografia','História','Inglês','Literatura','Matemática','Português','Química','Sociologia'];
 $('#b-devolver').addEventListener('click',()=>{if(!ATUAL)return;$('#q-motivo').hidden=true;$('#q-editar').hidden=true;
   const disc=ATUAL.disciplina||'';$('#devolver-disc').textContent=disc||'a sua disciplina';
   const sel=$('#devolver-sugestao');sel.replaceChildren(new Option('Não sei',''));for(const d of DISCIPLINAS_ATLAS)if(d!==disc)sel.append(new Option(d,d));

@@ -4,7 +4,7 @@
 // "Aplicação: dd/mm/aaaa · questões NN a NN". Letras das alternativas sem negrito; cada questão fica inteira na
 // página (keepNext); as fórmulas viram equações editáveis do Word (MathML do KaTeX -> OMML); imagens vêm do R2.
 
-export const ORDEM_DISCIPLINAS = Object.freeze(['Inglês', 'Português', 'Literatura', 'Artes', 'Filosofia', 'Sociologia', 'História', 'Geografia', 'Biologia', 'Física', 'Química', 'Matemática']);
+export const ORDEM_DISCIPLINAS = Object.freeze(['Inglês', 'Português', 'Literatura', 'Artes', 'Educação Física', 'Filosofia', 'Sociologia', 'História', 'Geografia', 'Biologia', 'Física', 'Química', 'Matemática']);
 export const NOME_MODALIDADE = Object.freeze({ PART: 'Simulado particular', ENEM1: 'Simulado ENEM · 1º dia', ENEM2: 'Simulado ENEM · 2º dia' });
 const NOME_MODALIDADE_CAB = Object.freeze({ PART: 'SIMULADO PARTICULAR', ENEM1: 'SIMULADO ENEM', ENEM2: 'SIMULADO ENEM' });
 export const INICIO_NUMERACAO = Object.freeze({ PART: 1, ENEM1: 1, ENEM2: 91 });

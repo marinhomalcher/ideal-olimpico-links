@@ -18,8 +18,8 @@ import { abrirAvaliacao, resumoAvaliacao, rotaAvaliacoesProfessor, rotaAvaliacoe
 // Questões: enviadas pelo Professor e analisadas pelo Supervisor da disciplina (tabelas itens/item_versoes/revisoes).
 // Nenhum segredo neste arquivo: o token de sessão é aleatório e só o hash dele fica no banco.
 const ALLOWED_ORIGINS = Object.freeze(['https://idealolimpico.com.br', 'https://www.idealolimpico.com.br']);
-const DISCIPLINAS = Object.freeze(['Artes', 'Biologia', 'Filosofia', 'Física', 'Geografia', 'História',
-  'Inglês', 'Literatura', 'Matemática', 'Português', 'Química', 'Sociologia']);
+const DISCIPLINAS = Object.freeze(['Artes', 'Biologia', 'Educação Física', 'Filosofia', 'Física', 'Geografia', 'História',
+  'Inglês', 'Literatura', 'Matemática', 'Português', 'Química', 'Sociologia']);   // Educação Física desde 12/12/2026 (ENEM: H9 a H11)
 // Regra da escola: somente @grupoideal.com.br (sem subdomínios, sem exceções).
 const EMAIL_INSTITUCIONAL = /^[a-z0-9._-]+@grupoideal\.com\.br$/;
 const EMAIL_LOGIN_ATLAS = /^[a-z0-9._+-]+@grupoideal\.com\.br$/;
@@ -583,7 +583,7 @@ async function enviarAvisoPortalAluno(request, env) {
 // ---------- questões (itens) ----------
 // Código oficial: letra da disciplina + 7 dígitos aleatórios (sem zero à esquerda, nunca todos iguais).
 const LETRA_DISCIPLINA = Object.freeze({
-  'Artes': 'A', 'Biologia': 'B', 'Filosofia': 'F', 'Física': 'Y', 'Geografia': 'G', 'História': 'H',
+  'Artes': 'A', 'Biologia': 'B', 'Educação Física': 'E', 'Filosofia': 'F', 'Física': 'Y', 'Geografia': 'G', 'História': 'H',
   'Inglês': 'I', 'Literatura': 'L', 'Matemática': 'M', 'Português': 'P', 'Química': 'Q', 'Sociologia': 'S'
 });
 const MAX_ITEM_BYTES = 1500 * 1024;          // limite por questão (o D1 aceita até 2 MB por linha)
@@ -3200,7 +3200,7 @@ function textoCurto(html) {
 
 // ---------- relatório de produção (ADM) ----------
 const AREAS = Object.freeze({
-  LC: ['Português', 'Literatura', 'Inglês', 'Artes'],
+  LC: ['Português', 'Literatura', 'Inglês', 'Artes', 'Educação Física'],
   CH: ['História', 'Geografia', 'Filosofia', 'Sociologia'],
   CN: ['Física', 'Química', 'Biologia'],
   MT: ['Matemática']
