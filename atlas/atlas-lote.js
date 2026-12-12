@@ -55,7 +55,7 @@ const HTML_DA_TELA=`<p class="status" id="app-status" role="status"></p>
 <p class="status error" id="i-edit-erro" role="alert"></p>
 <div class="insp-acoes"><button type="button" class="btn p" id="i-salvar">Salvar a correção</button><button type="button" class="btn" id="i-cancelar">Cancelar</button></div>
 </div>
-<div class="insp-acoes"><button type="button" class="btn v" id="i-aprovar">✓ Aprovar e ver a próxima</button><button type="button" class="btn r" id="i-ressalva">⚠ Aprovar com ressalva</button><button type="button" class="btn" id="i-editar">✎ Editar</button><button type="button" class="btn x" id="i-tirar">✗ Reprovar — vai para inserir à mão</button><button type="button" class="btn e" id="i-eliminar" hidden>🗑 Eliminar — não entra no banco</button><button type="button" class="btn" id="i-fora" hidden>✓ Já inseri por fora</button><span class="espaco"></span><button type="button" class="btn" id="i-ant">← Anterior</button><button type="button" class="btn" id="i-prox">Próxima →</button></div>
+<div class="insp-acoes"><button type="button" class="btn v" id="i-aprovar">✓ Aprovar e ver a próxima</button><button type="button" class="btn r" id="i-ressalva">⚠ Aprovar com ressalva</button><button type="button" class="btn" id="i-editar">✎ Editar</button><button type="button" class="btn x" id="i-tirar">✗ Reprovar — vai para inserir à mão</button><button type="button" class="btn e" id="i-eliminar" hidden>🗑 Eliminar — não entra no banco</button><button type="button" class="btn" id="i-fora" hidden>✓ Já inseri por fora</button><span class="espaco"></span><button type="button" class="btn" id="i-ant" title="Seta ←">← Anterior</button><button type="button" class="btn" id="i-prox" title="Seta →">Próxima →</button></div>
 </div>
 <div class="filtros" role="tablist"><button type="button" class="f on" data-f="todas">Todas</button><button type="button" class="f" data-f="direto">Só as diretas</button><button type="button" class="f" data-f="aviso">Só com aviso</button><button type="button" class="f" data-f="manual">Só manuais</button><button type="button" class="f" id="f-repetida" data-f="repetida" hidden>Só as que já estão no banco</button></div>
 <div class="card"><table><thead><tr><th>Nº</th><th>Disciplina</th><th>Questão</th><th>Situação</th><th>Conferida</th><th>Motivo / o que acontece</th></tr></thead><tbody id="tbody"></tbody></table></div>
@@ -731,6 +731,14 @@ function iniciarLote(){
   $('#repr-ok').addEventListener('click',confirmarReprovar);$('#repr-cancelar').addEventListener('click',fecharReprovar);
   $('#i-eliminar').addEventListener('click',abrirEliminar);$('#elim-ok').addEventListener('click',confirmarEliminar);$('#elim-cancelar').addEventListener('click',fecharEliminar);
   $('#i-ant').addEventListener('click',()=>irPara(-1));$('#i-prox').addEventListener('click',()=>irPara(1));
+  // setas do teclado: ← anterior, → próxima (pedido do Marinho, 12/12/2026); não age enquanto se digita
+  document.addEventListener('keydown',e=>{
+    if(e.key!=='ArrowLeft'&&e.key!=='ArrowRight')return;
+    if(e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||$('#insp').hidden)return;
+    const t=e.target;if(t&&(t.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)))return;
+    const b=$(e.key==='ArrowLeft'?'#i-ant':'#i-prox');if(!b||b.disabled||b.hidden)return;
+    e.preventDefault();b.click();
+  });
   $('#enviar').addEventListener('click',enviarTudo);$('#baixar').addEventListener('click',baixarManuais);
   document.querySelectorAll('.lote .f').forEach(b=>b.addEventListener('click',()=>{FILTRO=b.dataset.f;mostrarPrevia()}));
 }
