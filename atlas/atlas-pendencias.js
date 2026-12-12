@@ -162,7 +162,7 @@ window.AtlasPendencias = (function () {
           try { await navigator.clipboard.writeText(caminho); copiar.textContent = 'Copiado'; } catch { copiar.textContent = 'Selecione e copie'; }
           setTimeout(() => { copiar.textContent = 'Copiar o caminho'; }, 2500);
         });
-        arq.append(document.createTextNode('📄 Documento em: '), (mArq || /^[A-Za-z]:\\/.test(caminho) ? Object.assign(el('a', '', caminho), { href: 'ms-word:ofe|u|file:///' + encodeURI(caminho.replace(/\\/g, '/')).replace(/#/g, '%23'), title: 'Abrir no Word' }) : el('code', '', caminho)), ...(mArq ? [el('b', '', ' — questão ' + mArq[2])] : []), copiar);
+        arq.append(document.createTextNode('📄 Documento em: '), el('code', '', caminho), ...(mArq ? [el('b', '', ' — questão ' + mArq[2])] : []), copiar);
         cx.append(og, mot, arq, questao(c.dados, () => desenhar(ULTIMO)));
         if (c.avisos && c.avisos.length) cx.append(el('p', 'pend-leitura', 'Avisos da leitura automática: ' + c.avisos.map(a => (a.onde ? a.onde + ' — ' : '') + a.problema).join(' · ')));
         const acoes = el('div', 'pend-acoes');

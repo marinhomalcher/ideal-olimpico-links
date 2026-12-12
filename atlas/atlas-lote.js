@@ -324,8 +324,6 @@ function carregarConferidas(){try{CONFERIDA=JSON.parse(sessionStorage.getItem(ch
   let tr={};try{tr=JSON.parse(sessionStorage.getItem(chaveConf()+'_disc')||'{}')||{}}catch{}
   for(const q of (LOTE&&LOTE.questoes)||[]){if(tr[q.n]&&areaDe(tr[q.n])===areaDe(q.disciplina_original||q.disciplina)){q.disciplina_original=q.disciplina_original||q.disciplina;q.disciplina=tr[q.n]}}}
 const AREAS_LOTE=[['Português','Literatura','Inglês','Artes','Educação Física'],['História','Geografia','Filosofia','Sociologia'],['Física','Química','Biologia','Matemática']];
-// 12/12/2026: link que abre o documento direto no Word (Office 365), sem passar pelo navegador
-function linkWord(cam){return 'ms-word:ofe|u|file:///'+encodeURI(String(cam).replace(/\\/g,'/')).replace(/#/g,'%23')}
 function areaDe(d){return AREAS_LOTE.find(a=>a.includes(d))||null}
 function trocarDisciplina(q,nova){
   if(!areaDe(nova)||areaDe(nova)!==areaDe(q.disciplina_original||q.disciplina))return;
@@ -387,7 +385,7 @@ function abrirInspecao(n){
     if(q.disciplina_original){const t=document.createElement('span');t.className='i-trocada';t.textContent='disciplina trocada por você';$('#i-tit').append(t)}}
   const og=$('#i-origem');og.replaceChildren();const ori=q.original||null;og.hidden=!ori;
   if(ori){const tx=document.createElement('div');const b=document.createElement('b');b.textContent='Original: ';const b2=document.createElement('b');b2.textContent=' · questão '+ori.numero;
-    tx.append(b,ori.arquivo||'',b2);const c=document.createElement('a');c.href=linkWord(ori.caminho||'');c.title='Abrir no Word';c.textContent=ori.caminho||'';tx.append(document.createElement('br'),c);
+    tx.append(b,ori.arquivo||'',b2);const c=document.createElement('code');c.textContent=ori.caminho||'';tx.append(document.createElement('br'),c);
     const bt=document.createElement('button');bt.type='button';bt.className='btn i-copiar';bt.textContent='Copiar caminho';
     bt.onclick=async()=>{try{await navigator.clipboard.writeText(ori.caminho||'');bt.textContent='Copiado ✓'}catch{bt.textContent='Não deu para copiar'}setTimeout(()=>bt.textContent='Copiar caminho',2000)};og.append(tx,bt)}
   $('#i-sub').textContent=(pos+1)+' de '+l.length+(manual?' · vai para inserir à mão':' · '+(q.dados&&q.dados.gabarito?'gabarito '+q.dados.gabarito:'sem gabarito (o professor marca)'))+(q.editada?' · editada por você':'')+(CONFERIDA[q.n]?(q.ressalva?' · aprovada com ressalva':' · já aprovada'):'')
@@ -401,7 +399,7 @@ function abrirInspecao(n){
     const p2=document.createElement('p');p2.style.margin='3px 0 0';
     // 12/12/2026: "Documento em:" só com o caminho do Word; o número da questão vai à parte, com botão de copiar
     const mm=String(c.arquivo||'').match(/^([A-Za-z]:\\.*?\.docx)(?:\s*·\s*questão\s*(.+))?$/i);
-    if(mm){const cam=mm[1];p2.append('Documento em: ');const cd=document.createElement('a');cd.href=linkWord(cam);cd.textContent=cam;cd.title='Abrir no Word';p2.append(cd);
+    if(mm){const cam=mm[1];p2.append('Documento em: ');const cd=document.createElement('code');cd.textContent=cam;p2.append(cd);
       if(mm[2]){const b=document.createElement('b');b.textContent=' — questão '+mm[2];p2.append(b)}
       const bt=document.createElement('button');bt.type='button';bt.className='btn i-copiar';bt.style.marginLeft='8px';bt.textContent='Copiar caminho';
       bt.onclick=async()=>{try{await navigator.clipboard.writeText(cam);bt.textContent='Copiado ✓'}catch{bt.textContent='Não deu para copiar'}setTimeout(()=>bt.textContent='Copiar caminho',2000)};p2.append(bt)}
