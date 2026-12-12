@@ -111,9 +111,14 @@ async function raw(path,{token,type='image/png',bytes}={}){const headers={Origin
 const bytesPng=Uint8Array.from(Buffer.from(PNG,'base64'));
 let ri=await raw('/api/adm/imagens',{token:tAdm,bytes:bytesPng});
 ok('Lote: a tela sobe a imagem pelo ADM e recebe link assinado', ri.status===200&&/\/img\/[0-9a-f]{32}\?e=\d+&s=[0-9a-f]{64}/.test(ri.data.url), JSON.stringify(ri.data).slice(0,120));
-let rq=await call('/api/adm/itens/enviar',{method:'POST',token:tAdm,body:{disciplina:'Biologia',dados:Q('Questão fictícia com imagem já enviada',{'texto-base':'<p><img src="'+ri.data.url+'"></p>'}),avisos:[]}});
+let rq=await call('/api/adm/itens/enviar',{method:'POST',token:tAdm,body:{disciplina:'Biologia',dados:Q('Questão fictícia com imagem já enviada',{'texto-base':'<p><img src="'+ri.data.url+'"></p>'}),avisos:[],confirmar_repetida:true}});  // alternativas fictícias iguais às de outra disciplina (repetidas em todas, 12/12/2026)
 ok('Lote: questão com imagem subida é aceita', rq.status===200, JSON.stringify(rq.data).slice(0,120));
 ok('Lote: no banco a imagem fica como arquivo do ATLAS, não como data URI', /atlas:img\/[0-9a-f]{32}/.test(JSON.parse(linha(rq.data.item.codigo).dados)['texto-base']));
+// 12/12/2026: a mesma questão reenviada com OUTRA disciplina também é recusada como repetida.
+{const dd=Q('Questão fictícia que muda de disciplina no reenvio',{});
+const a=await call('/api/adm/itens/enviar',{method:'POST',token:tAdm,body:{disciplina:'História',dados:dd,avisos:[],confirmar_repetida:true}});
+const b=await call('/api/adm/itens/enviar',{method:'POST',token:tAdm,body:{disciplina:'Geografia',dados:dd,avisos:[]}});
+ok('Repetida em outra disciplina é recusada', a.status===200&&b.status===409, JSON.stringify(b.data).slice(0,160));}
 ok('Lote: a imagem foi guardada no R2', [...r2store.keys()].some(k=>k.startsWith('img/')));
 rq=await call('/api/adm/itens/enviar',{method:'POST',token:tAdm,body:{disciplina:'Biologia',dados:Q('Questão com imagem de fora',{'texto-base':'<p><img src="https://exemplo.test/a.png"></p>'}),avisos:[]}});
 ok('Lote: imagem de endereço estranho é recusada', rq.status===400, rq.status);
