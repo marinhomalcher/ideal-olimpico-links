@@ -3558,7 +3558,8 @@ function conserto(r) {
   try { avisos = JSON.parse(r.avisos || '[]'); } catch { avisos = []; }
   return { id: r.id, prova: r.prova, n: r.n, total: r.total || 0, disciplina: r.disciplina, motivo: r.motivo, por: r.tipo === 'manual' ? 'leitura automática' : r.nome, em: r.criado_em,
     origem: r.tipo === 'manual' ? 'leitura' : 'digitador',
-    arquivo: 'INSERIR QUESTÕES ATLAS\\' + r.nome + '\\' + (r.arquivo || r.prova) + '.docx', dados, avisos };
+    // 12/12/2026: quando o lote traz o caminho do Word original (ex.: D:\...\prova.docx · questão 54), ele vai como está
+    arquivo: /^[A-Za-z]:\\/.test(r.arquivo || '') ? r.arquivo : 'INSERIR QUESTÕES ATLAS\\' + r.nome + '\\' + (r.arquivo || r.prova) + '.docx', dados, avisos };
 }
 const dataBRcurta = iso => String(iso || '').slice(0, 10).split('-').reverse().join('/');
 async function listarPendenciasAdm(env) {
