@@ -3466,7 +3466,8 @@ async function sincronizarPendenciasDoLote(env, request, autorId) {
   for (const a of atuais) {
     if (a.tipo === 'eliminada' || a.resolvida_em || novos.has(a.n)) continue;
     if (a.autor_id !== autorId) continue;   // cada um só desfaz o que registrou: o ADM abrir o lote não apaga o que o digitador reprovou
-    if (a.inteira) continue;                // mandada inteira ao ADM para consertar: só ele tira (reabrir o arquivo do lote não apaga)
+    // mandada inteira ao ADM para consertar: só ele tira. O RASCUNHO da leitura (tipo manual) sai quando o lote novo já traz a questão completa (12/12/2026)
+    if (a.inteira && a.tipo === 'reprovada') continue;
     ops.push(env.DB.prepare("DELETE FROM lote_pendencias WHERE id = ? AND tipo <> 'eliminada' AND resolvida_em IS NULL").bind(a.id));
   }
   const existentes = new Set(atuais.map(a => a.n));
@@ -3483,6 +3484,8 @@ async function sincronizarPendenciasDoLote(env, request, autorId) {
 }
 /* Pendências que resolvem (04/12/2026): a questão que a rotina não completou sobe com o RASCUNHO (o que deu para
    ler), e o ADM abre direto nas Pendências para completar ou confirmar. Continua sendo do tipo 'manual'. */
+// 12/12/2026: o caminho do Word original (D:\...\prova.docx · questão 54) fica inteiro; o resto continua só nome de arquivo
+const arquivoDoWord = v => /^[A-Za-z]:\\/.test(String(v || '')) ? umaLinha(v, 400).replace(/[*?"<>|]/g, '') : umaLinha(v, 120).replace(/[\\/:*?"<>|]/g, '');
 async function guardarRascunhoDoLote(env, request, autorId) {
   const body = await readJson(request, MAX_ITEM_BYTES + 64 * 1024);
   const prova = provaDoLote(body.prova), n = numeroDaQuestao(body.n);
@@ -3496,7 +3499,7 @@ async function guardarRascunhoDoLote(env, request, autorId) {
     "INSERT INTO lote_pendencias (prova, n, disciplina, tipo, motivo, autor_id, dados, avisos, total, arquivo) VALUES (?, ?, ?, 'manual', ?, ?, ?, ?, ?, ?) " +
     "ON CONFLICT (prova, n) DO UPDATE SET dados = excluded.dados, avisos = excluded.avisos, total = excluded.total, arquivo = excluded.arquivo " +
     "WHERE lote_pendencias.tipo = 'manual' AND lote_pendencias.resolvida_em IS NULL")
-    .bind(prova, n, umaLinha(body.disciplina, 60), motivo, autorId, dados, avisos, total, umaLinha(body.arquivo, 120).replace(/[\\/:*?"<>|]/g, '')).run();
+    .bind(prova, n, umaLinha(body.disciplina, 60), motivo, autorId, dados, avisos, total, arquivoDoWord(body.arquivo)).run();
   return { ok: true, guardado: true };
 }
 /* O digitador reprovou uma questão que não conseguiu ajustar: ela vai INTEIRA para o ADM (02/12/2026), com o motivo.
@@ -3547,7 +3550,7 @@ async function mandarParaConsertar(env, request, user) {
     "ON CONFLICT (prova, n) DO UPDATE SET tipo = 'reprovada', disciplina = excluded.disciplina, motivo = excluded.motivo, autor_id = excluded.autor_id, dados = excluded.dados, " +
     "avisos = excluded.avisos, total = excluded.total, arquivo = excluded.arquivo, criado_em = strftime('%Y-%m-%dT%H:%M:%SZ','now') " +
     "WHERE lote_pendencias.tipo <> 'eliminada' AND lote_pendencias.resolvida_em IS NULL")
-    .bind(prova, n, umaLinha(body.disciplina, 60), motivo, user.id, dados, avisos, total, umaLinha(body.arquivo, 120).replace(/[\\/:*?"<>|]/g, '')).run();
+    .bind(prova, n, umaLinha(body.disciplina, 60), motivo, user.id, dados, avisos, total, arquivoDoWord(body.arquivo)).run();
   await registrar(env, 'lote_questao_para_consertar', { prova, n, motivo }, user.id);
   return { ok: true };
 }
