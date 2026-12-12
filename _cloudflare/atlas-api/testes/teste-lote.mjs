@@ -294,6 +294,11 @@ await page.waitForFunction(() => document.querySelector('#i-tit').textContent.in
 await page.keyboard.press('ArrowRight');
 await page.waitForFunction(() => document.querySelector('#i-tit').textContent.includes('02'));
 ok('Tela: as setas do teclado voltam e avançam entre as questões', (await page.textContent('#i-tit')).includes('02'));
+// 12/12/2026: na área do ADM, em tela larga, os botões ficam fixos na lateral
+{await page.setViewportSize({width:1400,height:900});
+const pos=await page.$eval('#i-acoes',e=>getComputedStyle(e).position);
+ok('Tela: botões da conferência fixos na lateral (ADM, tela larga)', pos==='fixed', pos);
+await page.screenshot({path:process.env.PRINT_LOTE||'lote_botoes.png'});}
 // 12/12/2026: a disciplina pode ser trocada só dentro da mesma área, e fica marcada
 {const ops=await page.$$eval('#i-disc option',o=>o.map(x=>x.value)); const atual=await page.$eval('#i-disc',s=>s.value);
 const AREAS=[['Português','Literatura','Inglês','Artes','Educação Física'],['História','Geografia','Filosofia','Sociologia'],['Física','Química','Biologia','Matemática']];
