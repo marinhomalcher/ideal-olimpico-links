@@ -283,6 +283,12 @@ ok('Tela: o gabarito escolhido na edição passa a valer', (await page.textConte
 await page.click('#i-aprovar');
 await page.waitForFunction(() => document.querySelector('#i-tit').textContent.includes('02'));
 ok('Tela: aprovar leva à próxima e conta 1 conferida', (await page.textContent('#conf-n')) === '1', await page.textContent('#conf-n'));
+// setas do teclado (12/12/2026): ← volta, → avança; dentro de um campo de texto não fazem nada
+await page.keyboard.press('ArrowLeft');
+await page.waitForFunction(() => document.querySelector('#i-tit').textContent.includes('01'));
+await page.keyboard.press('ArrowRight');
+await page.waitForFunction(() => document.querySelector('#i-tit').textContent.includes('02'));
+ok('Tela: as setas do teclado voltam e avançam entre as questões', (await page.textContent('#i-tit')).includes('02'));
 ok('Tela: a questão com aviso mostra o aviso na inspeção, em frase direta (Verifique …)', await page.isVisible('#i-avisos') && (await page.textContent('#i-avisos')).includes('Verifique a imagem: espaço duplo no enunciado (pode faltar uma palavra).'));
 ok('Tela: com dois textos de apoio, aparecem TEXTO I e TEXTO II', await page.$$eval('#i-base .texto-tit', t => t.map(x => x.textContent).join(',') === 'TEXTO I,TEXTO II'), await page.$$eval('#i-base .texto-tit', t => t.map(x => x.textContent).join(',')));
 ok('Tela: cada texto fica com a sua referência', await page.$$eval('#i-base .ref', r => r.length === 2 && r[0].textContent.includes('exemplo.test/figura') && r[1].textContent.includes('OUTRO AUTOR')), await page.$$eval('#i-base .ref', r => r.map(x => x.textContent.slice(0, 30))));
