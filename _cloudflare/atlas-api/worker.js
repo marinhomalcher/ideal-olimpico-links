@@ -593,7 +593,7 @@ function formatarReferencia(v) {
     .replace(/[ \t\u00a0]+$/gm, '').replace(/^\n+/, '').trim();
 }
 const CAMPOS_TEXTO = Object.freeze(['etapa', 'ano', 'origem', 'fonte', 'dificuldade', 'assunto', 'subtema',
-  'nivel4', 'nivel5', 'bloom', 'referencia', 'gabarito']);
+  'nivel4', 'nivel5', 'bloom', 'competencia', 'habilidade', 'referencia', 'gabarito']);
 const CAMPOS_RICOS = Object.freeze(['texto-base', 'comando', 'alt-a', 'alt-b', 'alt-c', 'alt-d', 'alt-e', 'resolucao']);
 /* Limpeza do texto colado pelo professor (19/11/2026): espaços, tabs e espaços duros no início de cada parágrafo ou linha
    saem; espaços repetidos viram um; sobras no fim da linha saem. Quebras de parágrafo e de linha ficam. Fórmulas (.atlas-equation)
@@ -753,6 +753,9 @@ function validarDados(input, opcoes = {}) {
   if (!(semClassificacao && !d.dificuldade) && !['Fácil', 'Média', 'Difícil'].includes(d.dificuldade)) throw new HttpError(400, 'Escolha a dificuldade prevista.');
   if (!(semClassificacao && !d.bloom) && !['Lembrar', 'Compreender', 'Aplicar', 'Analisar', 'Avaliar'].includes(d.bloom)) throw new HttpError(400, 'Escolha o nível cognitivo.');
   if (!semClassificacao && !d.assunto) throw new HttpError(400, 'Escolha o assunto principal.');
+  // Competência e habilidade da Matriz do ENEM (12/12/2026): opcionais; quando vêm, no formato C1..C9 e H1..H30.
+  if (d.competencia && !/^C[1-9]$/.test(d.competencia)) throw new HttpError(400, 'Competência inválida.');
+  if (d.habilidade && !/^H([1-9]|[12][0-9]|30)$/.test(d.habilidade)) throw new HttpError(400, 'Habilidade inválida.');
   // 11/12/2026 (Marinho): o ADM, o digitador e o lote mandam questão SEM gabarito; quem marca é o professor na
   // conferência ou o supervisor. Professor e supervisor não aprovam sem gabarito (conferir, aprovar e o ADM aprovar exigem).
   const semGabarito = opcoes.semGabarito === true || semClassificacao;
