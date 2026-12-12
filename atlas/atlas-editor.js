@@ -46,7 +46,7 @@
       if(node.classList.contains('atlas-equation'))return equation(node.dataset.latex||'',node.dataset.display==='block');
       if(node.tagName==='DIV'&&node.classList.contains('versos')){const d=document.createElement('div');d.className='versos'+(node.classList.contains('centro')?' centro':'');for(const child of node.childNodes){const safe=scrub(child);if(safe)d.append(safe)}return d}
       if(node.classList.contains('atlas-latex-document')){const span=document.createElement('span');span.className='atlas-latex-document';for(const child of node.childNodes){const safe=scrub(child);if(safe)span.append(safe)}return span}
-      const el=document.createElement(allowed.has(node.tagName)?node.tagName.toLowerCase():'span');if(node.tagName==='P'||node.tagName==='DIV'){if(node.classList.contains('al-centro'))el.className='al-centro';else if(node.classList.contains('al-just'))el.className='al-just'}for(const child of node.childNodes){const safe=scrub(child);if(safe)el.append(safe)}return el}
+      const el=document.createElement(allowed.has(node.tagName)?node.tagName.toLowerCase():'span');if(node.tagName==='OL'&&node.classList.contains('atlas-linhas'))el.className='atlas-linhas';if(node.tagName==='LI'&&node.classList.contains('recuo')&&node.parentElement?.matches('ol.atlas-linhas'))el.className='recuo';if(node.tagName==='P'||node.tagName==='DIV'){if(node.classList.contains('al-centro'))el.className='al-centro';else if(node.classList.contains('al-just'))el.className='al-just'}for(const child of node.childNodes){const safe=scrub(child);if(safe)el.append(safe)}return el}
     const out=document.createElement('div');for(const child of template.content.childNodes){const safe=scrub(child);if(safe)out.append(safe)}aparar(out);return out.innerHTML}
   // Tira linhas em branco do começo e do fim (colagens costumam trazer quebras sobrando).
   function aparar(el){const vazio=n=>(n.nodeType===3&&!n.textContent.replace(/\u00a0/g,' ').trim())||(n.nodeType===1&&n.tagName==='BR')||(n.nodeType===1&&['DIV','P','SPAN'].includes(n.tagName)&&!n.classList.contains('atlas-equation')&&!n.textContent.replace(/\u00a0/g,' ').trim()&&!n.querySelector('img,.atlas-equation,table'));while(el.firstChild&&vazio(el.firstChild))el.firstChild.remove();while(el.lastChild&&vazio(el.lastChild))el.lastChild.remove();let n=el.lastChild;while(n&&n.nodeType===1&&!n.classList.contains('atlas-equation')&&n.lastChild){while(n.lastChild&&vazio(n.lastChild))n.lastChild.remove();n=n.lastChild}if(n&&n.nodeType===3)n.textContent=n.textContent.replace(/[\s\u00a0]+$/,'');let m=el.firstChild;while(m&&m.nodeType===1&&!m.classList.contains('atlas-equation')&&m.firstChild){while(m.firstChild&&vazio(m.firstChild))m.firstChild.remove();m=m.firstChild}if(m&&m.nodeType===3)m.textContent=m.textContent.replace(/^[\n\r]+/,'')}
@@ -157,7 +157,35 @@ function limparColado(t){return String(t||'').replace(/\r\n?/g,'\n').split('\n')
           ed.focus();const c=(cmd==='justifyCenter'||cmd==='justifyFull')&&document.queryCommandState(cmd)?'justifyLeft':cmd;
           document.execCommand(c);normalizarAlinhamento(ed);ed.dispatchEvent(new Event('input',{bubbles:true}));marcar()});
         bar.append(b)}
-      function marcar(){const sel=getSelection(),dentro=active&&sel?.rangeCount&&active.contains(sel.anchorNode);for(const b of bar.children){let on=false;if(dentro){try{on=document.queryCommandState(b.dataset.cmd)}catch{}}b.setAttribute('aria-pressed',on?'true':'false')}}
+      /* Numerar as linhas (12/12/2026): texto da prova com as linhas numeradas (o ENEM cita "l. 44"). Cada linha do trecho
+         escolhido (parágrafo ou quebra de linha) vira um item de ol.atlas-linhas; a 1ª linha de cada parágrafo fica recuada.
+         Clicar de novo dentro do bloco volta ao texto corrido. */
+      const naNumerada=n=>{const e=n&&(n.nodeType===1?n:n.parentElement);return e?.closest?.('ol.atlas-linhas')||null};
+      const bLin=document.createElement('button');bLin.type='button';bLin.dataset.cmd='linhas';bLin.title='Numerar as linhas (como no caderno do ENEM)';bLin.setAttribute('aria-label','Numerar as linhas');bLin.setAttribute('aria-pressed','false');
+      bLin.innerHTML='<span style="font-size:12px;font-weight:700;letter-spacing:-.02em">1 2 3</span>';
+      bLin.addEventListener('mousedown',e=>e.preventDefault());
+      bLin.addEventListener('click',()=>{const ed=active,sel=getSelection();if(!ed||!document.body.contains(ed)||!sel?.rangeCount||!ed.contains(sel.anchorNode))return;
+        const r=sel.getRangeAt(0),topo=n=>{while(n&&n.parentNode!==ed)n=n.parentNode;return n};
+        const ja=naNumerada(r.startContainer);
+        if(ja&&ed.contains(ja)){const frag=document.createDocumentFragment();let p=null;
+          for(const li of [...ja.children]){if(!p||li.classList.contains('recuo')){p=document.createElement('p');frag.append(p)}else p.append(document.createElement('br'));p.append(...li.childNodes)}
+          ja.replaceWith(frag)}
+        else{let a=topo(r.startContainer),b=topo(r.endContainer);if(!a||!b)return;
+          if(a.compareDocumentPosition(b)&Node.DOCUMENT_POSITION_PRECEDING)[a,b]=[b,a];
+          const blocos=[];for(let n=a;n;n=n.nextSibling){blocos.push(n);if(n===b)break}
+          const ol=document.createElement('ol');ol.className='atlas-linhas';const lugar=document.createComment('');a.before(lugar);
+          for(const bl of blocos){
+            if(bl.nodeType===1&&bl.matches('ol.atlas-linhas')){ol.append(...bl.children);continue}
+            const filhos=bl.nodeType===1&&['P','DIV'].includes(bl.tagName)?[...bl.childNodes]:[bl];
+            let li=document.createElement('li');li.className='recuo';
+            const fecha=()=>{if(li.textContent.trim()||li.querySelector('img,.atlas-equation'))ol.append(li)};
+            for(const c of filhos){if(c.nodeName==='BR'){fecha();li=document.createElement('li');continue}li.append(c)}
+            fecha()}
+          if(!ol.children.length){lugar.remove();return}
+          lugar.replaceWith(ol);for(const x of blocos)if(x.parentNode)x.remove()}
+        ed.dispatchEvent(new Event('input',{bubbles:true}));marcar()});
+      bar.append(bLin);
+      function marcar(){const sel=getSelection(),dentro=active&&sel?.rangeCount&&active.contains(sel.anchorNode);for(const b of bar.children){let on=false;if(dentro){if(b.dataset.cmd==='linhas')on=!!naNumerada(sel.anchorNode);else try{on=document.queryCommandState(b.dataset.cmd)}catch{}}b.setAttribute('aria-pressed',on?'true':'false')}}
       document.addEventListener('selectionchange',marcar);
       if(!document.getElementById('atlas-barra-style')){const st=document.createElement('style');st.id='atlas-barra-style';st.textContent=
         '.atlas-barra{display:flex;gap:6px;align-items:center;flex-wrap:wrap;grid-column:1/-1;position:sticky;top:0;z-index:4;background:#fff;border:1px solid #d8cdd0;border-radius:10px;padding:5px 8px;margin:6px 0 10px}'+
@@ -175,6 +203,7 @@ function limparColado(t){return String(t||'').replace(/\r\n?/g,'\n').split('\n')
   function textosHTML(d){const lista=listaTextos(d),varios=lista.length>1;return lista.map((t,k)=>(varios?'<p class="texto-titulo">TEXTO '+ROMANOS[k]+'</p>':'')+(t.texto?'<div class="stem">'+clean(t.texto)+'</div>':'')+refHTML(t.referencia)).join('')}
   function altRefHTML(d,l){return refHTML(d&&d['ref-'+l]||'')}
   if(!document.getElementById('atlas-textos-style')){const st=document.createElement('style');st.id='atlas-textos-style';st.textContent=
+    'ol.atlas-linhas{list-style:none;counter-reset:lin;margin:8px 0;padding:0}ol.atlas-linhas>li{counter-increment:lin;position:relative;padding-left:40px;margin:0;text-align:left}ol.atlas-linhas>li::before{content:counter(lin);position:absolute;left:0;width:28px;text-align:right;color:#9a8d92;font-size:.8em;top:.2em;text-indent:0}ol.atlas-linhas>li.recuo{text-indent:1.5em}'+
     '.versos{margin:10px 0 10px 2em;line-height:1.55}.versos.centro{display:table;margin:10px auto;text-align:left}.rich-editor .versos{border-left:3px solid #cbaeb2;padding-left:10px;margin-left:1em}.rich-editor .versos.centro{display:table;margin:10px auto;border-left:0;padding-left:0}'+
     '.ref-fonte{font-size:8pt;line-height:1.35;text-align:right;color:#4c4346;margin:4px 0 12px}.texto-titulo{text-align:center;font-weight:bold;margin:16px 0 6px;letter-spacing:.03em}.choice .ref-fonte{margin:2px 0 10px}'+
     '.textos-extras,.textos-extras+.btn-mais{grid-column:1/-1}.textos-extras+.btn-mais{justify-self:start}.texto-extra{border-top:1px solid #e6dadd;padding-top:14px;margin:14px 0 0}.texto-extra-topo{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:6px}.texto-extra-topo label{margin:0!important}.texto-extra textarea.ref{min-height:54px;margin-top:6px}.texto-extra .remover-texto{padding:5px 11px;font-size:13px}'+

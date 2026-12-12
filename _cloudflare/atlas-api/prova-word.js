@@ -172,7 +172,7 @@ const RECUO_ALT = '<w:ind w:left="425" w:hanging="425"/>';
 
 // Converte o HTML de um campo (texto-base, comando, alternativa) em parágrafos do Word.
 // ctx: { imagens: fn(idOuData) -> {rId, w, h} | null, prefixo: runs no começo do 1º parágrafo, recuo, keepNext, jc }
-function htmlParaParagrafos(html, ctx) {
+export function htmlParaParagrafos(html, ctx) {
   const raiz = analisar(String(html || ''));
   const saida = [];
   let runsAtuais = [], primeiro = true, pAtual = {};
@@ -185,6 +185,7 @@ function htmlParaParagrafos(html, ctx) {
       let opc = { keepNext: ctx.keepNext !== false, keepLines: true, jc: pAtual.jc || ctx.jc || 'both', ind: pAtual.ind || (ctx.recuo ? RECUO_ALT : '') };
       if (primeiro && ctx.prefixo) { conteudo = ctx.prefixo + conteudo; if (ctx.tabs) opc.tabs = ctx.tabs; }
       if (pAtual.equacaoBloco) opc.jc = 'center';
+      if (pAtual.spacing) opc.spacing = pAtual.spacing;
       saida.push(paragrafo(conteudo, opc));
       primeiro = false;
     }
@@ -226,11 +227,15 @@ function htmlParaParagrafos(html, ctx) {
       }
       case 'ul': case 'ol': {
         let k = 0;
+        const numeradas = t === 'ol' && cls.includes('atlas-linhas');   // texto com as linhas numeradas: só o número, como no ENEM
         for (const li of no.children) {
           if (typeof li === 'string' || li.tag !== 'li') continue;
           k++;
-          abrirP({ ind: '<w:ind w:left="567" w:hanging="283"/>', jc: 'left' });
-          runsAtuais.push(run((t === 'ol' ? k + '.' : '•') + '\t', fmt));
+          abrirP(numeradas ? { ind: '<w:ind w:left="567" w:hanging="567"/>', jc: 'both', spacing: '<w:spacing w:after="0" w:line="276" w:lineRule="auto"/>' } : { ind: '<w:ind w:left="567" w:hanging="283"/>', jc: 'left' });
+          if (numeradas) {
+            runsAtuais.push(run(String(k) + '\t', { cor: '8A7D80', tam: 16 }));
+            if (classes(li).includes('recuo')) runsAtuais.push(run('\u2003\u2003', fmt));   // começo de parágrafo
+          } else runsAtuais.push(run((t === 'ol' ? k + '.' : '•') + '\t', fmt));
           li.children.forEach(c => andar(c, fmt, 'li'));
           fecharP();
         }

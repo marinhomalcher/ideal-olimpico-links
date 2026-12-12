@@ -67,6 +67,8 @@ window.AtlasPendencias = (function () {
         f.textContent = latex; return f;
       }
       const e = document.createElement(no.tagName.toLowerCase());
+      if (no.tagName === 'OL' && no.classList.contains('atlas-linhas')) e.className = 'atlas-linhas';   // linhas numeradas
+      if (no.tagName === 'LI' && no.classList.contains('recuo')) e.className = 'recuo';
       for (const filho of no.childNodes) { const c = copia(filho); if (c) e.append(c); }
       return e;
     };
