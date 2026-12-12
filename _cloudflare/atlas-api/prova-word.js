@@ -233,7 +233,7 @@ export function htmlParaParagrafos(html, ctx) {
           k++;
           abrirP(numeradas ? { ind: '<w:ind w:left="567" w:hanging="567"/>', jc: 'both', spacing: '<w:spacing w:after="0" w:line="276" w:lineRule="auto"/>' } : { ind: '<w:ind w:left="567" w:hanging="283"/>', jc: 'left' });
           if (numeradas) {
-            runsAtuais.push(run(String(k) + '\t', { cor: '8A7D80', tam: 16 }));
+            runsAtuais.push(run(String(k) + '\t', { ...fmt, bold: true, italic: false, cor: '808285' }));
             if (classes(li).includes('recuo')) runsAtuais.push(run('\u2003\u2003', fmt));   // começo de parágrafo
           } else runsAtuais.push(run((t === 'ol' ? k + '.' : '•') + '\t', fmt));
           li.children.forEach(c => andar(c, fmt, 'li'));

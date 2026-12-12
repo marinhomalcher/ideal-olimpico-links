@@ -12,7 +12,7 @@ const ok = (name, cond, extra = '') => results.push([cond ? 'OK  ' : 'FALHOU', n
 // Word: só o número (cinza), sem ponto; começo de parágrafo recuado
 const { htmlParaParagrafos } = await import(pathToFileURL(REPO + '_cloudflare/atlas-api/prova-word.js').href);
 const w = htmlParaParagrafos('<ol class="atlas-linhas"><li class="recuo">Primeira linha</li><li>segunda linha</li></ol><ol><li>item</li></ol>', { imagens: () => null }).join('');
-ok('Word: linha numerada leva o número em cinza, sem ponto', w.includes('<w:color w:val="8A7D80"/>') && w.includes('>1</w:t>') && w.includes('>2</w:t>') && w.includes('Primeira linha'), w.slice(0, 160));
+ok('Word: linha numerada leva o número em cinza, sem ponto', w.includes('<w:color w:val="808285"/>') && w.includes('>1</w:t>') && w.includes('>2</w:t>') && w.includes('Primeira linha'), w.slice(0, 160));
 ok('Word: lista comum continua com "1."', w.includes('>1.</w:t>'));
 
 // tela: página mínima com o editor do ATLAS

@@ -51,4 +51,4 @@ header > .role .back-link, header > .user .back-link { margin-right: 0 }
   header .brand span { display: none }
 }
 /* texto da prova com as linhas numeradas (12/12/2026): o número fica cinza à esquerda, como no caderno do ENEM */
-ol.atlas-linhas{list-style:none;counter-reset:lin;margin:8px 0;padding:0}ol.atlas-linhas>li{counter-increment:lin;position:relative;padding-left:40px;margin:0;text-align:left}ol.atlas-linhas>li::before{content:counter(lin);position:absolute;left:0;width:28px;text-align:right;color:#9a8d92;font-size:.8em;top:.2em;text-indent:0}ol.atlas-linhas>li.recuo{text-indent:1.5em}
+ol.atlas-linhas{list-style:none;counter-reset:lin;margin:8px 0;padding:0}ol.atlas-linhas>li{counter-increment:lin;position:relative;padding-left:40px;margin:0;text-align:left}ol.atlas-linhas>li::before{content:counter(lin);position:absolute;left:0;width:28px;text-align:right;color:#808285;font-weight:700;font-style:normal;top:0;text-indent:0}ol.atlas-linhas>li.recuo{text-indent:1.5em}
