@@ -75,3 +75,13 @@
 .lote .insp-origem{background:#f3f6fb;border-left:4px solid #2b5797;border-radius:8px;padding:10px 14px;margin:0 0 14px;display:flex;align-items:center;gap:12px;justify-content:space-between;font-size:13.5px}
 .lote .insp-origem b{color:#2b5797}.lote .insp-origem code{font-size:12px;word-break:break-all;color:#444}
 .lote .insp-origem .i-copiar{background:#2b5797;color:#fff;white-space:nowrap}
+
+/* 12/12/2026 (mockup aprovado): na área do ADM os botões da conferência ficam fixos na lateral direita e não andam com a questão */
+@media (min-width:1100px){
+  .lote.lote-adm .insp{margin-right:262px}
+  .lote.lote-adm #i-acoes{position:fixed;right:20px;top:110px;width:236px;flex-direction:column;align-items:stretch;gap:9px;margin:0;
+    background:#fff;border:1px solid #eee;border-radius:14px;padding:12px;box-shadow:0 4px 16px #0002;z-index:20;max-height:calc(100vh - 130px);overflow:auto}
+  .lote.lote-adm #i-acoes .btn{text-align:left;white-space:normal;margin:0}
+  .lote.lote-adm #i-acoes .espaco{display:none}
+  .lote.lote-adm #i-acoes #i-ant,.lote.lote-adm #i-acoes #i-prox{text-align:center}
+}
