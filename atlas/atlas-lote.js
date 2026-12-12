@@ -51,7 +51,7 @@ const HTML_DA_TELA=`<p class="status" id="app-status" role="status"></p>
 <label for="ed-referencia">Referência</label><textarea id="ed-referencia" placeholder="Fonte em estilo ENEM/INEP"></textarea>
 
 <label for="comando">Enunciado</label><textarea id="comando" class="long" placeholder="O que o estudante deve responder"></textarea>
-<label for="alt-a">Alternativa A</label><textarea id="alt-a" aria-label="Alternativa A"></textarea><label for="alt-b">Alternativa B</label><textarea id="alt-b" aria-label="Alternativa B"></textarea><label for="alt-c">Alternativa C</label><textarea id="alt-c" aria-label="Alternativa C"></textarea><label for="alt-d">Alternativa D</label><textarea id="alt-d" aria-label="Alternativa D"></textarea><label for="alt-e">Alternativa E</label><textarea id="alt-e" aria-label="Alternativa E"></textarea><label for="ed-gabarito">Gabarito</label><select id="ed-gabarito"><option value="A">A</option><option value="B">B</option><option value="C">C</option><option value="D">D</option><option value="E">E</option></select>
+<label for="alt-a">Alternativa A</label><textarea id="alt-a" aria-label="Alternativa A"></textarea><label for="alt-b">Alternativa B</label><textarea id="alt-b" aria-label="Alternativa B"></textarea><label for="alt-c">Alternativa C</label><textarea id="alt-c" aria-label="Alternativa C"></textarea><label for="alt-d">Alternativa D</label><textarea id="alt-d" aria-label="Alternativa D"></textarea><label for="alt-e">Alternativa E</label><textarea id="alt-e" aria-label="Alternativa E"></textarea><label for="ed-gabarito">Gabarito</label><select id="ed-gabarito"><option value="">— sem gabarito —</option><option value="A">A</option><option value="B">B</option><option value="C">C</option><option value="D">D</option><option value="E">E</option></select>
 <p class="status error" id="i-edit-erro" role="alert"></p>
 <div class="insp-acoes"><button type="button" class="btn p" id="i-salvar">Salvar a correção</button><button type="button" class="btn" id="i-cancelar">Cancelar</button></div>
 </div>
@@ -361,7 +361,7 @@ function abrirInspecao(n){
   ATUAL=n;fecharEdicao();fecharEliminar();fecharReprovar();const l=visiveis(),pos=l.findIndex(x=>x.n===n),manual=q.situacao==='manual';
   $('#insp').hidden=false;
   $('#i-tit').textContent='Questão '+String(q.n).padStart(2,'0')+' — '+q.disciplina;
-  $('#i-sub').textContent=(pos+1)+' de '+l.length+(manual?' · vai para inserir à mão':' · gabarito '+(q.dados?q.dados.gabarito:'?'))+(q.editada?' · editada por você':'')+(CONFERIDA[q.n]?(q.ressalva?' · aprovada com ressalva':' · já aprovada'):'')
+  $('#i-sub').textContent=(pos+1)+' de '+l.length+(manual?' · vai para inserir à mão':' · '+(q.dados&&q.dados.gabarito?'gabarito '+q.dados.gabarito:'sem gabarito (o professor marca)'))+(q.editada?' · editada por você':'')+(CONFERIDA[q.n]?(q.ressalva?' · aprovada com ressalva':' · já aprovada'):'')
     +(q.grupo?' · grupo com a questão '+LOTE.questoes.filter(x=>x.grupo===q.grupo&&x.n!==q.n).map(x=>String(x.n).padStart(2,'0')).join(', '):'');
   const cm=$('#i-manual');cm.replaceChildren();cm.hidden=!manual;
   if(manual){const t=document.createElement('b');t.textContent='Esta questão não entra automaticamente';const p2=document.createElement('p');p2.style.margin='3px 0 0';
@@ -399,11 +399,11 @@ const CAMPOS_RICOS_LOTE=['texto-base','comando','alt-a','alt-b','alt-c','alt-d',
 function abrirEdicao(){
   if(ATUAL===null||!RICH)return;
   const q=LOTE.questoes.find(x=>x.n===ATUAL);if(!q)return;
-  if(!q.dados)q.dados={etapa:'em',gabarito:(q.rascunho&&/^[A-E]$/.test(q.rascunho.gabarito||''))?q.rascunho.gabarito:'A','texto-base':q.previa||'',comando:'','alt-a':'','alt-b':'','alt-c':'','alt-d':'','alt-e':''};
+  if(!q.dados)q.dados={etapa:'em',gabarito:(q.rascunho&&/^[A-E]$/.test(q.rascunho.gabarito||''))?q.rascunho.gabarito:'','texto-base':q.previa||'',comando:'','alt-a':'','alt-b':'','alt-c':'','alt-d':'','alt-e':''};
   if(EXTRAS)EXTRAS.escrever(q.dados);
   for(const id of CAMPOS_RICOS_LOTE)RICH.write(id,q.dados[id]||'');
   $('#ed-referencia').value=q.dados.referencia||'';
-  $('#ed-gabarito').value=q.dados.gabarito||'A';
+  $('#ed-gabarito').value=q.dados.gabarito||'';
   $('#i-edit-erro').textContent='';
   EDITANDO=true;$('#i-edit').hidden=false;$('#i-edit').scrollIntoView({block:'nearest'});
   for(const b of ['#i-aprovar','#i-ressalva','#i-tirar','#i-editar','#i-ant','#i-prox'])$(b).disabled=true;

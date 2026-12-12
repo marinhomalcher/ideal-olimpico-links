@@ -386,6 +386,28 @@ ok('Tela Cadastro: Editar mostra a CH', (await page.inputValue('#carga-horaria')
 await page.fill('#carga-horaria', '12'); await page.click('#save'); await page.waitForFunction(() => /Cadastro atualizado/.test(document.querySelector('#app-status')?.textContent || ''));
 ok('Tela Cadastro: salvar grava a CH nova', db.prepare("SELECT carga_horaria c FROM usuarios WHERE email = 'fil.dez@grupoideal.com.br'").get().c === 12);
 await foto('cadastro-ch');
+// 11/12/2026: o ADM manda sem gabarito; professor e supervisor só aprovam depois de marcar
+{
+  const semGab = { ...Q('Questão fictícia de Sociologia sem gabarito na prova antiga'), gabarito: '' };
+  let x = await call('/api/adm/itens/enviar', { method: 'POST', token: tAdm, body: { disciplina: 'Sociologia', dados: semGab } });
+  ok('Sem gabarito: o ADM consegue enviar', x.status === 200, JSON.stringify(x.data).slice(0, 160));
+  const cod = x.data.item && x.data.item.codigo;
+  x = await call('/api/itens', { method: 'POST', token: tAna, body: { dados: { ...semGab, comando: '<p>Professora sem gabarito</p>', origem: 'autoral', dificuldade: 'Média', assunto: 'Relevo', bloom: 'Aplicar', tags: ['teste'] } } });
+  ok('Sem gabarito: o professor NÃO envia questão própria', x.status === 400 && /gabarito/i.test(x.data.error || ''), JSON.stringify(x.data));
+  const tSoc = await tok('sup.soc@grupoideal.com.br');
+  let it = (await call('/api/adm/itens/' + cod, { token: tAdm })).data.item;
+  x = await call('/api/supervisor/itens/' + cod, { method: 'PUT', token: tSoc, body: { versao: it.versao_atual, dados: { ...it.dados, assunto: 'Cultura', bloom: 'Aplicar', dificuldade: 'Média', tags: ['teste'] } } });
+  ok('Sem gabarito: o supervisor salva a classificação sem marcar o gabarito', x.status === 200, JSON.stringify(x.data).slice(0, 160));
+  it = (await call('/api/adm/itens/' + cod, { token: tAdm })).data.item;
+  x = await call('/api/supervisor/itens/' + cod + '/decisao', { method: 'POST', token: tSoc, body: { decisao: 'aprovar', motivo: '', versao: it.versao_atual } });
+  ok('Sem gabarito: o supervisor NÃO aprova', x.status === 409 && /gabarito/i.test(x.data.error || ''), JSON.stringify(x.data));
+  x = await call('/api/adm/itens/' + cod, { method: 'PUT', token: tAdm, body: { versao: it.versao_atual, aprovar: true, dados: it.dados } });
+  ok('Sem gabarito: o ADM também NÃO aprova', (x.status === 409 || x.status === 400) && /gabarito/i.test(x.data.error || ''), JSON.stringify(x.data));
+  x = await call('/api/supervisor/itens/' + cod, { method: 'PUT', token: tSoc, body: { versao: it.versao_atual, dados: { ...it.dados, gabarito: 'C' } } });
+  it = (await call('/api/adm/itens/' + cod, { token: tAdm })).data.item;
+  x = await call('/api/supervisor/itens/' + cod + '/decisao', { method: 'POST', token: tSoc, body: { decisao: 'aprovar', motivo: '', versao: it.versao_atual } });
+  ok('Com o gabarito marcado, o supervisor aprova', x.status === 200 && it.dados.gabarito === 'C', JSON.stringify(x.data).slice(0, 160));
+}
 ok('Tela: sem erros de JavaScript', errosJs.length === 0, errosJs.join(' | '));
 await browser.close(); server.close();
 

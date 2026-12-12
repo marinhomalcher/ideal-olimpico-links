@@ -753,7 +753,11 @@ function validarDados(input, opcoes = {}) {
   if (!(semClassificacao && !d.dificuldade) && !['Fácil', 'Média', 'Difícil'].includes(d.dificuldade)) throw new HttpError(400, 'Escolha a dificuldade prevista.');
   if (!(semClassificacao && !d.bloom) && !['Lembrar', 'Compreender', 'Aplicar', 'Analisar', 'Avaliar'].includes(d.bloom)) throw new HttpError(400, 'Escolha o nível cognitivo.');
   if (!semClassificacao && !d.assunto) throw new HttpError(400, 'Escolha o assunto principal.');
-  if (!['A', 'B', 'C', 'D', 'E'].includes(d.gabarito)) throw new HttpError(400, 'Escolha o gabarito (A a E).');
+  // 11/12/2026 (Marinho): o ADM, o digitador e o lote mandam questão SEM gabarito; quem marca é o professor na
+  // conferência ou o supervisor. Professor e supervisor não aprovam sem gabarito (conferir, aprovar e o ADM aprovar exigem).
+  const semGabarito = opcoes.semGabarito === true || semClassificacao;
+  if (semGabarito && !d.gabarito) d.gabarito = '';
+  else if (!['A', 'B', 'C', 'D', 'E'].includes(d.gabarito)) throw new HttpError(400, 'Escolha o gabarito (A a E).');
   if (vazio(d.comando)) throw new HttpError(400, 'Preencha o comando da questão.');
   for (const l of 'abcde') if (vazio(d['alt-' + l])) throw new HttpError(400, 'Preencha a alternativa ' + l.toUpperCase() + '.');
   const iguais = alternativasIguais(d);
@@ -1552,7 +1556,7 @@ async function rotasSupervisor(request, env, path, url) {
       if (atualSup.dificuldade) body.dados.dificuldade = atualSup.dificuldade;   // só define quando a questão chegou sem dificuldade
       await travarDificuldade(env, item.id, body.dados);
     }
-    const grp = await gravacaoDoGrupo(env, item, await validarDadosComImagens(env, body.dados, { importacao: !classificacaoCompleta(atualSup) }), user.id, 'supervisor');
+    const grp = await gravacaoDoGrupo(env, item, await validarDadosComImagens(env, body.dados, { importacao: !classificacaoCompleta(atualSup), semGabarito: true }), user.id, 'supervisor');
     const dados = grp.dados;
     const nova = item.versao_atual + 1;
     try {
@@ -1646,6 +1650,7 @@ async function rotasSupervisor(request, env, path, url) {
     if (decisao === 'aprovar') {
       const dv = JSON.parse((await env.DB.prepare('SELECT dados FROM item_versoes WHERE item_id = ? AND versao = ?').bind(item.id, item.versao_atual).first()).dados);
       if (!classificacaoCompleta(dv)) throw new HttpError(409, 'Classifique a questão antes de aprovar: assunto, nível cognitivo (Bloom) e dificuldade. Use "Editar item".');
+      if (!['A', 'B', 'C', 'D', 'E'].includes(dv.gabarito)) throw new HttpError(409, 'A questão está sem gabarito. Marque o gabarito em "Editar item" antes de aprovar.');
       if (item.autor_tipo !== 'professor' && !(Array.isArray(dv.tags) && dv.tags.length >= MIN_TAGS)) throw new HttpError(409, 'Coloque pelo menos 1 tag antes de aprovar. Use "Editar item".');
     }
     if (decisao === 'ajuste' && item.autor_tipo !== 'professor') {
@@ -2206,13 +2211,14 @@ async function rotasAdmItens(request, env, path, sessao) {
     // classificação, como o Supervisor já pode (30/11/2026: normalizar referências). Para APROVAR, a classificação continua exigida.
     const atualAdm = JSON.parse((await env.DB.prepare('SELECT dados FROM item_versoes WHERE item_id = ? AND versao = ?').bind(item.id, item.versao_atual).first()).dados);
     await travarDificuldade(env, item.id, body.dados);   // nem o ADM muda pela tela: só a calibragem
-    const grp = await gravacaoDoGrupo(env, item, await validarDadosComImagens(env, body.dados, { importacao: !aprovar && !classificacaoCompleta(atualAdm) }), await admUsuarioId(env), 'adm');
+    const grp = await gravacaoDoGrupo(env, item, await validarDadosComImagens(env, body.dados, { importacao: !aprovar && !classificacaoCompleta(atualAdm), semGabarito: !aprovar }), await admUsuarioId(env), 'adm');
     const dados = grp.dados;
     if (aprovar) {
       if (item.disciplina === SEM_DISCIPLINA) throw new HttpError(409, 'Defina a disciplina da questão antes de aprovar.');
       const dv = JSON.parse(dados);
       if (!classificacaoCompleta(dv)) throw new HttpError(409, 'Para aprovar, complete a classificação: assunto, nível cognitivo (Bloom) e dificuldade.');
       if (!(Array.isArray(dv.tags) && dv.tags.length >= MIN_TAGS)) throw new HttpError(409, 'Para aprovar, coloque pelo menos 1 tag.');
+      if (!['A', 'B', 'C', 'D', 'E'].includes(dv.gabarito)) throw new HttpError(409, 'Para aprovar, marque o gabarito.');
     }
     const consertoId = body.conserto_id === undefined || body.conserto_id === null ? null : Number(body.conserto_id);
     let conserto = null;
@@ -3084,6 +3090,7 @@ async function rotasConferenciaProfessor(request, env, path, user) {
     if (estado === 'conferida') {
       if (!classificacaoCompleta(finais)) throw new HttpError(400, 'Catalogue a questão (assunto, nível cognitivo e dificuldade) antes de mandar ao supervisor.');
       if (!Array.isArray(finais.tags) || finais.tags.length < MIN_TAGS) throw new HttpError(400, 'Coloque pelo menos 1 tag (palavra-chave) na questão.');
+      if (!['A', 'B', 'C', 'D', 'E'].includes(finais.gabarito)) throw new HttpError(400, 'A questão está sem gabarito. Use "Corrigir e mandar" e marque o gabarito.');
     }
     if (entrada) {          // "está certa" com catalogação ou "corrigir e mandar": nova versão
       if (item.situacao !== 'analise') throw new HttpError(409, 'A questão saiu da análise.');
