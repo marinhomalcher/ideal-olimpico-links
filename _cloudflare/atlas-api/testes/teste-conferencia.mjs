@@ -354,6 +354,20 @@ ok('Tela: com a catalogação preenchida a questão vai ao supervisor', /enviada
   const j = JSON.parse(d.dados);
   ok('Tela: a catalogação escolhida foi gravada', !!(j.assunto && j.bloom && j.dificuldade && (j.tags || []).length >= 2), JSON.stringify([j.assunto, j.bloom, j.dificuldade, j.tags]));
 }
+// 12/12/2026: "Não é da minha disciplina" na conferência do professor
+if (await page.locator('#lista tr button').count()) {
+  await page.locator('#lista tr button').first().click();
+  await page.waitForSelector('#ver-view:not([hidden])');
+  const codDev = await page.evaluate(() => ATUAL.codigo);
+  await page.click('#b-devolver');
+  ok('Tela: "Não é da minha disciplina" pede confirmação e oferece a sugestão', await page.isVisible('#q-devolver') && (await page.textContent('#devolver-disc')) === 'Geografia' && !(await page.$$eval('#devolver-sugestao option', os => os.some(o => o.value === 'Geografia'))));
+  await page.selectOption('#devolver-sugestao', 'História');
+  if (process.env.ATLAS_PRINTS) await page.screenshot({ path: process.env.ATLAS_PRINTS + '/professor-devolver.png', fullPage: true });
+  await page.screenshot({ path: S + 'shot-professor-devolver.png', fullPage: true });
+  await page.click('#devolver-ok');
+  await page.waitForSelector('#lista-view:not([hidden])', { timeout: 15000 });
+  ok('Tela: devolvida, volta à lista e a questão fica sem disciplina', /devolvida ao ADM/.test(await page.textContent('#notice')) && db.prepare('SELECT disciplina d FROM itens WHERE codigo=?').get(codDev).d === 'Sem disciplina', await page.textContent('#notice'));
+} else ok('Tela: sobrou questão para testar a devolução', false);
 ok('Tela: nenhuma caixa do navegador (confirm/alert)', caixas.length === 0, caixas.join(' | '));
 // 07/12/2026: relatório de produtividade com a conferência; Enviar questões com o lote em aba própria
 const foto = async nome => { if (process.env.ATLAS_PRINTS) await page.screenshot({ path: process.env.ATLAS_PRINTS + '/' + nome + '.png', fullPage: true }); };

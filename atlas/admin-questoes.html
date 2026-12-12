@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
-<meta name="atlas-versao" content="20261212c"><script src="atlas-versao.js?v=20261212c" defer></script><script src="atlas-botoes.js?v=20261212c"></script>
+<meta name="atlas-versao" content="20261212d"><script src="atlas-versao.js?v=20261212d" defer></script><script src="atlas-botoes.js?v=20261212d"></script>
 <meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>ATLAS | Questões (Administração)</title>
@@ -74,7 +74,7 @@ dialog .modal-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:1
 .fix-box{margin-top:16px;padding:14px 16px;border:1px solid #e8cdd1;border-left:4px solid var(--red);border-radius:9px;background:#fffafa}.fix-box p{margin:4px 0}
 </style>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css" integrity="sha384-WwGtaC6ywCHxA5cstpj/3+xIZvTez8dq2IcBQaXRkenHZ7FVVq1ZROtURwfbtTlG" crossorigin="anonymous">
-<link rel="icon" type="image/png" href="atlas-favicon.png"><link rel="stylesheet" href="atlas-marca.css?v=20261212c"><link rel="stylesheet" href="atlas-visual.css?v=20261212c"></head>
+<link rel="icon" type="image/png" href="atlas-favicon.png"><link rel="stylesheet" href="atlas-marca.css?v=20261212d"><link rel="stylesheet" href="atlas-visual.css?v=20261212d"></head>
 <body class="vn vn-adm">
 <header><div class="brand"><img class="brand-atlas" src="atlas-horizontal-claro.png" alt="ATLAS"></div><div class="role"><a class="back-link" href="../adm/#atlas">← Voltar ao painel</a><span id="user-box" class="user" hidden><span id="user-email"></span><button type="button" class="secondary" id="logout">Sair</button></span><span id="role-label">Área do Administrador</span></div><img class="ideal-dir" src="ideal-logo-hd.png" alt="Ideal 50 anos"></header>
 
@@ -130,9 +130,9 @@ dialog .modal-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:1
 </main></div>
 <dialog id="equation-dialog" aria-labelledby="eq-title"><h2 id="eq-title">Inserir equação</h2><label for="equation-input">Escreva a expressão em LaTeX</label><input id="equation-input" placeholder="Ex.: \tan(\frac{\alpha+\beta}{2})"><p class="hint">Para um expoente solto (cm², H₂O) não precisa de equação: use <strong>Ctrl + .</strong> para sobrescrito e <strong>Ctrl + ,</strong> para subscrito, direto no texto. Aceita LaTeX matemático, incluindo frações, raízes, funções trigonométricas e símbolos gregos. Use \sen para seno em português. Dê dois cliques na equação para editar.</p><div id="equation-preview" aria-label="Prévia da equação"></div><p id="equation-error" class="field-error" role="alert" hidden>Revise a expressão: há um comando ou agrupamento inválido.</p><div class="modal-actions"><button type="button" class="secondary" onclick="this.closest('dialog').close()">Cancelar</button><button type="button" class="primary" id="equation-insert">Inserir</button></div></dialog>
 <script src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js" integrity="sha384-a1WQdjRj162i159OYq041X6I4K8NenkrI09LlPmiHg0YOb7CR+wJOraXwK9abpnE" crossorigin="anonymous"></script>
-<script src="atlas-editor.js?v=20261212c"></script>
-<script src="atlas-tags.js?v=20261212c"></script>
-<script src="atlas-classificacao.js?v=20261212c"></script>
+<script src="atlas-editor.js?v=20261212d"></script>
+<script src="atlas-tags.js?v=20261212d"></script>
+<script src="atlas-classificacao.js?v=20261212d"></script>
 <script>
 const API='https://atlas-api.marinhomalcher.workers.dev',GOOGLE_CLIENT_ID='432003570373-cscu1nvoldack2luihm9lnlsi9q2p115.apps.googleusercontent.com',TOKEN_KEY='atlas_adm_token';
 const $=s=>document.querySelector(s);
@@ -238,17 +238,19 @@ $('#f-limpar').addEventListener('click',()=>{for(const [,id] of FILTROS)$(id).va
 document.addEventListener('keydown',e=>{if($('#nav-view').hidden||!$('#edit-form').hidden||document.querySelector('dialog[open]'))return;
   if(e.ctrlKey||e.metaKey||e.altKey)return;const t=e.target;if(t&&t.closest&&t.closest('input,select,textarea,[contenteditable="true"]'))return;
   if(e.key==='ArrowRight'){e.preventDefault();ir(posGlobal()+1)}else if(e.key==='ArrowLeft'){e.preventDefault();ir(posGlobal()-1)}});
-let disciplinasLista=[];
+let disciplinasLista=[],SEM_DISC={};
 function textoPuro(html){return (new DOMParser().parseFromString(String(html||''),'text/html').body.textContent||'').replace(/\s+/g,' ').trim()}
 async function carregarSemDisciplina(){
   const box=$('#sem-disc-list');box.innerHTML='<div class="empty">Carregando…</div>';let data;
   try{data=await api('/api/adm/sem-disciplina')}catch(e){box.innerHTML='';if(e.message!=='__sessao__')msg(e.message,true);return}
-  disciplinasLista=data.disciplinas||[];const sel=$('#definir-disc');if(sel.options.length<=1)for(const d of disciplinasLista){const o=document.createElement('option');o.textContent=d;sel.append(o)}
+  disciplinasLista=data.disciplinas||[];const sel=$('#definir-disc');if(sel.options.length<=1)for(const d of disciplinasLista){const o=document.createElement('option');o.value=d;o.textContent=d;sel.append(o)}
+  SEM_DISC=Object.fromEntries(data.itens.map(it=>[it.codigo,it]));
   $('#sem-disc-n').textContent=data.itens.length?String(data.itens.length):'';pendencias.semDisc=data.itens.length;atualizarPendencias();
   box.replaceChildren();if(!data.itens.length){const d=document.createElement('div');d.className='empty';d.textContent='Nenhuma questão esperando disciplina.';box.append(d);return}
   const t=document.createElement('table');t.innerHTML='<thead><tr><th>Início do comando</th><th>Enviada por</th><th>Por que está aqui</th><th>Data</th><th></th></tr></thead>';const b=document.createElement('tbody');
   for(const it of data.itens){const r=document.createElement('tr');const cmd=textoPuro(it.comando);
-    const porque=it.devolvida_de?'Devolvida pelo supervisor de '+it.devolvida_de+(it.devolvida_por?' ('+it.devolvida_por+')':''):'Colaborador não sabia a disciplina';
+    const quem={professor:'pelo professor',supervisor:'pelo supervisor'}[it.devolvida_papel]||'por';
+    const porque=it.devolvida_de?'Devolvida '+quem+' de '+it.devolvida_de+(it.devolvida_por?' ('+it.devolvida_por+')':'')+(it.sugestao?' · sugeriu '+it.sugestao:'')+((it.recusadas||[]).length>1?' · já voltou de: '+it.recusadas.join(', '):''):'Colaborador não sabia a disciplina';
     for(const v of [cmd.length>110?cmd.slice(0,110)+'…':cmd||'(sem texto)',it.autor_tipo==='adm'?'ADM':it.autor+(it.autor_tipo==='digitador'?' (colaborador)':''),porque,quando(it.atualizado_em)]){const td=document.createElement('td');td.textContent=v;r.append(td)}
     const td=document.createElement('td');const bt=document.createElement('button');bt.className='primary';bt.textContent='Abrir';bt.addEventListener('click',()=>{abrirCodigo(it.codigo)});td.append(bt);r.append(td);b.append(r)}
   t.append(b);box.append(t)}
@@ -292,7 +294,13 @@ async function abrir(codigo){
   $('#fix-item').hidden=!!item.retirada;$('#save-aprovar').hidden=item.situacao==='aprovado';$('#del-item').hidden=false;$('#del-item').textContent=item.grupo?'Excluir o grupo inteiro':'Excluir';$('#del-confirm').hidden=true;$('#fix-item').textContent=pend?'Fazer o conserto':'Editar questão';
   const en=$('#edit-note');en.hidden=item.situacao==='aprovado'||!!item.retirada;en.textContent=item.situacao==='aprovado'?'':'Esta questão está '+(sitLabel[item.situacao]||item.situacao).toLowerCase()+'. Você pode editá-la e salvar sem mudar a situação, ou salvar e aprovar.';$('#refuse-fix').hidden=!pend;
   $('#undo-discard').hidden=!item.pode_desfazer;
-  const semDisc=item.disciplina==='Sem disciplina'&&item.situacao==='analise';$('#definir-box').hidden=!semDisc;if(semDisc){$('#definir-disc').value='';$('#definir-origem').textContent=item.autor_tipo==='digitador'?'Enviada pelo digitador '+item.autor+'.':'Enviada pela Administração.'}
+  const semDisc=item.disciplina==='Sem disciplina'&&item.situacao==='analise';$('#definir-box').hidden=!semDisc;if(semDisc){$('#definir-disc').value='';$('#definir-origem').textContent=item.autor_tipo==='digitador'?'Enviada pelo digitador '+item.autor+'.':'Enviada pela Administração.';
+    // 12/12/2026: a disciplina que devolveu fica riscada e não pode ser escolhida de novo; a sugestão vem marcada.
+    const info=SEM_DISC[item.codigo]||{},rec=info.recusadas||[];
+    for(const o of $('#definir-disc').options){if(!o.value)continue;const nome=o.value;const r=rec.includes(nome);o.disabled=r;
+      o.textContent=nome+(r?' — devolveu, não pode':'')+(info.sugestao===nome&&!r?' — sugerida':'');o.style.textDecoration=r?'line-through':''}
+    if(info.sugestao&&!rec.includes(info.sugestao))$('#definir-disc').value=info.sugestao;
+    if(rec.length)$('#definir-origem').textContent+=' Devolvida por: '+rec.join(', ')+(info.sugestao?'. Sugestão: '+info.sugestao+'.':'.')}
   const note=$('#undo-note');if(item.retirada){note.textContent='Retirada do banco junto com as questões autorais do professor desligado. Para devolvê-la, use "Questões retiradas" em Professores e disciplinas.';note.hidden=false}else if(item.situacao==='descartado'){const dias=item.descartado_em?Math.floor((Date.now()-Date.parse(item.descartado_em))/86400000):null;
     note.textContent=item.pode_desfazer?'Descartada em '+quando(item.descartado_em)+'. Ainda dá para desfazer (prazo de '+item.prazo_dias+' dias; restam '+Math.max(0,item.prazo_dias-dias)+').':'Descartada em '+quando(item.descartado_em)+'. O prazo de '+item.prazo_dias+' dias para desfazer já terminou.';note.hidden=false}else note.hidden=true;
   $('#details').hidden=false}
