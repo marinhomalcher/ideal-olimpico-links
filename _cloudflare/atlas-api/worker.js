@@ -992,8 +992,9 @@ async function ignoradas(env, ids) {
 }
 
 // Questões com que comparar: as da disciplina (ou o banco todo, para "Sem disciplina"), fora as descartadas.
+// Repetidas em TODAS as disciplinas (12/12/2026): a mesma questão reenviada com outra disciplina passava despercebida.
 async function candidatosDe(env, disciplina) {
-  if (disciplina === SEM_DISCIPLINA) {
+  if (true) {
     const { results: ds } = await env.DB.prepare('SELECT DISTINCT disciplina FROM itens').all();
     for (const d of ds) await preencherIndices(env, d.disciplina);
     return (await env.DB.prepare("SELECT id, codigo, situacao, busca FROM itens WHERE situacao <> 'descartado' AND busca IS NOT NULL").all()).results;
