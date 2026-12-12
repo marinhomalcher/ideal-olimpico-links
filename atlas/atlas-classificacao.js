@@ -80,27 +80,58 @@
       '.atlas-classif{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 16px;margin:6px 0 4px}@media(max-width:720px){.atlas-classif{grid-template-columns:1fr}}' +
       '.atlas-classif select{max-width:100%!important;width:100%}.atlas-classif .wide{grid-column:1/-1}.atlas-classif [hidden]{display:none!important}' +
       // Dificuldade medida pelos alunos (07/12/2026): quadro travado no lugar do campo
-      '.atlas-medida{grid-column:1/-1;border:1px solid #b9dcc5;border-left:6px solid #1f7a3d;background:#eef8f1;border-radius:12px;padding:11px 14px;margin-top:10px}' +
-      '.atlas-medida .am-top{display:flex;align-items:center;gap:9px;flex-wrap:wrap;font-weight:700}.atlas-medida .am-v{font-size:17px;color:#1f5f33}' +
-      '.atlas-medida .am-selo{background:#1f7a3d;color:#fff;border-radius:999px;font-size:11.5px;padding:2px 10px;letter-spacing:.03em}' +
-      '.atlas-medida .am-barra{height:8px;border-radius:99px;background:linear-gradient(90deg,#7fc79a 0 36%,#f2c14e 36% 57%,#e8506a 57%);position:relative;margin:10px 0 2px}' +
-      '.atlas-medida .am-barra i{position:absolute;top:-5px;width:4px;height:18px;margin-left:-2px;background:#30282b;border-radius:2px}' +
-      '.atlas-medida .am-escala{display:flex;justify-content:space-between;font-size:11.5px;color:#6b5f62}.atlas-medida p{margin:6px 0 0;font-size:13.5px;color:#30443a}' +
+      '.atlas-medida{grid-column:1/-1;border:1px solid #d9d2cf;border-left:6px solid #7a6f72;background:#fbf9f8;border-radius:12px;padding:12px 16px;margin-top:10px}' +
+      '.atlas-medida.am-facil{border-left-color:#3f8f5a}.atlas-medida.am-media{border-left-color:#d9a43a}.atlas-medida.am-dificil{border-left-color:#c8553d}' +
+      '.atlas-medida .am-top{display:flex;align-items:center;gap:9px;flex-wrap:wrap;font-weight:700}.atlas-medida .am-v{font-size:17px}' +
+      '.atlas-medida.am-facil .am-v{color:#2f7a48}.atlas-medida.am-media .am-v{color:#a87414}.atlas-medida.am-dificil .am-v{color:#b44a35}' +
+      '.atlas-medida .am-selo{background:#1f7a3d;color:#fff;border-radius:999px;font-size:11.5px;padding:2px 10px;letter-spacing:.03em}.atlas-medida .am-selo.am-inep{background:#4f6d8f}' +
+      '.atlas-medida .am-pts{font-weight:400;color:#6b5f62;font-size:13px;margin-left:auto}' +
+      '.atlas-medida .am-barra{height:12px;border-radius:99px;position:relative;margin:14px 0 4px;background:linear-gradient(90deg,#3f8f5a 0%,#79b46a 14%,#c9d36a 25%,#f1dc7a 38%,#f5cf6b 50%,#f3b562 62%,#ee9a5c 75%,#e58468 87%,#d9736f 100%)}' +
+      '.atlas-medida .am-barra b{position:absolute;top:0;bottom:0;width:1px;background:rgba(255,255,255,.85)}' +
+      '.atlas-medida .am-barra i{position:absolute;top:-6px;width:5px;height:24px;margin-left:-2.5px;background:#30282b;border-radius:3px;box-shadow:0 0 0 2px #fff}' +
+      '.atlas-medida .am-escala{position:relative;height:18px;font-size:12px;color:#5b5053;font-weight:600}.atlas-medida .am-escala span{position:absolute;transform:translateX(-50%)}' +
+      '.atlas-medida p{margin:6px 0 0;font-size:13.5px;color:#30443a}' +
       '.atlas-medida .am-nota{font-size:12.5px;color:#6b5f62}.atlas-palpite{grid-column:1/-1;font-size:12.5px;color:#70676b;margin:4px 0 0}';
     document.head.append(css);
   }
   // Monta os campos dentro de "caixa". Devolve { ler(), faltando() }.
   // Quadro da dificuldade medida pelos alunos (só leitura). Montado sem innerHTML com dado do servidor.
+  // 12/12/2026: régua em degradê (verde → amarelo → laranja → vermelho claro) com Fácil, Média e Difícil escritos
+  // embaixo, nas faixas de 25%, 50% e 25%. Questão do ENEM: medida pelo INEP (posição entre as da área do ENEM).
+  // Questão da escola: medida pelos alunos (régua de Rasch; Fácil até -0,85, Difícil acima de 0,41).
+  function posicaoDaMedida(m) {
+    if (m.escala === 'inep' && Number.isFinite(Number(m.posicao)) && m.posicao !== null) return Number(m.posicao);
+    if (m.regua !== null && Number.isFinite(Number(m.regua))) {
+      const b = Number(m.regua), lim = (x, a, z) => Math.max(a, Math.min(z, x));
+      if (b <= -0.85) return 0.25 * lim((b + 3) / 2.15, 0, 1);
+      if (b <= 0.41) return 0.25 + 0.5 * (b + 0.85) / 1.26;
+      return 0.75 + 0.25 * lim((b - 0.41) / 2.59, 0, 1);
+    }
+    const ac = Number(m.acerto) || 0;          // sem régua: pelo acerto (Fácil ≥ 70%, Difícil < 40%)
+    if (ac >= 0.7) return 0.25 * (1 - ac) / 0.3;
+    if (ac >= 0.4) return 0.25 + 0.5 * (0.7 - ac) / 0.3;
+    return 0.75 + 0.25 * (0.4 - ac) / 0.4;
+  }
   function quadroMedida(m) {
     const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; };
-    const box = el('div', 'atlas-medida'); box.setAttribute('role', 'note');
-    const top = el('div', 'am-top'); top.append(el('span', '', '🔒'), el('span', '', 'Dificuldade:'), el('span', 'am-v', m.dificuldade), el('span', 'am-selo', 'MEDIDA PELOS ALUNOS'));
+    const inep = m.escala === 'inep';
+    const tom = { 'Fácil': 'am-facil', 'Média': 'am-media', 'Difícil': 'am-dificil' }[m.dificuldade] || '';
+    const box = el('div', 'atlas-medida ' + tom); box.setAttribute('role', 'note');
+    const info = inep ? '≈ ' + Math.round(Number(m.pontos) || 0) + ' pontos na escala do ENEM'
+      : Math.round(100 * (Number(m.acerto) || 0)) + '% de acerto · ' + m.alunos + (m.alunos === 1 ? ' aluno' : ' alunos');
+    const top = el('div', 'am-top'); top.append(el('span', '', '🔒'), el('span', '', 'Dificuldade:'), el('span', 'am-v', m.dificuldade),
+      el('span', 'am-selo' + (inep ? ' am-inep' : ''), inep ? 'MEDIDA PELO INEP' : 'MEDIDA PELOS ALUNOS'), el('span', 'am-pts', info));
     const barra = el('div', 'am-barra'); const marca = el('i');
-    const pos = Number.isFinite(m.regua) ? (m.regua + 3) / 6 : 1 - (Number(m.acerto) || 0);
-    marca.style.left = Math.round(Math.max(0.02, Math.min(0.98, pos)) * 100) + '%'; barra.append(marca);
-    const esc = el('div', 'am-escala'); esc.append(el('span', '', 'Fácil'), el('span', '', 'Média'), el('span', '', 'Difícil'));
-    const info = Math.round(100 * (Number(m.acerto) || 0)) + '% de acerto · ' + m.alunos + (m.alunos === 1 ? ' aluno' : ' alunos') + (m.origem ? ' · ' + m.origem : '');
-    box.append(top, barra, esc, el('p', '', info), el('p', 'am-nota', 'Não pode ser mudada aqui: vem das respostas dos alunos e é refeita a cada nova aplicação.'));
+    const pos = posicaoDaMedida(m);
+    for (const x of [25, 75]) { const t = el('b'); t.style.left = x + '%'; barra.append(t); }
+    marca.style.left = (Math.round(Math.max(0.01, Math.min(0.99, pos)) * 1000) / 10) + '%'; barra.append(marca);
+    const esc = el('div', 'am-escala');
+    for (const [x, n] of [[12.5, 'Fácil'], [50, 'Média'], [87.5, 'Difícil']]) { const t = el('span', '', n); t.style.left = x + '%'; esc.append(t); }
+    const txt = inep ? 'Mais difícil que ' + Math.round(100 * pos) + '% das questões da mesma área do ENEM (2015 a 2025).' + (m.origem ? ' ' + m.origem + '.' : '')
+      : (m.origem ? 'Medida em: ' + m.origem + '.' : '');
+    box.append(top, barra, esc);
+    if (txt) box.append(el('p', '', txt));
+    box.append(el('p', 'am-nota', inep ? 'Não pode ser mudada aqui: vem dos parâmetros oficiais do INEP.' : 'Não pode ser mudada aqui: vem das respostas dos alunos e é refeita a cada nova aplicação.'));
     return box;
   }
   async function montar(caixa, { disciplina, dados = {}, comDificuldade = false, prefixo = 'cl', medida = null }) {
@@ -175,5 +206,5 @@
       }
     };
   }
-  window.AtlasClassificacao = { carregar, montar, competencias, ligarMatriz, pintar };
+  window.AtlasClassificacao = { carregar, montar, competencias, ligarMatriz, pintar, quadroMedida };
 })();
