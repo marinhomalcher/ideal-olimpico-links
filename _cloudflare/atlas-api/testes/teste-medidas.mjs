@@ -128,6 +128,25 @@ ok('Gabarito trocado: a medida deixa de valer e a dificuldade fica livre', r.sta
 r = await call('/api/adm/itens/' + cod[0], { token: tAdm });
 ok('Gabarito trocado: a questão não mostra mais a medida', r.data.item && r.data.item.medida === null);
 
+// ---- medida pelo INEP (12/12/2026): questão do ENEM ----
+{
+  const enem = (await call('/api/adm/itens/enviar', { method: 'POST', token: tAdm, body: { disciplina: 'Geografia', dados: { ...Q('Questão do ENEM sobre clima urbano e ilhas de calor'), 'alt-e': '<p>ilha</p>' } } })).data.item?.codigo;
+  const I = extra => ({ codigo: enem, escala: 'inep', dificuldade: 'Difícil', gabarito: 'B', pontos: 712.4, posicao: 0.86, ...extra });
+  r = await call('/api/adm/medidas', { method: 'POST', token: tAdm, body: { origem: 'ENEM 2024 · Ciências Humanas', medidas: [I({ pontos: '' })] } });
+  ok('INEP: sem os pontos é recusado', r.status === 400, r.status);
+  r = await call('/api/adm/medidas', { method: 'POST', token: tAdm, body: { origem: 'ENEM 2024 · Ciências Humanas', medidas: [I({ posicao: 1.4 })] } });
+  ok('INEP: posição fora de 0 a 1 é recusada', r.status === 400, r.status);
+  r = await call('/api/adm/medidas', { method: 'POST', token: tAdm, body: { origem: 'ENEM 2024 · Ciências Humanas', medidas: [I()] } });
+  ok('INEP: grava sem acerto nem alunos', r.status === 200 && r.data.gravadas === 1, JSON.stringify(r.data));
+  r = await call('/api/adm/itens/' + enem, { token: tAdm });
+  const md = r.data.item?.medida || {};
+  ok('INEP: a questão traz escala, pontos e posição', md.escala === 'inep' && md.pontos === 712.4 && md.posicao === 0.86 && md.dificuldade === 'Difícil', JSON.stringify(md));
+  ok('INEP: a dificuldade da questão fica travada na medida', dadosDe(enem).dificuldade === 'Difícil');
+  const linha = db.prepare('SELECT escala FROM item_medidas m JOIN itens i ON i.id=m.item_id WHERE i.codigo=?').get(cod[0]);
+  ok('Medida pelos alunos continua com escala "alunos"', linha?.escala === 'alunos', JSON.stringify(linha));
+  db.prepare('DELETE FROM item_medidas WHERE item_id=(SELECT id FROM itens WHERE codigo=?)').run(enem);
+}
+
 // ---- excluir (07/12/2026): na conferência de um professor ou com medida dava "Erro interno" ----
 {
   const naConf = db.prepare("SELECT i.codigo FROM conferencias c JOIN itens i ON i.id=c.item_id WHERE c.estado='esperando' LIMIT 1").get()?.codigo;

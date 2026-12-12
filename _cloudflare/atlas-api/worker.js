@@ -1884,7 +1884,7 @@ async function classificacaoDe(env, itemId) {
 const DIFICULDADES = ['Fácil', 'Média', 'Difícil'];
 // A medida só vale enquanto o gabarito e as alternativas forem os que os alunos responderam ("chave").
 async function medidaDe(env, itemId, dados) {
-  const m = await env.DB.prepare('SELECT dificuldade, acerto, alunos, discriminacao, regua, erro, origem, chave, atualizado_em FROM item_medidas WHERE item_id = ?').bind(itemId).first();
+  const m = await env.DB.prepare('SELECT dificuldade, acerto, alunos, discriminacao, regua, erro, origem, chave, escala, pontos, posicao, atualizado_em FROM item_medidas WHERE item_id = ?').bind(itemId).first();
   if (!m || !dados || m.chave !== chaveDaMedida(dados)) return null;
   const { chave, ...resto } = m;
   return resto;
@@ -1920,9 +1920,17 @@ async function gravarMedidas(env, request, sessao) {
     if (!/^[A-Z]\d{7}$/.test(codigo)) throw new HttpError(400, 'Código inválido: ' + codigo.slice(0, 20) + '.');
     if (!DIFICULDADES.includes(m.dificuldade)) throw new HttpError(400, 'Dificuldade inválida na questão ' + codigo + '.');
     if (!['A', 'B', 'C', 'D', 'E'].includes(m.gabarito)) throw new HttpError(400, 'Falta o gabarito aplicado na questão ' + codigo + '.');
+    // 12/12/2026: questão do ENEM vem medida pelo INEP (pontos na escala da área e posição entre as da área).
+    const escala = m.escala === 'inep' ? 'inep' : 'alunos';
+    if (escala === 'inep') {
+      const pontos = num(m.pontos, 0, 1500), posicao = num(m.posicao, 0, 1);
+      if (pontos === null || posicao === null) throw new HttpError(400, 'Faltam os pontos ou a posição (0 a 1) na questão ' + codigo + '.');
+      limpas.set(codigo, { dificuldade: m.dificuldade, gabarito: m.gabarito, acerto: 0, alunos: 0, discriminacao: null, regua: null, erro: null, escala, pontos, posicao });
+      continue;
+    }
     const acerto = num(m.acerto, 0, 1), alunos = num(m.alunos, 1, 100000);
     if (acerto === null || alunos === null) throw new HttpError(400, 'Faltam o acerto (0 a 1) ou o número de alunos na questão ' + codigo + '.');
-    limpas.set(codigo, { dificuldade: m.dificuldade, gabarito: m.gabarito, acerto, alunos: Math.trunc(alunos), discriminacao: num(m.discriminacao, -1, 1), regua: num(m.regua, -10, 10), erro: num(m.erro, 0, 10) });
+    limpas.set(codigo, { dificuldade: m.dificuldade, gabarito: m.gabarito, acerto, alunos: Math.trunc(alunos), discriminacao: num(m.discriminacao, -1, 1), regua: num(m.regua, -10, 10), erro: num(m.erro, 0, 10), escala, pontos: null, posicao: null });
   }
   const codigos = [...limpas.keys()];
   const { results: itens } = await env.DB.prepare(
@@ -1937,10 +1945,10 @@ async function gravarMedidas(env, request, sessao) {
     if (it.situacao === 'descartado') { recusadas.push({ codigo: it.codigo, motivo: 'descartada' }); continue; }
     if (dados.gabarito !== m.gabarito) { recusadas.push({ codigo: it.codigo, motivo: 'gabarito do banco diferente do aplicado' }); continue; }
     ops.push(env.DB.prepare(
-      'INSERT INTO item_medidas (item_id, dificuldade, acerto, alunos, discriminacao, regua, erro, origem, chave) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) ' +
+      'INSERT INTO item_medidas (item_id, dificuldade, acerto, alunos, discriminacao, regua, erro, origem, chave, escala, pontos, posicao) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ' +
       'ON CONFLICT (item_id) DO UPDATE SET dificuldade = excluded.dificuldade, acerto = excluded.acerto, alunos = excluded.alunos, discriminacao = excluded.discriminacao, ' +
-      "regua = excluded.regua, erro = excluded.erro, origem = excluded.origem, chave = excluded.chave, atualizado_em = strftime('%Y-%m-%dT%H:%M:%SZ','now')")
-      .bind(it.id, m.dificuldade, m.acerto, m.alunos, m.discriminacao, m.regua, m.erro, origem, chaveDaMedida(dados)));
+      "regua = excluded.regua, erro = excluded.erro, origem = excluded.origem, chave = excluded.chave, escala = excluded.escala, pontos = excluded.pontos, posicao = excluded.posicao, atualizado_em = strftime('%Y-%m-%dT%H:%M:%SZ','now')")
+      .bind(it.id, m.dificuldade, m.acerto, m.alunos, m.discriminacao, m.regua, m.erro, origem, chaveDaMedida(dados), m.escala, m.pontos, m.posicao));
     // A dificuldade da questão passa a ser a medida (nova versão, como as correções do ADM), para filtros e provas.
     if (dados.dificuldade !== m.dificuldade) {
       dados.dificuldade = m.dificuldade; const nova = it.versao_atual + 1; novasVersoes++;
