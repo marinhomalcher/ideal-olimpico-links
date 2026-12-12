@@ -68,3 +68,10 @@
 .alvo-box .alvo-abrir{margin-top:12px}.alvo-box .alvo-sit{margin:8px 0 0;font-size:12.5px;color:#6b5a3a}
 .lote .rep-enem{border:2px solid #f0a37a;background:#fff8f3;border-radius:12px;padding:12px 14px;margin:0 0 12px}.lote .rep-enem .nota{font-size:12.5px;color:#6b5f62;margin:8px 0 0}
 .lote .insp-q ol.atlas-linhas{list-style:none;counter-reset:lin;margin:8px 0;padding:0}.lote .insp-q ol.atlas-linhas>li{counter-increment:lin;position:relative;padding-left:40px;margin:0;text-align:left}.lote .insp-q ol.atlas-linhas>li::before{content:counter(lin);position:absolute;left:0;width:28px;text-align:right;color:#808285;font-weight:700;font-style:normal;top:0;text-indent:0}.lote .insp-q ol.atlas-linhas>li.recuo{text-indent:1.5em}
+
+/* 12/12/2026: troca de disciplina dentro da área e origem da questão no Word */
+.lote .i-disc{font:700 15px inherit;padding:3px 8px;border:2px solid #98151d;border-radius:6px;color:#98151d;background:#fff;margin-left:4px}
+.lote .i-trocada{background:#e8f6ea;color:#1d6b2c;padding:2px 8px;border-radius:10px;font-size:12px;font-weight:600;margin-left:8px}
+.lote .insp-origem{background:#f3f6fb;border-left:4px solid #2b5797;border-radius:8px;padding:10px 14px;margin:0 0 14px;display:flex;align-items:center;gap:12px;justify-content:space-between;font-size:13.5px}
+.lote .insp-origem b{color:#2b5797}.lote .insp-origem code{font-size:12px;word-break:break-all;color:#444}
+.lote .insp-origem .i-copiar{background:#2b5797;color:#fff;white-space:nowrap}

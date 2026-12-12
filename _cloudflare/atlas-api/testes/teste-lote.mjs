@@ -294,6 +294,16 @@ await page.waitForFunction(() => document.querySelector('#i-tit').textContent.in
 await page.keyboard.press('ArrowRight');
 await page.waitForFunction(() => document.querySelector('#i-tit').textContent.includes('02'));
 ok('Tela: as setas do teclado voltam e avançam entre as questões', (await page.textContent('#i-tit')).includes('02'));
+// 12/12/2026: a disciplina pode ser trocada só dentro da mesma área, e fica marcada
+{const ops=await page.$$eval('#i-disc option',o=>o.map(x=>x.value)); const atual=await page.$eval('#i-disc',s=>s.value);
+const AREAS=[['Português','Literatura','Inglês','Artes','Educação Física'],['História','Geografia','Filosofia','Sociologia'],['Física','Química','Biologia','Matemática']];
+const area=AREAS.find(a=>a.includes(atual));
+ok('Tela: a lista de disciplinas mostra só a área da questão', area&&ops.length===area.length&&ops.every(o=>area.includes(o)), JSON.stringify(ops));
+const outra=area.find(d=>d!==atual); await page.selectOption('#i-disc',outra);
+await page.waitForFunction(v=>document.querySelector('#i-disc')&&document.querySelector('#i-disc').value===v,outra);
+ok('Tela: a troca de disciplina aparece marcada', (await page.textContent('#i-tit')).includes('trocada por você'));
+await page.selectOption('#i-disc',atual); await page.waitForFunction(v=>document.querySelector('#i-disc').value===v,atual);
+ok('Tela: voltar à disciplina original tira a marca', !(await page.textContent('#i-tit')).includes('trocada'));}
 ok('Tela: a questão com aviso mostra o aviso na inspeção, em frase direta (Verifique …)', await page.isVisible('#i-avisos') && (await page.textContent('#i-avisos')).includes('Verifique a imagem: espaço duplo no enunciado (pode faltar uma palavra).'));
 ok('Tela: com dois textos de apoio, aparecem TEXTO I e TEXTO II', await page.$$eval('#i-base .texto-tit', t => t.map(x => x.textContent).join(',') === 'TEXTO I,TEXTO II'), await page.$$eval('#i-base .texto-tit', t => t.map(x => x.textContent).join(',')));
 ok('Tela: cada texto fica com a sua referência', await page.$$eval('#i-base .ref', r => r.length === 2 && r[0].textContent.includes('exemplo.test/figura') && r[1].textContent.includes('OUTRO AUTOR')), await page.$$eval('#i-base .ref', r => r.map(x => x.textContent.slice(0, 30))));

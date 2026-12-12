@@ -13,7 +13,7 @@ const HTML_DA_TELA=`<p class="status" id="app-status" role="status"></p>
 <div class="conf-topo"><div><b id="conf-n">0</b> de <b id="conf-total">0</b> conferidas</div><div class="barra"><i id="conf-barra"></i></div><button type="button" class="btn v" id="conferir">Conferir as questões, uma a uma</button></div>
 <div class="card insp" id="insp" hidden>
   <div class="insp-topo"><div><b id="i-tit"></b><div class="obs" id="i-sub"></div></div><button type="button" class="btn" id="i-fechar">Fechar</button></div>
-  <div class="insp-manual" id="i-manual" hidden></div>
+  <div class="insp-origem" id="i-origem" hidden></div><div class="insp-manual" id="i-manual" hidden></div>
   <div class="insp-avisos" id="i-avisos" hidden></div>
   <div class="insp-q"><div id="i-base"></div><div class="ref" id="i-ref"></div><div class="cmd" id="i-cmd"></div><ol class="alts" id="i-alts"></ol></div>
   <div class="insp-ress" id="i-ress" hidden>
@@ -156,7 +156,7 @@ async function sincronizarPendencias(){
     if(CFG.rotas.rascunho){const ja=new Set(d.com_rascunho||[]);
       for(const m of (LOTE.manuais||[])){const q=LOTE.questoes.find(x=>x.n===m.n);if(!q||q.eliminada||q.repetida||q.resolvida!==undefined||ja.has(q.n)||/^reprovada/.test(m.motivo||''))continue;
         const rasc=q.rascunho||q.dados||(q.previa?{etapa:'em',comando:q.previa}:null);if(!rasc)continue;
-        try{await api(CFG.rotas.rascunho,{method:'POST',body:{prova:LOTE.prova,n:q.n,total:LOTE.questoes.length,disciplina:q.disciplina,motivo:m.motivo||q.motivo||'',arquivo:LOTE.arquivo||'',dados:await comImagensSubidas(rasc),avisos:q.avisos||[]}})}catch(e){if(e.message==='__sessao__')return}}}
+        try{await api(CFG.rotas.rascunho,{method:'POST',body:{prova:LOTE.prova,n:q.n,total:LOTE.questoes.length,disciplina:q.disciplina,motivo:m.motivo||q.motivo||'',arquivo:(q.original?q.original.caminho+' · questão '+q.original.numero:LOTE.arquivo||''),dados:await comImagensSubidas(rasc),avisos:q.avisos||[]}})}catch(e){if(e.message==='__sessao__')return}}}
     if(mudou){const qa=ATUAL===null?null:LOTE.questoes.find(x=>x.n===ATUAL);if(ATUAL!==null&&(!qa||qa.eliminada||(!qa.dados&&!qa.previa&&qa.situacao!=='manual')))fecharInspecao();mostrarPrevia()}
   }catch(e){if(e.message!=='__sessao__')console.warn('Pendências do lote não gravadas:',e.message)}
 }
@@ -319,7 +319,19 @@ async function comImagensSubidas(dados){
 /* ---- Inspeção visual antes de enviar (28/11/2026) ---- */
 let CONFERIDA={},ATUAL=null;
 function chaveConf(){return 'atlas_lote_conf_'+(LOTE?LOTE.prova+(LOTE.conserto?'#conserto'+LOTE.conserto:''):'')}
-function carregarConferidas(){try{CONFERIDA=JSON.parse(sessionStorage.getItem(chaveConf())||'{}')||{}}catch{CONFERIDA={}}}
+function carregarConferidas(){try{CONFERIDA=JSON.parse(sessionStorage.getItem(chaveConf())||'{}')||{}}catch{CONFERIDA={}}
+  // 12/12/2026: a disciplina trocada pelo ADM (dentro da mesma área) fica guardada junto com a conferência
+  let tr={};try{tr=JSON.parse(sessionStorage.getItem(chaveConf()+'_disc')||'{}')||{}}catch{}
+  for(const q of (LOTE&&LOTE.questoes)||[]){if(tr[q.n]&&areaDe(tr[q.n])===areaDe(q.disciplina_original||q.disciplina)){q.disciplina_original=q.disciplina_original||q.disciplina;q.disciplina=tr[q.n]}}}
+const AREAS_LOTE=[['Português','Literatura','Inglês','Artes','Educação Física'],['História','Geografia','Filosofia','Sociologia'],['Física','Química','Biologia','Matemática']];
+function areaDe(d){return AREAS_LOTE.find(a=>a.includes(d))||null}
+function trocarDisciplina(q,nova){
+  if(!areaDe(nova)||areaDe(nova)!==areaDe(q.disciplina_original||q.disciplina))return;
+  q.disciplina_original=q.disciplina_original||q.disciplina;q.disciplina=nova;
+  let tr={};try{tr=JSON.parse(sessionStorage.getItem(chaveConf()+'_disc')||'{}')||{}}catch{}
+  if(nova===q.disciplina_original){delete tr[q.n];delete q.disciplina_original}else tr[q.n]=nova;
+  try{sessionStorage.setItem(chaveConf()+'_disc',JSON.stringify(tr))}catch{}
+  mostrarPrevia();abrirInspecao(q.n)}
 function guardarConferidas(){try{sessionStorage.setItem(chaveConf(),JSON.stringify(CONFERIDA))}catch{}}
 /* Mostra a questão sem usar innerHTML: só as marcas que a rotina gera (parágrafo, imagem colada, negrito/itálico).
    Tabela e lista entraram em 07/12/2026: o editor, as Pendências e o Word do Diagramador já aceitavam; só esta tela descartava. */
@@ -366,7 +378,16 @@ function abrirInspecao(n){
   const q=LOTE.questoes.find(x=>x.n===n);if(!q||q.eliminada||q.repetida||(!q.dados&&!q.previa&&q.situacao!=='manual'))return;
   ATUAL=n;fecharEdicao();fecharEliminar();fecharReprovar();const l=visiveis(),pos=l.findIndex(x=>x.n===n),manual=q.situacao==='manual';
   $('#insp').hidden=false;
-  $('#i-tit').textContent='Questão '+String(q.n).padStart(2,'0')+' — '+q.disciplina;
+  $('#i-tit').textContent='Questão '+String(q.n).padStart(2,'0')+' — '+(areaDe(q.disciplina)?'':q.disciplina);
+  if(areaDe(q.disciplina)){const sel=document.createElement('select');sel.id='i-disc';sel.className='i-disc';sel.title='Trocar a disciplina (só dentro da mesma área)';
+    for(const d of areaDe(q.disciplina_original||q.disciplina)){const o=document.createElement('option');o.value=o.textContent=d;o.selected=d===q.disciplina;sel.append(o)}
+    sel.onchange=()=>trocarDisciplina(q,sel.value);$('#i-tit').append(sel);
+    if(q.disciplina_original){const t=document.createElement('span');t.className='i-trocada';t.textContent='disciplina trocada por você';$('#i-tit').append(t)}}
+  const og=$('#i-origem');og.replaceChildren();const ori=q.original||null;og.hidden=!ori;
+  if(ori){const tx=document.createElement('div');const b=document.createElement('b');b.textContent='Original: ';const b2=document.createElement('b');b2.textContent=' · questão '+ori.numero;
+    tx.append(b,ori.arquivo||'',b2);const c=document.createElement('code');c.textContent=ori.caminho||'';tx.append(document.createElement('br'),c);
+    const bt=document.createElement('button');bt.type='button';bt.className='btn i-copiar';bt.textContent='Copiar caminho';
+    bt.onclick=async()=>{try{await navigator.clipboard.writeText(ori.caminho||'');bt.textContent='Copiado ✓'}catch{bt.textContent='Não deu para copiar'}setTimeout(()=>bt.textContent='Copiar caminho',2000)};og.append(tx,bt)}
   $('#i-sub').textContent=(pos+1)+' de '+l.length+(manual?' · vai para inserir à mão':' · '+(q.dados&&q.dados.gabarito?'gabarito '+q.dados.gabarito:'sem gabarito (o professor marca)'))+(q.editada?' · editada por você':'')+(CONFERIDA[q.n]?(q.ressalva?' · aprovada com ressalva':' · já aprovada'):'')
     +(q.grupo?' · grupo com a questão '+LOTE.questoes.filter(x=>x.grupo===q.grupo&&x.n!==q.n).map(x=>String(x.n).padStart(2,'0')).join(', '):'');
   const cm=$('#i-manual');cm.replaceChildren();cm.hidden=!manual;
