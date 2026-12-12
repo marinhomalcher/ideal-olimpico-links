@@ -48,14 +48,24 @@
       selH.value = atual || '';
       selH.disabled = !c && !atual;
     }
+    // Texto completo da competência e da habilidade escolhidas, logo abaixo do campo (e ao passar o mouse).
+    function textoCompleto(s) {
+      let p = s.nextElementSibling;
+      if (!p || !p.classList.contains('atlas-matriz-txt')) { p = document.createElement('p'); p.className = 'atlas-matriz-txt'; s.after(p); }
+      const t = s.selectedOptions[0]?.title || '';
+      p.textContent = t; p.hidden = !t; s.title = t;
+    }
+    const mostrar = () => { textoCompleto(selC); textoCompleto(selH); };
     habs(dados.habilidade || '');
     selC.disabled = !info && !comp;
-    selC.onchange = () => habs('');
+    mostrar();
+    selC.onchange = () => { habs(''); mostrar(); };
+    selH.onchange = mostrar;
   }
   // Cor dos campos (12/12/2026): obrigatório vazio = vermelho clarinho; opcional = verde clarinho.
   function pintar(caixa) {
     estilo();
-    for (const s of caixa.querySelectorAll('select[data-obrig]')) s.classList.toggle('atlas-vazio', !s.value && !s.disabled);
+    for (const s of caixa.querySelectorAll('select[data-obrig]')) { s.classList.toggle('atlas-vazio', !s.value && !s.disabled); s.classList.toggle('atlas-ok', !!s.value); }
   }
   const BLOOM = ['Lembrar', 'Compreender', 'Aplicar', 'Analisar', 'Avaliar'];
   const DIFICULDADE = ['Fácil', 'Média', 'Difícil'];
@@ -63,8 +73,10 @@
   function estilo() {
     if (document.getElementById('atlas-classif-css')) return;
     const css = document.createElement('style'); css.id = 'atlas-classif-css';
-    css.textContent = 'select.atlas-vazio{background-color:#fdeef0!important;border-color:#efb9c2!important}select.atlas-opc{background-color:#eef9f1!important;border-color:#bfe3c9!important}' +
+    css.textContent = 'select.atlas-vazio{background-color:#fdeef0!important;border-color:#efb9c2!important}select.atlas-ok,select.atlas-opc{background-color:#eef9f1!important;border-color:#bfe3c9!important}' +
       '.atlas-selo{display:inline-block;font-weight:normal;font-size:10.5px;border-radius:99px;padding:1px 7px;margin-left:6px;vertical-align:1px}.atlas-selo.o{background:#fbe1e5;color:#8a2434}.atlas-selo.p{background:#dff3e5;color:#1f6b3a}' +
+      '.atlas-matriz-txt{margin:5px 2px 0;font-size:12.5px;line-height:1.35;color:#1f5f33;background:#f6fcf8;border-left:3px solid #7fc79a;padding:5px 8px;border-radius:0 6px 6px 0}' +
+      '.atlas-col1{grid-column:1}@media(max-width:720px){.atlas-col1{grid-column:auto}}' +
       '.atlas-classif{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 16px;margin:6px 0 4px}@media(max-width:720px){.atlas-classif{grid-template-columns:1fr}}' +
       '.atlas-classif select{max-width:100%!important;width:100%}.atlas-classif .wide{grid-column:1/-1}.atlas-classif [hidden]{display:none!important}' +
       // Dificuldade medida pelos alunos (07/12/2026): quadro travado no lugar do campo
@@ -106,7 +118,7 @@
       '<div data-linha="habilidade"><label for="' + id('habilidade') + '">Habilidade (Matriz do ENEM)' + OP + '</label><select class="atlas-opc" id="' + id('habilidade') + '"></select></div>' +
       '<div data-linha="nivel4"><label for="' + id('nivel4') + '">Detalhamento do subtema</label><select id="' + id('nivel4') + '"></select></div>' +
       '<div data-linha="nivel5"><label for="' + id('nivel5') + '">Detalhamento adicional</label><select id="' + id('nivel5') + '"></select></div>' +
-      '<div><label for="' + id('bloom') + '">Nível cognitivo (Bloom)' + OB + '</label><select data-obrig id="' + id('bloom') + '"></select></div>' +
+      '<div class="atlas-col1"><label for="' + id('bloom') + '">Nível cognitivo (Bloom)' + OB + '</label><select data-obrig id="' + id('bloom') + '"></select></div>' +
       (comDificuldade && !medida ? '<div><label for="' + id('dificuldade') + '">Dificuldade prevista' + OB + '</label><select data-obrig id="' + id('dificuldade') + '"></select></div>' +
         '<p class="atlas-palpite">É um palpite. Depois que a questão cair em prova, o ATLAS troca pela dificuldade medida pelos alunos.</p>' : '');
     if (medida) caixa.append(quadroMedida(medida));
