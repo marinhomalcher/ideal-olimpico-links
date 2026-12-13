@@ -1845,7 +1845,7 @@ function avisar(env, para, assunto, texto, forcar, html = null) {
   }, html).then(ok => { if (!ok) console.warn('ATLAS aviso não enviado por nenhum caminho.'); });
   if (env.__ctx && typeof env.__ctx.waitUntil === 'function') env.__ctx.waitUntil(envio);
 }
-const LINK_ATLAS = 'https://idealolimpico.com.br/atlas/';
+const LINK_ATLAS = 'https://atlas.provasideal.com.br/';
 // Aviso ao ADM dentro do ATLAS (quadro de Pendências), no lugar do e-mail. Nunca derruba a ação que o gerou.
 async function avisoAdm(env, tipo, titulo, texto = '', link = '') {
   try {
