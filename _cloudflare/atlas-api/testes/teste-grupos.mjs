@@ -174,7 +174,7 @@ ok('Descartada não conta como repetida', !r.data.item.repetidas.some(x=>x.codig
 r=await call('/api/itens/grupo',{method:'POST',token:tEdi,body:{texto:{'texto-base':'<p>Texto consertado pelo ADM.</p>'},itens:[q('Sobre o soneto, 1'),q('Nova')]}});
 ok('Grupo também avisa repetida (comparando com o texto do grupo)', r.status===409 && r.data.repetidas.some(x=>x.codigo===g1), r.status+' '+JSON.stringify(r.data?.repetidas));
 r=await call('/api/itens',{method:'POST',token:tSupQ,body:{dados:{...igual}}});
-ok('Outra disciplina não conta como repetida', r.status===200);
+ok('Outra disciplina também conta como repetida (PR 252: compara com todas as disciplinas)', r.status===409 && r.data.repetidas?.length>=1, r.status);
 
 // ===== telas =====
 const server = http.createServer(async (req, res) => { const chunks=[]; for await (const c of req) chunks.push(c); const request=new Request('https://atlas-api.test'+req.url,{method:req.method,headers:req.headers,body:['GET','HEAD','OPTIONS'].includes(req.method)?undefined:Buffer.concat(chunks)}); const response=await worker.fetch(request,env); res.writeHead(response.status,Object.fromEntries(response.headers)); res.end(Buffer.from(await response.arrayBuffer())); }).listen(8791);
