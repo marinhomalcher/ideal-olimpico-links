@@ -263,7 +263,8 @@ async function confirmarNoAtlas(env, args) {
 // virada só deve ser ligada quando TODAS as operações do portal estiverem nesta lista.
 const ATLAS_RPC_METODOS = Object.freeze(['solicitarCodigoAluno', 'autenticarAlunoCodigo', 'confirmarCadastroAluno', 'solicitarAlteracaoCadastral',
   'encerrarSessaoAluno', 'lembrarAcessoAluno', 'retomarSessaoAluno', 'getCatalogoGrupo', 'getOpcoesLiteratura', 'validarCompeticaoSerie',
-  'verificarInscricaoExistente', 'verificarCarrinhoAluno', 'criarPedido', 'listarPedidosAluno', 'cancelarPedidoAluno', 'obterPixPedido', 'enviarComprovantePedido']);
+  'verificarInscricaoExistente', 'verificarCarrinhoAluno', 'criarPedido', 'listarPedidosAluno', 'cancelarPedidoAluno', 'obterPixPedido', 'enviarComprovantePedido',
+  'meuDesempenho', 'paginasDesempenho', 'meusCertificados', 'minhasConquistas']);
 const viradaAtlas = env => env.PORTAL_BACKEND === 'atlas' && atlasConfigurado(env);
 async function chamarAtlasRpc(env, method, args) {
   const r = await chamarAtlas(env, '/api/portal/rpc', { method, args });

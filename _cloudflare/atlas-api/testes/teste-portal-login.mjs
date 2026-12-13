@@ -63,8 +63,8 @@ let d = await atlas.fetch(new Request('https://atlas-api.example/api/portal/rpc'
 ok('RPC sem o segredo: 401', d.status === 401);
 d = await atlas.fetch(new Request('https://atlas-api.example/api/portal/rpc', { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: 'https://idealolimpico.com.br', Authorization: 'Bearer ' + SEGREDO }, body: '{"method":"encerrarSessaoAluno","args":[""]}' }), envAtlas, { waitUntil() {} });
 ok('RPC pelo navegador (com Origin): 403', d.status === 403);
-d = await atlas.fetch(new Request('https://atlas-api.example/api/portal/rpc', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + SEGREDO }, body: '{"method":"minhasConquistas","args":["a"]}' }), envAtlas, { waitUntil() {} });
-ok('Operação ainda não migrada: recusada', (await d.json()).error === 'Operação não permitida.');
+d = await atlas.fetch(new Request('https://atlas-api.example/api/portal/rpc', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + SEGREDO }, body: '{"method":"getHome","args":["a"]}' }), envAtlas, { waitUntil() {} });
+ok('Operação desconhecida: recusada', (await d.json()).error === 'Operação não permitida.');
 
 /* ---------- código por e-mail ---------- */
 let r = await portal('solicitarCodigoAluno', '55555');
@@ -212,8 +212,12 @@ envProxy.PORTAL_PROD_PROXY_SECRET = 'segredo-proxy-teste';
 await portal('solicitarCodigoAluno', '99999');
 ok('Sem PORTAL_BACKEND=atlas o login continua no Apps Script', paraAppsScript.includes('solicitarCodigoAluno'));
 envProxy.PORTAL_BACKEND = 'atlas';
+const antes = paraAppsScript.length;
 await portal('minhasConquistas', 'x');
-ok('Com a virada, operação ainda não migrada segue para o Apps Script', paraAppsScript.includes('minhasConquistas'));
+{ const src = fs.readFileSync(repo + '_cloudflare/ideal-olimpico-producao/worker.js', 'utf8');
+  const todos = [...src.match(/const METHODS = Object\.freeze\(\{([\s\S]*?)\}\);/)[1].matchAll(/(\w+):/g)].map(m => m[1]);
+  const atlasLista = src.match(/const ATLAS_RPC_METODOS = Object\.freeze\(\[([\s\S]*?)\]\);/)[1];
+  ok('Com a virada, as 21 operações do portal vão ao ATLAS (nenhuma ao Apps Script)', todos.length === 21 && todos.every(m => atlasLista.includes("'" + m + "'")) && paraAppsScript.length === antes, todos.filter(m => !atlasLista.includes("'" + m + "'")).join(',')); }
 
 ok('Eventos do portal no registro', db.prepare("SELECT COUNT(*) AS n FROM eventos WHERE acao LIKE 'portal_%'").get().n >= 8);
 

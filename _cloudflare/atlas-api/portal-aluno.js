@@ -7,6 +7,7 @@ import { RedacaoError } from './redacao-cadastros.js';
 import { validarContatos } from './alunos.js';
 import { catalogoPublico } from './olimpiadas.js';
 import { OPERACOES_PEDIDOS } from './portal-pedidos.js';
+import { OPERACOES_RESULTADOS } from './portal-resultados.js';
 
 const erro = mensagem => { throw new RedacaoError(400, mensagem); };
 const CODIGO_TTL_S = 600, CODIGO_MAX_TENTATIVAS = 5, SESSAO_TTL_S = 1800, LEMBRAR_DIAS = 10;
@@ -208,7 +209,7 @@ async function encerrarSessaoAluno(ctx, [t]) {
 
 const OPERACOES = { solicitarCodigoAluno: [1, solicitarCodigoAluno], autenticarAlunoCodigo: [2, autenticarAlunoCodigo], confirmarCadastroAluno: [2, confirmarCadastroAluno],
   solicitarAlteracaoCadastral: [2, solicitarAlteracaoCadastral], encerrarSessaoAluno: [1, encerrarSessaoAluno], lembrarAcessoAluno: [1, lembrarAcessoAluno],
-  retomarSessaoAluno: [1, retomarSessaoAluno], ...OPERACOES_PEDIDOS };
+  retomarSessaoAluno: [1, retomarSessaoAluno], ...OPERACOES_PEDIDOS, ...OPERACOES_RESULTADOS };
 export const OPERACOES_PORTAL = Object.freeze(Object.keys(OPERACOES));
 
 /* deps: { hmacHex, secureEqual, gerarCodigoAcesso, consultarLimiteLogin, enviarCodigo(env, ra, codigo), registrar, hojeSP } */
@@ -218,7 +219,7 @@ export async function rpcPortal(env, body, deps) {
   const segredo = env.PORTAL_ATLAS_SECRET;
   const ctx = { env, registrar: deps.registrar,
     agora: () => { const t = env.ATLAS_AGORA_TESTE; return t && !Number.isNaN(Date.parse(t)) ? Date.parse(t) : Date.now(); },
-    ano: () => Number(deps.hojeSP(env).slice(0, 4)),
+    ano: () => Number(deps.hojeSP(env).slice(0, 4)), hojeSP: deps.hojeSP,
     hash: texto => deps.hmacHex(segredo, 'portal-aluno:' + texto), igual: deps.secureEqual, gerarCodigo: deps.gerarCodigoAcesso,
     limite: async (chave, janela, max) => deps.consultarLimiteLogin(env, await deps.hmacHex(segredo, chave), janela, max),
     enviarCodigo: (ra, codigo) => deps.enviarCodigo(env, ra, codigo),

@@ -26,6 +26,29 @@
   }
   function msg(alvo, texto, tipo = '') { const m = $(alvo); m.textContent = texto || ''; m.className = 'msg' + (tipo ? ' ' + tipo : ''); }
 
+  /* ---------- minhas conquistas (o JSON fica no ATLAS; antes, no Google Drive) ---------- */
+  function mostrarConquistas(a) {
+    $('#conqAtual').textContent = a ? 'Atual: enviado em ' + a.atualizadoEm + (a.por ? ' por ' + a.por : '') + '. ' + a.resumo : 'Nenhum arquivo enviado ainda.';
+  }
+  async function carregarConquistas() {
+    try { mostrarConquistas((await api('/api/adm/olimpiadas/conquistas')).arquivo); } catch (e) { msg('#conqMsg', e.message, 'erro'); }
+  }
+  $('#conqEnviar').addEventListener('click', () => $('#conqArquivo').click());
+  $('#conqArquivo').addEventListener('change', async ev => {
+    const f = ev.target.files[0]; ev.target.value = '';
+    if (!f) return;
+    const b = $('#conqEnviar'); b.disabled = true; msg('#conqMsg', 'Enviando…');
+    try {
+      let r;
+      try { r = await fetch(API + '/api/adm/olimpiadas/conquistas', { method: 'POST', headers: { Authorization: 'Bearer ' + token(), 'Content-Type': 'application/json' }, body: await f.text(), cache: 'no-store' }); }
+      catch { throw new Error('Sem conexão com o servidor.'); }
+      let d = {}; try { d = await r.json(); } catch {}
+      if (!r.ok || !d.ok) throw new Error(d.error || 'O envio falhou.');
+      mostrarConquistas(d.arquivo); msg('#conqMsg', 'Conquistas atualizadas no portal.', 'ok');
+    } catch (e) { msg('#conqMsg', e.message, 'erro'); }
+    finally { b.disabled = false; }
+  });
+
   /* ---------- grupos (lateral) ---------- */
   function desenharGrupos() {
     const box = $('#grupos'); box.replaceChildren();
@@ -180,7 +203,7 @@
 
   (async () => {
     if (!token()) { $('#semSessao').hidden = false; return; }
-    try { dados = await api('/api/adm/olimpiadas'); $('#app').hidden = false; desenhar(); }
+    try { dados = await api('/api/adm/olimpiadas'); $('#app').hidden = false; desenhar(); carregarConquistas(); }
     catch (e) { if (!$('#semSessao').hidden) return; $('#semSessao').hidden = false; }
   })();
 })();
