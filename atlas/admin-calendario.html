@@ -1,8 +1,9 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
-<script src="atlas-endereco.js?v=20261213e"></script>
-<meta name="atlas-versao" content="20261213e"><script src="atlas-versao.js?v=20261213e" defer></script><script src="atlas-botoes.js?v=20261213e"></script>
+<script src="atlas-sair-adm.js?v=20261213f"></script>
+<script src="atlas-endereco.js?v=20261213f"></script>
+<meta name="atlas-versao" content="20261213f"><script src="atlas-versao.js?v=20261213f" defer></script><script src="atlas-botoes.js?v=20261213f"></script>
 <meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>ATLAS | Calendário de dias não úteis</title>
@@ -30,7 +31,7 @@
 .tipo{display:inline-block;margin-left:6px;border-radius:999px;padding:1px 7px;font-size:10.5px;font-weight:bold;vertical-align:1px}.tipo.digitador{background:#eef1fb;color:#2e4b8f}.tipo.adm{background:#fff4dc;color:#7a5600}.tipo.supervisor{background:#fbecef;color:#98151d}
 .legenda{font-size:12px;color:var(--muted);margin:12px 0 0}
 </style>
-<link rel="icon" type="image/png" href="atlas-favicon.png"><link rel="stylesheet" href="atlas-marca.css?v=20261213e"><link rel="stylesheet" href="atlas-visual.css?v=20261213e"></head>
+<link rel="icon" type="image/png" href="atlas-favicon.png"><link rel="stylesheet" href="atlas-marca.css?v=20261213f"><link rel="stylesheet" href="atlas-visual.css?v=20261213f"></head>
 <body class="vn vn-adm">
 <header><div class="brand"><img class="brand-atlas" src="atlas-horizontal-claro.png" alt="ATLAS"></div><div class="role"><a class="back-link" href="adm/">← Voltar ao painel</a><span id="user-box" class="user" hidden><span id="user-email"></span><button type="button" class="secondary" id="logout">Sair</button></span><span id="role-label">Área do Administrador</span></div><img class="ideal-dir" src="ideal-logo-hd.png" alt="Ideal 50 anos"></header>
 
@@ -177,7 +178,7 @@ async function showApp(email){
 }
 $('#mes-ant').addEventListener('click',()=>mudarMes(-1));$('#mes-prox').addEventListener('click',()=>mudarMes(1));
 $('#btn-add').addEventListener('click',()=>abrirForm(null));$('#f-cancelar').addEventListener('click',fecharForm);$('#form-dia').addEventListener('submit',salvarForm);$('#f-apagar').addEventListener('click',apagarDia);$('#btn-carregar').addEventListener('click',carregarPadrao);
-$('#logout').addEventListener('click',async()=>{try{await api('/api/adm/sair',{method:'POST',body:{}})}catch{}setToken('');try{google.accounts.id.disableAutoSelect()}catch{}showLogin('Você saiu da Administração.',false)});
+$('#logout').addEventListener('click',async()=>{if(!await window.atlasSairAdm()){$('#logout').textContent='Não saiu — tente de novo';return}setToken('');try{google.accounts.id.disableAutoSelect()}catch{}showLogin('Você saiu da Administração.',false)});
 (async()=>{if(!getToken())return showLogin();try{const s=await api('/api/adm/sessao');await showApp(s.email)}catch(e){if(e.message!=='__sessao__')showLogin(e.message)}})();
 </script>
 </body></html>

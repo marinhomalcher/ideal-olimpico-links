@@ -186,11 +186,12 @@ function portalDaOrigem(request) {
   if (o === 'https://idealolimpico.com.br' || o === 'https://www.idealolimpico.com.br') return 'olimpiadas';
   return null;
 }
-async function criarSessao(env, request, tipo, email, usuarioId, horas) {
+async function criarSessao(env, request, tipo, email, usuarioId, horas, expiraMax = null) {
   const portal = portalDaOrigem(request);
   if (!portal) throw new HttpError(403, 'Origem não autorizada.');
   const token = bytesToB64url(crypto.getRandomValues(new Uint8Array(32)));
-  const expira = isoDaqui(horas);
+  let expira = isoDaqui(horas);
+  if (expiraMax && expiraMax < expira) expira = expiraMax;   // sessão retomada não passa do fim do lembrete de 30 dias
   await env.DB.prepare('DELETE FROM sessoes WHERE expira_em < ?').bind(agoraIso()).run();
   await env.DB.prepare('INSERT INTO sessoes (token_hash, tipo, email, usuario_id, expira_em, portal) VALUES (?, ?, ?, ?, ?, ?)')
     .bind(await sha256Hex(token), tipo, email, usuarioId, expira, portal).run();
@@ -234,7 +235,7 @@ async function retomarPeloLembrete(request, env) {
   if (!row || row.portal !== portal || row.expira_em < agoraIso() || row.email.toLowerCase() !== String(env.ADMIN_EMAIL || '').toLowerCase()) {
     throw new HttpError(401, 'Faça login para continuar.');
   }
-  const sessao = await criarSessao(env, request, 'adm', row.email.toLowerCase(), null, SESSAO_ADM_HORAS);
+  const sessao = await criarSessao(env, request, 'adm', row.email.toLowerCase(), null, SESSAO_ADM_HORAS, row.expira_em);
   await registrar(env, 'adm_retomou', { portal });
   return { ok: true, ...sessao, email: row.email.toLowerCase(), lembrar_ate: row.expira_em };
 }
@@ -4037,6 +4038,15 @@ export default {
       if (url.pathname.startsWith('/api/supervisor/')) {
         if (!ALLOWED_ORIGINS.includes(origin)) throw new HttpError(403, 'Origem não permitida.');
         return await replyAssinado(env, await codificarNomes(await rotasSupervisor(request, env, url.pathname, url), await tabelaDeCodigos(env)), 200, origin);
+      }
+      // Sair pelo próprio endereço (13/12/2026): apaga o lembrete e o cookie mesmo sem Bearer ou com ele vencido;
+      // se houver sessão, encerra também. Pedido de outra origem segue a rota comum (exige sessão).
+      if (url.pathname === '/api/adm/sair' && request.method === 'POST' && portalDoProprioEndereco(request)) {
+        await apagarLembrete(request, env);
+        const auth = request.headers.get('Authorization') || '';
+        const tk = auth.startsWith('Bearer ') ? auth.slice(7).trim() : '';
+        if (tk && tk.length <= 200) await env.DB.prepare("DELETE FROM sessoes WHERE token_hash = ? AND tipo = 'adm'").bind(await sha256Hex(tk)).run();
+        const r = reply({ ok: true }, 200, origin); r.headers.append('Set-Cookie', cookieLembrar('', 0)); return r;
       }
       if (url.pathname === '/api/adm/retomar' && request.method === 'POST') {
         return comCookie(reply(await retomarPeloLembrete(request, env), 200, origin));

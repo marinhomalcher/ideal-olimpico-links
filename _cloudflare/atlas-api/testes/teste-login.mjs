@@ -2,6 +2,7 @@
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { DatabaseSync } from 'node:sqlite';
 import fs from 'node:fs';
+import { createHash } from 'node:crypto';
 import http from 'node:http';
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
@@ -98,6 +99,8 @@ r = await call('/api/adm/login', { method: 'POST', body: { credential: await jwt
   ok('Portal: sessão antiga (sem portal) pede novo login', (await call('/api/adm/sessao', { token })).status === 401);
   db.prepare("UPDATE sessoes SET portal = 'atlas' WHERE tipo='adm' AND portal IS NULL").run();
 }
+// páginas internas do ADM: Sair passa pelo atlas-sair-adm.js (endereço próprio, só confirma depois do servidor)
+for (const f of fs.readdirSync(REPO + 'atlas').filter(f => /^admin.*\.html$/.test(f))) { const h = fs.readFileSync(REPO + 'atlas/' + f, 'utf8'); if (h.includes("$('#logout')")) ok('Sair de ' + f + ' usa atlas-sair-adm.js', h.includes('atlas-sair-adm.js') && h.includes('await window.atlasSairAdm()') && !h.includes("api('/api/adm/sair'")); }
 // 13/12/2026: "Manter conectado por 30 dias" (só ADM, só no endereço próprio do portal, cookie HttpOnly)
 { const A = 'https://atlas.provasideal.com.br';
   const proprio = async (path, { body, cookie, origin = A } = {}) => {
@@ -126,6 +129,25 @@ r = await call('/api/adm/login', { method: 'POST', body: { credential: await jwt
   const res = await worker.fetch(new Request(A + '/api/adm/sair', { method: 'POST', headers: { Origin: A, Cookie: valor, Authorization: 'Bearer ' + t2, 'Content-Type': 'application/json' }, body: '{}' }), env);
   ok('30 dias: sair apaga o lembrete e o cookie', res.status === 200 && /Max-Age=0/.test(res.headers.get('Set-Cookie') || '') && db.prepare('SELECT COUNT(*) n FROM adm_lembretes').get().n === 0);
   ok('30 dias: depois de sair, o cookie antigo não retoma', (await proprio('/api/adm/retomar', { cookie: valor })).status === 401);
+  // revisão do ChatGPT (13/12/2026): sair sem Bearer / com Bearer vencido também revoga; retomada limitada ao fim do lembrete
+  const novoLembrete = async () => (await proprio('/api/adm/login', { body: { credential: await jwt({}), lembrar: true } })).cookie.split(';')[0];
+  let c1 = await novoLembrete();
+  x = await proprio('/api/adm/sair', { cookie: c1 });
+  ok('Sair sem Bearer (página interna sem token) apaga o cookie', x.status === 200 && /Max-Age=0/.test(x.cookie));
+  ok('Depois de sair sem Bearer, retomar dá 401', (await proprio('/api/adm/retomar', { cookie: c1 })).status === 401);
+  c1 = await novoLembrete();
+  const tVelho = (await proprio('/api/adm/retomar', { cookie: c1 })).data.token;
+  db.prepare("UPDATE sessoes SET expira_em = '2000-01-01T00:00:00Z' WHERE token_hash = ?").run(createHash('sha256').update(tVelho).digest('hex'));
+  { const res = await worker.fetch(new Request(A + '/api/adm/sair', { method: 'POST', headers: { Origin: A, Cookie: c1, Authorization: 'Bearer ' + tVelho, 'Content-Type': 'application/json' }, body: '{}' }), env);
+    ok('Sair com Bearer vencido também revoga', res.status === 200 && /Max-Age=0/.test(res.headers.get('Set-Cookie') || '')); }
+  ok('Depois de sair com Bearer vencido, retomar dá 401', (await proprio('/api/adm/retomar', { cookie: c1 })).status === 401);
+  c1 = await novoLembrete();
+  const fim = new Date(Date.now() + 60 * 1000).toISOString().replace(/\.\d{3}Z$/, 'Z');
+  db.prepare('UPDATE adm_lembretes SET expira_em = ?').run(fim);
+  x = await proprio('/api/adm/retomar', { cookie: c1 });
+  ok('Retomar no último minuto dá só esse minuto', x.status === 200 && x.data.expira_em === fim, x.data?.expira_em + ' vs ' + fim);
+  ok('Sair de outra origem sem sessão não revoga nada', (await proprio('/api/adm/sair', { cookie: c1, origin: 'https://idealolimpico.com.br' })).status !== 200 && db.prepare('SELECT COUNT(*) n FROM adm_lembretes').get().n === 1);
+  db.exec('DELETE FROM adm_lembretes');
 }
 
 r = await call('/api/adm/professores', { method: 'POST', token, body: { nome: 'Novo Pleno', email: 'novo@pleno.grupoideal.com.br', disciplina: 'Química' } });

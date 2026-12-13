@@ -96,7 +96,9 @@
   }
 
   $('#sairBtn').addEventListener('click', async () => {
-    try { await api('/api/adm/sair', { method: 'POST', body: {} }); } catch {}
+    // 13/12/2026: só diz "Você saiu" depois que o servidor confirmou (no endereço do ATLAS isso apaga também o lembrete de 30 dias)
+    try { await api('/api/adm/sair', { method: 'POST', body: {} }); }
+    catch (e) { if (e.message !== '__sessao__') { status('Não foi possível sair agora. Tente de novo.', true); return; } }
     setToken('');
     try { google.accounts.id.disableAutoSelect(); } catch {}
     showLogin('Você saiu da administração.', false);
