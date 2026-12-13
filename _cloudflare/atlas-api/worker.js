@@ -17,7 +17,8 @@ import { abrirAvaliacao, resumoAvaliacao, rotaAvaliacoesProfessor, rotaAvaliacoe
 // Professores e Supervisores: login por código no e-mail institucional.
 // Questões: enviadas pelo Professor e analisadas pelo Supervisor da disciplina (tabelas itens/item_versoes/revisoes).
 // Nenhum segredo neste arquivo: o token de sessão é aleatório e só o hash dele fica no banco.
-const ALLOWED_ORIGINS = Object.freeze(['https://idealolimpico.com.br', 'https://www.idealolimpico.com.br']);
+// 13/12/2026: o ATLAS ganha endereço próprio (atlas.provasideal.com.br); os dois endereços valem durante a transição.
+const ALLOWED_ORIGINS = Object.freeze(['https://idealolimpico.com.br', 'https://www.idealolimpico.com.br', 'https://atlas.provasideal.com.br']);
 const DISCIPLINAS = Object.freeze(['Artes', 'Biologia', 'Educação Física', 'Filosofia', 'Física', 'Geografia', 'História',
   'Inglês', 'Literatura', 'Matemática', 'Português', 'Química', 'Sociologia']);   // Educação Física desde 12/12/2026 (ENEM: H9 a H11)
 // Regra da escola: somente @grupoideal.com.br (sem subdomínios, sem exceções).
