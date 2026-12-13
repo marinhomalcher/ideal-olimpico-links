@@ -250,7 +250,7 @@ ok('Lote da digitadora: a manual entra nas Pendências', r.status === 200 && !!d
 r = await call('/api/itens/digitador/rascunho', { method: 'POST', token: tAna, body: { prova: 'PROVA_DR', n: 4, total: 6, disciplina: 'Física', motivo: 'só 4 alternativas', dados: Q('Rascunho fictício da digitadora'), avisos: [] } });
 ok('Lote da digitadora: a manual sobe com o rascunho', r.status === 200 && r.data.guardado === true && !!db.prepare("SELECT 1 FROM lote_pendencias WHERE prova='PROVA_DR' AND n=4 AND tipo='manual' AND dados IS NOT NULL AND resolvida_em IS NULL").get(), JSON.stringify(r.data));
 r = await call('/api/itens/digitador/pendencias', { method: 'POST', token: tAna, body: { prova: 'PROVA_DR', itens: [] } });
-ok('Lote da digitadora: reabrir o arquivo não apaga a manual que já tem rascunho', !!db.prepare("SELECT 1 FROM lote_pendencias WHERE prova='PROVA_DR' AND n=4 AND resolvida_em IS NULL").get());
+ok('Lote da digitadora: reabrir o arquivo que já traz a questão completa tira o rascunho da leitura (PR 255, 12/12/2026)', !db.prepare("SELECT 1 FROM lote_pendencias WHERE prova='PROVA_DR' AND n=4 AND resolvida_em IS NULL").get());
 r = await call('/api/itens/digitador/rascunho', { method: 'POST', token: tAdm, body: { prova: 'PROVA_DR', n: 4, dados: Q('ADM pela rota do digitador') } });
 ok('Rascunho: a rota do digitador não aceita o ADM', r.status === 401 || r.status === 403 || r.status === 404, r.status);
 db.prepare("DELETE FROM lote_pendencias WHERE prova='PROVA_DR'").run();   // não interfere nos cartões conferidos adiante
@@ -284,8 +284,8 @@ const loteTela = {
     { n: 1, disciplina: 'Literatura', situacao: 'direto', titulo: 'Fictícia um', dados: Q('Enunciado fictício da questão um do digitador', { 'texto-base': '<p>Texto-base fictício</p><p><img src="data:image/png;base64,' + PNG + '"></p>', referencia: 'Disponível em: http://exemplo.test. Acesso em: 1 jan. 2026.' }), avisos: [] },
     { n: 2, disciplina: 'Geografia', situacao: 'direto', titulo: 'Fictícia dois', dados: Q('Enunciado fictício da questão dois do digitador', { 'texto-base': '<p>Figura fictícia da dois</p><p><img src="data:image/png;base64,' + PNG + '"></p>', 'alt-a': '<p><span class="atlas-equation" data-latex="x^2">x^2</span></p>' }), avisos: [] },
     { n: 3, disciplina: 'Matemática', situacao: 'manual', titulo: 'Fictícia manual', motivo: 'equação do MathType', previa: '<p>Enunciado fictício da questão três, com equação.</p>' },
-    { n: 4, disciplina: 'Filosofia', situacao: 'direto', titulo: 'Fictícia quatro', dados: Q('Enunciado fictício da questão quatro do digitador'), avisos: [] },
-    { n: 5, disciplina: 'Química', situacao: 'direto', titulo: 'Fictícia cinco', dados: Q('Enunciado fictício da questão cinco do digitador'), avisos: [] }
+    { n: 4, disciplina: 'Filosofia', situacao: 'direto', titulo: 'Fictícia quatro', dados: Q('Enunciado fictício da questão quatro do digitador', { 'alt-a': '<p>Sócrates</p>', 'alt-b': '<p>Platão</p>', 'alt-c': '<p>Aristóteles</p>', 'alt-d': '<p>Kant</p>', 'alt-e': '<p>Hegel</p>' }), avisos: [] },
+    { n: 5, disciplina: 'Química', situacao: 'direto', titulo: 'Fictícia cinco', dados: Q('Enunciado fictício da questão cinco do digitador', { 'alt-a': '<p>Sódio</p>', 'alt-b': '<p>Cloro</p>', 'alt-c': '<p>Ferro</p>', 'alt-d': '<p>Cobre</p>', 'alt-e': '<p>Zinco</p>' }), avisos: [] }
   ]
 };
 const arquivoLote = { name: 'PROVA_DO_DIGITADOR.lote.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(loteTela), 'utf8') };

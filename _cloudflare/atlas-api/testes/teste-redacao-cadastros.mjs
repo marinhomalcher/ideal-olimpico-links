@@ -149,7 +149,7 @@ await page.locator('[data-tab="turmas"]').click();
 ok('"Ver alunos" leva à página Alunos com a turma', (await page.locator('#turmas-lista a', { hasText: 'Ver alunos' }).first().getAttribute('href')).startsWith('alunos-admin.html?turma='));
 for (const f of ['admin.html', 'admin-questoes.html', 'admin-enviar.html', 'admin-relatorio.html', 'admin-selecoes.html']) {
   const html = fs.readFileSync(atlas + f, 'utf8');
-  ok('Sem o menu lateral antigo; "Voltar ao painel" leva à aba ATLAS do /adm/: ' + f, !html.includes('ÁREA DO ADM') && html.includes('<a class="back-link" href="../adm/#atlas">← Voltar ao painel</a>'));
+  ok('Sem o menu lateral antigo; "Voltar ao painel" leva à aba ATLAS do /adm/: ' + f, !html.includes('ÁREA DO ADM') && html.includes('<a class="back-link" href="adm/">← Voltar ao painel</a>'));
 }
 ok('Login do ADM volta para a página Alunos', fs.readFileSync(atlas + 'admin.html', 'utf8').includes("['alunos-admin.html','redacao-admin.html','redacao-lotes-admin.html',"));
 /* 21/11/2026: a página Alunos lista pelo cadastro completo (tabela alunos); a rota antiga da Redação não grava nele, então os mesmos alunos entram pela rota nova. */

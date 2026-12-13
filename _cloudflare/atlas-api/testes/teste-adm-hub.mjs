@@ -34,9 +34,9 @@ ok('Tela inicial do ATLAS não mostra mais o cartão Administrador', !/data-role
 ok('Tela inicial do ATLAS mantém Professor, Supervisor e Redação', ['Professor', 'Supervisor', 'Redação'].every(r => atlasHome.includes('data-role="' + r + '"')));
 ok('Páginas de destino continuam existindo', ['inscricoes/coordenador/index.html', 'atlas/admin.html', 'atlas/admin-questoes.html', 'atlas/alunos-admin.html', 'atlas/redacao-lotes-admin.html'].every(f => fs.existsSync(RAIZ + f)));
 const admPaginas = ['admin', 'admin-questoes', 'admin-selecoes', 'admin-relatorio', 'admin-enviar', 'admin-enviar-lote', 'admin-conferir'];
-ok('Páginas admin do ATLAS voltam à aba ATLAS do painel com "← Voltar ao painel"', admPaginas.every(f => ler('atlas/' + f + '.html').includes('<a class="back-link" href="../adm/#atlas">← Voltar ao painel</a>')));
+ok('Páginas admin do ATLAS voltam ao ADM do ATLAS (atlas/adm/) com "← Voltar ao painel"', admPaginas.every(f => ler('atlas/' + f + '.html').includes('<a class="back-link" href="adm/">← Voltar ao painel</a>')));
 ok('Páginas admin do ATLAS não têm mais o menu lateral antigo (cada função abre só pelo painel)', admPaginas.every(f => !/ÁREA DO ADM|<aside><small>/.test(ler('atlas/' + f + '.html'))));
-ok('Alunos e Mapas de desempenho voltam à aba ATLAS; Redação volta à aba Redação', ['alunos-admin', 'desempenho-admin'].every(f => ler('atlas/' + f + '.html').includes('href="../adm/#atlas">← Voltar ao painel')) && ['redacao-admin', 'redacao-lotes-admin'].every(f => ler('atlas/' + f + '.html').includes('href="../adm/#redacao">← Voltar ao painel')) && !/Voltar à área do ADM/.test(['alunos-admin', 'desempenho-admin', 'redacao-admin', 'redacao-lotes-admin'].map(f => ler('atlas/' + f + '.html')).join('')));
+ok('Alunos e Mapas de desempenho voltam ao ADM do ATLAS; Redação volta à aba Redação dele', ['alunos-admin', 'desempenho-admin'].every(f => ler('atlas/' + f + '.html').includes('href="adm/">← Voltar ao painel')) && ['redacao-admin', 'redacao-lotes-admin'].every(f => ler('atlas/' + f + '.html').includes('href="adm/#redacao">← Voltar ao painel')) && !/Voltar à área do ADM/.test(['alunos-admin', 'desempenho-admin', 'redacao-admin', 'redacao-lotes-admin'].map(f => ler('atlas/' + f + '.html')).join('')));
 ok('Coordenação volta à aba Inscrições do painel', ler('inscricoes/coordenador/index.html').includes('<a class="back" href="../../adm/#inscricoes">← Voltar ao painel</a>'));
 ok('Hub: grupo "Cadastros" com "Professores e colaboradores", cartão "Mapas de desempenho" e um só cartão da coordenação em Inscrições', /<h3>Cadastros<\/h3>/.test(hub) && /admin\.html"[^>]*>(?:<i class="ic"[\s\S]*?<\/i>)?<b>Professores e colaboradores<\/b>/.test(hub) && /<b>Mapas de desempenho<\/b>/.test(hub) && !/Meu desempenho|Cadastros e funções|<h3>Pessoas<\/h3>/.test(hub) && (hub.match(/href="\.\.\/inscricoes\/coordenador\/"/g) || []).length === 1 && !hub.includes('coordenador/#competition'));
 ok('Mapas de desempenho: título da página renomeado', /<title>ATLAS \| Mapas de desempenho<\/title>/.test(ler('atlas/desempenho-admin.html')) && /<h1>Mapas de desempenho<\/h1>/.test(ler('atlas/desempenho-admin.html')));
@@ -44,6 +44,7 @@ ok('Coordenação: comprovantes no centro e valores por grupo na coluna lateral'
 
 // ---------- 2. Navegador ----------
 const ORIGEM = 'https://idealolimpico.com.br';
+const fs_existe = h => fs.existsSync(RAIZ + 'atlas/' + h.replace(/^\.\.\//, '').replace(/[?#].*$/, ''));
 const tipos = { html: 'text/html; charset=utf-8', js: 'application/javascript', css: 'text/css', png: 'image/png', json: 'application/json' };
 const chamadas = [];
 let sessaoValida = true, desempenhoNoAr = true;
@@ -185,6 +186,21 @@ await page.waitForTimeout(200);
 cx = await caixas();
 ok('Coordenação (celular): valores por grupo descem para baixo dos comprovantes, sem rolagem horizontal', cx.lateralTopo >= cx.centroBaixo && await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), JSON.stringify(cx));
 ok('Coordenação: sem erro de JavaScript nem violação de CSP', erros.length === 0 && (await violacoes()).length === 0, erros.join('|'));
+
+// 2h. ADM do ATLAS separado (atlas/adm/, que vira atlas.provasideal.com.br/adm/): só ATLAS, sem Inscrições nem Olimpíadas.
+await page.evaluate(() => sessionStorage.setItem('atlas_adm_token', 'tok-teste'));
+await page.setViewportSize({ width: 1440, height: 900 });
+await page.goto(ORIGEM + '/atlas/adm/');
+await page.waitForTimeout(600);
+ok('ADM do ATLAS: entra com o token e mostra as abas Questões e provas, Redação, Pessoas e Sistema', await visivel('appSec') && (await page.evaluate(() => [...document.querySelectorAll('.tab')].map(b => b.textContent).join('|'))) === 'Questões e provas|Redação|Pessoas|Sistema');
+ok('ADM do ATLAS: sem Inscrições, Olimpíadas, planilha, ponte do Apps Script, Alunos nem Mapas de desempenho', await page.evaluate(() => !/Inscrições|Planilha do portal|Comprovantes|alunos-admin|desempenho-admin/.test(document.body.innerHTML) && !document.getElementById('ponteCoordenador')));
+const linksAtlas = await page.evaluate(() => [...document.querySelectorAll('a.card')].map(a => a.getAttribute('href')));
+ok('ADM do ATLAS: cartões apontam para as páginas do ATLAS (../) e todas existem', linksAtlas.length === 12 && linksAtlas.every(h => h.startsWith('../') && fs_existe(h)), linksAtlas.join('|'));
+ok('ADM do ATLAS: rodapé leva ao ADM das Olimpíadas', await page.getAttribute('footer a', 'href') === 'https://idealolimpico.com.br/adm/');
+await page.click('#tab-sistema');
+ok('ADM do ATLAS: aba Sistema com Calendário e Cópias de segurança', await visivel('aba-sistema') && /Calendário[\s\S]*Cópias de segurança/.test(await page.textContent('#aba-sistema')) && page.url().endsWith('#sistema'));
+if (process.env.ATLAS_PRINTS) { await page.click('#tab-questoes'); await page.waitForTimeout(200); await page.screenshot({ path: process.env.ATLAS_PRINTS + '/adm-atlas.png', fullPage: true }); }
+ok('ADM do ATLAS: sem erro de JavaScript nem violação de CSP', erros.length === 0 && (await violacoes()).length === 0, erros.join('|'));
 await browser.close();
 
 for (const [estado, nome, extra] of results) console.log(estado.padEnd(7), nome, extra ? '— ' + extra : '');
