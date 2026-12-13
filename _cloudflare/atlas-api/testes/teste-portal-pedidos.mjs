@@ -172,7 +172,7 @@ ok('Comprovante acima de 5 MB: recusado', !r.ok && /5 MB/.test(r.error), JSON.st
 
 ok('Nenhuma operação foi ao Apps Script', paraAppsScript.length === 0, paraAppsScript.join(','));
 
-for (const [s, n, e] of results) console.log(s.padEnd(7), n, s === 'OK' ? '' : '— ' + e);
-const falhas = results.filter(x => x[0] !== 'OK').length;
-console.log(`\n${results.length - falhas}/${results.length} OK`);
-process.exit(falhas ? 1 : 0);
+const falhas = results.filter(x => x[0] !== 'OK');
+for (const [s, n, e] of results) console.log(s, n, s === 'OK' ? '' : e);
+console.log(falhas.length ? `${falhas.length} falha(s)` : `TODOS OK (${results.length})`);
+process.exit(falhas.length ? 1 : 0);
