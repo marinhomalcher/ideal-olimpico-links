@@ -147,7 +147,7 @@ async function confirmarCadastroAluno(ctx, [t, contatos]) {
 }
 async function solicitarAlteracaoCadastral(ctx, [t, descricao]) {
   const { aluno: a, hash } = await validarSessaoAluno(ctx, t, false);
-  const texto = String(descricao ?? '').replace(/[\p{Cc}\p{Cf}  ]+/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, 1000);
+  const texto = String(descricao ?? '').replace(/[\p{Cc}\p{Cf}\u2028\u2029]+/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, 1000);
   if (texto.length < 5) erro('Descreva qual dado precisa ser corrigido.');
   const agora = ctx.agora();
   const momento = new Date(agora - 3 * 3600e3).toISOString().replace(/[-:T]/g, '').slice(0, 14);
