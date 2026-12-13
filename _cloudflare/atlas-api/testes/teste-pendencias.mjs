@@ -357,7 +357,10 @@ await padm.check('input[name="elim-motivo"][value="Outro"]'); await padm.click('
 ok('Tela ADM: "Outro" sem explicação não elimina', (await padm.textContent('#elim-erro')).includes('Explique') && await padm.isVisible('#i-elim'));
 await padm.fill('#elim-detalhe', 'A prova inteira está sem o zero antes da vírgula.'); await padm.click('#elim-ok');
 await padm.waitForFunction(() => /eliminada/.test(document.querySelector('#app-status').textContent));
+await padm.click('.lote .f[data-f="faltam"]'); ok('Tela ADM: em "Faltam" a eliminada some da lista', !(await padm.$$eval('#tbody tr', ls => ls.some(l => l.children[0].textContent.trim() === '04'))));
+await padm.click('.lote .f[data-f="eliminadas"]'); await padm.waitForTimeout(50);
 ok('Tela ADM: a eliminada sai da conferência e aparece marcada na tabela', (await padm.$$eval('#tbody tr', ls => ls.filter(l => l.children[0].textContent.trim() === '04').map(l => l.children[3].textContent.trim()).join(''))) === 'eliminada' && await padm.evaluate(() => enviaveis().every(q => q.n !== 4)));
+await padm.click('.lote .f[data-f="faltam"]');
 ok('Tela ADM: a eliminação ficou gravada com o motivo', (() => { const l = db.prepare("SELECT tipo, motivo, detalhe FROM lote_pendencias WHERE prova='PROVA_DO_DIGITADOR' AND n=4").get(); return l.tipo === 'eliminada' && l.motivo === 'Outro' && l.detalhe.includes('zero antes'); })());
 await padm.setInputFiles('#arquivo', []); await padm.click('#trocar'); await padm.setInputFiles('#arquivo', arquivoLote); await padm.waitForSelector('#box-previa:not([hidden])');
 await padm.waitForFunction(() => typeof LOTE === 'object' && LOTE && LOTE.questoes.some(q => q.eliminada));
@@ -469,7 +472,9 @@ ok('Digitador fica sabendo que o ADM resolveu, com o código', r.data.resolvidas
 // a digitadora abre o arquivo de novo: a resolvida aparece como resolvida, fora da conferência
 await page.goto('https://atlas.provasideal.com.br/atlas/digitador-lote.html'); await page.waitForSelector('#box-arquivo'); await page.setInputFiles('#arquivo', arquivoLote);
 await page.waitForFunction(() => typeof LOTE === 'object' && LOTE && LOTE.questoes.some(q => q.resolvida !== undefined));
+await page.click('.lote .f[data-f="eliminadas"]'); await page.waitForTimeout(50);
 ok('Tela Dig: ao reabrir o lote, a questão que o ADM resolveu aparece como "resolvida pelo ADM", com o código', (await page.$$eval('#tbody tr', ls => ls.filter(l => l.children[0].textContent.trim() === '02').map(l => l.children[3].textContent.trim() + '|' + l.children[5].textContent.trim()).join(''))) === 'resolvida pelo ADM|O ADM consertou e enviou ao banco: código ' + feita.item_codigo + '.' && await page.evaluate(() => visiveis().every(q => q.n !== 2)));
+await page.click('.lote .f[data-f="faltam"]');
 ok('Tela Dig: sem erros de JavaScript depois de reabrir', errors.length === 0, errors.join(' | '));
 await padm.goto('https://atlas.provasideal.com.br/atlas/admin.html'); await padm.waitForSelector('#pendencias-box');
 ok('Área do ADM: a questão enviada saiu do quadro; a outra continua', !(await padm.$(SEL2)) && !!(await padm.$('.pend-linha[data-tipo="consertar"]:has-text("PROVA_Z ")')));

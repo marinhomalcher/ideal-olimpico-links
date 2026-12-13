@@ -57,7 +57,9 @@ const HTML_DA_TELA=`<p class="status" id="app-status" role="status"></p>
 </div>
 <div class="insp-acoes" id="i-acoes"><button type="button" class="btn v" id="i-aprovar">✓ Aprovar e ver a próxima</button><button type="button" class="btn r" id="i-ressalva">⚠ Aprovar com ressalva</button><button type="button" class="btn" id="i-editar">✎ Editar</button><button type="button" class="btn x" id="i-tirar">✗ Reprovar — vai para inserir à mão</button><button type="button" class="btn e" id="i-eliminar" hidden>🗑 Eliminar — não entra no banco</button><button type="button" class="btn" id="i-fora" hidden>✓ Já inseri por fora</button><span class="espaco"></span><button type="button" class="btn" id="i-ant" title="Seta ←">← Anterior</button><button type="button" class="btn" id="i-prox" title="Seta →">Próxima →</button></div>
 </div>
-<div class="filtros" role="tablist"><button type="button" class="f on" data-f="todas">Todas</button><button type="button" class="f" data-f="direto">Só as diretas</button><button type="button" class="f" data-f="aviso">Só com aviso</button><button type="button" class="f" data-f="manual">Só manuais</button><button type="button" class="f" id="f-repetida" data-f="repetida" hidden>Só as que já estão no banco</button></div>
+<div class="filtros" role="tablist"><button type="button" class="f on" data-f="faltam" id="f-faltam">Faltam</button><button type="button" class="f" data-f="direto">Só as diretas</button><button type="button" class="f" data-f="aviso">Só com aviso</button><button type="button" class="f" data-f="manual">Só manuais</button><button type="button" class="f" data-f="feitas" id="f-feitas">Já aprovadas</button><button type="button" class="f" data-f="eliminadas" id="f-eliminadas">Eliminadas</button><button type="button" class="f" id="f-repetida" data-f="repetida" hidden>Só as que já estão no banco</button><button type="button" class="f" data-f="todas">Todas</button></div>
+<p class="obs" id="f-escondidas" hidden></p>
+<div class="desfazer" id="desfazer" hidden><span id="desfazer-txt"></span><button type="button" class="btn" id="desfazer-btn">↶ Desfazer</button></div>
 <div class="card"><table><thead><tr><th>Nº</th><th>Disciplina</th><th>Questão</th><th>Situação</th><th>Conferida</th><th>Motivo / o que acontece</th></tr></thead><tbody id="tbody"></tbody></table></div>
 <div class="nota">Só vão para o banco as questões que você aprovar aqui, uma a uma. Quando duas ou mais dividem o mesmo texto, elas entram como um <b>grupo</b>: o texto fica guardado uma vez só e vale para todas. Antes de enviar, o ATLAS confere se a questão já existe no banco (mesmo texto na mesma disciplina). As repetidas <b>não são enviadas</b>; você vê a lista no fim e decide. Nenhuma questão é aprovada automaticamente.</div>
 <div class="acoes"><button type="button" class="btn p" id="enviar">Enviar questões ao banco</button><button type="button" class="btn" id="baixar">Baixar a lista das manuais (.csv)</button></div>
@@ -68,7 +70,7 @@ const HTML_DA_TELA=`<p class="status" id="app-status" role="status"></p>
 <dialog id="equation-dialog" aria-labelledby="eq-title"><h2 id="eq-title">Inserir equação</h2><label for="equation-input">Escreva a expressão em LaTeX</label><input id="equation-input" placeholder="Ex.: rac{a}{b}"><p class="hint">Para um expoente solto (cm², H₂O) não precisa de equação: use <strong>Ctrl + .</strong> para sobrescrito e <strong>Ctrl + ,</strong> para subscrito, direto no texto. Use \sen para seno em português. Dê dois cliques na equação para editar.</p><div id="equation-preview" aria-label="Prévia da equação"></div><p id="equation-error" class="field-error" role="alert" hidden>Revise a expressão: há um comando ou agrupamento inválido.</p><div class="modal-actions"><button type="button" class="secondary" onclick="this.closest('dialog').close()">Cancelar</button><button type="button" class="primary" id="equation-insert">Inserir</button></div></dialog>`;
 let CFG=null;
 /* ---- Enviar lote (28/11/2026) ---- */
-let LOTE=null,FILTRO='todas',ENVIANDO=false,RESULTADO={};
+let LOTE=null,FILTRO='faltam',ENVIANDO=false,RESULTADO={};
 const SIT={direto:'direto',aviso:'com aviso',manual:'manual'};
 function passo(n){for(let i=1;i<=3;i++)$('#p'+i).classList.toggle('on',i===n)}
 /* 07/12/2026: "Atualizar" lê de novo o mesmo arquivo (pega correções feitas nele) e confere outra vez com o banco,
@@ -96,7 +98,7 @@ function abrirTexto(texto,nome){
     if(!j||j.formato!=='atlas-lote-1'||!Array.isArray(j.questoes))return status($('#app-status'),'Esse arquivo não é um lote do ATLAS (esperado: formato atlas-lote-1).',true);
     /* 04/12/2026: lotes antigos trazem avisos que só informam; tiramos ao abrir (o arquivo não muda). */
     if(window.AtlasRich)for(const q of j.questoes){if(Array.isArray(q.avisos)){q.avisos=AtlasRich.avisosUteis(q.avisos);if(q.situacao==='aviso'&&!q.avisos.length)q.situacao='direto'}}
-    LOTE=j;LOTE.arquivo=String(nome||'').replace(/\.lote\.json$/i,'').replace(/\.json$/i,'');RESULTADO={};FILTRO='todas';carregarConferidas();status($('#app-status'),'');mostrarPrevia();procurarRepetidas();abrirAlvo()}
+    LOTE=j;LOTE.arquivo=String(nome||'').replace(/\.lote\.json$/i,'').replace(/\.json$/i,'');RESULTADO={};FILTRO='faltam';carregarConferidas();status($('#app-status'),'');mostrarPrevia();procurarRepetidas();abrirAlvo()}
 }
 /* ---- Questões que já estão no banco (30/11/2026) ----
    Provas do mesmo bimestre repetem questões. Em vez de descobrir isso só no envio, a tela
@@ -211,7 +213,7 @@ async function confirmarEliminar(){
   $('#elim-ok').disabled=true;
   try{
     // a questão vai junto, para o ADM poder vê-la depois nas Pendências (07/12/2026); sem ela, elimina assim mesmo
-    const vista=q.dados||q.rascunho||(q.previa?{etapa:'em',comando:q.previa}:null);let dados;try{dados=vista?await comImagensSubidas(vista):undefined}catch{dados=undefined}
+    const ar=q.antes_reprovar||{},vista=q.dados||q.rascunho||ar.dados||(q.previa||ar.previa?{etapa:'em',comando:q.previa||ar.previa}:null);let dados;try{dados=vista?await comImagensSubidas(vista):undefined}catch{dados=undefined}
     await api(CFG.rotas.eliminar,{method:'POST',body:{prova:LOTE.prova,n:q.n,disciplina:q.disciplina,motivo,detalhe,dados}});
     q.eliminada=true;q.motivo_eliminada=motivo+(detalhe?' — '+detalhe:'');delete CONFERIDA[q.n];guardarConferidas();
     LOTE.manuais=(LOTE.manuais||[]).filter(m=>m.n!==q.n);
@@ -235,7 +237,7 @@ function mostrarPrevia(){
   $('#l-nome').textContent=LOTE.prova;$('#l-sub').textContent=LOTE.conserto?'Questão '+LOTE.info.n+(LOTE.info.total?' de '+LOTE.info.total:'')+(LOTE.info.origem==='leitura'?' · a leitura automática não completou: '+LOTE.info.motivo:' · mandada por '+LOTE.info.por+' para consertar'):LOTE.questoes.length+' questões lidas';
   $('#c-direto').textContent=c.direto;$('#c-aviso').textContent=c.aviso;$('#c-manual').textContent=c.manual;
   $('#c-repetida').textContent=c.repetida;$('#box-repetidas').hidden=!c.repetida;
-  $('#f-repetida').hidden=!c.repetida;if(!c.repetida&&FILTRO==='repetida')FILTRO='todas';
+  $('#f-repetida').hidden=!c.repetida;if(!c.repetida&&FILTRO==='repetida')FILTRO='faltam';
   $('#obs-manual').textContent=(c.manual?(CFG.adm?'As '+c.manual+' (não lidas pela rotina ou reprovadas por você) ficam nas suas Pendências e saem em uma lista com o nome da prova e o número das questões.'
     :'As '+c.manual+' (não lidas pela rotina ou reprovadas por você) vão sozinhas para o ADM inserir.'):'Nenhuma questão para inserir à mão.')+(c.eliminada?' '+c.eliminada+(c.eliminada===1?' eliminada pelo ADM (não entra no banco).':' eliminadas pelo ADM (não entram no banco).'):'')+(c.resolvida?' '+c.resolvida+(c.resolvida===1?' já resolvida pelo ADM.':' já resolvidas pelo ADM.'):'');
   const n=c.direto+c.aviso,ap=LOTE.questoes.filter(q=>q.situacao!=='manual'&&!q.eliminada&&CONFERIDA[q.n]).length;
@@ -243,9 +245,19 @@ function mostrarPrevia(){
   $('#conferir').textContent=ap>=n&&n?'Rever as questões':(ap?'Continuar conferindo':'Conferir as questões, uma a uma');$('#conferir').disabled=!n;
   if(!ENVIANDO){$('#enviar').textContent=Object.keys(RESULTADO).length?'Enviar de novo as pendentes':'Enviar '+ap+(ap===1?' questão aprovada':' questões aprovadas')+' ao banco';$('#enviar').disabled=!ap}$('#baixar').disabled=!c.manual;
   document.querySelectorAll('.lote .f').forEach(b=>b.classList.toggle('on',b.dataset.f===FILTRO));
+  // 13/12/2026: "Faltam" (o começo) mostra só o que ainda pede ação; aprovadas/enviadas e eliminadas ficam nos botões delas
+  const feita=q=>!q.eliminada&&!q.repetida&&(CONFERIDA[q.n]||(RESULTADO[q.n]&&RESULTADO[q.n].ok));
+  const nFeitas=LOTE.questoes.filter(feita).length,nElim=c.eliminada||0;
+  const nFaltam=LOTE.questoes.filter(q=>!q.eliminada&&!q.repetida&&!feita(q)).length;
+  $('#f-faltam').textContent='Faltam ('+nFaltam+')';$('#f-feitas').textContent='Já aprovadas ('+nFeitas+')';$('#f-eliminadas').textContent='Eliminadas ('+nElim+')';
+  const esc=$('#f-escondidas');esc.hidden=FILTRO!=='faltam'||!(nFeitas||nElim);
+  esc.textContent='Mostrando só o que falta. '+[nFeitas?nFeitas+(nFeitas===1?' já aprovada':' já aprovadas'):'',nElim?nElim+(nElim===1?' eliminada':' eliminadas'):''].filter(Boolean).join(' e ')+' — use os botões acima para vê-las.';
   const tb=$('#tbody');tb.replaceChildren();
   for(const q of LOTE.questoes){
-    if(q.eliminada){if(FILTRO!=='todas')continue}          // eliminada pelo ADM: aparece só na lista completa, sem conferência
+    if(FILTRO==='faltam'&&(q.eliminada||feita(q)))continue;
+    if(FILTRO==='feitas'&&!feita(q))continue;
+    if(FILTRO==='eliminadas'&&!q.eliminada)continue;
+    if(q.eliminada){if(FILTRO!=='todas'&&FILTRO!=='eliminadas')continue}          // eliminada pelo ADM: aparece só na lista completa, sem conferência
     else if(q.repetida&&FILTRO!=='repetida')continue;          // já está no banco: fora da lista, para não tomar tempo
     if(FILTRO==='repetida'&&!q.repetida)continue;
     if(FILTRO==='direto'&&q.situacao!=='direto')continue;      // as que sobem direto, para despachar de uma vez
@@ -493,9 +505,10 @@ function confirmarRessalva(){
   const texto=$('#ress-texto').value.replace(/\s+/g,' ').trim();
   if(!texto)return void($('#ress-erro').textContent='Escreva o que o supervisor precisa olhar nesta questão.');
   if(texto.length>400)return void($('#ress-erro').textContent='Escreva uma ressalva mais curta (até 400 letras).');
+  const foto=fotoDe(q);
   q.avisos=(q.avisos||[]).filter(a=>a.onde!==ONDE_RESSALVA_DE()).concat([{onde:ONDE_RESSALVA_DE(),problema:texto,sugestao:'',trecho:''}]);
   q.ressalva=true;if(q.situacao==='direto')q.situacao='aviso';
-  fecharRessalva();aprovarAtual();
+  fecharRessalva();aprovarAtual(foto);
 }
 function fecharEdicao(){
   EDITANDO=false;const caixa=$('#i-edit');if(caixa)caixa.hidden=true;
@@ -561,15 +574,32 @@ function bloqueadaPorIguais(q){
   status($('#app-status'),'Questão '+String(q.n).padStart(2,'0')+': as alternativas '+ig+' estão iguais. Corrija em ✎ Editar antes de aprovar.',true);
   return true;
 }
-function aprovarAtual(){
+/* ---- Desfazer (13/12/2026, mockup aprovado): a última aprovação ou reprovação volta atrás por 15 s ---- */
+let DESFAZER=null,DESFAZER_T=null;
+function fotoDe(q){return {q:JSON.parse(JSON.stringify(q)),conf:CONFERIDA[q.n],manuais:JSON.parse(JSON.stringify(LOTE.manuais||[]))}}
+function oferecerDesfazer(foto,texto){
+  DESFAZER=foto;$('#desfazer-txt').textContent=texto;$('#desfazer').hidden=false;
+  clearTimeout(DESFAZER_T);DESFAZER_T=setTimeout(()=>{DESFAZER=null;$('#desfazer').hidden=true},15000);
+}
+function desfazer(){
+  const f=DESFAZER;DESFAZER=null;clearTimeout(DESFAZER_T);$('#desfazer').hidden=true;if(!f||!LOTE)return;
+  const i=LOTE.questoes.findIndex(x=>x.n===f.q.n);if(i<0||LOTE.questoes[i].eliminada)return;
+  LOTE.questoes[i]=f.q;LOTE.manuais=f.manuais;if(f.conf)CONFERIDA[f.q.n]=f.conf;else delete CONFERIDA[f.q.n];
+  guardarConferidas();sincronizarPendencias();mostrarPrevia();abrirInspecao(f.q.n);
+  status($('#app-status'),'Questão '+String(f.q.n).padStart(2,'0')+' voltou como estava.');
+}
+function aprovarAtual(foto){
   if(ATUAL===null)return;
-  if(bloqueadaPorIguais(LOTE.questoes.find(x=>x.n===ATUAL)))return;
-  CONFERIDA[ATUAL]=true;guardarConferidas();
+  const qa=LOTE.questoes.find(x=>x.n===ATUAL);
+  if(bloqueadaPorIguais(qa))return;
+  const f=foto&&foto.q?foto:(CONFERIDA[ATUAL]?null:fotoDe(qa)),nn=ATUAL;
+  CONFERIDA[ATUAL]=true;if(f)oferecerDesfazer(f,'Questão '+String(nn).padStart(2,'0')+(qa.ressalva?' aprovada com ressalva.':' aprovada.'));guardarConferidas();
   const l=paraConferir(),i=l.findIndex(q=>q.n===ATUAL),prox=l.slice(i+1).find(q=>!CONFERIDA[q.n])||l.find(q=>!CONFERIDA[q.n]);
   mostrarPrevia();
   if(prox)abrirInspecao(prox.n);else{fecharInspecao();status($('#app-status'),'Todas as questões foram conferidas. Pode enviar.')}
 }
 function reprovar(q,motivo){
+  if(q.dados||q.previa)q.antes_reprovar={dados:q.dados,previa:q.previa};   // 13/12/2026: o texto fica guardado (Eliminar e Desfazer)
   q.situacao='manual';q.motivo=motivo;delete q.dados;delete q.previa;delete CONFERIDA[q.n];
   LOTE.manuais=(LOTE.manuais||[]).filter(m=>m.n!==q.n).concat([{n:q.n,disciplina:q.disciplina,motivo:q.motivo}]).sort((a,b)=>a.n-b.n);
 }
@@ -577,6 +607,7 @@ function tirarAtual(){
   if(ATUAL===null)return;
   const q=LOTE.questoes.find(x=>x.n===ATUAL);if(!q)return;
   if(CFG.rotas.consertar&&q.dados)return abrirReprovar();   // digitador: escreve o motivo e a questão vai inteira ao ADM
+  oferecerDesfazer(fotoDe(q),'Questão '+String(q.n).padStart(2,'0')+' reprovada — vai para inserir à mão.');
   reprovar(q,CFG.adm?'reprovada por você na conferência; vai para inserir à mão':'reprovada na conferência; vai para o ADM inserir');guardarConferidas();sincronizarPendencias();
   const prox=proximaPendente();mostrarPrevia();
   if(prox!==undefined)abrirInspecao(prox);else fecharInspecao();
@@ -616,7 +647,7 @@ async function carregarConserto(id,aviso){
     const titulo=String((c.dados&&c.dados.comando)||'').replace(/<[^>]*>/g,' ').replace(/&nbsp;/g,' ').replace(/\s+/g,' ').trim().slice(0,110);
     LOTE={formato:'atlas-lote-1',prova:c.prova,conserto:c.id,info:c,manuais:[],
       questoes:[{n:c.n,disciplina:c.disciplina,titulo,situacao:(c.avisos||[]).length?'aviso':'direto',dados:c.dados,avisos:c.avisos||[]}]};
-    RESULTADO={};FILTRO='todas';carregarConferidas();status($('#app-status'),'');mostrarPrevia();abrirInspecao(c.n);await procurarRepetidas();if(aviso)status($('#app-status'),aviso);
+    RESULTADO={};FILTRO='faltam';carregarConferidas();status($('#app-status'),'');mostrarPrevia();abrirInspecao(c.n);await procurarRepetidas();if(aviso)status($('#app-status'),aviso);
   }catch(e){if(e.message!=='__sessao__')status($('#app-status'),e.message,true)}
 }
 async function enviarTudo(){
@@ -756,7 +787,7 @@ function iniciarLote(){
   $('#i-editar').addEventListener('click',abrirEdicao);
   $('#i-salvar').addEventListener('click',salvarEdicao);
   $('#i-cancelar').addEventListener('click',fecharEdicao);
-  $('#i-aprovar').addEventListener('click',aprovarAtual);
+  $('#i-aprovar').addEventListener('click',()=>aprovarAtual());$('#desfazer-btn').addEventListener('click',desfazer);
   $('#i-tirar').addEventListener('click',tirarAtual);
   $('#repr-ok').addEventListener('click',confirmarReprovar);$('#repr-cancelar').addEventListener('click',fecharReprovar);
   $('#i-eliminar').addEventListener('click',abrirEliminar);$('#elim-ok').addEventListener('click',confirmarEliminar);$('#elim-cancelar').addEventListener('click',fecharEliminar);
