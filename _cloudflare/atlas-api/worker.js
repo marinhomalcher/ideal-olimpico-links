@@ -47,6 +47,7 @@ function reply(body, status, origin) {
   return new Response(body === null ? null : JSON.stringify(body), { status, headers });
 }
 
+function comCookie(r) { return r; }
 function respostaPdf(arquivo, origin) {
   const headers = {
     'Content-Type': 'application/pdf',
@@ -194,6 +195,52 @@ async function criarSessao(env, request, tipo, email, usuarioId, horas) {
   await env.DB.prepare('INSERT INTO sessoes (token_hash, tipo, email, usuario_id, expira_em, portal) VALUES (?, ?, ?, ?, ?, ?)')
     .bind(await sha256Hex(token), tipo, email, usuarioId, expira, portal).run();
   return { token, expira_em: expira };
+}
+
+/* "Manter conectado por 30 dias" (13/12/2026), só para o ADM. Um cookie HttpOnly por portal (Secure, SameSite=Strict,
+   sem Domain, Path=/api/adm/) guarda um lembrete; ele só serve para RETOMAR: gera uma sessão comum de 8 h no mesmo
+   portal. Só vale em pedido do próprio endereço do portal (api em atlas.provasideal.com.br/api/ ou idealolimpico.com.br/api/),
+   com Origin igual ao endereço. Prazo contado do login, sem renovação; sair apaga o lembrete e o cookie. */
+const COOKIE_LEMBRAR = 'atlas_adm_lembrar';
+const LEMBRAR_DIAS = 30;
+function portalDoProprioEndereco(request) {
+  const u = new URL(request.url), o = request.headers.get('Origin') || '';
+  if (o !== 'https://' + u.host) return null;
+  return portalDaOrigem(request);
+}
+function lerCookie(request, nome) {
+  for (const parte of (request.headers.get('Cookie') || '').split(';')) {
+    const i = parte.indexOf('='); if (i < 0) continue;
+    if (parte.slice(0, i).trim() === nome) return parte.slice(i + 1).trim();
+  }
+  return '';
+}
+function cookieLembrar(valor, segundos) {
+  return COOKIE_LEMBRAR + '=' + valor + '; Max-Age=' + segundos + '; Path=/api/adm/; HttpOnly; Secure; SameSite=Strict';
+}
+async function criarLembrete(env, portal, email) {
+  const token = bytesToB64url(crypto.getRandomValues(new Uint8Array(32)));
+  await env.DB.prepare('DELETE FROM adm_lembretes WHERE expira_em < ?').bind(agoraIso()).run();
+  await env.DB.prepare('INSERT INTO adm_lembretes (token_hash, portal, email, expira_em) VALUES (?, ?, ?, ?)')
+    .bind(await sha256Hex(token), portal, email, isoDaqui(24 * LEMBRAR_DIAS)).run();
+  return token;
+}
+async function retomarPeloLembrete(request, env) {
+  const portal = portalDoProprioEndereco(request);
+  if (!portal) throw new HttpError(403, 'Origem não autorizada.');
+  const lembrete = lerCookie(request, COOKIE_LEMBRAR);
+  if (!lembrete || lembrete.length > 200) throw new HttpError(401, 'Faça login para continuar.');
+  const row = await env.DB.prepare('SELECT portal, email, expira_em FROM adm_lembretes WHERE token_hash = ?').bind(await sha256Hex(lembrete)).first();
+  if (!row || row.portal !== portal || row.expira_em < agoraIso() || row.email.toLowerCase() !== String(env.ADMIN_EMAIL || '').toLowerCase()) {
+    throw new HttpError(401, 'Faça login para continuar.');
+  }
+  const sessao = await criarSessao(env, request, 'adm', row.email.toLowerCase(), null, SESSAO_ADM_HORAS);
+  await registrar(env, 'adm_retomou', { portal });
+  return { ok: true, ...sessao, email: row.email.toLowerCase(), lembrar_ate: row.expira_em };
+}
+async function apagarLembrete(request, env) {
+  const lembrete = lerCookie(request, COOKIE_LEMBRAR);
+  if (lembrete && lembrete.length <= 200) await env.DB.prepare('DELETE FROM adm_lembretes WHERE token_hash = ?').bind(await sha256Hex(lembrete)).run();
 }
 
 async function sessaoAtual(request, env, tipo) {
@@ -3717,8 +3764,14 @@ async function rotasAdm(request, env, path) {
       throw new HttpError(403, 'Esta conta Google não tem acesso à Administração.');
     }
     const sessao = await criarSessao(env, request, 'adm', payload.email.toLowerCase(), null, SESSAO_ADM_HORAS);
-    await registrar(env, 'adm_login', { email: payload.email.toLowerCase() });
-    return { ok: true, ...sessao, email: payload.email.toLowerCase(), nome: payload.name || '' };
+    await registrar(env, 'adm_login', { email: payload.email.toLowerCase(), lembrar: body.lembrar === true });
+    const resposta = { ok: true, ...sessao, email: payload.email.toLowerCase(), nome: payload.name || '' };
+    const portalProprio = portalDoProprioEndereco(request);
+    if (body.lembrar === true && portalProprio) {
+      resposta.__cookie = cookieLembrar(await criarLembrete(env, portalProprio, payload.email.toLowerCase()), LEMBRAR_DIAS * 86400);
+      resposta.lembrar = true;
+    }
+    return resposta;
   }
 
   const sessao = await sessaoAtual(request, env, 'adm');
@@ -3769,6 +3822,7 @@ async function rotasAdm(request, env, path) {
   }
   if (path === '/api/adm/sair' && request.method === 'POST') {
     await env.DB.prepare('DELETE FROM sessoes WHERE token_hash = ?').bind(sessao.token_hash).run();
+    if (portalDoProprioEndereco(request)) { await apagarLembrete(request, env); return { ok: true, __cookie: cookieLembrar('', 0) }; }
     return { ok: true };
   }
   if (path === '/api/adm/professores' && request.method === 'GET') {
@@ -3984,9 +4038,13 @@ export default {
         if (!ALLOWED_ORIGINS.includes(origin)) throw new HttpError(403, 'Origem não permitida.');
         return await replyAssinado(env, await codificarNomes(await rotasSupervisor(request, env, url.pathname, url), await tabelaDeCodigos(env)), 200, origin);
       }
+      if (url.pathname === '/api/adm/retomar' && request.method === 'POST') {
+        return comCookie(reply(await retomarPeloLembrete(request, env), 200, origin));
+      }
       if (url.pathname.startsWith('/api/adm/')) {
         if (!ALLOWED_ORIGINS.includes(origin)) throw new HttpError(403, 'Origem não permitida.');
         const resultado = await rotasAdm(request, env, url.pathname);
+        if (resultado && resultado.__cookie !== undefined) { const c = resultado.__cookie; delete resultado.__cookie; const r = reply(resultado, 200, origin); r.headers.append('Set-Cookie', c); return r; }
         if (resultado?.__pdf) return respostaPdf(resultado, origin);
         if (resultado && resultado.__arquivo) {
           const headers = { 'Content-Type': resultado.tipo || 'application/json; charset=utf-8', 'Cache-Control': 'no-store',

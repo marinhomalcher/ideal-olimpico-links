@@ -10,6 +10,11 @@
   const $ = s => document.querySelector(s);
   const loginSec = $('#loginSec'), appSec = $('#appSec'), badge = $('#admBadge'), loginStatus = $('#loginStatus');
 
+  // 13/12/2026: no endereço próprio do portal, login, retomar e sair vão para /api/ do mesmo endereço (cookie HttpOnly
+  // de 30 dias, só se marcar "Manter conectado"). O resto continua no servidor de sempre, com o token da aba.
+  const PROPRIO = location.hostname === 'atlas.provasideal.com.br';   // idealolimpico.com.br entra quando o DNS dele estiver na Cloudflare
+  const LOCAIS = ['/api/adm/login', '/api/adm/retomar', '/api/adm/sair'];
+  function base(path) { return PROPRIO && LOCAIS.includes(path) ? '' : API; }
   function getToken() { try { return sessionStorage.getItem(TOKEN_KEY) || ''; } catch { return ''; } }
   function setToken(t) { try { t ? sessionStorage.setItem(TOKEN_KEY, t) : sessionStorage.removeItem(TOKEN_KEY); } catch {} }
   function status(text, isError) { loginStatus.textContent = text || ''; loginStatus.classList.toggle('error', !!isError); }
@@ -20,11 +25,11 @@
     if (token) headers.Authorization = 'Bearer ' + token;
     if (body !== undefined) headers['Content-Type'] = 'application/json';
     let response;
-    try { response = await fetch(API + path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body), cache: 'no-store' }); }
+    try { response = await fetch(base(path) + path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body), cache: 'no-store', credentials: 'same-origin' }); }
     catch { throw new Error('Sem conexão com o servidor do ATLAS.'); }
     let data = {};
     try { data = await response.json(); } catch {}
-    if (response.status === 401 && path !== '/api/adm/login') { setToken(''); showLogin(data.error || 'Sessão expirada. Entre novamente.'); throw new Error('__sessao__'); }
+    if (response.status === 401 && path !== '/api/adm/login' && path !== '/api/adm/retomar') { setToken(''); showLogin(data.error || 'Sessão expirada. Entre novamente.'); throw new Error('__sessao__'); }
     if (!response.ok || !data.ok) throw new Error(data.error || 'A operação falhou.');
     return data;
   }
@@ -53,7 +58,7 @@
 
   async function onCredential(resp) {
     status('Confirmando login…');
-    try { const data = await api('/api/adm/login', { method: 'POST', body: { credential: resp.credential } }); setToken(data.token); showApp(data.email); }
+    try { const lembrar = !!document.querySelector('#lembrar')?.checked; const data = await api('/api/adm/login', { method: 'POST', body: { credential: resp.credential, lembrar } }); setToken(data.token); showApp(data.email); }
     catch (e) { if (e.message !== '__sessao__') status(e.message, true); }
   }
 
@@ -86,6 +91,9 @@
   });
 
   (async () => {
+    if (!getToken() && PROPRIO) {   // "Manter conectado": o cookie do próprio endereço devolve uma sessão nova de 8 h
+      try { const r = await api('/api/adm/retomar', { method: 'POST', body: {} }); setToken(r.token); return showApp(r.email); } catch {}
+    }
     if (!getToken()) return showLogin();
     try { const s = await api('/api/adm/sessao'); showApp(s.email); }
     catch (e) { if (e.message !== '__sessao__') showLogin(e.message); }

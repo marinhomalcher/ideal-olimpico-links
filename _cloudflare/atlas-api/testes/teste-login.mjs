@@ -78,7 +78,7 @@ async function call(path, { method = 'GET', body, token, origin = ORIGIN, ctype 
 db.exec("UPDATE usuarios SET papel='supervisor' WHERE nome='Márcio Alex'");
 const lastCode=()=>mails.at(-1)?.codigo;
 let r = await call('/api/saude');
-ok('Schema 31 no schema.sql completo', r.data.schema === "31", r.data.schema);
+ok('Schema 32 no schema.sql completo', r.data.schema === "32", r.data.schema);
 // admin: só @grupoideal.com.br
 r = await call('/api/adm/login', { method: 'POST', body: { credential: await jwt({}) } }); const token=r.data.token;
 // 13/12/2026: sessão presa ao portal — o token de um portal não vale no outro; sessão sem portal não vale
@@ -98,6 +98,36 @@ r = await call('/api/adm/login', { method: 'POST', body: { credential: await jwt
   ok('Portal: sessão antiga (sem portal) pede novo login', (await call('/api/adm/sessao', { token })).status === 401);
   db.prepare("UPDATE sessoes SET portal = 'atlas' WHERE tipo='adm' AND portal IS NULL").run();
 }
+// 13/12/2026: "Manter conectado por 30 dias" (só ADM, só no endereço próprio do portal, cookie HttpOnly)
+{ const A = 'https://atlas.provasideal.com.br';
+  const proprio = async (path, { body, cookie, origin = A } = {}) => {
+    const h = { Origin: origin, 'Content-Type': 'application/json' }; if (cookie) h.Cookie = cookie;
+    const res = await worker.fetch(new Request(A + path, { method: 'POST', headers: h, body: JSON.stringify(body || {}) }), env);
+    return { status: res.status, data: await res.json().catch(() => null), cookie: res.headers.get('Set-Cookie') || '' };
+  };
+  let x = await proprio('/api/adm/login', { body: { credential: await jwt({}), lembrar: true } });
+  const ck = x.cookie;
+  ok('30 dias: login com "manter conectado" no endereço do ATLAS grava cookie HttpOnly, Secure, SameSite=Strict, 30 dias, só em /api/adm/', x.status === 200 && /^atlas_adm_lembrar=[\w-]{40,};/.test(ck) && /HttpOnly/.test(ck) && /Secure/.test(ck) && /SameSite=Strict/.test(ck) && /Max-Age=2592000/.test(ck) && /Path=\/api\/adm\//.test(ck) && !/Domain/i.test(ck), ck);
+  ok('30 dias: o lembrete fica só como hash no banco', db.prepare('SELECT COUNT(*) n FROM adm_lembretes').get().n === 1 && !db.prepare('SELECT token_hash FROM adm_lembretes').get().token_hash.includes(ck.split(';')[0].split('=')[1]));
+  const valor = ck.split(';')[0];
+  x = await proprio('/api/adm/retomar', { cookie: valor });
+  ok('30 dias: com o cookie, retomar dá uma sessão nova de 8 h do ATLAS', x.status === 200 && !!x.data.token && (await call('/api/adm/sessao', { token: x.data.token, origin: A })).status === 200, x.status);
+  ok('30 dias: a sessão retomada não vale nas Olimpíadas', (await call('/api/adm/sessao', { token: x.data.token, origin: 'https://idealolimpico.com.br' })).status === 401);
+  ok('30 dias: retomar de outra origem é recusado', (await proprio('/api/adm/retomar', { cookie: valor, origin: 'https://idealolimpico.com.br' })).status === 403);
+  ok('30 dias: retomar sem cookie pede login', (await proprio('/api/adm/retomar')).status === 401);
+  x = await call('/api/adm/login', { method: 'POST', origin: A, body: { credential: await jwt({}), lembrar: true } });
+  ok('30 dias: pelo servidor antigo (outro endereço) não grava cookie', x.status === 200 && !x.headers.get('Set-Cookie') && db.prepare('SELECT COUNT(*) n FROM adm_lembretes').get().n === 1);
+  x = await proprio('/api/adm/login', { body: { credential: await jwt({}) } });
+  ok('30 dias: sem marcar a opção, nenhum cookie', x.status === 200 && !x.cookie);
+  db.prepare("UPDATE adm_lembretes SET expira_em = '2000-01-01T00:00:00Z'").run();
+  ok('30 dias: lembrete vencido pede login', (await proprio('/api/adm/retomar', { cookie: valor })).status === 401);
+  db.prepare("UPDATE adm_lembretes SET expira_em = '2099-01-01T00:00:00Z'").run();
+  const t2 = (await proprio('/api/adm/retomar', { cookie: valor })).data.token;
+  const res = await worker.fetch(new Request(A + '/api/adm/sair', { method: 'POST', headers: { Origin: A, Cookie: valor, Authorization: 'Bearer ' + t2, 'Content-Type': 'application/json' }, body: '{}' }), env);
+  ok('30 dias: sair apaga o lembrete e o cookie', res.status === 200 && /Max-Age=0/.test(res.headers.get('Set-Cookie') || '') && db.prepare('SELECT COUNT(*) n FROM adm_lembretes').get().n === 0);
+  ok('30 dias: depois de sair, o cookie antigo não retoma', (await proprio('/api/adm/retomar', { cookie: valor })).status === 401);
+}
+
 r = await call('/api/adm/professores', { method: 'POST', token, body: { nome: 'Novo Pleno', email: 'novo@pleno.grupoideal.com.br', disciplina: 'Química' } });
 ok('ADM: subdomínio (pleno) recusado', r.status === 400, r.data?.error);
 r = await call('/api/adm/professores', { method: 'POST', token, body: { nome: 'Nova Prof', email: 'nova.prof', disciplina: 'Artes' } });

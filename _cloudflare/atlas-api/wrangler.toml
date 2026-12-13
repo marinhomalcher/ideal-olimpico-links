@@ -4,6 +4,11 @@ main = "worker.js"
 compatibility_date = "2026-11-07"
 workers_dev = true
 preview_urls = false
+# 13/12/2026: a API também responde no endereço do ATLAS (login do ADM com "manter conectado", cookie do próprio endereço)
+routes = [
+  { pattern = "atlas.provasideal.com.br/api/*", zone_name = "provasideal.com.br" }
+]
+
 
 [observability]
 enabled = true
