@@ -206,6 +206,7 @@ async function sessaoAtual(request, env, tipo) {
   if (!row.portal || row.portal !== portalDaOrigem(request)) throw new HttpError(401, 'Sessão de outro portal. Faça login novamente.');
   const path = new URL(request.url).pathname;
   const compartilhada = path === '/api/adm/sessao' || path === '/api/adm/sair' ||
+    (request.method === 'GET' && path === '/api/adm/redacao/turmas') ||
     (request.method === 'GET' && /^\/api\/adm\/redacao\/lotes\/\d+\/pdf$/.test(path));
   const portalNecessario = /^\/api\/adm\/(alunos|desempenho)(\/|$)/.test(path) ? 'olimpiadas' : 'atlas';
   if (!compartilhada && row.portal !== portalNecessario) {
