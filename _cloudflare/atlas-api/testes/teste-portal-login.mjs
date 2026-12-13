@@ -91,6 +91,11 @@ for (let i = 0; i < 5; i++) await portal('autenticarAlunoCodigo', '99998', c2 ==
 r = await portal('autenticarAlunoCodigo', '99998', c2);
 ok('Depois de 5 erros o código deixa de valer', !r.ok);
 avancar(61); await portal('solicitarCodigoAluno', '99998');
+const c4 = codigoDoEmail(), errado4 = c4 === '000000' ? '111111' : '000000';
+await Promise.all(Array.from({ length: 8 }, () => portal('autenticarAlunoCodigo', '99998', errado4)));
+r = await portal('autenticarAlunoCodigo', '99998', c4);
+ok('8 palpites simultâneos esgotam o código (no máximo 5 contam)', !r.ok);
+avancar(61); await portal('solicitarCodigoAluno', '99998');
 const c3 = codigoDoEmail();
 avancar(601);
 r = await portal('autenticarAlunoCodigo', '99998', c3);

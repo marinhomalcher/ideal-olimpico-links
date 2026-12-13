@@ -93,11 +93,11 @@ async function autenticarAlunoCodigo(ctx, [m, c]) {
   if (!/^\d{6}$/.test(codigo)) erro('Digite o código de 6 dígitos que chegou no seu e-mail.');
   const tentativa = await ctx.limite('portal-tentativa:' + ra, 900, 10);
   if (!tentativa.permitido) erro('Muitas tentativas de acesso foram realizadas. Aguarde alguns minutos e tente novamente.');
-  const reg = await env.DB.prepare('SELECT * FROM portal_codigos WHERE ra = ?').bind(ra).first();
-  if (!reg || reg.expira_em <= iso(ctx.agora())) { await evento(ctx, 'login_falha', ra, 'codigo ausente ou expirado'); erro(MSG_CODIGO); }
+  // Gasta a tentativa ANTES de comparar, num UPDATE só: palpites simultâneos não passam de 5 por código.
+  const reg = await env.DB.prepare('UPDATE portal_codigos SET tentativas = tentativas + 1 WHERE ra = ? AND tentativas < ? AND expira_em > ? RETURNING codigo_hash, tentativas')
+    .bind(ra, CODIGO_MAX_TENTATIVAS, iso(ctx.agora())).first();
+  if (!reg) { await env.DB.prepare('DELETE FROM portal_codigos WHERE ra = ? AND (tentativas >= ? OR expira_em <= ?)').bind(ra, CODIGO_MAX_TENTATIVAS, iso(ctx.agora())).run(); await evento(ctx, 'login_falha', ra, 'codigo ausente, esgotado ou expirado'); erro(MSG_CODIGO); }
   if (!ctx.igual(reg.codigo_hash, await ctx.hash('codigo:' + ra + ':' + codigo))) {
-    if (reg.tentativas + 1 >= CODIGO_MAX_TENTATIVAS) await env.DB.prepare('DELETE FROM portal_codigos WHERE ra = ?').bind(ra).run();
-    else await env.DB.prepare('UPDATE portal_codigos SET tentativas = tentativas + 1 WHERE ra = ?').bind(ra).run();
     await evento(ctx, 'login_falha', ra, 'codigo errado');
     erro(MSG_CODIGO);
   }
@@ -147,7 +147,7 @@ async function confirmarCadastroAluno(ctx, [t, contatos]) {
 }
 async function solicitarAlteracaoCadastral(ctx, [t, descricao]) {
   const { aluno: a, hash } = await validarSessaoAluno(ctx, t, false);
-  const texto = String(descricao ?? '').replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 1000);
+  const texto = String(descricao ?? '').replace(/[\p{Cc}\p{Cf}  ]+/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, 1000);
   if (texto.length < 5) erro('Descreva qual dado precisa ser corrigido.');
   const agora = ctx.agora();
   const momento = new Date(agora - 3 * 3600e3).toISOString().replace(/[-:T]/g, '').slice(0, 14);
