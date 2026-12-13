@@ -79,6 +79,14 @@
           <div id="olimpiadas"></div>
           <button class="btn sec" id="novaOlimp" type="button" style="margin-top:12px;width:100%">+ Nova olimpíada</button>
         </div>
+        <div class="caixa" style="margin-top:18px">
+          <h3>Minhas conquistas</h3>
+          <p style="margin:0 0 6px;font-size:13px;color:var(--muted)">Envie o conquistas_portal.json gerado pelo ATUALIZAR_CONQUISTAS.bat. Substitui o anterior.</p>
+          <p id="conqAtual" style="margin:0 0 8px;font-size:13px"></p>
+          <input type="file" id="conqArquivo" accept=".json,application/json" hidden>
+          <button class="btn sec" id="conqEnviar" type="button" style="width:100%">Enviar arquivo de conquistas</button>
+          <p class="msg" id="conqMsg" role="status" aria-live="polite"></p>
+        </div>
       </aside>
       <section class="caixa">
         <div class="filtros">
@@ -137,6 +145,6 @@
 </dialog>
 
 <footer>IDEAL OLÍMPICO · Grupo Ideal · área restrita do administrador</footer>
-<script src="./olimpiadas.js?v=adm-20261213b" defer></script>
+<script src="./olimpiadas.js?v=adm-20261213c" defer></script>
 </body>
 </html>

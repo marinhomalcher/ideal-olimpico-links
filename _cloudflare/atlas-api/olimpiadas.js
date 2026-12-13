@@ -5,6 +5,7 @@
 // Rotas: /api/adm/olimpiadas* (ADM do portal das Olimpíadas), /api/portal/catalogo (público, só leitura) e
 // /api/portal/catalogo/validar e /literatura (servidor a servidor, com o segredo do portal; usadas nas próximas etapas).
 import { RedacaoError } from './redacao-cadastros.js';
+import { conquistasAdm } from './portal-resultados.js';
 
 const erro = (status, mensagem) => { throw new RedacaoError(status, mensagem); };
 const SITUACOES = ['AUTO', 'ABERTA', 'ENCERRADA', 'EM BREVE'];
@@ -258,6 +259,14 @@ export async function rotaOlimpiadasAdm(request, env, path, { readJson, registra
   if (!path.startsWith('/api/adm/olimpiadas')) return null;
   const ms = agoraMs(env);
   if (path === '/api/adm/olimpiadas' && request.method === 'GET') return paraAdm(await carregar(env), ms);
+  if (path === '/api/adm/olimpiadas/conquistas' && (request.method === 'GET' || request.method === 'POST')) {
+    // Minhas conquistas: o ADM envia o conquistas_portal.json gerado no PC (até 20 MB); fica no R2.
+    const tam = Number(request.headers.get('Content-Length') || 0);
+    if (tam > 20 * 1024 * 1024) erro(413, 'Arquivo grande demais (máximo 20 MB).');
+    const texto = request.method === 'POST' ? await request.text() : '';
+    if (texto.length > 20 * 1024 * 1024) erro(413, 'Arquivo grande demais (máximo 20 MB).');
+    return conquistasAdm(env, request.method, texto, sessao.email, registrar, new Date(ms - 3 * 3600e3).toISOString().slice(0, 16).replace('T', ' '));
+  }
   let m = /^\/api\/adm\/olimpiadas\/grupos\/([A-Z]{2,20})$/.exec(path);
   if (m && request.method === 'PUT') {
     const g = lerGrupo(await readJson(request, 8192));
