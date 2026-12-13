@@ -372,6 +372,17 @@ await page.click('#i-tirar');
 await page.waitForFunction(() => document.querySelector('#i-tit').textContent.includes('05'));
 // a questão 1 virou "com aviso" ao ser editada; a 4 foi reprovada: sobram 2 com aviso e 2 manuais
 ok('Tela: "Reprovar" manda a questão para inserir à mão', (await page.textContent('#c-manual')) === '1' && (await page.textContent('#c-aviso')) === '3' && (await page.textContent('#c-direto')) === '2', [await page.textContent('#c-manual'), await page.textContent('#c-aviso'), await page.textContent('#c-direto')].join('/'));
+// 13/12/2026: Desfazer — a reprovação volta atrás, com o texto, e a questão abre de novo
+ok('Tela: depois de reprovar aparece "Desfazer"', await page.isVisible('#desfazer') && (await page.textContent('#desfazer-txt')).includes('04'));
+ok('Tela: "Faltam" é o filtro de começo', await page.evaluate(() => { const f = document.querySelector('.lote .f[data-f="faltam"]'); return f && f.parentElement.firstElementChild === f; }));
+await page.click('.lote .f[data-f="faltam"]'); await page.waitForTimeout(50);
+ok('Tela: "Faltam" esconde as aprovadas', await page.evaluate(() => FILTRO === 'faltam' && ![...document.querySelectorAll('#tbody tr')].some(l => CONFERIDA[Number(l.children[0].textContent)])) && /Faltam \(\d+\)/.test(await page.textContent('#f-faltam')), await page.evaluate(() => FILTRO + '|' + JSON.stringify(CONFERIDA) + '|' + [...document.querySelectorAll('#tbody tr')].map(l => l.children[0].textContent).join(',')) + '|' + await page.textContent('#f-faltam'));
+await page.click('#desfazer-btn');
+await page.waitForFunction(() => document.querySelector('#i-tit').textContent.includes('04'));
+ok('Tela: "Desfazer" devolve a questão reprovada como estava', (await page.textContent('#c-manual')) === '0' && await page.evaluate(() => { const q = LOTE.questoes.find(x => x.n === 4); return q.situacao !== 'manual' && !!q.dados; }) && await page.isHidden('#desfazer'));
+await page.click('#i-tirar');
+await page.waitForFunction(() => document.querySelector('#i-tit').textContent.includes('05'));
+ok('Tela: reprovada de novo, o texto fica guardado para eliminar depois', await page.evaluate(() => !!LOTE.questoes.find(x => x.n === 4).antes_reprovar));
 ok('Tela: a inspeção avisa que a questão divide o texto com outra', (await page.textContent('#i-sub')).includes('grupo com a questão 06'), await page.textContent('#i-sub'));
 await page.click('#i-aprovar');
 await page.waitForFunction(() => document.querySelector('#i-tit').textContent.includes('06'));

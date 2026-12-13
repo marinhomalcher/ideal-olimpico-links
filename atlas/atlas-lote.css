@@ -85,3 +85,4 @@
   .lote.lote-adm #i-acoes .espaco{display:none}
   .lote.lote-adm #i-acoes #i-ant,.lote.lote-adm #i-acoes #i-prox{text-align:center}
 }
+.lote .desfazer{display:flex;align-items:center;gap:14px;background:#2b2b38;color:#fff;border-radius:10px;padding:10px 16px;margin:0 0 10px;max-width:640px}.lote .desfazer .btn{background:#fff;color:#98151d;font-weight:700}
