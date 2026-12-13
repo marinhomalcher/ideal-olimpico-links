@@ -117,7 +117,7 @@ await page.click('#tab-alunos');
 ok('Clicar em Alunos troca a aba e grava #alunos no endereço', await visivel('aba-alunos') && !await visivel('aba-inscricoes') && page.url().endsWith('#alunos'));
 ok('Cartão Meu desempenho continua ativo quando a página existe (HEAD 200)', await page.evaluate(() => !document.getElementById('cardDesempenho').classList.contains('off')));
 await page.click('#tab-olimpiadas');
-ok('Aba Olimpíadas tem o aviso da etapa 2 e os links externos', await visivel('aba-olimpiadas') && await page.locator('#aba-olimpiadas .card.off').count() === 4 && await page.locator('#aba-olimpiadas a[target=_blank]').count() === 2);
+ok('Aba Olimpíadas: cartão do novo catálogo (olimpiadas.html), dois avisos da etapa 2 e os links externos', await visivel('aba-olimpiadas') && await page.locator('#aba-olimpiadas .card.off').count() === 2 && await page.locator('#aba-olimpiadas a.card[href="./olimpiadas.html"]').count() === 1 && await page.locator('#aba-olimpiadas a[target=_blank]').count() === 2);
 
 // 2b2. Etapa 2, lote A: cartões que executam as rotinas do menu da planilha pela ponte do coordenador.
 // 21/11/2026: a seção "Ações na planilha" da aba Inscrições saiu (sem função); ficam só os dois cartões de Olimpíadas.
