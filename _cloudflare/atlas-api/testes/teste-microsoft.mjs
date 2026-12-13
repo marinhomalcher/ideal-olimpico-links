@@ -62,7 +62,7 @@ async function jwt(claims, { key = kp.privateKey, kid = 'teste1', alg = 'RS256' 
   return head + '.' + b64u(new Uint8Array(sig));
 }
 
-const ORIGIN = 'https://idealolimpico.com.br';
+const ORIGIN = 'https://atlas.provasideal.com.br';
 async function call(path, { method = 'GET', body, token, origin = ORIGIN, ctype = 'application/json' } = {}) {
   /*__tagsAuto*/ if (body&&body.dados&&typeof body.dados==='object'&&body.dados.tags===undefined&&/^\/api\/itens(\/[A-Z]\d{7})?$/.test(path)) body={...body,dados:{...body.dados,tags:['teste','automatico']}};
   if (body&&Array.isArray(body.itens)&&path==='/api/itens/grupo') body={...body,itens:body.itens.map(d=>d&&d.tags===undefined?{...d,tags:['teste','grupo']}:d)};

@@ -49,7 +49,7 @@ async function jwt(claims = {}) {
   const head = b64u(JSON.stringify({ alg: 'RS256', kid: 'teste1', typ: 'JWT' })) + '.' + b64u(JSON.stringify(payload));
   return head + '.' + b64u(new Uint8Array(await crypto.subtle.sign('RSASSA-PKCS1-v1_5', kp.privateKey, new TextEncoder().encode(head))));
 }
-const ORIGIN = 'https://idealolimpico.com.br';
+const ORIGIN = 'https://atlas.provasideal.com.br';
 async function call(path, { method = 'GET', body, token } = {}) {
   const headers = { Origin: ORIGIN };
   if (token) headers.Authorization = 'Bearer ' + token;

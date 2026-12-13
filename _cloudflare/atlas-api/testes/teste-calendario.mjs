@@ -41,7 +41,7 @@ async function jwt(claims) {
   const sig = await crypto.subtle.sign('RSASSA-PKCS1-v1_5', kp.privateKey, new TextEncoder().encode(head));
   return head + '.' + b64u(new Uint8Array(sig));
 }
-const ORIGIN = 'https://idealolimpico.com.br';
+const ORIGIN = 'https://atlas.provasideal.com.br';
 async function call(path, { method = 'GET', body, token } = {}) {
   const headers = { Origin: ORIGIN };
   if (token) headers.Authorization = 'Bearer ' + token;

@@ -62,7 +62,7 @@ async function jwt(claims, { key = kp.privateKey, kid = 'teste1', alg = 'RS256' 
   return head + '.' + b64u(new Uint8Array(sig));
 }
 
-const ORIGIN = 'https://idealolimpico.com.br';
+const ORIGIN = 'https://atlas.provasideal.com.br';
 async function call(path, { method = 'GET', body, token, origin = ORIGIN, ctype = 'application/json' } = {}) {
   /*__tagsAuto*/ if (body&&body.dados&&typeof body.dados==='object'&&body.dados.tags===undefined&&/^\/api\/itens(\/[A-Z]\d{7})?$/.test(path)) body={...body,dados:{...body.dados,tags:['teste','automatico']}};
   if (body&&Array.isArray(body.itens)&&path==='/api/itens/grupo') body={...body,itens:body.itens.map(d=>d&&d.tags===undefined?{...d,tags:['teste','grupo']}:d)};
@@ -82,19 +82,21 @@ ok('Schema 31 no schema.sql completo', r.data.schema === "31", r.data.schema);
 // admin: só @grupoideal.com.br
 r = await call('/api/adm/login', { method: 'POST', body: { credential: await jwt({}) } }); const token=r.data.token;
 // 13/12/2026: sessão presa ao portal — o token de um portal não vale no outro; sessão sem portal não vale
-{ const A='https://atlas.provasideal.com.br';
-  let x = await call('/api/adm/sessao', { token, origin: A });
-  ok('Portal: token do ADM feito nas Olimpíadas é recusado no ATLAS', x.status === 401, x.status);
-  x = await call('/api/adm/sessao', { token });
-  ok('Portal: o mesmo token continua valendo nas Olimpíadas', x.status === 200, x.status);
-  x = await call('/api/adm/login', { method: 'POST', origin: A, body: { credential: await jwt({}) } }); const tA = x.data.token;
-  ok('Portal: login do ADM no ATLAS cria sessão do ATLAS', x.status === 200 && (await call('/api/adm/sessao', { token: tA, origin: A })).status === 200);
-  ok('Portal: token do ATLAS é recusado nas Olimpíadas', (await call('/api/adm/sessao', { token: tA })).status === 401);
+{ const origin = 'https://idealolimpico.com.br';
+  const login = await call('/api/adm/login', { origin, method: 'POST', body: { credential: await jwt({}) } });
+  const olimp = { origin, token: login.data.token };
+  ok('Sessão olímpica válida', (await call('/api/adm/sessao', olimp)).status === 200);
+  ok('Token olímpico no domínio ATLAS', (await call('/api/adm/sessao', {token: olimp.token})).status === 401);
+  ok('Token ATLAS no domínio olímpico', (await call('/api/adm/sessao', {origin, token})).status === 401);
+  ok('Leitura de professores exclusiva do ATLAS', (await call('/api/adm/professores', olimp)).status === 403);
+  ok('Cadastro de professor exclusivo do ATLAS', (await call('/api/adm/professores', {...olimp, method:'POST', body:{}})).status === 403);
+  ok('Base de alunos exclusiva das Olimpíadas', (await call('/api/adm/alunos', {token})).status === 403);
+  let x;
   x = await call('/api/adm/login', { method: 'POST', origin: 'https://exemplo.com', body: { credential: await jwt({}) } });
   ok('Portal: login de origem desconhecida é recusado', x.status === 403, x.status);
   db.prepare("UPDATE sessoes SET portal = NULL WHERE tipo='adm'").run();
   ok('Portal: sessão antiga (sem portal) pede novo login', (await call('/api/adm/sessao', { token })).status === 401);
-  db.prepare("UPDATE sessoes SET portal = 'olimpiadas' WHERE tipo='adm' AND portal IS NULL").run();
+  db.prepare("UPDATE sessoes SET portal = 'atlas' WHERE tipo='adm' AND portal IS NULL").run();
 }
 r = await call('/api/adm/professores', { method: 'POST', token, body: { nome: 'Novo Pleno', email: 'novo@pleno.grupoideal.com.br', disciplina: 'Química' } });
 ok('ADM: subdomínio (pleno) recusado', r.status === 400, r.data?.error);
@@ -137,27 +139,27 @@ const server = http.createServer(async (req, res) => {
 }).listen(8788);
 const browser = await chromium.launch(); const ctx = await browser.newContext();
 await ctx.addInitScript(() => { window.ATLAS_INSERIR_PROFESSOR = false; }); // como no site: "Inserir questão" oculto (11/12/2026)
-await ctx.route('https://idealolimpico.com.br/atlas/**', route => { const f = new URL(route.request().url()).pathname.replace('/atlas/','')||'index.html'; const p = REPO+'atlas/'+f; if(!fs.existsSync(p)) return route.fulfill({status:404,body:'nf'}); route.fulfill({status:200,contentType:f.endsWith('.html')?'text/html':f.endsWith('.js')?'application/javascript':f.endsWith('.json')?'application/json':f.endsWith('.css')?'text/css':'image/png',body:fs.readFileSync(p)}); });
+await ctx.route('https://atlas.provasideal.com.br/atlas/**', route => { const f = new URL(route.request().url()).pathname.replace('/atlas/','')||'index.html'; const p = REPO+'atlas/'+f; if(!fs.existsSync(p)) return route.fulfill({status:404,body:'nf'}); route.fulfill({status:200,contentType:f.endsWith('.html')?'text/html':f.endsWith('.js')?'application/javascript':f.endsWith('.json')?'application/json':f.endsWith('.css')?'text/css':'image/png',body:fs.readFileSync(p)}); });
 await ctx.route('https://cdn.jsdelivr.net/**', r2 => r2.fulfill({status:200,contentType:'text/plain',body:''}));
 await ctx.route('https://atlas-api.marinhomalcher.workers.dev/**', async route => { const u = route.request().url().replace('https://atlas-api.marinhomalcher.workers.dev','http://localhost:8788'); const resp = await route.fetch({ url: u, headers: { ...route.request().headers(), origin: ORIGIN } }); route.fulfill({ response: resp }); });
 const page = await ctx.newPage();
-async function loginVia(card, user){ await page.goto('https://idealolimpico.com.br/atlas/'); await page.click(`[data-role="${card}"]`); await page.fill('#email', user); await page.click('#loginButton'); await page.waitForSelector('#code-step:not([hidden])'); await page.fill('#code', lastCode()); await page.click('#verifyButton'); }
+async function loginVia(card, user){ await page.goto('https://atlas.provasideal.com.br/atlas/'); await page.click(`[data-role="${card}"]`); await page.fill('#email', user); await page.click('#loginButton'); await page.waitForSelector('#code-step:not([hidden])'); await page.fill('#code', lastCode()); await page.click('#verifyButton'); }
 await loginVia('Supervisor','telma.paes');
 await page.waitForURL(/professor(-conferir)?\.html/, {timeout:6000}).catch(()=>{});
 ok('Tela: professor cai em "Catalogar questões", sem "Inserir questão" no menu (11/12/2026)', page.url().endsWith('professor-conferir.html') && await page.isHidden('#aba-nova') && (await page.textContent('aside')).includes('Catalogar questões'), page.url());
 ok('Tela: professor no card Supervisor vai para a área do Professor', /\/professor(-conferir)?\.html$/.test(page.url()), page.url());
-await page.goto('https://idealolimpico.com.br/atlas/supervisor.html');
+await page.goto('https://atlas.provasideal.com.br/atlas/supervisor.html');
 await page.waitForURL(/professor(-conferir)?\.html/, {timeout:6000}).catch(()=>{});
 ok('Tela: professor que digita supervisor.html é levado à sua área', /\/professor(-conferir)?\.html$/.test(page.url()), page.url());
 await page.waitForFunction(()=>document.querySelector('#professor-nome')?.textContent==='Telma Paes',null,{timeout:6000}).catch(()=>{});
 ok('Tela: continua logado e vê o próprio nome', (await page.textContent('#professor-nome'))==='Telma Paes');
 /* Sai da página atual antes de limpar a sessão: senão ela mesma redireciona para index.html?perfil=…, que abre o login. */
-await page.goto('https://idealolimpico.com.br/atlas/');await page.evaluate(()=>{sessionStorage.clear();localStorage.clear()});
+await page.goto('https://atlas.provasideal.com.br/atlas/');await page.evaluate(()=>{sessionStorage.clear();localStorage.clear()});
 db.exec('DELETE FROM login_rate_limits');
 await loginVia('Supervisor','marcio.alex');
 await page.waitForURL(/supervisor\.html/, {timeout:6000}).catch(()=>{});
 ok('Tela: supervisor entra na área do Supervisor', page.url().endsWith('supervisor.html'), page.url());
-db.exec('DELETE FROM login_rate_limits');await page.goto('https://idealolimpico.com.br/atlas/');await page.evaluate(()=>{sessionStorage.clear();localStorage.removeItem('atlas_user_auth')});await page.goto('https://idealolimpico.com.br/atlas/');await page.click('[data-role="Professor"]');
+db.exec('DELETE FROM login_rate_limits');await page.goto('https://atlas.provasideal.com.br/atlas/');await page.evaluate(()=>{sessionStorage.clear();localStorage.removeItem('atlas_user_auth')});await page.goto('https://atlas.provasideal.com.br/atlas/');await page.click('[data-role="Professor"]');
 await page.type('#email','edi.franco@');
 ok('Tela: o @ não entra no campo', (await page.inputValue('#email'))==='edi.franco' && (await page.textContent('#login-status')).includes('já está preenchido'), await page.inputValue('#email'));
 await page.fill('#email','');await page.type('#email','edigmail.com');await page.click('#loginButton');
@@ -169,16 +171,16 @@ const st=await page.textContent('#sent-to');
 ok('Tela: mensagem diz que o código foi enviado ao e-mail institucional', st.includes('Enviamos um código') && st.includes('edi.franco@grupoideal.com.br') && !st.includes('Se o e-mail estiver cadastrado'), st);
 
 // sessão de 7 dias: voltar à página inicial não pede código de novo
-db.exec('DELETE FROM login_rate_limits');await page.goto('https://idealolimpico.com.br/atlas/');await page.evaluate(()=>{sessionStorage.clear();localStorage.removeItem('atlas_user_auth')});await page.goto('https://idealolimpico.com.br/atlas/');
+db.exec('DELETE FROM login_rate_limits');await page.goto('https://atlas.provasideal.com.br/atlas/');await page.evaluate(()=>{sessionStorage.clear();localStorage.removeItem('atlas_user_auth')});await page.goto('https://atlas.provasideal.com.br/atlas/');
 await page.click('[data-role="Supervisor"]');await page.fill('#email','marcio.alex');await page.click('#loginButton');await page.waitForSelector('#code-step:not([hidden])');
 await page.fill('#code',mails.at(-1).codigo);await page.check('#remember');await page.click('#verifyButton');await page.waitForURL(/supervisor\.html/);
-const nMails=mails.length;await page.goto('https://idealolimpico.com.br/atlas/');await page.waitForSelector('.sessao-ativa');
+const nMails=mails.length;await page.goto('https://atlas.provasideal.com.br/atlas/');await page.waitForSelector('.sessao-ativa');
 ok('Tela: página inicial mostra que está conectado', (await page.textContent('.sessao-ativa')).includes('Márcio Alex'));
 await page.click('[data-role="Supervisor"]');await page.waitForURL(/supervisor\.html/);
 ok('Tela: com sessão de 7 dias, entra direto sem pedir código', mails.length===nMails && !(await page.isVisible('#overlay.open')));
-await page.goto('https://idealolimpico.com.br/atlas/');await page.click('[data-role="Professor"]');await page.waitForURL(/professor(-conferir)?\.html/);
+await page.goto('https://atlas.provasideal.com.br/atlas/');await page.click('[data-role="Professor"]');await page.waitForURL(/professor(-conferir)?\.html/);
 ok('Tela: supervisor que clica em Professor vai para a área do Professor', /\/professor(-conferir)?\.html$/.test(page.url()));
-await page.goto('https://idealolimpico.com.br/atlas/');await page.waitForSelector('.sessao-ativa');await page.click('.sessao-ativa button');await page.waitForTimeout(300);
+await page.goto('https://atlas.provasideal.com.br/atlas/');await page.waitForSelector('.sessao-ativa');await page.click('.sessao-ativa button');await page.waitForTimeout(300);
 await page.click('[data-role="Supervisor"]');await page.waitForTimeout(400);
 ok('Tela: depois de Sair, volta a pedir o código', await page.isVisible('#email'));
 await browser.close(); server.close();

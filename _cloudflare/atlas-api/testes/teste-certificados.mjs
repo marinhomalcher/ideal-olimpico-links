@@ -71,7 +71,7 @@ r = await portal({ ra: '30000' });
 ok('Aluno sem pasta: lista vazia, sem erro', r.status === 200 && r.data.certificados.length === 0);
 r = await portal({ ra: '20000' }, { segredo: 'errado' });
 ok('Segredo errado é recusado', r.status === 401);
-r = await portal({ ra: '20000' }, { origin: 'https://idealolimpico.com.br' });
+r = await portal({ ra: '20000' }, { origin: 'https://atlas.provasideal.com.br' });
 ok('Chamada vinda de navegador (com Origin) é recusada', r.status === 403);
 r = await portal({ ra: '1 OR 1=1' });
 ok('RA inválido é recusado', r.status === 400);

@@ -62,7 +62,7 @@ async function jwt(claims, { key = kp.privateKey, kid = 'teste1', alg = 'RS256' 
   return head + '.' + b64u(new Uint8Array(sig));
 }
 
-const ORIGIN = 'https://idealolimpico.com.br';
+const ORIGIN = 'https://atlas.provasideal.com.br';
 async function call(path, { method = 'GET', body, token, origin = ORIGIN, ctype = 'application/json' } = {}) {
   /*__tagsAuto*/ if (body&&body.dados&&typeof body.dados==='object'&&body.dados.tags===undefined&&/^\/api\/itens(\/[A-Z]\d{7})?$/.test(path)) body={...body,dados:{...body.dados,tags:['teste','automatico']}};
   if (body&&Array.isArray(body.itens)&&path==='/api/itens/grupo') body={...body,itens:body.itens.map(d=>d&&d.tags===undefined?{...d,tags:['teste','grupo']}:d)};
@@ -180,12 +180,12 @@ ok('Outra disciplina também conta como repetida (PR 252: compara com todas as d
 const server = http.createServer(async (req, res) => { const chunks=[]; for await (const c of req) chunks.push(c); const request=new Request('https://atlas-api.test'+req.url,{method:req.method,headers:req.headers,body:['GET','HEAD','OPTIONS'].includes(req.method)?undefined:Buffer.concat(chunks)}); const response=await worker.fetch(request,env); res.writeHead(response.status,Object.fromEntries(response.headers)); res.end(Buffer.from(await response.arrayBuffer())); }).listen(8791);
 const K=S+'katexpkg/package/dist/';
 const browser=await chromium.launch(); const ctx=await browser.newContext({viewport:{width:1280,height:900}});
-await ctx.route('https://idealolimpico.com.br/atlas/**', route=>{const f=new URL(route.request().url()).pathname.replace('/atlas/','')||'index.html';const p=REPO+'atlas/'+f;if(!fs.existsSync(p))return route.fulfill({status:404,body:'nf'});route.fulfill({status:200,contentType:f.endsWith('.html')?'text/html':f.endsWith('.js')?'application/javascript':f.endsWith('.json')?'application/json':f.endsWith('.css')?'text/css':'image/png',body:fs.readFileSync(p)})});
+await ctx.route('https://atlas.provasideal.com.br/atlas/**', route=>{const f=new URL(route.request().url()).pathname.replace('/atlas/','')||'index.html';const p=REPO+'atlas/'+f;if(!fs.existsSync(p))return route.fulfill({status:404,body:'nf'});route.fulfill({status:200,contentType:f.endsWith('.html')?'text/html':f.endsWith('.js')?'application/javascript':f.endsWith('.json')?'application/json':f.endsWith('.css')?'text/css':'image/png',body:fs.readFileSync(p)})});
 await ctx.route('https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/**', r2=>{const p=new URL(r2.request().url()).pathname.replace('/npm/katex@0.19.1/dist/','');r2.fulfill({status:200,headers:{'content-type':p.endsWith('.js')?'application/javascript':p.endsWith('.css')?'text/css':'font/'+p.split('.').pop(),'access-control-allow-origin':'*'},body:fs.readFileSync(K+p)})});
 await ctx.route('https://atlas-api.marinhomalcher.workers.dev/**', async route=>{const u=route.request().url().replace('https://atlas-api.marinhomalcher.workers.dev','http://localhost:8791');const resp=await route.fetch({url:u,headers:{...route.request().headers(),origin:ORIGIN}});route.fulfill({response:resp})});
 const page=await ctx.newPage(); const errors=[]; page.on('pageerror',e=>errors.push(e.message)); const dialogs=[];page.on('dialog',d=>{dialogs.push(d.message());d.dismiss()});
 const paste=(sel,text)=>page.evaluate(([sel,text])=>{const el=document.querySelector(sel);el.focus();const dt=new DataTransfer();dt.setData('text/plain',text);el.dispatchEvent(new ClipboardEvent('paste',{clipboardData:dt,bubbles:true,cancelable:true}))},[sel,text]);
-async function login(card,user){db.exec('DELETE FROM login_rate_limits');await page.goto('https://idealolimpico.com.br/atlas/');await page.evaluate(()=>{sessionStorage.clear();localStorage.removeItem('atlas_user_auth')});await page.goto('https://idealolimpico.com.br/atlas/');await page.click(`[data-role="${card}"]`);await page.fill('#email',user);await page.click('#loginButton');await page.waitForSelector('#code-step:not([hidden])');await page.fill('#code',lastCode());await page.click('#verifyButton');}
+async function login(card,user){db.exec('DELETE FROM login_rate_limits');await page.goto('https://atlas.provasideal.com.br/atlas/');await page.evaluate(()=>{sessionStorage.clear();localStorage.removeItem('atlas_user_auth')});await page.goto('https://atlas.provasideal.com.br/atlas/');await page.click(`[data-role="${card}"]`);await page.fill('#email',user);await page.click('#loginButton');await page.waitForSelector('#code-step:not([hidden])');await page.fill('#code',lastCode());await page.click('#verifyButton');}
 await login('Professor','edi.franco');await page.waitForURL(/professor\.html/);await page.waitForFunction(()=>!document.querySelector('#questao-form').hidden);
 await page.check('input[name="modo"][value="grupo"]');
 await page.waitForTimeout(500);await page.locator('.modo-cadastro').screenshot({path:S+'modo.png'});
@@ -236,7 +236,7 @@ const membrosT=db.prepare('SELECT i.codigo c FROM itens i JOIN grupos g ON g.id=
 for(const c of membrosT)await decidir(c,'aprovar');
 // a seleção nasce de uma prova do bimestre (3ª REG, simulado particular, 2 questões de Literatura)
 const anoG=new Date().getFullYear();const provaG=(await call('/api/adm/provas',{method:'POST',token:tAdm,body:{ano:anoG,bimestre:4,serie:3,tipo:'REG',modalidade:'PART',aplicacao:anoG+'-12-20',disciplinas:[{disciplina:'Literatura',quantidade:2}]}})).data.prova.id;
-await page.goto('https://idealolimpico.com.br/atlas/supervisor-selecoes.html');await page.waitForSelector('#lista');
+await page.goto('https://atlas.provasideal.com.br/atlas/supervisor-selecoes.html');await page.waitForSelector('#lista');
 await page.click('#nova');await page.waitForSelector('input[name=prova]');await page.check('input[name=prova][value="'+provaG+'"]');await page.click('#nova-form button[type=submit]');
 await page.waitForSelector('#sel-view:not([hidden])');await page.fill('#f-q',membrosT[0]);
 await page.waitForFunction(c=>document.querySelector('#q-corpo .cod')?.textContent===c&&!!document.querySelector('#q-corpo .q-grupo')&&document.querySelector('#nav-total').textContent==='2',membrosT[0]);
@@ -250,7 +250,7 @@ const naSel=db.prepare('SELECT i.codigo c FROM selecao_itens si JOIN itens i ON 
 ok('Tela Sel: salvo na ordem do grupo', JSON.stringify(naSel)===JSON.stringify(membrosT), JSON.stringify(naSel));
 await page.evaluate(()=>{try{if(typeof tagsCampo!=='undefined'&&tagsCampo.get().length<2)tagsCampo.set(['teste','ui'])}catch{}});await page.click('#enviar');await page.click('#confirmar-envio');await page.waitForSelector('#editor-bloco',{state:'hidden'});
 await page.evaluate(()=>sessionStorage.clear());await page.addInitScript(t=>{try{sessionStorage.setItem('atlas_adm_token',t)}catch{}},tAdm);
-await page.goto('https://idealolimpico.com.br/atlas/admin-selecoes.html?id='+idSel);await page.waitForSelector('#details:not([hidden])');
+await page.goto('https://atlas.provasideal.com.br/atlas/admin-selecoes.html?id='+idSel);await page.waitForSelector('#details:not([hidden])');
 const corpo=await page.textContent('#det-corpo');
 ok('Tela ADM: texto do grupo aparece uma vez, com "Texto para as questões 1 a 2"', corpo.includes('Texto para as questões 1 a 2') && corpo.split('Gonçalves Dias').length===2, corpo.split('Gonçalves Dias').length);
 await page.screenshot({path:S+'grupo-adm.png'});

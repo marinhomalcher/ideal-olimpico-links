@@ -20,9 +20,9 @@ function stmt(sql, args = []) {
     all: async () => ({ results: db.prepare(sql).all(...args) }) };
 }
 const env = { DB: { prepare: sql => stmt(sql), batch: async ops => { for (const o of ops) await o.run(); } }, ADMIN_EMAIL: 'adm@example.com', ATLAS_HOJE_TESTE: '2026-11-23' };
-db.prepare('INSERT INTO sessoes (token_hash, tipo, email, usuario_id, expira_em, portal) VALUES (?, ?, ?, ?, ?, \'olimpiadas\')').run(createHash('sha256').update('adm-token').digest('hex'), 'adm', 'adm@example.com', null, '2099-01-01T00:00:00Z');
+db.prepare('INSERT INTO sessoes (token_hash, tipo, email, usuario_id, expira_em, portal) VALUES (?, ?, ?, ?, ?, \'atlas\')').run(createHash('sha256').update('adm-token').digest('hex'), 'adm', 'adm@example.com', null, '2099-01-01T00:00:00Z');
 async function api(path, method = 'GET', body) {
-  const r = await worker.fetch(new Request('https://atlas-api.example' + path, { method, headers: { Origin: 'https://idealolimpico.com.br', Authorization: 'Bearer adm-token', ...(body === undefined ? {} : { 'Content-Type': 'application/json' }) }, body: body === undefined ? undefined : JSON.stringify(body) }), env, { waitUntil() {} });
+  const r = await worker.fetch(new Request('https://atlas-api.example' + path, { method, headers: { Origin: 'https://atlas.provasideal.com.br', Authorization: 'Bearer adm-token', ...(body === undefined ? {} : { 'Content-Type': 'application/json' }) }, body: body === undefined ? undefined : JSON.stringify(body) }), env, { waitUntil() {} });
   return { status: r.status, data: await r.json() };
 }
 const conta = sql => db.prepare(sql).get().n;

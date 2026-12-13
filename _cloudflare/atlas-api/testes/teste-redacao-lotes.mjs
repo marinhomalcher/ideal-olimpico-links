@@ -29,11 +29,11 @@ const env = {
   IMAGENS: r2Rigoroso(objetos, { falharExclusao: () => { const f = falharExclusao; falharExclusao = false; return f; } })
 };
 function sessao(token, tipo, email, id = null) {
-  db.prepare('INSERT INTO sessoes (token_hash, tipo, email, usuario_id, expira_em, portal) VALUES (?, ?, ?, ?, ?, \'olimpiadas\')')
+  db.prepare('INSERT INTO sessoes (token_hash, tipo, email, usuario_id, expira_em, portal) VALUES (?, ?, ?, ?, ?, \'atlas\')')
     .run(createHash('sha256').update(token).digest('hex'), tipo, email, id, '2099-01-01T00:00:00Z');
 }
 sessao('adm-token', 'adm', 'adm@example.com');
-const origin = 'https://idealolimpico.com.br';
+const origin = 'https://atlas.provasideal.com.br';
 const pdf = Buffer.from('%PDF-1.4\n1 0 obj<</Type/Catalog>>endobj\n%%EOF\n');
 async function api(path, method = 'GET', body, token = 'adm-token', contentType = 'application/json') {
   const headers = { Origin: origin, Authorization: 'Bearer ' + token };

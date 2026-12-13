@@ -204,6 +204,13 @@ async function sessaoAtual(request, env, tipo) {
     .bind(await sha256Hex(token)).first();
   if (!row || row.tipo !== tipo || row.expira_em < agoraIso()) throw new HttpError(401, 'Sessão expirada. Faça login novamente.');
   if (!row.portal || row.portal !== portalDaOrigem(request)) throw new HttpError(401, 'Sessão de outro portal. Faça login novamente.');
+  const path = new URL(request.url).pathname;
+  const compartilhada = path === '/api/adm/sessao' || path === '/api/adm/sair' ||
+    (request.method === 'GET' && /^\/api\/adm\/redacao\/lotes\/\d+\/pdf$/.test(path));
+  const portalNecessario = /^\/api\/adm\/(alunos|desempenho)(\/|$)/.test(path) ? 'olimpiadas' : 'atlas';
+  if (!compartilhada && row.portal !== portalNecessario) {
+    throw new HttpError(403, 'Operação indisponível neste portal.');
+  }
   if (tipo === 'adm' && row.email.toLowerCase() !== String(env.ADMIN_EMAIL || '').toLowerCase()) {
     throw new HttpError(403, 'Acesso restrito ao administrador.');
   }
@@ -389,6 +396,7 @@ async function enviarCodigoAcesso(env, email, codigo) {
   if (!ok) throw new HttpError(502, 'Não foi possível enviar o código. Tente novamente mais tarde.');
 }
 async function solicitarCodigoAcesso(request, env) {
+  if (portalDaOrigem(request) !== 'atlas') throw new HttpError(403, 'Login exclusivo do ATLAS.');
   if (!env.ATLAS_MAILER_SECRET || (!env.ATLAS_MAILER_URL && !microsoftConfigurado(env))) {
     throw new HttpError(503, 'O envio de códigos ainda não está configurado.');
   }
@@ -448,6 +456,7 @@ async function solicitarCodigoAcesso(request, env) {
   return { ok: true };
 }
 async function verificarCodigoAcesso(request, env) {
+  if (portalDaOrigem(request) !== 'atlas') throw new HttpError(403, 'Login exclusivo do ATLAS.');
   if (!env.ATLAS_MAILER_SECRET) throw new HttpError(503, 'O login ainda não está configurado.');
   const body = await readJson(request);
   const email = String(body.email || '').trim().toLowerCase();
@@ -547,7 +556,7 @@ async function certificadosPortal(request, env) {
   return await rotaCertificadosPortal(env, await readJson(request, 1024));
 }
 async function enviarCodigoPortalAluno(request, env) {
-  if (!portalConfigurado(env) || (!microsoftConfigurado(env) && !env.EMAIL)) throw new HttpError(503, 'Envio indisponível.');
+  if (!portalConfigurado(env) || (!microsoftConfigurado(env) && !(env.EMAIL && env.EMAIL_ALUNOS_CLOUDFLARE === 'true'))) throw new HttpError(503, 'Envio indisponível.');
   const segredo = env.PORTAL_ATLAS_SECRET;
   await conferirSegredoPortal(request, env);
   const body = await readJson(request, 1024);
@@ -569,7 +578,7 @@ async function enviarCodigoPortalAluno(request, env) {
   const texto = 'Seu código para entrar no Portal IDEAL OLÍMPICO é: ' + codigo +
     '\n\nEle expira em 10 minutos. Não envie este código a ninguém.' +
     '\nSe você não pediu este código, ignore esta mensagem.\n\n' + LINK_PORTAL;
-  const ok = await enviarEmail(env, destinoCodigoPortal(env, ra), assunto, texto, null, null, REMETENTE_CODIGO_PORTAL);
+  const ok = await enviarEmail(env, destinoCodigoPortal(env, ra), assunto, texto, null, null, env.EMAIL_ALUNOS_CLOUDFLARE === 'true' ? REMETENTE_CODIGO_PORTAL : null);
   if (!ok) throw new HttpError(502, 'Não foi possível enviar o código.');
   return { ok: true };
 }
@@ -578,7 +587,7 @@ async function enviarCodigoPortalAluno(request, env) {
 // como olimpiadas@ (18/11/2026: antes saíam pelo MailApp da conta Gmail, limitado a 100 por dia).
 const PORTAL_AVISO_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 async function enviarAvisoPortalAluno(request, env) {
-  if (!portalConfigurado(env) || (!microsoftConfigurado(env) && !env.EMAIL)) throw new HttpError(503, 'Envio indisponível.');
+  if (!portalConfigurado(env) || !microsoftConfigurado(env)) throw new HttpError(503, 'Envio indisponível.');
   const segredo = env.PORTAL_ATLAS_SECRET;
   await conferirSegredoPortal(request, env);
   const body = await readJson(request, 8 * 1024);
