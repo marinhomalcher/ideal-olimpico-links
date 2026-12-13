@@ -43,7 +43,7 @@ async function publico(origem = OLIMP) {
 const comp = (lista, id) => lista.find(c => c.id === id);
 
 /* ---------- migração ---------- */
-ok('Schema 34', db.prepare("SELECT valor FROM meta WHERE chave='schema_versao'").get().valor === '34');
+ok('Schema 35', db.prepare("SELECT valor FROM meta WHERE chave='schema_versao'").get().valor === '35');
 { const m = new DatabaseSync(':memory:');
   m.exec('PRAGMA foreign_keys = ON;');
   m.exec(sql.split('-- ---------- v33 ----------')[0]);

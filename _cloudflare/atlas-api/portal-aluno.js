@@ -6,6 +6,7 @@
 import { RedacaoError } from './redacao-cadastros.js';
 import { validarContatos } from './alunos.js';
 import { catalogoPublico } from './olimpiadas.js';
+import { OPERACOES_PEDIDOS } from './portal-pedidos.js';
 
 const erro = mensagem => { throw new RedacaoError(400, mensagem); };
 const CODIGO_TTL_S = 600, CODIGO_MAX_TENTATIVAS = 5, SESSAO_TTL_S = 1800, LEMBRAR_DIAS = 10;
@@ -207,7 +208,7 @@ async function encerrarSessaoAluno(ctx, [t]) {
 
 const OPERACOES = { solicitarCodigoAluno: [1, solicitarCodigoAluno], autenticarAlunoCodigo: [2, autenticarAlunoCodigo], confirmarCadastroAluno: [2, confirmarCadastroAluno],
   solicitarAlteracaoCadastral: [2, solicitarAlteracaoCadastral], encerrarSessaoAluno: [1, encerrarSessaoAluno], lembrarAcessoAluno: [1, lembrarAcessoAluno],
-  retomarSessaoAluno: [1, retomarSessaoAluno] };
+  retomarSessaoAluno: [1, retomarSessaoAluno], ...OPERACOES_PEDIDOS };
 export const OPERACOES_PORTAL = Object.freeze(Object.keys(OPERACOES));
 
 /* deps: { hmacHex, secureEqual, gerarCodigoAcesso, consultarLimiteLogin, enviarCodigo(env, ra, codigo), registrar, hojeSP } */
@@ -221,7 +222,10 @@ export async function rpcPortal(env, body, deps) {
     hash: texto => deps.hmacHex(segredo, 'portal-aluno:' + texto), igual: deps.secureEqual, gerarCodigo: deps.gerarCodigoAcesso,
     limite: async (chave, janela, max) => deps.consultarLimiteLogin(env, await deps.hmacHex(segredo, chave), janela, max),
     enviarCodigo: (ra, codigo) => deps.enviarCodigo(env, ra, codigo),
-    emSegundoPlano: p => (deps.waitUntil ? deps.waitUntil(p) : p) };
+    emSegundoPlano: p => (deps.waitUntil ? deps.waitUntil(p) : p),
+    avisar: (ra, email, assunto, texto) => (deps.avisar ? deps.avisar(env, ra, email, assunto, texto) : Promise.resolve(false)) };
+  ctx.sessao = t => validarSessaoAluno(ctx, t);
+  ctx.evento = (acao, ra, detalhe) => evento(ctx, acao, ra, detalhe);
   try {
     return { ok: true, data: await OPERACOES[body.method][1](ctx, body.args) };
   } catch (e) {

@@ -47,7 +47,7 @@ const liberar = () => db.exec('DELETE FROM login_rate_limits');
 const avancar = segundos => { envAtlas.ATLAS_AGORA_TESTE = new Date(Date.parse(envAtlas.ATLAS_AGORA_TESTE) + segundos * 1000).toISOString(); };
 
 /* ---------- migração ---------- */
-ok('Schema 34', db.prepare("SELECT valor FROM meta WHERE chave='schema_versao'").get().valor === '34');
+ok('Schema 35', db.prepare("SELECT valor FROM meta WHERE chave='schema_versao'").get().valor === '35');
 { const m = new DatabaseSync(':memory:');
   m.exec(sql.split('-- ---------- v34 ----------')[0]);
   m.exec(fs.readFileSync(repo + '_cloudflare/atlas-api/migrations/0034_portal_login_aluno.sql', 'utf8'));
@@ -63,7 +63,7 @@ let d = await atlas.fetch(new Request('https://atlas-api.example/api/portal/rpc'
 ok('RPC sem o segredo: 401', d.status === 401);
 d = await atlas.fetch(new Request('https://atlas-api.example/api/portal/rpc', { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: 'https://idealolimpico.com.br', Authorization: 'Bearer ' + SEGREDO }, body: '{"method":"encerrarSessaoAluno","args":[""]}' }), envAtlas, { waitUntil() {} });
 ok('RPC pelo navegador (com Origin): 403', d.status === 403);
-d = await atlas.fetch(new Request('https://atlas-api.example/api/portal/rpc', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + SEGREDO }, body: '{"method":"criarPedido","args":["a","b"]}' }), envAtlas, { waitUntil() {} });
+d = await atlas.fetch(new Request('https://atlas-api.example/api/portal/rpc', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + SEGREDO }, body: '{"method":"minhasConquistas","args":["a"]}' }), envAtlas, { waitUntil() {} });
 ok('Operação ainda não migrada: recusada', (await d.json()).error === 'Operação não permitida.');
 
 /* ---------- código por e-mail ---------- */
@@ -168,12 +168,12 @@ avancar(10 * 86400 + 60);
 r = await portal('retomarSessaoAluno', chave4);
 ok('Chave vencida (10 dias): recusada', !r.ok);
 
-// Quinta tentativa CERTA em paralelo com uma excedente: o login legítimo não pode ser perdido.
+// Tentativa CERTA em paralelo com uma errada quando restam 2 vagas: o login legítimo não pode ser perdido (com 1 vaga, quem chega primeiro leva).
 liberar(); avancar(61); await portal('solicitarCodigoAluno', '99998');
 const c5 = codigoDoEmail(), e5 = c5 === '000000' ? '111111' : '000000';
-for (let i = 0; i < 4; i++) await portal('autenticarAlunoCodigo', '99998', e5);
+for (let i = 0; i < 3; i++) await portal('autenticarAlunoCodigo', '99998', e5);
 const [certa, excedente] = await Promise.all([portal('autenticarAlunoCodigo', '99998', c5), portal('autenticarAlunoCodigo', '99998', e5)]);
-ok('Quinta tentativa certa com uma excedente em paralelo: entra', certa.ok && certa.data.status === 'OK' && !excedente.ok, JSON.stringify([certa.ok, excedente.ok]));
+ok('Tentativa certa em paralelo com uma errada: entra', certa.ok && certa.data.status === 'OK' && !excedente.ok, JSON.stringify([certa.ok, excedente.ok]));
 
 // Duas emissões de lembrete simultâneas e depois Sair: nenhuma chave fica valendo.
 liberar(); avancar(61); await portal('solicitarCodigoAluno', '99998');
@@ -212,8 +212,8 @@ envProxy.PORTAL_PROD_PROXY_SECRET = 'segredo-proxy-teste';
 await portal('solicitarCodigoAluno', '99999');
 ok('Sem PORTAL_BACKEND=atlas o login continua no Apps Script', paraAppsScript.includes('solicitarCodigoAluno'));
 envProxy.PORTAL_BACKEND = 'atlas';
-await portal('criarPedido', 'x', {});
-ok('Com a virada, operação ainda não migrada segue para o Apps Script', paraAppsScript.includes('criarPedido'));
+await portal('minhasConquistas', 'x');
+ok('Com a virada, operação ainda não migrada segue para o Apps Script', paraAppsScript.includes('minhasConquistas'));
 
 ok('Eventos do portal no registro', db.prepare("SELECT COUNT(*) AS n FROM eventos WHERE acao LIKE 'portal_%'").get().n >= 8);
 
