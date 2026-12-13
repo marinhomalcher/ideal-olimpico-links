@@ -47,7 +47,7 @@ const liberar = () => db.exec('DELETE FROM login_rate_limits');
 const avancar = segundos => { envAtlas.ATLAS_AGORA_TESTE = new Date(Date.parse(envAtlas.ATLAS_AGORA_TESTE) + segundos * 1000).toISOString(); };
 
 /* ---------- migração ---------- */
-ok('Schema 34', db.prepare("SELECT valor FROM meta WHERE chave='schema_versao'").get().valor === '34');
+ok('Schema 35', db.prepare("SELECT valor FROM meta WHERE chave='schema_versao'").get().valor === '35');
 { const m = new DatabaseSync(':memory:');
   m.exec(sql.split('-- ---------- v34 ----------')[0]);
   m.exec(fs.readFileSync(repo + '_cloudflare/atlas-api/migrations/0034_portal_login_aluno.sql', 'utf8'));
@@ -63,7 +63,7 @@ let d = await atlas.fetch(new Request('https://atlas-api.example/api/portal/rpc'
 ok('RPC sem o segredo: 401', d.status === 401);
 d = await atlas.fetch(new Request('https://atlas-api.example/api/portal/rpc', { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: 'https://idealolimpico.com.br', Authorization: 'Bearer ' + SEGREDO }, body: '{"method":"encerrarSessaoAluno","args":[""]}' }), envAtlas, { waitUntil() {} });
 ok('RPC pelo navegador (com Origin): 403', d.status === 403);
-d = await atlas.fetch(new Request('https://atlas-api.example/api/portal/rpc', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + SEGREDO }, body: '{"method":"criarPedido","args":["a","b"]}' }), envAtlas, { waitUntil() {} });
+d = await atlas.fetch(new Request('https://atlas-api.example/api/portal/rpc', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + SEGREDO }, body: '{"method":"minhasConquistas","args":["a"]}' }), envAtlas, { waitUntil() {} });
 ok('Operação ainda não migrada: recusada', (await d.json()).error === 'Operação não permitida.');
 
 /* ---------- código por e-mail ---------- */

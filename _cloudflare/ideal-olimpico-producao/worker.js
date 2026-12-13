@@ -262,7 +262,8 @@ async function confirmarNoAtlas(env, args) {
 // /api/portal/rpc do atlas-api em vez do Apps Script. A sessão do aluno passa a ser do ATLAS, então a
 // virada só deve ser ligada quando TODAS as operações do portal estiverem nesta lista.
 const ATLAS_RPC_METODOS = Object.freeze(['solicitarCodigoAluno', 'autenticarAlunoCodigo', 'confirmarCadastroAluno', 'solicitarAlteracaoCadastral',
-  'encerrarSessaoAluno', 'lembrarAcessoAluno', 'retomarSessaoAluno']);
+  'encerrarSessaoAluno', 'lembrarAcessoAluno', 'retomarSessaoAluno', 'getCatalogoGrupo', 'getOpcoesLiteratura', 'validarCompeticaoSerie',
+  'verificarInscricaoExistente', 'verificarCarrinhoAluno', 'criarPedido', 'listarPedidosAluno', 'cancelarPedidoAluno', 'obterPixPedido', 'enviarComprovantePedido']);
 const viradaAtlas = env => env.PORTAL_BACKEND === 'atlas' && atlasConfigurado(env);
 async function chamarAtlasRpc(env, method, args) {
   const r = await chamarAtlas(env, '/api/portal/rpc', { method, args });
