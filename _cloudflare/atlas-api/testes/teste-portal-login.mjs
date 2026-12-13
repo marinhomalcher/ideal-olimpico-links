@@ -212,8 +212,8 @@ envProxy.PORTAL_PROD_PROXY_SECRET = 'segredo-proxy-teste';
 await portal('solicitarCodigoAluno', '99999');
 ok('Sem PORTAL_BACKEND=atlas o login continua no Apps Script', paraAppsScript.includes('solicitarCodigoAluno'));
 envProxy.PORTAL_BACKEND = 'atlas';
-await portal('criarPedido', 'x', {});
-ok('Com a virada, operação ainda não migrada segue para o Apps Script', paraAppsScript.includes('criarPedido'));
+await portal('minhasConquistas', 'x');
+ok('Com a virada, operação ainda não migrada segue para o Apps Script', paraAppsScript.includes('minhasConquistas'));
 
 ok('Eventos do portal no registro', db.prepare("SELECT COUNT(*) AS n FROM eventos WHERE acao LIKE 'portal_%'").get().n >= 8);
 
