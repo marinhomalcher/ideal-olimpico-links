@@ -25,8 +25,8 @@ ok('Token na mesma chave das páginas admin do ATLAS', /TOKEN_KEY = 'atlas_adm_t
 const hrefs = [...hub.matchAll(/href="(\.\.\/[^"#?]+)/g)].map(m => m[1]);
 const faltando = hrefs.filter(h => { const p = RAIZ + 'adm/' + h; return !(fs.existsSync(p) || fs.existsSync(p + 'index.html')); });
 const soDesempenho = faltando.length === 0 || (faltando.length === 1 && faltando[0] === '../atlas/desempenho-admin.html');
-ok('Todo link relativo do hub aponta para página existente (' + hrefs.length + ' links; "Meu desempenho" pode faltar até o ramo entrar)', hrefs.length >= 14 && soDesempenho, faltando.join(','));
-const externos = [...hub.matchAll(/href="(https:[^"]+)"[^>]*>/g)].map(m => m[0]);
+ok('Todo link relativo do hub aponta para página existente (' + hrefs.length + ' links; "Meu desempenho" pode faltar até o ramo entrar)', hrefs.length >= 4 && soDesempenho, faltando.join(','));
+const externos = [...hub.matchAll(/href="(https:[^"]+)"[^>]*>/g)].map(m => m[0]).filter(e => !e.includes('atlas.provasideal.com.br/adm/'));  // o ADM do ATLAS abre na mesma aba
 ok('Links externos abrem em nova aba com rel="noopener"', externos.length >= 2 && externos.every(e => /target="_blank"/.test(e) && /rel="noopener noreferrer"/.test(e)));
 const raiz = ler('index.html'), atlasHome = ler('atlas/index.html');
 ok('Raiz do site não mostra mais ÁREA DO COORDENADOR', !/COORDENADOR/i.test(raiz) && /ÁREA DO ALUNO/.test(raiz));
@@ -36,9 +36,9 @@ ok('Páginas de destino continuam existindo', ['inscricoes/coordenador/index.htm
 const admPaginas = ['admin', 'admin-questoes', 'admin-selecoes', 'admin-relatorio', 'admin-enviar', 'admin-enviar-lote', 'admin-conferir'];
 ok('Páginas admin do ATLAS voltam ao ADM do ATLAS (atlas/adm/) com "← Voltar ao painel"', admPaginas.every(f => ler('atlas/' + f + '.html').includes('<a class="back-link" href="adm/">← Voltar ao painel</a>')));
 ok('Páginas admin do ATLAS não têm mais o menu lateral antigo (cada função abre só pelo painel)', admPaginas.every(f => !/ÁREA DO ADM|<aside><small>/.test(ler('atlas/' + f + '.html'))));
-ok('Alunos e Mapas de desempenho voltam ao ADM do ATLAS; Redação volta à aba Redação dele', ['alunos-admin', 'desempenho-admin'].every(f => ler('atlas/' + f + '.html').includes('href="adm/">← Voltar ao painel')) && ['redacao-admin', 'redacao-lotes-admin'].every(f => ler('atlas/' + f + '.html').includes('href="adm/#redacao">← Voltar ao painel')) && !/Voltar à área do ADM/.test(['alunos-admin', 'desempenho-admin', 'redacao-admin', 'redacao-lotes-admin'].map(f => ler('atlas/' + f + '.html')).join('')));
+ok('Alunos e Mapas de desempenho voltam ao ADM das Olimpíadas; Redação volta à aba Redação dele', ler('atlas/alunos-admin.html').includes('href="https://idealolimpico.com.br/adm/#alunos">← Voltar ao painel') && ler('atlas/desempenho-admin.html').includes('href="https://idealolimpico.com.br/adm/#resultados">← Voltar ao painel') && ['redacao-admin', 'redacao-lotes-admin'].every(f => ler('atlas/' + f + '.html').includes('href="adm/#redacao">← Voltar ao painel')) && !/Voltar à área do ADM/.test(['alunos-admin', 'desempenho-admin', 'redacao-admin', 'redacao-lotes-admin'].map(f => ler('atlas/' + f + '.html')).join('')));
 ok('Coordenação volta à aba Inscrições do painel', ler('inscricoes/coordenador/index.html').includes('<a class="back" href="../../adm/#inscricoes">← Voltar ao painel</a>'));
-ok('Hub: grupo "Cadastros" com "Professores e colaboradores", cartão "Mapas de desempenho" e um só cartão da coordenação em Inscrições', /<h3>Cadastros<\/h3>/.test(hub) && /admin\.html"[^>]*>(?:<i class="ic"[\s\S]*?<\/i>)?<b>Professores e colaboradores<\/b>/.test(hub) && /<b>Mapas de desempenho<\/b>/.test(hub) && !/Meu desempenho|Cadastros e funções|<h3>Pessoas<\/h3>/.test(hub) && (hub.match(/href="\.\.\/inscricoes\/coordenador\/"/g) || []).length === 1 && !hub.includes('coordenador/#competition'));
+ok('ADM das Olimpíadas: só Inscrições, Olimpíadas, Alunos e Resultados; nada do ATLAS; um só cartão da coordenação; rodapé leva ao ADM do ATLAS', ['inscricoes','olimpiadas','alunos','resultados'].every(a => hub.includes('data-aba="' + a + '"')) && !/data-aba="(atlas|redacao)"|admin-questoes|admin-conferir|redacao-lotes-admin|atlas-pendencias/.test(hub) && /<b>Mapas de desempenho<\/b>/.test(hub) && /alunos-admin\.html/.test(hub) && (hub.match(/href="\.\.\/inscricoes\/coordenador\/"/g) || []).length === 1 && hub.includes('href="https://atlas.provasideal.com.br/adm/"'));
 ok('Mapas de desempenho: título da página renomeado', /<title>ATLAS \| Mapas de desempenho<\/title>/.test(ler('atlas/desempenho-admin.html')) && /<h1>Mapas de desempenho<\/h1>/.test(ler('atlas/desempenho-admin.html')));
 ok('Coordenação: comprovantes no centro e valores por grupo na coluna lateral', /<div class="centro">[\s\S]*id="list"[\s\S]*<\/div>\s*<aside class="lateral"[\s\S]*id="prices"/.test(ler('inscricoes/coordenador/index.html')) && /\.layout\{display:grid;grid-template-columns:minmax\(0,1fr\) 340px/.test(ler('inscricoes/coordenador/coordenador.css')));
 
@@ -111,9 +111,9 @@ await page.waitForTimeout(500);
 ok('Login: chamou POST /api/adm/login', chamadas.some(c => c.startsWith('POST /api/adm/login')));
 ok('Login: abas aparecem e o e-mail fica no topo', await visivel('appSec') && !await visivel('loginSec') && await page.textContent('#admEmail') === 'adm@grupoideal.com.br');
 ok('Login: token guardado na chave do ATLAS (sessionStorage)', await page.evaluate(() => sessionStorage.getItem('atlas_adm_token')) === 'tok-teste');
-ok('Aba inicial é Inscrições', await visivel('aba-inscricoes') && !await visivel('aba-atlas'));
-await page.click('#tab-atlas');
-ok('Clicar em ATLAS troca a aba e grava #atlas no endereço', await visivel('aba-atlas') && !await visivel('aba-inscricoes') && page.url().endsWith('#atlas'));
+ok('Aba inicial é Inscrições', await visivel('aba-inscricoes') && !await visivel('aba-alunos'));
+await page.click('#tab-alunos');
+ok('Clicar em Alunos troca a aba e grava #alunos no endereço', await visivel('aba-alunos') && !await visivel('aba-inscricoes') && page.url().endsWith('#alunos'));
 ok('Cartão Meu desempenho continua ativo quando a página existe (HEAD 200)', await page.evaluate(() => !document.getElementById('cardDesempenho').classList.contains('off')));
 await page.click('#tab-olimpiadas');
 ok('Aba Olimpíadas tem o aviso da etapa 2 e os links externos', await visivel('aba-olimpiadas') && await page.locator('#aba-olimpiadas .card.off').count() === 4 && await page.locator('#aba-olimpiadas a[target=_blank]').count() === 2);
@@ -137,11 +137,11 @@ ok('Erro da planilha aparece em vermelho, sem alert()', /^acao-msg error: Acesso
 ok('Cartões voltam a ficar habilitados e sem erro de JavaScript ou CSP', await page.evaluate(() => [...document.querySelectorAll('button.card.acao')].every(b => !b.disabled)) && erros.length === 0 && (await violacoes()).length === 0, erros.join('|'));
 
 // 2c. Recarregar com token válido entra direto na aba do endereço (o ?r= força a recarga: só mudar o # não recarrega)
-await page.goto(ORIGEM + '/adm/?r=1#redacao');
+await page.goto(ORIGEM + '/adm/?r=1#resultados');
 await page.waitForTimeout(500);
 ok('Com token: confere /api/adm/sessao e entra direto (o servidor simulado só aceita o Bearer certo)', chamadas.some(c => c.startsWith('GET /api/adm/sessao')) && await visivel('appSec'));
-ok('Com token: abre a aba do endereço (#redacao)', await visivel('aba-redacao'));
-ok('Links da aba Redação apontam para as páginas admin do ATLAS', await page.evaluate(() => [...document.querySelectorAll('#aba-redacao a.card')].map(a => a.getAttribute('href')).join('|')) === '../atlas/redacao-lotes-admin.html|../atlas/redacao-admin.html#turmas|../atlas/redacao-admin.html#equipe');
+ok('Com token: abre a aba do endereço (#resultados)', await visivel('aba-resultados'));
+ok('Aba Resultados leva aos Mapas de desempenho', await page.getAttribute('#aba-resultados a.card', 'href') === '../atlas/desempenho-admin.html');
 
 // 2d. Sair e sessão vencida
 await page.click('#sairBtn');
@@ -166,7 +166,7 @@ ok('Sem erros de JavaScript no fim', erros.length === 0, erros.join('|'));
 desempenhoNoAr = false;
 await page.setViewportSize({ width: 375, height: 740 });
 await page.evaluate(() => sessionStorage.setItem('atlas_adm_token', 'tok-teste'));
-await page.goto(ORIGEM + '/adm/?r=2#atlas');
+await page.goto(ORIGEM + '/adm/?r=2#resultados');
 await page.waitForTimeout(500);
 ok('Celular: sem rolagem horizontal', await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
 ok('Meu desempenho sem página no site: cartão desativado com "Em breve"', await page.evaluate(() => { const c = document.getElementById('cardDesempenho'); return c.classList.contains('off') && !c.hasAttribute('href') && c.querySelector('em').textContent === 'Em breve'; }));

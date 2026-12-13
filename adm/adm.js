@@ -5,7 +5,7 @@
   const API = 'https://atlas-api.marinhomalcher.workers.dev';
   const GOOGLE_CLIENT_ID = '432003570373-cscu1nvoldack2luihm9lnlsi9q2p115.apps.googleusercontent.com';
   const TOKEN_KEY = 'atlas_adm_token';
-  const ABAS = ['inscricoes', 'olimpiadas', 'atlas', 'redacao'];
+  const ABAS = ['inscricoes', 'olimpiadas', 'alunos', 'resultados'];  // 13/12/2026: ATLAS e Redação foram para o ADM do ATLAS (atlas.provasideal.com.br/adm/)
   const $ = s => document.querySelector(s);
   const loginSec = $('#loginSec'), appSec = $('#appSec'), badge = $('#admBadge'), loginStatus = $('#loginStatus');
 
@@ -61,8 +61,6 @@
     $('#admEmail').textContent = email || '';
     abrirAba(abaDoEndereco(), false);
     conferirDesempenho();
-    // Pendências do ADM (no lugar dos e-mails): o mesmo quadro da área do Administrador do ATLAS.
-    if (window.AtlasPendencias) window.AtlasPendencias.montar($('#pendencias'), { api, base: '../atlas/' });
   }
 
   // Abas: a escolhida fica no endereço (#atlas), para favorito e para voltar do navegador.

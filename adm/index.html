@@ -7,7 +7,7 @@
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="robots" content="noindex, nofollow">
   <meta name="theme-color" content="#8e1c2b">
-  <title>Administração — IDEAL OLÍMPICO</title>
+  <title>Administração · Olimpíadas — IDEAL OLÍMPICO</title>
   <link rel="stylesheet" href="./adm.css?v=adm-20261202">
 </head>
 
@@ -15,7 +15,7 @@
 <header>
   <div class="head">
     <img class="brand-logo" src="../logo-ideal-olimpico.png?v=20261018" alt="IDEAL OLÍMPICO">
-    <div class="brand"><h1>Administração</h1></div>
+    <div class="brand"><h1>Administração · Olimpíadas</h1></div>
     <div id="admBadge" class="adm-badge hidden"><div class="who"><b>Administrador</b><span id="admEmail"></span></div><button id="sairBtn" type="button">SAIR</button></div>
   </div>
 </header>
@@ -32,12 +32,11 @@
 </section>
 
 <div id="appSec" class="hidden">
-  <div id="pendencias" class="pend-hub" hidden></div>
   <div class="tabs"><nav role="tablist" aria-label="Áreas da administração">
     <button class="tab" type="button" role="tab" id="tab-inscricoes" aria-controls="aba-inscricoes" aria-selected="true" data-aba="inscricoes">Inscrições</button>
     <button class="tab" type="button" role="tab" id="tab-olimpiadas" aria-controls="aba-olimpiadas" aria-selected="false" data-aba="olimpiadas">Olimpíadas</button>
-    <button class="tab" type="button" role="tab" id="tab-atlas" aria-controls="aba-atlas" aria-selected="false" data-aba="atlas">ATLAS</button>
-    <button class="tab" type="button" role="tab" id="tab-redacao" aria-controls="aba-redacao" aria-selected="false" data-aba="redacao">Redação</button>
+    <button class="tab" type="button" role="tab" id="tab-alunos" aria-controls="aba-alunos" aria-selected="false" data-aba="alunos">Alunos</button>
+    <button class="tab" type="button" role="tab" id="tab-resultados" aria-controls="aba-resultados" aria-selected="false" data-aba="resultados">Resultados</button>
   </nav></div>
 
   <main>
@@ -80,50 +79,29 @@
       </div>
     </section>
 
-    <section id="aba-atlas" class="panel hidden" role="tabpanel" aria-labelledby="tab-atlas">
-      <div class="eyebrow">Banco de questões, pessoas e resultados</div>
-      <h2><img src="../atlas/atlas-horizontal-claro.png" alt="ATLAS" style="display:block;height:64px;width:auto"></h2>
-      <p>Tudo do ATLAS que é do administrador, em três grupos. As páginas abrem já conectadas com este login.</p>
-      <div class="grupo" style="--g:#4f5bd5"><h3>Questões</h3>
-        <div class="cards">
-          <a class="card" href="../atlas/admin-questoes.html" style="--c1:#e8506a;--c2:#b8324a"><i class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7.5"/><path d="m21 21-4.3-4.3"/></svg></i><b>Questões</b><small>Busca no banco, sem disciplina, consertos e corrigir aprovadas.</small><em>Abrir →</em></a>
-          <a class="card" href="../atlas/admin-enviar.html" style="--c1:#4f5bd5;--c2:#7a4fd8"><i class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/></svg></i><b>Enviar questões</b><small>Cadastrar questões direto como ADM.</small><em>Abrir →</em></a><a class="card" href="../atlas/admin-conferir.html" style="--c1:#4f5bd5;--c2:#7a4fd8"><i class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/></svg></i><b>Distribuir aos professores</b><small>Dividir as questões do acervo entre os professores.</small><em>Abrir →</em></a>
-          <a class="card" href="../atlas/admin-avaliacoes.html" style="--c1:#8b5cf6;--c2:#6d3fd1"><i class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg></i><b>Avaliações</b><small>Formato das provas do bimestre, envio ao Diagramador e situação de cada disciplina.</small><em>Abrir →</em></a>
-          <a class="card" href="../atlas/admin-relatorio.html" style="--c1:#14a38b;--c2:#0e7a67"><i class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg></i><b>Relatório de produtividade</b><small>Produtividade por professor e disciplina.</small><em>Abrir →</em></a>
-          <a class="card" href="../atlas/admin.html?secao=retiradas" style="--c1:#6a5f63;--c2:#3f3639"><i class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/></svg></i><b>Questões retiradas</b><small>Professores desligados; prazo de 6 meses.</small><em>Abrir →</em></a>
-        </div>
-      </div>
-      <div class="grupo" style="--g:#0e8a8a"><h3>Cadastros</h3>
-        <div class="cards">
-          <a class="card" href="../atlas/admin.html" style="--c1:#0e8a8a;--c2:#0a6a6a"><i class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9"/><path d="M16 3.1a4 4 0 0 1 0 7.8"/></svg></i><b>Professores e colaboradores</b><small>Professores, supervisores, colaboradores, coordenadores, diagramadores e seus acessos.</small><em>Abrir →</em></a>
+    <section id="aba-alunos" class="panel hidden" role="tabpanel" aria-labelledby="tab-alunos">
+      <div class="eyebrow">Cadastro dos alunos</div>
+      <h2>Alunos</h2>
+      <p>Matrícula, turma e e-mail @aluno de cada aluno. É o cadastro que o portal usa.</p>
+      <div class="cards">
           <a class="card" href="../atlas/alunos-admin.html" style="--c1:#14a38b;--c2:#0e7a67"><i class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21.4 10.9a1 1 0 0 0 0-1.8L12.8 5.2a2 2 0 0 0-1.7 0L2.6 9.1a1 1 0 0 0 0 1.8l8.6 3.9a2 2 0 0 0 1.7 0z"/><path d="M22 10v6"/><path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5"/></svg></i><b>Alunos</b><small>Base de alunos por unidade, série e turma.</small><em>Abrir →</em></a>
-        </div>
-      </div>
-      <div class="grupo" style="--g:#c47f00"><h3>Sistema e resultados</h3>
-        <div class="cards">
-          <a class="card" href="../atlas/admin-calendario.html" style="--c1:#2d5aa0;--c2:#12263f"><i class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/></svg></i><b>Calendário de dias não úteis</b><small>Feriados e recessos que não contam nos prazos de 3 dias úteis para os professores avaliarem as provas.</small><em>Abrir →</em></a>
-          <a class="card" href="../atlas/admin.html?secao=copias" style="--c1:#d9480f;--c2:#a8320a"><i class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12H2"/><path d="M5.5 5.1 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.9A2 2 0 0 0 16.8 4H7.2a2 2 0 0 0-1.7 1.1z"/><path d="M6 16h.01"/><path d="M10 16h.01"/></svg></i><b>Cópias de segurança</b><small>Backup diário, cópia agora e teste do SharePoint.</small><em>Abrir →</em></a>
-          <a class="card" id="cardDesempenho" href="../atlas/desempenho-admin.html" style="--c1:#f2a20c;--c2:#c47f00"><i class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M16 7h6v6"/><path d="m22 7-8.5 8.5-5-5L2 17"/></svg></i><b>Mapas de desempenho</b><small id="descDesempenho">Mapas de desempenho e espelhos da redação que o aluno vê no portal.</small><em>Abrir →</em></a>
-        </div>
       </div>
     </section>
 
-    <section id="aba-redacao" class="panel hidden" role="tabpanel" aria-labelledby="tab-redacao">
-      <div class="eyebrow">Módulo de redação</div>
-      <h2>Redação</h2>
-      <p>PDFs recebidos por turma e bimestre, turmas e equipe. As páginas abrem já conectadas com este login.</p>
-      <div class="cards c3">
-        <a class="card" href="../atlas/redacao-lotes-admin.html" style="--c1:#12263f;--c2:#2d5aa0"><i class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg></i><b>Lotes</b><small>PDFs recebidos, dúvidas e páginas condenadas.</small><em>Abrir →</em></a>
-        <a class="card" href="../atlas/redacao-admin.html#turmas" style="--c1:#2d5aa0;--c2:#12263f"><i class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18z"/><path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"/><path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"/><path d="M10 6h4"/><path d="M10 10h4"/><path d="M10 14h4"/><path d="M10 18h4"/></svg></i><b>Turmas</b><small>Turmas por unidade e segmento.</small><em>Abrir →</em></a>
-        <a class="card" href="../atlas/redacao-admin.html#equipe" style="--c1:#14a38b;--c2:#0e7a67"><i class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9"/><path d="M16 3.1a4 4 0 0 1 0 7.8"/></svg></i><b>Equipe</b><small>Mapa de digitalizadores, coordenadores e professores.</small><em>Abrir →</em></a>
+    <section id="aba-resultados" class="panel hidden" role="tabpanel" aria-labelledby="tab-resultados">
+      <div class="eyebrow">O que o aluno vê em Meu desempenho</div>
+      <h2>Resultados</h2>
+      <p>Mapas de desempenho e espelhos da redação. Conquistas e certificados ficam na aba Olimpíadas.</p>
+      <div class="cards">
+          <a class="card" id="cardDesempenho" href="../atlas/desempenho-admin.html" style="--c1:#f2a20c;--c2:#c47f00"><i class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M16 7h6v6"/><path d="m22 7-8.5 8.5-5-5L2 17"/></svg></i><b>Mapas de desempenho</b><small id="descDesempenho">Mapas de desempenho e espelhos da redação que o aluno vê no portal.</small><em>Abrir →</em></a>
       </div>
     </section>
   </main>
 </div>
 
-<footer>IDEAL OLÍMPICO · Grupo Ideal · área restrita do administrador</footer>
+<footer>IDEAL OLÍMPICO · Grupo Ideal · área restrita do administrador · <a href="https://atlas.provasideal.com.br/adm/">Ir para o ADM do ATLAS →</a></footer>
 <iframe id="ponteCoordenador" class="ponte" title="Conexão privada com a planilha do portal" aria-hidden="true" tabindex="-1"></iframe>
-<script src="../atlas/atlas-botoes.js?v=adm-20261210"></script><script src="../atlas/atlas-pendencias.js?v=adm-20261207c" defer></script>
+<script src="../atlas/atlas-botoes.js?v=adm-20261210"></script>
 <script src="./adm.js?v=adm-20261202" defer></script>
 <script src="../inscricoes/coordenador/config.js?v=adm-20261120" defer></script>
 <script src="./ponte.js?v=adm-20261120" defer></script>
