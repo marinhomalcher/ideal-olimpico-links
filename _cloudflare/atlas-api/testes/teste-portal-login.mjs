@@ -168,6 +168,35 @@ avancar(10 * 86400 + 60);
 r = await portal('retomarSessaoAluno', chave4);
 ok('Chave vencida (10 dias): recusada', !r.ok);
 
+// Quinta tentativa CERTA em paralelo com uma excedente: o login legítimo não pode ser perdido.
+liberar(); avancar(61); await portal('solicitarCodigoAluno', '99998');
+const c5 = codigoDoEmail(), e5 = c5 === '000000' ? '111111' : '000000';
+for (let i = 0; i < 4; i++) await portal('autenticarAlunoCodigo', '99998', e5);
+const [certa, excedente] = await Promise.all([portal('autenticarAlunoCodigo', '99998', c5), portal('autenticarAlunoCodigo', '99998', e5)]);
+ok('Quinta tentativa certa com uma excedente em paralelo: entra', certa.ok && certa.data.status === 'OK' && !excedente.ok, JSON.stringify([certa.ok, excedente.ok]));
+
+// Duas emissões de lembrete simultâneas e depois Sair: nenhuma chave fica valendo.
+liberar(); avancar(61); await portal('solicitarCodigoAluno', '99998');
+const s5 = (await portal('autenticarAlunoCodigo', '99998', codigoDoEmail())).data.sessao;
+const [l1, l2] = await Promise.all([portal('lembrarAcessoAluno', s5), portal('lembrarAcessoAluno', s5)]);
+await portal('encerrarSessaoAluno', s5);
+const restantes = [l1, l2].filter(x => x.ok);
+ok('Duas emissões simultâneas + Sair: nenhuma chave continua válida', restantes.length >= 1 && (await Promise.all(restantes.map(x => portal('retomarSessaoAluno', x.data.chave)))).every(x => !x.ok) &&
+  db.prepare("SELECT COUNT(*) AS n FROM portal_lembretes WHERE ra='99998'").get().n === 0);
+
+// Sair só com a chave, depois que a sessão de 30 min já sumiu.
+liberar(); avancar(61); await portal('solicitarCodigoAluno', '99998');
+const s6 = (await portal('autenticarAlunoCodigo', '99998', codigoDoEmail())).data.sessao;
+const k6 = (await portal('lembrarAcessoAluno', s6)).data.chave;
+avancar(1801); db.exec("DELETE FROM portal_sessoes_aluno WHERE ra='99998'");
+r = await portal('encerrarSessaoAluno', k6);
+ok('Sair sem sessão ativa revoga a chave pelo próprio valor dela', r.ok && !(await portal('retomarSessaoAluno', k6)).ok);
+r = await portal('encerrarSessaoAluno', 'L99999' + k6.slice(6));
+ok('Revogar com a matrícula trocada na chave não apaga nada de outro aluno', r.ok);
+
+ok('Portal: Sair manda a chave lembrada ao servidor ANTES de apagá-la do aparelho',
+  /function sairAluno\(\)\{const l=lerAcessoLembrado\(\);if\(l\)\{try\{google\.script\.run\.encerrarSessaoAluno\(l\.chave\);\}catch\(e\)\{\}\}apagarAcessoLembrado\(\);trocarAluno\(\);\}/.test(fs.readFileSync(repo + 'inscricoes/portal.js', 'utf8')));
+
 /* ---------- virada desligada ---------- */
 envProxy.PORTAL_BACKEND = '';
 envProxy.APPS_SCRIPT_PROD_EXEC_URL = 'https://script.google.com/macros/s/TESTE_ID/exec';

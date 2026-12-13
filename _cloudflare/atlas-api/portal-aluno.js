@@ -98,7 +98,8 @@ async function autenticarAlunoCodigo(ctx, [m, c]) {
   // Gasta a tentativa ANTES de comparar, num UPDATE só: palpites simultâneos não passam de 5 por código.
   const reg = await env.DB.prepare('UPDATE portal_codigos SET tentativas = tentativas + 1 WHERE ra = ? AND tentativas < ? AND expira_em > ? RETURNING codigo_hash, tentativas')
     .bind(ra, CODIGO_MAX_TENTATIVAS, iso(ctx.agora())).first();
-  if (!reg) { await env.DB.prepare('DELETE FROM portal_codigos WHERE ra = ? AND (tentativas >= ? OR expira_em <= ?)').bind(ra, CODIGO_MAX_TENTATIVAS, iso(ctx.agora())).run(); await evento(ctx, 'login_falha', ra, 'codigo ausente, esgotado ou expirado'); erro(MSG_CODIGO); }
+  // Sem vaga: só recusa. Não apaga nada (a tentativa que pegou a última vaga pode estar em uso); o próximo pedido substitui a emissão.
+  if (!reg) { await evento(ctx, 'login_falha', ra, 'codigo ausente, esgotado ou expirado'); erro(MSG_CODIGO); }
   if (!ctx.igual(reg.codigo_hash, await ctx.hash('codigo:' + ra + ':' + codigo))) {
     await evento(ctx, 'login_falha', ra, 'codigo errado');
     erro(MSG_CODIGO);
@@ -120,9 +121,16 @@ async function lembrarAcessoAluno(ctx, [t]) {
   if (!/^\d{5}$/.test(aluno.ra)) erro('Não foi possível lembrar este acesso neste aparelho.');   // formato da chave no portal.js
   const ateMs = ctx.agora() + LEMBRAR_DIAS * 86400000, ate = Math.floor(ateMs / 1000);
   const id = aleatorioHex(32), idHash = await ctx.hash('lembrete:' + id);
-  await ctx.env.DB.prepare('INSERT INTO portal_lembretes (id_hash, ra, criado_em, expira_em) VALUES (?, ?, ?, ?)').bind(idHash, aluno.ra, iso(ctx.agora()), iso(ate * 1000)).run();
-  if (sessao.lembrete_hash) await ctx.env.DB.prepare('DELETE FROM portal_lembretes WHERE id_hash = ?').bind(sessao.lembrete_hash).run();
-  await ctx.env.DB.prepare('UPDATE portal_sessoes_aluno SET lembrete_hash = ? WHERE token_hash = ?').bind(idHash, hash).run();
+  // Uma transação (batch do D1): apaga o lembrete anterior desta sessão, cria o novo e liga à sessão, tudo só se a
+  // sessão ainda existir e tiver sido aberta por código. Duas emissões simultâneas: a segunda apaga a da primeira.
+  const db = ctx.env.DB;
+  await db.batch([
+    db.prepare("DELETE FROM portal_lembretes WHERE id_hash = (SELECT lembrete_hash FROM portal_sessoes_aluno WHERE token_hash = ? AND origem = 'codigo')").bind(hash),
+    db.prepare("INSERT INTO portal_lembretes (id_hash, ra, criado_em, expira_em) SELECT ?, ra, ?, ? FROM portal_sessoes_aluno WHERE token_hash = ? AND origem = 'codigo'")
+      .bind(idHash, iso(ctx.agora()), iso(ate * 1000), hash),
+    db.prepare("UPDATE portal_sessoes_aluno SET lembrete_hash = ? WHERE token_hash = ? AND origem = 'codigo'").bind(idHash, hash)
+  ]);
+  if (!await db.prepare('SELECT 1 FROM portal_lembretes WHERE id_hash = ?').bind(idHash).first()) erro(MSG_SESSAO);
   await evento(ctx, 'lembrar_acesso', aluno.ra, LEMBRAR_DIAS + ' dias');
   return { chave: 'L' + aluno.ra + ate.toString(16).padStart(8, '0') + id, ate: ate * 1000 };
 }
@@ -174,11 +182,25 @@ async function solicitarAlteracaoCadastral(ctx, [t, descricao]) {
   return { ok: true, protocolo: id, mensagem: 'Sua solicitação foi registrada sob o protocolo ' + id + '. Por segurança, o acesso ficará bloqueado até a equipe corrigir o cadastro.',
     mensagemWhatsapp: msg, whatsappUrl: url, whatsappConfigurado: !!url };
 }
+/* Sair: aceita o token da sessão ou a chave lembrada do aparelho (o portal manda as duas). Cada exclusão é uma transação. */
 async function encerrarSessaoAluno(ctx, [t]) {
-  const tk = token(t);
+  const db = ctx.env.DB, bruto = String(t ?? '');
+  const chave = /^L(\d{5})([0-9a-f]{8})([0-9a-f]{64})$/.exec(bruto);
+  if (chave) {
+    const idHash = await ctx.hash('lembrete:' + chave[3]);
+    await db.batch([
+      db.prepare('UPDATE portal_sessoes_aluno SET lembrete_hash = NULL WHERE lembrete_hash = ?').bind(idHash),
+      db.prepare('DELETE FROM portal_lembretes WHERE id_hash = ? AND ra = ?').bind(idHash, chave[1])
+    ]);
+    return { ok: true };
+  }
+  const tk = token(bruto);
   if (tk) {
-    const s = await ctx.env.DB.prepare('DELETE FROM portal_sessoes_aluno WHERE token_hash = ? RETURNING lembrete_hash').bind(await ctx.hash(tk)).first();
-    if (s && s.lembrete_hash) await ctx.env.DB.prepare('DELETE FROM portal_lembretes WHERE id_hash = ?').bind(s.lembrete_hash).run();
+    const h = await ctx.hash(tk);
+    await db.batch([
+      db.prepare('DELETE FROM portal_lembretes WHERE id_hash = (SELECT lembrete_hash FROM portal_sessoes_aluno WHERE token_hash = ?)').bind(h),
+      db.prepare('DELETE FROM portal_sessoes_aluno WHERE token_hash = ?').bind(h)
+    ]);
   }
   return { ok: true };
 }

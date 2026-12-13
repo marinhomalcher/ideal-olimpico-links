@@ -74,7 +74,8 @@ function retomarAcessoLembrado(){
     else msgLogin('bad',esc(m));
   }).retomarSessaoAluno(x.chave);
 }
-function sairAluno(){apagarAcessoLembrado();trocarAluno();}
+// "Sair" também revoga no servidor a chave de "manter conectado" deste aparelho, mesmo sem sessão ativa.
+function sairAluno(){const l=lerAcessoLembrado();if(l){try{google.script.run.encerrarSessaoAluno(l.chave);}catch(e){}}apagarAcessoLembrado();trocarAluno();}
 
 // Login em duas etapas: matrícula → código de 6 dígitos no e-mail institucional.
 let matriculaLogin='',reenvioTimer=null,loginOcupado=false;
