@@ -78,9 +78,24 @@ async function call(path, { method = 'GET', body, token, origin = ORIGIN, ctype 
 db.exec("UPDATE usuarios SET papel='supervisor' WHERE nome='Márcio Alex'");
 const lastCode=()=>mails.at(-1)?.codigo;
 let r = await call('/api/saude');
-ok('Schema 30 no schema.sql completo', r.data.schema === "30", r.data.schema);
+ok('Schema 31 no schema.sql completo', r.data.schema === "31", r.data.schema);
 // admin: só @grupoideal.com.br
 r = await call('/api/adm/login', { method: 'POST', body: { credential: await jwt({}) } }); const token=r.data.token;
+// 13/12/2026: sessão presa ao portal — o token de um portal não vale no outro; sessão sem portal não vale
+{ const A='https://atlas.provasideal.com.br';
+  let x = await call('/api/adm/sessao', { token, origin: A });
+  ok('Portal: token do ADM feito nas Olimpíadas é recusado no ATLAS', x.status === 401, x.status);
+  x = await call('/api/adm/sessao', { token });
+  ok('Portal: o mesmo token continua valendo nas Olimpíadas', x.status === 200, x.status);
+  x = await call('/api/adm/login', { method: 'POST', origin: A, body: { credential: await jwt({}) } }); const tA = x.data.token;
+  ok('Portal: login do ADM no ATLAS cria sessão do ATLAS', x.status === 200 && (await call('/api/adm/sessao', { token: tA, origin: A })).status === 200);
+  ok('Portal: token do ATLAS é recusado nas Olimpíadas', (await call('/api/adm/sessao', { token: tA })).status === 401);
+  x = await call('/api/adm/login', { method: 'POST', origin: 'https://exemplo.com', body: { credential: await jwt({}) } });
+  ok('Portal: login de origem desconhecida é recusado', x.status === 403, x.status);
+  db.prepare("UPDATE sessoes SET portal = NULL WHERE tipo='adm'").run();
+  ok('Portal: sessão antiga (sem portal) pede novo login', (await call('/api/adm/sessao', { token })).status === 401);
+  db.prepare("UPDATE sessoes SET portal = 'olimpiadas' WHERE tipo='adm' AND portal IS NULL").run();
+}
 r = await call('/api/adm/professores', { method: 'POST', token, body: { nome: 'Novo Pleno', email: 'novo@pleno.grupoideal.com.br', disciplina: 'Química' } });
 ok('ADM: subdomínio (pleno) recusado', r.status === 400, r.data?.error);
 r = await call('/api/adm/professores', { method: 'POST', token, body: { nome: 'Nova Prof', email: 'nova.prof', disciplina: 'Artes' } });
@@ -90,6 +105,16 @@ r = await call('/api/login/codigo', { method: 'POST', body: { email: 'felipe.cos
 ok('Login: e-mail pleno recusado', r.status === 400 && mails.length === 0, r.data?.error);
 r = await call('/api/login/codigo', { method: 'POST', body: { email: 'ninguem@grupoideal.com.br' } });
 ok('Login: e-mail não cadastrado responde igual e não envia', r.status === 200 && mails.length === 0);
+// 13/12/2026: com o envio da Cloudflare ligado, o código sai por codigo@provasideal.com.br; se ele falhar, vai pelo reserva
+{ const cf = []; env.EMAIL = { send: async m => { cf.push(m); } };
+  const antes = mails.length;
+  await call('/api/login/codigo', { method: 'POST', body: { email: 'marcio.alex@grupoideal.com.br' } });
+  ok('Código pela Cloudflare: remetente codigo@provasideal.com.br, com o código no texto', cf.length === 1 && cf[0].from.email === 'codigo@provasideal.com.br' && cf[0].to === 'marcio.alex@grupoideal.com.br' && /\b\d{6}\b/.test(cf[0].text) && mails.length === antes, JSON.stringify(cf[0]?.from));
+  env.EMAIL = { send: async () => { throw new Error('fora do ar'); } };
+  db.prepare("DELETE FROM login_codigos").run(); db.prepare("DELETE FROM login_rate_limits").run();
+  const r2 = await call('/api/login/codigo', { method: 'POST', body: { email: 'marcio.alex@grupoideal.com.br' } });
+  ok('Cloudflare fora do ar: o código vai pelo enviador reserva', r2.status === 200 && mails.length === antes + 1, r2.status);
+  delete env.EMAIL; db.prepare("DELETE FROM login_codigos").run(); db.prepare("DELETE FROM login_rate_limits").run(); }
 r = await call('/api/login/codigo', { method: 'POST', body: { email: 'edi.franco@grupoideal.com.br' } });
 ok('Login: professor recebe código', r.status === 200 && /^\d{6}$/.test(lastCode()||''), mails.length);
 const codEdi=lastCode();

@@ -830,3 +830,9 @@ ALTER TABLE item_medidas ADD COLUMN pontos REAL;
 ALTER TABLE item_medidas ADD COLUMN posicao REAL;
 
 UPDATE meta SET valor = '30' WHERE chave = 'schema_versao';
+
+-- ---------- v31 ----------
+-- Sessão presa ao portal (13/12/2026): atlas ou olimpiadas; sem portal não vale.
+ALTER TABLE sessoes ADD COLUMN portal TEXT CHECK (portal IN ('atlas','olimpiadas'));
+
+UPDATE meta SET valor = '31' WHERE chave = 'schema_versao';

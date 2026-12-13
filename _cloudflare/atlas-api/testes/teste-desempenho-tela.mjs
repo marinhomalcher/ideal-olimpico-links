@@ -45,7 +45,7 @@ globalThis.fetch = async (url, op = {}) => {
   }
   return fetchReal(url, op);
 };
-db.prepare('INSERT INTO sessoes (token_hash, tipo, email, usuario_id, expira_em) VALUES (?, ?, ?, ?, ?)').run(createHash('sha256').update('adm-token').digest('hex'), 'adm', 'adm@example.com', null, '2099-01-01T00:00:00Z');
+db.prepare('INSERT INTO sessoes (token_hash, tipo, email, usuario_id, expira_em, portal) VALUES (?, ?, ?, ?, ?, \'olimpiadas\')').run(createHash('sha256').update('adm-token').digest('hex'), 'adm', 'adm@example.com', null, '2099-01-01T00:00:00Z');
 async function api(path, method = 'GET', body, token = 'adm-token', contentType = 'application/json') {
   const headers = { Origin: 'https://idealolimpico.com.br', Authorization: 'Bearer ' + token };
   if (body !== undefined) headers['Content-Type'] = contentType;

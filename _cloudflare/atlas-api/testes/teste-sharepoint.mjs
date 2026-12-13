@@ -25,7 +25,7 @@ const env = {
   ADMIN_EMAIL: 'adm@example.com', MS_TENANT_ID: 'tenant-teste', MS_CLIENT_ID: 'cliente-teste', MS_REMETENTE: 'olimpiadas@grupoideal.com.br',
   MS_CLIENT_SECRET: 'segredo-ms-teste', SHAREPOINT_SITE: SITE
 };
-for (const [t, tipo] of [['adm-token', 'adm'], ['user-token', 'usuario']]) db.prepare('INSERT INTO sessoes (token_hash, tipo, email, usuario_id, expira_em) VALUES (?, ?, ?, ?, ?)')
+for (const [t, tipo] of [['adm-token', 'adm'], ['user-token', 'usuario']]) db.prepare('INSERT INTO sessoes (token_hash, tipo, email, usuario_id, expira_em, portal) VALUES (?, ?, ?, ?, ?, \'olimpiadas\')')
   .run(createHash('sha256').update(t).digest('hex'), tipo, tipo === 'adm' ? 'adm@example.com' : 'prof@grupoideal.com.br', null, '2099-01-01T00:00:00Z');
 
 /* Microsoft falsa: token com "roles", site, drive (gravar, ler por link, apagar). */

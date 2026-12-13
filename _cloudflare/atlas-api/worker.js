@@ -177,12 +177,22 @@ async function verifyGoogleIdToken(token, env) {
 }
 
 // ---------- sessões ----------
-async function criarSessao(env, tipo, email, usuarioId, horas) {
+// 13/12/2026: cada sessão fica presa ao portal onde o login foi feito (ATLAS ou Olimpíadas), pela origem do navegador.
+// O token de um portal não vale no outro. Sessões antigas (sem portal) não valem mais: novo login.
+function portalDaOrigem(request) {
+  const o = request.headers.get('Origin') || '';
+  if (o === 'https://atlas.provasideal.com.br') return 'atlas';
+  if (o === 'https://idealolimpico.com.br' || o === 'https://www.idealolimpico.com.br') return 'olimpiadas';
+  return null;
+}
+async function criarSessao(env, request, tipo, email, usuarioId, horas) {
+  const portal = portalDaOrigem(request);
+  if (!portal) throw new HttpError(403, 'Origem não autorizada.');
   const token = bytesToB64url(crypto.getRandomValues(new Uint8Array(32)));
   const expira = isoDaqui(horas);
   await env.DB.prepare('DELETE FROM sessoes WHERE expira_em < ?').bind(agoraIso()).run();
-  await env.DB.prepare('INSERT INTO sessoes (token_hash, tipo, email, usuario_id, expira_em) VALUES (?, ?, ?, ?, ?)')
-    .bind(await sha256Hex(token), tipo, email, usuarioId, expira).run();
+  await env.DB.prepare('INSERT INTO sessoes (token_hash, tipo, email, usuario_id, expira_em, portal) VALUES (?, ?, ?, ?, ?, ?)')
+    .bind(await sha256Hex(token), tipo, email, usuarioId, expira, portal).run();
   return { token, expira_em: expira };
 }
 
@@ -190,9 +200,10 @@ async function sessaoAtual(request, env, tipo) {
   const auth = request.headers.get('Authorization') || '';
   const token = auth.startsWith('Bearer ') ? auth.slice(7).trim() : '';
   if (!token || token.length > 200) throw new HttpError(401, 'Faça login para continuar.');
-  const row = await env.DB.prepare('SELECT token_hash, tipo, email, usuario_id, expira_em FROM sessoes WHERE token_hash = ?')
+  const row = await env.DB.prepare('SELECT token_hash, tipo, email, usuario_id, expira_em, portal FROM sessoes WHERE token_hash = ?')
     .bind(await sha256Hex(token)).first();
   if (!row || row.tipo !== tipo || row.expira_em < agoraIso()) throw new HttpError(401, 'Sessão expirada. Faça login novamente.');
+  if (!row.portal || row.portal !== portalDaOrigem(request)) throw new HttpError(401, 'Sessão de outro portal. Faça login novamente.');
   if (tipo === 'adm' && row.email.toLowerCase() !== String(env.ADMIN_EMAIL || '').toLowerCase()) {
     throw new HttpError(403, 'Acesso restrito ao administrador.');
   }
@@ -341,7 +352,17 @@ async function enviarEmailComAnexos(env, para, assunto, texto, anexos) {
   return algum;
 }
 // Envio único usado por códigos e avisos. Devolve true se algum caminho aceitou.
-async function enviarEmail(env, para, assunto, texto, reservaAppsScript, html = null) {
+// 13/12/2026: códigos de login saem pelo envio de e-mail da Cloudflare (sem o limite de ~30/min da caixa Microsoft).
+// Professores: codigo@provasideal.com.br; alunos: codigo@idealolimpico.com.br. Se falhar, segue pela Microsoft.
+const REMETENTE_CODIGO_ATLAS = { email: 'codigo@provasideal.com.br', name: 'ATLAS – Avaliações Ideal' };
+const REMETENTE_CODIGO_PORTAL = { email: 'codigo@idealolimpico.com.br', name: 'Portal IDEAL OLÍMPICO' };
+async function enviarPelaCloudflare(env, remetente, para, assunto, texto) {
+  if (!env.EMAIL || typeof env.EMAIL.send !== 'function') return false;
+  try { await env.EMAIL.send({ to: para, from: remetente, subject: assunto, text: texto }); return true; }
+  catch (error) { console.warn('ATLAS e-mail pela Cloudflare falhou; tentando a Microsoft:', error && error.message); return false; }
+}
+async function enviarEmail(env, para, assunto, texto, reservaAppsScript, html = null, remetenteCloudflare = null) {
+  if (remetenteCloudflare && await enviarPelaCloudflare(env, remetenteCloudflare, para, assunto, texto)) return true;
   if (microsoftConfigurado(env)) {
     try { await enviarPelaMicrosoft(env, para, assunto, texto, [], html); return true; }
     catch (error) { console.warn('ATLAS e-mail pela Microsoft falhou; tentando o enviador reserva:', error && error.message); }
@@ -364,7 +385,7 @@ async function enviarCodigoAcesso(env, email, codigo) {
       const result = await response.json().catch(() => null);
       return response.ok && result?.ok === true;
     } catch { return false; }
-  });
+  }, null, REMETENTE_CODIGO_ATLAS);
   if (!ok) throw new HttpError(502, 'Não foi possível enviar o código. Tente novamente mais tarde.');
 }
 async function solicitarCodigoAcesso(request, env) {
@@ -476,7 +497,7 @@ async function verificarCodigoAcesso(request, env) {
   if (!consumido) throw new HttpError(401, 'Código inválido ou expirado.');
 
   const lembrar = body.lembrar === true;
-  const sessao = await criarSessao(env, 'usuario', user.email.toLowerCase(), user.id, lembrar ? 24 * 7 : 8);
+  const sessao = await criarSessao(env, request, 'usuario', user.email.toLowerCase(), user.id, lembrar ? 24 * 7 : 8);
   await registrar(env, 'login_codigo_confirmado', { papel: user.papel }, user.id);
   return {
     ok: true,
@@ -526,7 +547,7 @@ async function certificadosPortal(request, env) {
   return await rotaCertificadosPortal(env, await readJson(request, 1024));
 }
 async function enviarCodigoPortalAluno(request, env) {
-  if (!portalConfigurado(env) || !microsoftConfigurado(env)) throw new HttpError(503, 'Envio indisponível.');
+  if (!portalConfigurado(env) || (!microsoftConfigurado(env) && !env.EMAIL)) throw new HttpError(503, 'Envio indisponível.');
   const segredo = env.PORTAL_ATLAS_SECRET;
   await conferirSegredoPortal(request, env);
   const body = await readJson(request, 1024);
@@ -548,7 +569,7 @@ async function enviarCodigoPortalAluno(request, env) {
   const texto = 'Seu código para entrar no Portal IDEAL OLÍMPICO é: ' + codigo +
     '\n\nEle expira em 10 minutos. Não envie este código a ninguém.' +
     '\nSe você não pediu este código, ignore esta mensagem.\n\n' + LINK_PORTAL;
-  const ok = await enviarEmail(env, destinoCodigoPortal(env, ra), assunto, texto, null);
+  const ok = await enviarEmail(env, destinoCodigoPortal(env, ra), assunto, texto, null, null, REMETENTE_CODIGO_PORTAL);
   if (!ok) throw new HttpError(502, 'Não foi possível enviar o código.');
   return { ok: true };
 }
@@ -557,7 +578,7 @@ async function enviarCodigoPortalAluno(request, env) {
 // como olimpiadas@ (18/11/2026: antes saíam pelo MailApp da conta Gmail, limitado a 100 por dia).
 const PORTAL_AVISO_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 async function enviarAvisoPortalAluno(request, env) {
-  if (!portalConfigurado(env) || !microsoftConfigurado(env)) throw new HttpError(503, 'Envio indisponível.');
+  if (!portalConfigurado(env) || (!microsoftConfigurado(env) && !env.EMAIL)) throw new HttpError(503, 'Envio indisponível.');
   const segredo = env.PORTAL_ATLAS_SECRET;
   await conferirSegredoPortal(request, env);
   const body = await readJson(request, 8 * 1024);
@@ -3685,7 +3706,7 @@ async function rotasAdm(request, env, path) {
       await registrar(env, 'adm_login_recusado', { email: payload.email });
       throw new HttpError(403, 'Esta conta Google não tem acesso à Administração.');
     }
-    const sessao = await criarSessao(env, 'adm', payload.email.toLowerCase(), null, SESSAO_ADM_HORAS);
+    const sessao = await criarSessao(env, request, 'adm', payload.email.toLowerCase(), null, SESSAO_ADM_HORAS);
     await registrar(env, 'adm_login', { email: payload.email.toLowerCase() });
     return { ok: true, ...sessao, email: payload.email.toLowerCase(), nome: payload.name || '' };
   }

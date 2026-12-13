@@ -29,7 +29,7 @@ const env = {
   ADMIN_EMAIL: 'adm@example.com', MS_TENANT_ID: 'tenant-teste', MS_CLIENT_ID: 'cliente-teste', MS_CLIENT_SECRET: 'segredo-ms-teste',
   SHAREPOINT_SITE: 'site-teste', PORTAL_ATLAS_SECRET: SEGREDO
 };
-for (const [t, tipo] of [['adm-token', 'adm'], ['user-token', 'usuario']]) db.prepare('INSERT INTO sessoes (token_hash, tipo, email, usuario_id, expira_em) VALUES (?, ?, ?, ?, ?)')
+for (const [t, tipo] of [['adm-token', 'adm'], ['user-token', 'usuario']]) db.prepare('INSERT INTO sessoes (token_hash, tipo, email, usuario_id, expira_em, portal) VALUES (?, ?, ?, ?, ?, \'olimpiadas\')')
   .run(createHash('sha256').update(t).digest('hex'), tipo, tipo === 'adm' ? 'adm@example.com' : 'prof@grupoideal.com.br', null, '2099-01-01T00:00:00Z');
 
 /* SharePoint falso: guarda os arquivos por caminho */
@@ -63,7 +63,7 @@ const jpeg = n => new Uint8Array([0xFF, 0xD8, 0xFF, 0xE0, n, 1, 2, 3]);
 const conta = (q, ...a) => db.prepare(q).get(...a).n;
 
 /* ---------- migração ---------- */
-ok('Schema 30', db.prepare("SELECT valor FROM meta WHERE chave='schema_versao'").get().valor === '30');
+ok('Schema 31', db.prepare("SELECT valor FROM meta WHERE chave='schema_versao'").get().valor === '31');
 { const m = new DatabaseSync(':memory:');
   m.exec(sql.split('-- ---------- v18 ----------')[0]); m.exec(fs.readFileSync(REPO + '_cloudflare/atlas-api/migrations/0018_desempenho.sql', 'utf8'));
   ok('Migração 0018 cria desempenho_documentos e marca a versão 18', m.prepare("SELECT COUNT(*) AS n FROM sqlite_master WHERE name = 'desempenho_documentos'").get().n === 1 && m.prepare("SELECT valor FROM meta WHERE chave = 'schema_versao'").get().valor === '18'); }
