@@ -4005,7 +4005,7 @@ export default {
         if (origin) throw new HttpError(403, 'Origem não permitida.');
         if (!portalConfigurado(env)) throw new HttpError(503, 'Indisponível.');
         await conferirSegredoPortal(request, env);
-        return reply(await rpcPortal(env, await readJson(request, 16 * 1024), { hmacHex, secureEqual, gerarCodigoAcesso, consultarLimiteLogin, enviarCodigo: enviarCodigoAlunoEmail, registrar, hojeSP }), 200, null);
+        return reply(await rpcPortal(env, await readJson(request, 16 * 1024), { hmacHex, secureEqual, gerarCodigoAcesso, consultarLimiteLogin, enviarCodigo: enviarCodigoAlunoEmail, registrar, hojeSP, waitUntil: p => ctx.waitUntil(p) }), 200, null);
       }
       if (url.pathname === '/api/portal/aviso-aluno' && request.method === 'POST') {
         if (origin) throw new HttpError(403, 'Origem não permitida.');

@@ -41,11 +41,12 @@ function respostaSessao(tokenClaro, a, ano) {
     responsavelWhatsapp: formatarWhatsapp(a.responsavel_whatsapp), emailPessoal: a.email_pessoal || '',
     contatosConfirmadosAno: anoConf, contatosConfirmadosNesteAno: anoConf === ano, anoAtual: ano, atlas: true } };
 }
-async function abrirSessao(ctx, a) {
+async function abrirSessao(ctx, a, origem = 'codigo', lembreteHash = null) {
   const claro = aleatorioHex(32), agora = ctx.agora();
   await ctx.env.DB.prepare('DELETE FROM portal_sessoes_aluno WHERE expira_em < ?').bind(iso(agora)).run();
-  await ctx.env.DB.prepare('INSERT INTO portal_sessoes_aluno (token_hash, ra, cadastro_confirmado, criado_em, expira_em) VALUES (?, ?, 0, ?, ?)')
-    .bind(await ctx.hash(claro), a.ra, iso(agora), iso(agora + SESSAO_TTL_S * 1000)).run();
+  await ctx.env.DB.prepare('DELETE FROM portal_lembretes WHERE expira_em < ?').bind(iso(agora)).run();
+  await ctx.env.DB.prepare('INSERT INTO portal_sessoes_aluno (token_hash, ra, cadastro_confirmado, origem, lembrete_hash, criado_em, expira_em) VALUES (?, ?, 0, ?, ?, ?, ?)')
+    .bind(await ctx.hash(claro), a.ra, origem, lembreteHash, iso(agora), iso(agora + SESSAO_TTL_S * 1000)).run();
   return respostaSessao(claro, a, ctx.ano());
 }
 /* Confere a sessão (e renova 30 min). Aluno fora da lista ou com correção pendente derruba a sessão. */
@@ -68,24 +69,25 @@ async function solicitarCodigoAluno(ctx, [m]) {
   const ra = matricula(m), { env } = ctx;
   const resposta = { ok: true, email: ra + DOMINIO_ALUNO,
     mensagem: 'Se a matrícula estiver cadastrada, enviamos um código de 6 dígitos para ' + ra + DOMINIO_ALUNO + '. Ele vale 10 minutos.' };
+  // Todos os limites valem igual para matrícula cadastrada ou não, ANTES de consultar a lista.
   const intervalo = await ctx.limite('portal-intervalo:' + ra, 60, 1);
   if (!intervalo.permitido) erro('Aguarde 1 minuto antes de pedir outro código.');
   const porRa = await ctx.limite('portal-ra:' + ra, 3600, 10);
   if (!porRa.permitido) erro('Muitos códigos pedidos para esta matrícula. Aguarde ' + porRa.aguardeMinutos + ' minutos.');
-  const a = await buscarAluno(env, ra);
-  if (!a) { await evento(ctx, 'codigo_matricula_fora', ra, ''); return resposta; }   // mesma resposta: não revela quem existe
   const porMinuto = await ctx.limite('portal-total-minuto', 60, 25), porHora = await ctx.limite('portal-total-hora', 3600, 1200);
   if (!porMinuto.permitido || !porHora.permitido) erro('Muitos alunos entrando agora. Tente de novo em 1 minuto.');
-  const codigo = ctx.gerarCodigo();
-  await env.DB.prepare('INSERT INTO portal_codigos (ra, codigo_hash, tentativas, expira_em) VALUES (?, ?, 0, ?) ON CONFLICT(ra) DO UPDATE SET codigo_hash = excluded.codigo_hash, tentativas = 0, expira_em = excluded.expira_em')
-    .bind(ra, await ctx.hash('codigo:' + ra + ':' + codigo), iso(ctx.agora() + CODIGO_TTL_S * 1000)).run();
-  const ok = await ctx.enviarCodigo(ra, codigo);
-  if (!ok) {
-    await env.DB.prepare('DELETE FROM portal_codigos WHERE ra = ?').bind(ra).run();
+  // A consulta à lista e o envio correm depois da resposta: tempo e mensagem iguais para quem existe ou não.
+  // Falha no envio não aparece para quem pediu; o aluno simplesmente pede de novo depois de 1 minuto.
+  ctx.emSegundoPlano((async () => {
+    const a = await buscarAluno(env, ra);
+    if (!a) { await evento(ctx, 'codigo_matricula_fora', ra, ''); return; }
+    const codigo = ctx.gerarCodigo(), h = await ctx.hash('codigo:' + ra + ':' + codigo);
+    await env.DB.prepare('INSERT INTO portal_codigos (ra, codigo_hash, tentativas, expira_em) VALUES (?, ?, 0, ?) ON CONFLICT(ra) DO UPDATE SET codigo_hash = excluded.codigo_hash, tentativas = 0, expira_em = excluded.expira_em')
+      .bind(ra, h, iso(ctx.agora() + CODIGO_TTL_S * 1000)).run();
+    if (await ctx.enviarCodigo(ra, codigo)) { await evento(ctx, 'codigo_enviado', ra, ''); return; }
+    await env.DB.prepare('DELETE FROM portal_codigos WHERE ra = ? AND codigo_hash = ?').bind(ra, h).run();   // só esta emissão
     await evento(ctx, 'codigo_envio_falhou', ra, '');
-    erro('Não foi possível enviar o código agora. Tente novamente em instantes.');
-  }
-  await evento(ctx, 'codigo_enviado', ra, '');
+  })().catch(e => console.error('portal codigo', e && e.message)));
   return resposta;
 }
 async function autenticarAlunoCodigo(ctx, [m, c]) {
@@ -110,25 +112,31 @@ async function autenticarAlunoCodigo(ctx, [m, c]) {
   await evento(ctx, 'login_ok', ra, 'codigo');
   return abrirSessao(ctx, a);
 }
-async function assinaturaLembrar(ctx, corpo) { return ctx.hash('lembrar-acesso:' + corpo); }
+/* Chave no formato que o portal.js aceita: L + RA(5) + vencimento(8 hex) + identificador aleatório (64 hex).
+   Vale só se o hash do identificador estiver em portal_lembretes, com o mesmo RA e dentro do vencimento absoluto. */
 async function lembrarAcessoAluno(ctx, [t]) {
-  const { aluno } = await validarSessaoAluno(ctx, t, false);
+  const { sessao, aluno, hash } = await validarSessaoAluno(ctx, t, false);
+  if (sessao.origem !== 'codigo') erro('Para lembrar este aparelho, entre com o código enviado ao seu e-mail.');
   if (!/^\d{5}$/.test(aluno.ra)) erro('Não foi possível lembrar este acesso neste aparelho.');   // formato da chave no portal.js
-  const ate = Math.floor(ctx.agora() / 1000) + LEMBRAR_DIAS * 86400;
-  const corpo = aluno.ra + ate.toString(16).padStart(8, '0');
+  const ateMs = ctx.agora() + LEMBRAR_DIAS * 86400000, ate = Math.floor(ateMs / 1000);
+  const id = aleatorioHex(32), idHash = await ctx.hash('lembrete:' + id);
+  await ctx.env.DB.prepare('INSERT INTO portal_lembretes (id_hash, ra, criado_em, expira_em) VALUES (?, ?, ?, ?)').bind(idHash, aluno.ra, iso(ctx.agora()), iso(ate * 1000)).run();
+  if (sessao.lembrete_hash) await ctx.env.DB.prepare('DELETE FROM portal_lembretes WHERE id_hash = ?').bind(sessao.lembrete_hash).run();
+  await ctx.env.DB.prepare('UPDATE portal_sessoes_aluno SET lembrete_hash = ? WHERE token_hash = ?').bind(idHash, hash).run();
   await evento(ctx, 'lembrar_acesso', aluno.ra, LEMBRAR_DIAS + ' dias');
-  return { chave: 'L' + corpo + await assinaturaLembrar(ctx, corpo), ate: ate * 1000 };
+  return { chave: 'L' + aluno.ra + ate.toString(16).padStart(8, '0') + id, ate: ate * 1000 };
 }
 async function retomarSessaoAluno(ctx, [chave]) {
   const m = /^L(\d{5})([0-9a-f]{8})([0-9a-f]{64})$/.exec(String(chave ?? ''));
   if (!m) erro(MSG_LEMBRAR);
-  if (!ctx.igual(m[3], await assinaturaLembrar(ctx, m[1] + m[2]))) { await evento(ctx, 'lembrar_invalido', m[1], ''); erro(MSG_LEMBRAR); }
-  if (parseInt(m[2], 16) * 1000 < ctx.agora()) erro(MSG_LEMBRAR);
-  const a = await buscarAluno(ctx.env, m[1]);
+  const idHash = await ctx.hash('lembrete:' + m[3]);
+  const l = await ctx.env.DB.prepare('SELECT * FROM portal_lembretes WHERE id_hash = ? AND expira_em > ?').bind(idHash, iso(ctx.agora())).first();
+  if (!l || !ctx.igual(l.ra, m[1])) { await evento(ctx, 'lembrar_invalido', m[1], ''); erro(MSG_LEMBRAR); }
+  const a = await buscarAluno(ctx.env, l.ra);
   if (!a) erro(MSG_LEMBRAR);
   if (await pendente(ctx.env, a.ra)) return { status: 'CADASTRO_PENDENTE', mensagem: MSG_PENDENTE };
   await evento(ctx, 'login_ok', a.ra, 'lembrado');
-  return abrirSessao(ctx, a);
+  return abrirSessao(ctx, a, 'lembrete', idHash);
 }
 async function confirmarCadastroAluno(ctx, [t, contatos]) {
   const { aluno: a, hash } = await validarSessaoAluno(ctx, t, false);
@@ -155,6 +163,7 @@ async function solicitarAlteracaoCadastral(ctx, [t, descricao]) {
   await ctx.env.DB.prepare('INSERT INTO portal_solicitacoes (id, ra, nome, unidade, serie, descricao, criado_em) VALUES (?, ?, ?, ?, ?, ?, ?)')
     .bind(id, a.ra, a.nome || '', a.unidade || '', a.serie || '', texto, iso(agora)).run();
   await ctx.env.DB.prepare('DELETE FROM portal_sessoes_aluno WHERE ra = ?').bind(a.ra).run();
+  await ctx.env.DB.prepare('DELETE FROM portal_lembretes WHERE ra = ?').bind(a.ra).run();
   await evento(ctx, 'alteracao_solicitada', a.ra, id);
   const msg = ['Olá! Somos da equipe do Ideal Olímpico.', '', 'Identificamos uma solicitação de correção cadastral durante o acesso ao Portal de Inscrições.', '',
     'Protocolo: ' + id, 'Aluno: ' + a.nome, 'Matrícula: ' + a.ra, 'Unidade: ' + a.unidade, 'Série: ' + a.serie, '', 'Dado que precisa ser corrigido:', texto].join('\n');
@@ -167,7 +176,10 @@ async function solicitarAlteracaoCadastral(ctx, [t, descricao]) {
 }
 async function encerrarSessaoAluno(ctx, [t]) {
   const tk = token(t);
-  if (tk) await ctx.env.DB.prepare('DELETE FROM portal_sessoes_aluno WHERE token_hash = ?').bind(await ctx.hash(tk)).run();
+  if (tk) {
+    const s = await ctx.env.DB.prepare('DELETE FROM portal_sessoes_aluno WHERE token_hash = ? RETURNING lembrete_hash').bind(await ctx.hash(tk)).first();
+    if (s && s.lembrete_hash) await ctx.env.DB.prepare('DELETE FROM portal_lembretes WHERE id_hash = ?').bind(s.lembrete_hash).run();
+  }
   return { ok: true };
 }
 
@@ -186,7 +198,8 @@ export async function rpcPortal(env, body, deps) {
     ano: () => Number(deps.hojeSP(env).slice(0, 4)),
     hash: texto => deps.hmacHex(segredo, 'portal-aluno:' + texto), igual: deps.secureEqual, gerarCodigo: deps.gerarCodigoAcesso,
     limite: async (chave, janela, max) => deps.consultarLimiteLogin(env, await deps.hmacHex(segredo, chave), janela, max),
-    enviarCodigo: (ra, codigo) => deps.enviarCodigo(env, ra, codigo) };
+    enviarCodigo: (ra, codigo) => deps.enviarCodigo(env, ra, codigo),
+    emSegundoPlano: p => (deps.waitUntil ? deps.waitUntil(p) : p) };
   try {
     return { ok: true, data: await OPERACOES[body.method][1](ctx, body.args) };
   } catch (e) {

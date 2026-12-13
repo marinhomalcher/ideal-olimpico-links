@@ -15,11 +15,23 @@ CREATE TABLE IF NOT EXISTS portal_sessoes_aluno (
   token_hash TEXT PRIMARY KEY,
   ra TEXT NOT NULL,
   cadastro_confirmado INTEGER NOT NULL DEFAULT 0 CHECK (cadastro_confirmado IN (0, 1)),
+  origem TEXT NOT NULL DEFAULT 'codigo' CHECK (origem IN ('codigo', 'lembrete')),
+  lembrete_hash TEXT,
   criado_em TEXT NOT NULL,
   expira_em TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_portal_sessoes_aluno_ra ON portal_sessoes_aluno(ra);
 CREATE INDEX IF NOT EXISTS idx_portal_sessoes_aluno_expira ON portal_sessoes_aluno(expira_em);
+
+-- "Manter conectado" por aparelho: só o hash do identificador aleatório e o vencimento absoluto (10 dias).
+-- Só uma sessão aberta por código cria lembrete; "Sair" apaga o lembrete daquela sessão.
+CREATE TABLE IF NOT EXISTS portal_lembretes (
+  id_hash TEXT PRIMARY KEY,
+  ra TEXT NOT NULL,
+  criado_em TEXT NOT NULL,
+  expira_em TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_portal_lembretes_ra ON portal_lembretes(ra);
 
 -- Pedido de correção de cadastro: enquanto PENDENTE, o aluno não entra no portal.
 CREATE TABLE IF NOT EXISTS portal_solicitacoes (

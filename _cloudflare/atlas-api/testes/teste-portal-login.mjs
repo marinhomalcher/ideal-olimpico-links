@@ -27,19 +27,23 @@ const envAtlas = { DB: { prepare: q => stmt(q), batch: async ops => { for (const
 function limitador(teto) { const usos = new Map(); return { async limit({ key }) { const n = (usos.get(key) || 0) + 1; usos.set(key, n); return { success: n <= teto }; } }; }
 const envProxy = { PORTAL_BACKEND: 'atlas', ATLAS_API_URL: 'https://atlas-api.exemplo.workers.dev', PORTAL_ATLAS_SECRET: SEGREDO, PORTAL_RATE_KEY_SECRET: 'rate-teste',
   PORTAL_LOGIN_LIMITER: limitador(50), PORTAL_LOGIN_IP_LIMITER: limitador(500), PORTAL_SESSION_LIMITER: limitador(500), PORTAL_CATALOG_LIMITER: limitador(500), PORTAL_UPLOAD_LIMITER: limitador(5) };
-const paraAppsScript = [];
+const paraAppsScript = [], segundoPlano = [];
 globalThis.fetch = async (url, opts) => {
   const u = String(url);
   if (u.startsWith('https://script.google.com/')) { paraAppsScript.push(JSON.parse(opts.body).method); return new Response(JSON.stringify({ ok: true, data: 'apps-script' })); }
-  if (u.startsWith(envProxy.ATLAS_API_URL)) return atlas.fetch(new Request(u.replace(envProxy.ATLAS_API_URL, 'https://atlas-api.example'), opts), envAtlas, { waitUntil() {} });
+  if (u.startsWith(envProxy.ATLAS_API_URL)) return atlas.fetch(new Request(u.replace(envProxy.ATLAS_API_URL, 'https://atlas-api.example'), opts), envAtlas, { waitUntil(p) { segundoPlano.push(p); } });
   throw new Error('rede inesperada: ' + u);
 };
 async function portal(method, ...args) {
   const r = await proxy.fetch(new Request('https://w.test/api', { method: 'POST', headers: { Origin: 'https://idealolimpico.com.br', 'Content-Type': 'application/json', 'CF-Connecting-IP': '203.0.113.9' },
     body: JSON.stringify({ method, args }) }), envProxy);
-  return { status: r.status, ...(await r.json()) };
+  const corpo = await r.json();
+  await Promise.all(segundoPlano.splice(0));
+  return { status: r.status, ...corpo };
 }
 const codigoDoEmail = () => (/é: (\d{6})/.exec(emails.at(-1)?.text || '') || [])[1];
+// Os limites de pedidos usam o relógio real; entre etapas do teste, o "minuto de espera" é liberado assim.
+const liberar = () => db.exec('DELETE FROM login_rate_limits');
 const avancar = segundos => { envAtlas.ATLAS_AGORA_TESTE = new Date(Date.parse(envAtlas.ATLAS_AGORA_TESTE) + segundos * 1000).toISOString(); };
 
 /* ---------- migração ---------- */
@@ -85,21 +89,30 @@ r = await portal('autenticarAlunoCodigo', '99999', c1);
 ok('O mesmo código não vale duas vezes', !r.ok);
 
 // cinco erros apagam o código
-avancar(61); await portal('solicitarCodigoAluno', '99998');
+liberar(); avancar(61); await portal('solicitarCodigoAluno', '99998');
 const c2 = codigoDoEmail();
 for (let i = 0; i < 5; i++) await portal('autenticarAlunoCodigo', '99998', c2 === '000000' ? '111111' : '000000');
 r = await portal('autenticarAlunoCodigo', '99998', c2);
 ok('Depois de 5 erros o código deixa de valer', !r.ok);
-avancar(61); await portal('solicitarCodigoAluno', '99998');
+liberar(); avancar(61); await portal('solicitarCodigoAluno', '99998');
 const c4 = codigoDoEmail(), errado4 = c4 === '000000' ? '111111' : '000000';
 await Promise.all(Array.from({ length: 8 }, () => portal('autenticarAlunoCodigo', '99998', errado4)));
 r = await portal('autenticarAlunoCodigo', '99998', c4);
 ok('8 palpites simultâneos esgotam o código (no máximo 5 contam)', !r.ok);
-avancar(61); await portal('solicitarCodigoAluno', '99998');
+liberar(); avancar(61); await portal('solicitarCodigoAluno', '99998');
 const c3 = codigoDoEmail();
 avancar(601);
 r = await portal('autenticarAlunoCodigo', '99998', c3);
 ok('Código vencido (10 min): recusado', !r.ok);
+
+// Provedor de e-mail fora: a resposta continua igual à de uma matrícula inexistente.
+liberar(); avancar(61);
+const enviarOriginal = envAtlas.EMAIL.send;
+envAtlas.EMAIL.send = async () => { throw new Error('fora'); };
+const rFora = await portal('solicitarCodigoAluno', '99998');
+const rInexistente = await portal('solicitarCodigoAluno', '55554');
+envAtlas.EMAIL.send = enviarOriginal;
+ok('Envio falhou: mesma resposta de matrícula inexistente e o código daquela emissão é apagado', rFora.ok && rInexistente.ok && rFora.data.mensagem.replace('99998', 'X') === rInexistente.data.mensagem.replace('55554', 'X') && !db.prepare("SELECT 1 FROM portal_codigos WHERE ra='99998'").get(), JSON.stringify([rFora, rInexistente]).slice(0, 300));
 
 /* ---------- sessão, confirmação e sair ---------- */
 r = await portal('confirmarCadastroAluno', sessao, { emailPessoal: 'familia@example.com', cpf: '', whatsappAluno: '', responsavelNome: 'Responsável Fictício', responsavelVinculo: 'Mãe', responsavelWhatsapp: '(91) 99999-0000' });
@@ -120,25 +133,40 @@ ok('Sessão vence em 30 minutos parada', !r.ok && /sessão expirou/.test(r.error
 r = await portal('retomarSessaoAluno', chave);
 ok('Retoma pelo acesso lembrado: nova sessão', r.ok && r.data.status === 'OK' && r.data.sessao !== sessao && r.data.aluno.contatosConfirmadosNesteAno === true);
 const sessao2 = r.data.sessao;
+r = await portal('lembrarAcessoAluno', sessao2);
+ok('Sessão aberta pelo lembrete não cria nova chave (não estende os 10 dias)', !r.ok && /código enviado/.test(r.error), r.error);
+r = await portal('retomarSessaoAluno', 'L99998' + chave.slice(6));
+ok('Chave com outra matrícula na frente: recusada', !r.ok);
 r = await portal('retomarSessaoAluno', chave.slice(0, -1) + (chave.endsWith('0') ? '1' : '0'));
 ok('Chave adulterada: recusada', !r.ok && /acesso lembrado expirou/.test(r.error));
-avancar(10 * 86400 + 60);
-r = await portal('retomarSessaoAluno', chave);
-ok('Chave vencida (10 dias): recusada', !r.ok);
 
 /* ---------- correção de cadastro ---------- */
-avancar(-(10 * 86400 + 60));
 db.prepare("INSERT INTO portal_config (chave, valor) VALUES ('WHATSAPP_OLIMPIADAS', '91988887777')").run();
 r = await portal('solicitarAlteracaoCadastral', sessao2, 'Meu nome está errado');
 ok('Pedido de correção: protocolo, link do WhatsApp da equipe', r.ok && /^SC-\d{8}-\d{6}-[0-9A-F]{6}$/.test(r.data.protocolo) && r.data.whatsappUrl === 'https://wa.me/5591988887777' && r.data.whatsappConfigurado === true, JSON.stringify(r).slice(0, 300));
 ok('Pedido gravado como PENDENTE e sessões do aluno derrubadas', db.prepare("SELECT status FROM portal_solicitacoes WHERE ra='99999'").get().status === 'PENDENTE' && db.prepare("SELECT COUNT(*) AS n FROM portal_sessoes_aluno WHERE ra='99999'").get().n === 0);
 r = await portal('retomarSessaoAluno', chave);
-ok('Com correção pendente: CADASTRO_PENDENTE, sem sessão', r.ok && r.data.status === 'CADASTRO_PENDENTE' && !r.data.sessao);
+ok('Pedido de correção também apaga as chaves lembradas do aluno', !r.ok);
+liberar(); avancar(61); await portal('solicitarCodigoAluno', '99999');
+r = await portal('autenticarAlunoCodigo', '99999', codigoDoEmail());
+ok('Com correção pendente: CADASTRO_PENDENTE, sem sessão', r.ok && r.data.status === 'CADASTRO_PENDENTE' && !r.data.sessao, JSON.stringify(r));
 db.prepare("UPDATE portal_solicitacoes SET status='CONCLUIDA'").run();
-r = await portal('retomarSessaoAluno', chave);
+liberar(); avancar(61); await portal('solicitarCodigoAluno', '99999');
+r = await portal('autenticarAlunoCodigo', '99999', codigoDoEmail());
 ok('Correção concluída: volta a entrar', r.ok && r.data.status === 'OK');
-r = await portal('encerrarSessaoAluno', r.data.sessao);
+const sessao3 = r.data.sessao, chave3 = (await portal('lembrarAcessoAluno', sessao3)).data.chave;
+ok('Chave anterior não volta a valer; a nova vale', !(await portal('retomarSessaoAluno', chave)).ok && /^L99999/.test(chave3));
+r = await portal('encerrarSessaoAluno', sessao3);
+const depoisSair = await portal('retomarSessaoAluno', chave3);
+ok('Sair revoga a chave lembrada daquele aparelho', !depoisSair.ok);
 ok('Sair apaga a sessão', r.ok && db.prepare("SELECT COUNT(*) AS n FROM portal_sessoes_aluno WHERE ra='99999'").get().n === 0);
+
+liberar(); avancar(61); await portal('solicitarCodigoAluno', '99999');
+r = await portal('autenticarAlunoCodigo', '99999', codigoDoEmail());
+const chave4 = (await portal('lembrarAcessoAluno', r.data.sessao)).data.chave;
+avancar(10 * 86400 + 60);
+r = await portal('retomarSessaoAluno', chave4);
+ok('Chave vencida (10 dias): recusada', !r.ok);
 
 /* ---------- virada desligada ---------- */
 envProxy.PORTAL_BACKEND = '';
