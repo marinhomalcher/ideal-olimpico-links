@@ -189,7 +189,7 @@ async function encerrarSessaoAluno(ctx, [t]) {
   if (chave) {
     const idHash = await ctx.hash('lembrete:' + chave[3]);
     await db.batch([
-      db.prepare('UPDATE portal_sessoes_aluno SET lembrete_hash = NULL WHERE lembrete_hash = ?').bind(idHash),
+      db.prepare('UPDATE portal_sessoes_aluno SET lembrete_hash = NULL WHERE lembrete_hash = ? AND ra = ?').bind(idHash, chave[1]),
       db.prepare('DELETE FROM portal_lembretes WHERE id_hash = ? AND ra = ?').bind(idHash, chave[1])
     ]);
     return { ok: true };

@@ -75,7 +75,14 @@ function retomarAcessoLembrado(){
   }).retomarSessaoAluno(x.chave);
 }
 // "Sair" também revoga no servidor a chave de "manter conectado" deste aparelho, mesmo sem sessão ativa.
-function sairAluno(){const l=lerAcessoLembrado();if(l){try{google.script.run.encerrarSessaoAluno(l.chave);}catch(e){}}apagarAcessoLembrado();trocarAluno();}
+// A chave sai do aparelho na hora; a revogação no servidor tenta até 3 vezes e avisa se não for confirmada.
+function revogarLembradoNoServidor(chave,tentativa){
+  google.script.run.withSuccessHandler(()=>{}).withFailureHandler(()=>{
+    if(tentativa<3){setTimeout(()=>revogarLembradoNoServidor(chave,tentativa+1),3000*tentativa);return;}
+    msgLogin('warn','Você saiu deste aparelho, mas não conseguimos confirmar o encerramento do acesso lembrado no servidor. Se usou um aparelho compartilhado, entre e saia de novo quando a conexão voltar.');
+  }).encerrarSessaoAluno(chave);
+}
+function sairAluno(){const l=lerAcessoLembrado();apagarAcessoLembrado();trocarAluno();if(l)revogarLembradoNoServidor(l.chave,1);}
 
 // Login em duas etapas: matrícula → código de 6 dígitos no e-mail institucional.
 let matriculaLogin='',reenvioTimer=null,loginOcupado=false;

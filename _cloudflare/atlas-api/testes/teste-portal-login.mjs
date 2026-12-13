@@ -193,10 +193,18 @@ r = await portal('encerrarSessaoAluno', k6);
 ok('Sair sem sessão ativa revoga a chave pelo próprio valor dela', r.ok && !(await portal('retomarSessaoAluno', k6)).ok);
 r = await portal('encerrarSessaoAluno', 'L99999' + k6.slice(6));
 ok('Revogar com a matrícula trocada na chave não apaga nada de outro aluno', r.ok);
+liberar(); avancar(61); await portal('solicitarCodigoAluno', '99998');
+const s7 = (await portal('autenticarAlunoCodigo', '99998', codigoDoEmail())).data.sessao;
+const k7 = (await portal('lembrarAcessoAluno', s7)).data.chave;
+await portal('encerrarSessaoAluno', 'L99999' + k7.slice(6));
+ok('Chave com RA trocado preserva o vínculo com a sessão', !!db.prepare("SELECT lembrete_hash FROM portal_sessoes_aluno WHERE ra='99998' AND lembrete_hash IS NOT NULL").get());
+await portal('encerrarSessaoAluno', s7);
+ok('Depois, Sair pelo token revoga o lembrete certo', !(await portal('retomarSessaoAluno', k7)).ok);
 
-ok('Portal: Sair manda a chave lembrada ao servidor ANTES de apagá-la do aparelho',
-  /function sairAluno\(\)\{const l=lerAcessoLembrado\(\);if\(l\)\{try\{google\.script\.run\.encerrarSessaoAluno\(l\.chave\);\}catch\(e\)\{\}\}apagarAcessoLembrado\(\);trocarAluno\(\);\}/.test(fs.readFileSync(repo + 'inscricoes/portal.js', 'utf8')));
-
+{ const pj = fs.readFileSync(repo + 'inscricoes/portal.js', 'utf8');
+  ok('Portal: Sair lê a chave, limpa o aparelho na hora e revoga no servidor com até 3 tentativas e aviso',
+    /function sairAluno\(\)\{const l=lerAcessoLembrado\(\);apagarAcessoLembrado\(\);trocarAluno\(\);if\(l\)revogarLembradoNoServidor\(l\.chave,1\);\}/.test(pj) &&
+    /withFailureHandler\(\(\)=>\{\s*if\(tentativa<3\)/.test(pj) && /não conseguimos confirmar o encerramento/.test(pj)); }
 /* ---------- virada desligada ---------- */
 envProxy.PORTAL_BACKEND = '';
 envProxy.APPS_SCRIPT_PROD_EXEC_URL = 'https://script.google.com/macros/s/TESTE_ID/exec';
