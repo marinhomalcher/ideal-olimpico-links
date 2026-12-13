@@ -11,7 +11,7 @@
 
   // 13/12/2026: no endereço próprio do portal, login, retomar e sair vão para /api/ do mesmo endereço (cookie HttpOnly
   // de 30 dias, só se marcar "Manter conectado"). O resto continua no servidor de sempre, com o token da aba.
-  const PROPRIO = location.hostname === 'atlas.provasideal.com.br';   // idealolimpico.com.br entra quando o DNS dele estiver na Cloudflare
+  const PROPRIO = location.hostname === 'atlas.provasideal.com.br' || location.hostname === 'idealolimpico.com.br';   // as duas com /api/* no Worker
   const LOCAIS = ['/api/adm/login', '/api/adm/retomar', '/api/adm/sair'];
   function base(path) { return PROPRIO && LOCAIS.includes(path) ? '' : API; }
   function getToken() { try { return sessionStorage.getItem(TOKEN_KEY) || ''; } catch { return ''; } }

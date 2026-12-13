@@ -52,6 +52,7 @@ const browser = await chromium.launch();
 const ctx = await browser.newContext();
 await ctx.route(ORIGEM + '/**', route => {
   const u = new URL(route.request().url());
+  if (u.pathname.startsWith('/api/')) return api(route);   // desde 13/12/2026 idealolimpico.com.br/api/* é o Worker
   let f = u.pathname.slice(1);
   if (f === '' || f.endsWith('/')) f += 'index.html';
   const p = RAIZ + f;
@@ -62,7 +63,7 @@ await ctx.route(ORIGEM + '/**', route => {
   return route.fulfill({ status: 200, contentType: tipos[f.split('.').pop()] || 'application/octet-stream', body: fs.readFileSync(p) });
 });
 let sairStatus = 200;
-await ctx.route('https://atlas-api.marinhomalcher.workers.dev/**', route => {
+function api(route) {
   const req = route.request(); const u = new URL(req.url());
   chamadas.push(req.method() + ' ' + u.pathname + ' ' + (req.headers().authorization || ''));
   if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: { 'access-control-allow-origin': ORIGEM, 'access-control-allow-headers': 'authorization,content-type', 'access-control-allow-methods': 'GET,POST' } });
@@ -73,7 +74,8 @@ await ctx.route('https://atlas-api.marinhomalcher.workers.dev/**', route => {
   if (u.pathname === '/api/adm/login') return route.fulfill({ status: 200, contentType: 'application/json', headers: cors, body: JSON.stringify({ ok: true, token: 'tok-teste', email: 'adm@grupoideal.com.br' }) });
   if (u.pathname === '/api/adm/sair') return route.fulfill({ status: sairStatus, contentType: 'application/json', headers: cors, body: JSON.stringify(sairStatus === 200 ? { ok: true } : { ok: false, error: 'Sessão expirada. Entre novamente.' }) });
   return route.fulfill({ status: 404, contentType: 'application/json', headers: cors, body: '{"ok":false}' });
-});
+}
+await ctx.route('https://atlas-api.marinhomalcher.workers.dev/**', api);
 let googleCallback = null;
 await ctx.route('https://accounts.google.com/**', route => route.fulfill({ status: 200, contentType: 'application/javascript', headers: { 'access-control-allow-origin': '*' },
   body: 'window.google={accounts:{id:{initialize(o){window.__gsiInit=o},renderButton(el){const b=document.createElement("button");b.id="gsi-falso";b.textContent="Fazer login com o Google";b.addEventListener("click",()=>window.__gsiInit.callback({credential:"cred-teste"}));el.append(b)},disableAutoSelect(){window.__gsiOff=true}}}}' }));
