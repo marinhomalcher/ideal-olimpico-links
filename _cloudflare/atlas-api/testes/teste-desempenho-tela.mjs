@@ -54,7 +54,7 @@ async function api(path, method = 'GET', body, token = 'adm-token', contentType 
 }
 const alunos = [];
 for (let i = 0; i < 6; i++) alunos.push({ ra: String(20000 + i), nome: 'Aluno Fictício ' + ['Ana', 'Bruno', 'Carla', 'Davi', 'Elisa', 'Fábio'][i], unidade: 'BC', segmento: 'EM', serie: '3ª Série', codigo: '3EMA' });
-ok('Alunos fictícios importados', (await api('/api/adm/redacao/alunos/importar', 'POST', { ano: 2026, alunos })).status === 200);
+ok('Alunos fictícios importados', (await api('/api/adm/alunos/importar', 'POST', { ano: 2026, alunos })).status === 200);
 
 const atlas = repo + 'atlas/';
 const server = http.createServer((req, res) => {

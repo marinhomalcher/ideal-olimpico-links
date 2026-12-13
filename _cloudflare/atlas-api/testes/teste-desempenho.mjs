@@ -78,7 +78,7 @@ ok('Encerramento do ano apaga também os gabaritos', /desempenho_gabaritos WHERE
 /* ---------- alunos fictícios ---------- */
 const alunos = [];
 for (let i = 0; i < 4; i++) alunos.push({ ra: String(20000 + i), nome: 'Aluno Fictício ' + i, unidade: 'BC', segmento: 'EM', serie: '3ª Série', codigo: '3EMA' });
-let r = await adm('/api/adm/redacao/alunos/importar', 'POST', { ano: 2026, alunos });
+let r = await adm('/api/adm/alunos/importar', 'POST', { ano: 2026, alunos });
 ok('Alunos fictícios importados', r.status === 200, r.data.error);
 r = await adm('/api/adm/desempenho/alunos');
 ok('ADM lista os alunos com unidade e turma (para casar nomes de arquivo)', r.status === 200 && r.data.alunos.length === 4 && r.data.alunos[0].unidade === 'BC' && r.data.alunos[0].codigo === '3EMA', JSON.stringify(r.data.alunos?.[0]));
