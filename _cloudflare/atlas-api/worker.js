@@ -9,6 +9,7 @@ import { listarPessoas, salvarPessoa } from './pessoas.js';
 import { tabelaDeCodigos, codificarNomes, origemDoSegredo } from './codigo-supervisor.js';
 import { rotaPessoasPlanilha } from './pessoas-planilha.js';
 import { rotaAlunosAdm, rotaAlunosPortal } from './alunos.js';
+import { rotaOlimpiadasAdm, catalogoPublico, rotaCatalogoPortal } from './olimpiadas.js';
 import { rotaCalendarioAdm } from './calendario.js';
 import { rotaProvasAdm, provaDaSelecao, provasAbertasDaDisciplina, provaParaNovaSelecao, ligarSelecao, desligarSelecao, fecharProvaSeCompleta, aoDevolverSelecao, entregarProva } from './provas.js';
 import { indiceDe, procurar } from './semelhanca.js';
@@ -256,7 +257,7 @@ async function sessaoAtual(request, env, tipo) {
   const compartilhada = path === '/api/adm/sessao' || path === '/api/adm/sair' ||
     (request.method === 'GET' && path === '/api/adm/redacao/turmas') ||
     (request.method === 'GET' && /^\/api\/adm\/redacao\/lotes\/\d+\/pdf$/.test(path));
-  const portalNecessario = /^\/api\/adm\/(alunos|desempenho)(\/|$)/.test(path) ? 'olimpiadas' : 'atlas';
+  const portalNecessario = /^\/api\/adm\/(alunos|desempenho|olimpiadas)(\/|$)/.test(path) ? 'olimpiadas' : 'atlas';
   if (!compartilhada && row.portal !== portalNecessario) {
     throw new HttpError(403, 'Operação indisponível neste portal.');
   }
@@ -2836,7 +2837,7 @@ async function rotasSelecoesAdm(request, env, path, url, sessao) {
 // Guarda as tabelas de conteúdo e cadastro; não guarda sessões nem códigos de login.
 // As imagens já ficam no R2 e não são copiadas de novo.
 const TABELAS_BACKUP = ['meta', 'usuarios', 'retiradas', 'grupos', 'grupo_versoes', 'itens', 'item_versoes', 'revisoes', 'consertos', 'reservas', 'selecoes', 'selecao_itens', 'eventos',
-  'redacao_turmas', 'redacao_alunos', 'redacao_equipe', 'redacao_professor_turmas', 'redacao_digitalizador_unidades', 'redacao_importacoes', 'redacao_lotes', 'redacao_paginas', 'redacao_correcoes', 'coordenadores', 'redacao_envios', 'desempenho_documentos', 'desempenho_gabaritos', 'alunos', 'provas', 'prova_disciplinas', 'professor_series', 'dias_nao_uteis', 'avaliacao_professores', 'avaliacao_visualizacoes', 'avaliacao_pedidos', 'avaliacao_mensagens', 'avaliacao_votos', 'repetidas_ignoradas'];
+  'redacao_turmas', 'redacao_alunos', 'redacao_equipe', 'redacao_professor_turmas', 'redacao_digitalizador_unidades', 'redacao_importacoes', 'redacao_lotes', 'redacao_paginas', 'redacao_correcoes', 'coordenadores', 'redacao_envios', 'desempenho_documentos', 'desempenho_gabaritos', 'alunos', 'provas', 'prova_disciplinas', 'professor_series', 'dias_nao_uteis', 'avaliacao_professores', 'avaliacao_visualizacoes', 'avaliacao_pedidos', 'avaliacao_mensagens', 'avaliacao_votos', 'repetidas_ignoradas', 'olimp_grupos', 'olimp_olimpiadas', 'olimp_competicoes', 'olimp_elegiveis'];
 const MANTER_BACKUPS = 60;
 
 async function fazerBackup(env, origem) {
@@ -3782,6 +3783,8 @@ async function rotasAdm(request, env, path) {
   if (redacaoAdm) return redacaoAdm;
   const alunosAdm = await rotaAlunosAdm(request, env, path, { readJson, hojeSP, registrar, sessao });
   if (alunosAdm) return alunosAdm;
+  const olimpiadasAdm = await rotaOlimpiadasAdm(request, env, path, { readJson, registrar, sessao });
+  if (olimpiadasAdm) return olimpiadasAdm;
   if (path === '/api/adm/imagens' && request.method === 'POST') return await receberImagem(request, env, sessao.email);
   if (path === '/api/adm/imagens/migrar' && request.method === 'POST') return await migrarImagensAntigas(env, sessao);
   if (path === '/api/adm/imagens/situacao' && request.method === 'GET') {
@@ -3951,6 +3954,18 @@ export default {
         if (!portalConfigurado(env)) throw new HttpError(503, 'Indisponível.');
         await conferirSegredoPortal(request, env);
         return reply(await rotaAlunosPortal(env, url.pathname, await readJson(request, 4096), hojeSP), 200, null);
+      }
+      if (url.pathname === '/api/portal/catalogo' && request.method === 'GET') {
+        // Catálogo das Olimpíadas (etapa 1, 13/12/2026): público e só leitura, para o portal das Olimpíadas.
+        if (origin && portalDaOrigem(request) !== 'olimpiadas') throw new HttpError(403, 'Origem não permitida.');
+        return reply(await catalogoPublico(env), 200, origin);
+      }
+      if ((url.pathname === '/api/portal/catalogo/validar' || url.pathname === '/api/portal/catalogo/literatura') && request.method === 'POST') {
+        // Série, elegíveis e idade do aluno: só servidor a servidor, com o segredo do portal (o RA nunca vem do navegador).
+        if (origin) throw new HttpError(403, 'Origem não permitida.');
+        if (!portalConfigurado(env)) throw new HttpError(503, 'Indisponível.');
+        await conferirSegredoPortal(request, env);
+        return reply(await rotaCatalogoPortal(env, url.pathname, await readJson(request, 1024)), 200, null);
       }
       if (url.pathname === '/api/portal/aviso-aluno' && request.method === 'POST') {
         if (origin) throw new HttpError(403, 'Origem não permitida.');
