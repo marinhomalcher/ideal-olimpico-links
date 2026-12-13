@@ -79,7 +79,7 @@ async function call(path, { method = 'GET', body, token, origin = ORIGIN, ctype 
 db.exec("UPDATE usuarios SET papel='supervisor' WHERE nome='Márcio Alex'");
 const lastCode=()=>mails.at(-1)?.codigo;
 let r = await call('/api/saude');
-ok('Schema 32 no schema.sql completo', r.data.schema === "32", r.data.schema);
+ok('Schema 33 no schema.sql completo', r.data.schema === "33", r.data.schema);
 // admin: só @grupoideal.com.br
 r = await call('/api/adm/login', { method: 'POST', body: { credential: await jwt({}) } }); const token=r.data.token;
 // 13/12/2026: sessão presa ao portal — o token de um portal não vale no outro; sessão sem portal não vale
