@@ -147,6 +147,12 @@ for (const f of fs.readdirSync(REPO + 'atlas').filter(f => /^admin.*\.html$/.tes
   x = await proprio('/api/adm/retomar', { cookie: c1 });
   ok('Retomar no último minuto dá só esse minuto', x.status === 200 && x.data.expira_em === fim, x.data?.expira_em + ' vs ' + fim);
   ok('Sair de outra origem sem sessão não revoga nada', (await proprio('/api/adm/sair', { cookie: c1, origin: 'https://idealolimpico.com.br' })).status !== 200 && db.prepare('SELECT COUNT(*) n FROM adm_lembretes').get().n === 1);
+  // revisão do ChatGPT: sair pelo ATLAS não derruba a sessão das Olimpíadas, mesmo com o Bearer dela enviado por engano
+  { const tO = (await call('/api/adm/login', { method: 'POST', origin: 'https://idealolimpico.com.br', body: { credential: await jwt({}) } })).data.token;
+    const c2 = await novoLembrete();
+    const res = await worker.fetch(new Request(A + '/api/adm/sair', { method: 'POST', headers: { Origin: A, Cookie: c2, Authorization: 'Bearer ' + tO, 'Content-Type': 'application/json' }, body: '{}' }), env);
+    ok('Sair pelo ATLAS revoga o lembrete do ATLAS', res.status === 200 && (await proprio('/api/adm/retomar', { cookie: c2 })).status === 401);
+    ok('Sair pelo ATLAS preserva a sessão das Olimpíadas (Bearer dela enviado por engano)', (await call('/api/adm/sessao', { token: tO, origin: 'https://idealolimpico.com.br' })).status === 200); }
   db.exec('DELETE FROM adm_lembretes');
 }
 

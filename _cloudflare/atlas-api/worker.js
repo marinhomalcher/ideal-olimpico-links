@@ -4045,7 +4045,7 @@ export default {
         await apagarLembrete(request, env);
         const auth = request.headers.get('Authorization') || '';
         const tk = auth.startsWith('Bearer ') ? auth.slice(7).trim() : '';
-        if (tk && tk.length <= 200) await env.DB.prepare("DELETE FROM sessoes WHERE token_hash = ? AND tipo = 'adm'").bind(await sha256Hex(tk)).run();
+        if (tk && tk.length <= 200) await env.DB.prepare("DELETE FROM sessoes WHERE token_hash = ? AND tipo = 'adm' AND portal = ?").bind(await sha256Hex(tk), portalDoProprioEndereco(request)).run();
         const r = reply({ ok: true }, 200, origin); r.headers.append('Set-Cookie', cookieLembrar('', 0)); return r;
       }
       if (url.pathname === '/api/adm/retomar' && request.method === 'POST') {
