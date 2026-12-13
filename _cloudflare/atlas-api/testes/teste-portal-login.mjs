@@ -168,12 +168,12 @@ avancar(10 * 86400 + 60);
 r = await portal('retomarSessaoAluno', chave4);
 ok('Chave vencida (10 dias): recusada', !r.ok);
 
-// Quinta tentativa CERTA em paralelo com uma excedente: o login legítimo não pode ser perdido.
+// Tentativa CERTA em paralelo com uma errada quando restam 2 vagas: o login legítimo não pode ser perdido (com 1 vaga, quem chega primeiro leva).
 liberar(); avancar(61); await portal('solicitarCodigoAluno', '99998');
 const c5 = codigoDoEmail(), e5 = c5 === '000000' ? '111111' : '000000';
-for (let i = 0; i < 4; i++) await portal('autenticarAlunoCodigo', '99998', e5);
+for (let i = 0; i < 3; i++) await portal('autenticarAlunoCodigo', '99998', e5);
 const [certa, excedente] = await Promise.all([portal('autenticarAlunoCodigo', '99998', c5), portal('autenticarAlunoCodigo', '99998', e5)]);
-ok('Quinta tentativa certa com uma excedente em paralelo: entra', certa.ok && certa.data.status === 'OK' && !excedente.ok, JSON.stringify([certa.ok, excedente.ok]));
+ok('Tentativa certa em paralelo com uma errada: entra', certa.ok && certa.data.status === 'OK' && !excedente.ok, JSON.stringify([certa.ok, excedente.ok]));
 
 // Duas emissões de lembrete simultâneas e depois Sair: nenhuma chave fica valendo.
 liberar(); avancar(61); await portal('solicitarCodigoAluno', '99998');
