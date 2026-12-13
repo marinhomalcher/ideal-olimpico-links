@@ -55,7 +55,7 @@ const HTML_DA_TELA=`<p class="status" id="app-status" role="status"></p>
 <p class="status error" id="i-edit-erro" role="alert"></p>
 <div class="insp-acoes"><button type="button" class="btn p" id="i-salvar">Salvar a correção</button><button type="button" class="btn" id="i-cancelar">Cancelar</button></div>
 </div>
-<div class="insp-acoes" id="i-acoes"><button type="button" class="btn v" id="i-aprovar">✓ Aprovar e ver a próxima</button><button type="button" class="btn r" id="i-ressalva">⚠ Aprovar com ressalva</button><button type="button" class="btn x" id="i-eliminar" hidden>🗑 Eliminar — não entra no banco</button><button type="button" class="btn" id="i-tirar">✋ Editar à mão — vai para inserir à mão</button><button type="button" class="btn" id="i-editar">✎ Editar</button><button type="button" class="btn" id="i-fora" hidden>✓ Já inseri por fora</button><span class="espaco"></span><button type="button" class="btn" id="i-ant" title="Seta ←">← Anterior</button><button type="button" class="btn" id="i-prox" title="Seta →">Próxima →</button></div>
+<div class="insp-acoes" id="i-acoes"><button type="button" class="btn v" id="i-aprovar">✓ Aprovar e ver a próxima</button><button type="button" class="btn r" id="i-ressalva">⚠ Aprovar com ressalva</button><button type="button" class="btn x" id="i-eliminar" hidden>🗑 Eliminar — não entra no banco</button><button type="button" class="btn" id="i-tirar">✋ Editar à mão — vai para inserir à mão</button><button type="button" class="btn" id="i-editar">✎ Editar</button><button type="button" class="btn" id="i-salvar-lado" disabled title="Salva a edição aberta">💾 Salvar a correção</button><button type="button" class="btn" id="i-fora" hidden>✓ Já inseri por fora</button><span class="espaco"></span><button type="button" class="btn" id="i-ant" title="Seta ←">← Anterior</button><button type="button" class="btn" id="i-prox" title="Seta →">Próxima →</button></div>
 </div>
 <div class="filtros" role="tablist"><button type="button" class="f on" data-f="faltam" id="f-faltam">Faltam</button><button type="button" class="f" data-f="direto">Só as diretas</button><button type="button" class="f" data-f="aviso">Só com aviso</button><button type="button" class="f" data-f="manual">Só manuais</button><button type="button" class="f" data-f="feitas" id="f-feitas">Já aprovadas</button><button type="button" class="f" data-f="eliminadas" id="f-eliminadas">Eliminadas</button><button type="button" class="f" id="f-repetida" data-f="repetida" hidden>Só as que já estão no banco</button><button type="button" class="f" data-f="todas">Todas</button></div>
 <p class="obs" id="f-escondidas" hidden></p>
@@ -477,7 +477,7 @@ function abrirEdicao(){
   $('#ed-referencia').value=q.dados.referencia||'';
   $('#ed-gabarito').value=q.dados.gabarito||'';
   $('#i-edit-erro').textContent='';
-  EDITANDO=true;$('#i-edit').hidden=false;$('#i-edit').scrollIntoView({block:'nearest'});
+  EDITANDO=true;$('#i-edit').hidden=false;$('#i-salvar-lado').disabled=false;$('#i-edit').scrollIntoView({block:'nearest'});
   for(const b of ['#i-aprovar','#i-ressalva','#i-tirar','#i-editar','#i-ant','#i-prox'])$(b).disabled=true;
 }
 /* ---- Aprovar com ressalva (29/11/2026): a questão sobe com um aviso em destaque para o Supervisor ---- */
@@ -511,7 +511,7 @@ function confirmarRessalva(){
   fecharRessalva();aprovarAtual(foto);
 }
 function fecharEdicao(){
-  EDITANDO=false;const caixa=$('#i-edit');if(caixa)caixa.hidden=true;
+  EDITANDO=false;$('#i-salvar-lado').disabled=true;const caixa=$('#i-edit');if(caixa)caixa.hidden=true;
   fecharRessalva();for(const b of ['#i-aprovar','#i-ressalva','#i-tirar','#i-editar','#i-ant','#i-prox']){const el=$(b);if(el)el.disabled=false}
 }
 function salvarEdicao(){
@@ -785,7 +785,7 @@ function iniciarLote(){
   $('#ress-ok').addEventListener('click',confirmarRessalva);
   $('#ress-cancelar').addEventListener('click',fecharRessalva);
   $('#i-editar').addEventListener('click',abrirEdicao);
-  $('#i-salvar').addEventListener('click',salvarEdicao);
+  $('#i-salvar').addEventListener('click',salvarEdicao);$('#i-salvar-lado').addEventListener('click',()=>{if(EDITANDO)salvarEdicao()});
   $('#i-cancelar').addEventListener('click',fecharEdicao);
   $('#i-aprovar').addEventListener('click',()=>aprovarAtual());$('#desfazer-btn').addEventListener('click',desfazer);
   $('#i-tirar').addEventListener('click',tirarAtual);
