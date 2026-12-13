@@ -103,7 +103,9 @@
 
   /* ---------- formulário da edição ---------- */
   function opcoesSerie(sel) { sel.replaceChildren(el('option', { value: '', textContent: '—' }), ...dados.series.map((s, i) => el('option', { value: String(i + 1), textContent: s }))); }
+  let leituraEdicao = 0, elegiveisOriginais = '';
   async function abrirComp(c) {
+    const leitura = ++leituraEdicao;
     if (!dados.olimpiadas.length) { msg('#msg', 'Cadastre primeiro a olimpíada (lateral, “+ Nova olimpíada”).', 'erro'); return; }
     editando = c || null;
     $('#dlgCompTitulo').textContent = c ? 'Editar edição · ' + c.id : 'Nova edição';
@@ -116,8 +118,19 @@
     v('#cValor', c && c.valor ? String(c.valor).replace('.', ',') : ''); v('#cSerieMin', c && c.serie_min); v('#cSerieMax', c && c.serie_max);
     v('#cIdadeMin', c && c.idade_min); v('#cIdadeMax', c && c.idade_max); v('#cObra', c && c.obra_tema); v('#cAutoria', c && c.autoria); v('#cObs', c && c.observacoes);
     $('#cClassif').checked = !!(c && c.exige_classificacao); $('#cEquipe').checked = !!(c && c.equipe);
-    $('#cEleg').value = '';
-    if (c && c.exige_classificacao) { try { const r = await api('/api/adm/olimpiadas/competicoes/' + encodeURIComponent(c.id) + '/elegiveis'); $('#cEleg').value = r.elegiveis.map(e => e.ra).join('\n'); } catch {} }
+    let lista = '';
+    if (c) {
+      try {
+        const r = await api('/api/adm/olimpiadas/competicoes/' + encodeURIComponent(c.id) + '/elegiveis');
+        lista = r.elegiveis.map(e => e.ra).join('\n');
+      } catch {
+        if (leitura === leituraEdicao) msg('#msg', 'Não foi possível carregar os elegíveis. Abra a edição novamente.', 'erro');
+        return;
+      }
+    }
+    if (leitura !== leituraEdicao) return;
+    elegiveisOriginais = lista;
+    $('#cEleg').value = lista;
     $('#cElegBox').hidden = !$('#cClassif').checked;
     msg('#cMsg', '');
     $('#dlgComp').showModal();
@@ -133,7 +146,7 @@
       dados = await api('/api/adm/olimpiadas/competicoes', { method: 'POST', body: corpo });
       const salvo = dados.salvo;
       editando = dados.competicoes.find(x => x.id === salvo) || editando; desenhar();
-      if (corpo.exige_classificacao) dados = await api('/api/adm/olimpiadas/competicoes/' + encodeURIComponent(salvo) + '/elegiveis', { method: 'POST', body: { ras: $('#cEleg').value } });
+      if (corpo.exige_classificacao && $('#cEleg').value !== elegiveisOriginais) dados = await api('/api/adm/olimpiadas/competicoes/' + encodeURIComponent(salvo) + '/elegiveis', { method: 'POST', body: { ras: $('#cEleg').value } });
       $('#dlgComp').close(); msg('#msg', 'Edição ' + salvo + ' salva.', 'ok'); desenhar();
     } catch (e) { msg('#cMsg', e.message, 'erro'); }
     finally { b.disabled = false; }

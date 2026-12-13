@@ -97,6 +97,11 @@ await page.waitForFunction(() => /salva/.test(document.querySelector('#msg').tex
 ok('Editar e salvar com RA válido grava o elegível', db.prepare('SELECT ra FROM olimp_elegiveis').get()?.ra === '99999');
 ok('Lista mostra ABERTA, prazo, valor do grupo e classificados', /ABERTA/.test(await linha.textContent()) && /28\/02\/2027/.test(await linha.textContent()) && /R\$\s?30,00 \(grupo\)/.test(await linha.textContent()) && /classificados: 1/.test(await linha.textContent()), await linha.textContent());
 
+await page.route('**/elegiveis', route => route.fulfill({status:503,contentType:'application/json',body:'{}'}));
+await linha.locator('button', { hasText: 'Editar' }).click();
+await page.waitForFunction(() => document.querySelector('#msg').textContent.includes('carregar os elegíveis'));
+ok('Falha ao carregar elegíveis preserva a lista e impede a edição', !(await page.isVisible('#dlgComp')) && db.prepare('SELECT ra FROM olimp_elegiveis').get()?.ra === '99999');
+await page.unroute('**/elegiveis');
 const caixa = async t => linha.locator('button', { hasText: t }).boundingBox();
 const antes = await caixa('Retirar');
 await linha.locator('button', { hasText: 'Encerrar' }).click();

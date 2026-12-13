@@ -183,6 +183,24 @@ ok('Aluno fora do cadastro: 404', r.status === 404);
 /* ---------- registro ---------- */
 ok('Mudanças ficam no registro de eventos', db.prepare("SELECT COUNT(*) AS n FROM eventos WHERE acao LIKE 'olimpiadas_%'").get().n >= 10);
 
+db.prepare("UPDATE olimp_competicoes SET exige_classificacao=1 WHERE id='LIT-POESIA'").run();
+await api('/api/adm/olimpiadas/competicoes/LIT-POESIA/elegiveis', 'POST', { ras: '99999' });
+for (const ras of [null, undefined]) {
+  r = await api('/api/adm/olimpiadas/competicoes/LIT-POESIA/elegiveis', 'POST', { ras });
+  ok('Lista ausente ou nula é rejeitada', r.status === 400);
+}
+for (const ra of ['99998', '99999']) {
+  r = await servidor('/api/portal/catalogo/literatura', { ra });
+  ok('Literatura respeita classificação: ' + ra, r.status === 200 && r.data.opcoes.some(c => c.id === 'LIT-POESIA') === (ra === '99999'));
+}
+const listaGrande = Array.from({length: 5000}, (_, i) => String(100000000000000 + i));
+const inserirAluno = db.prepare("INSERT INTO alunos (ra,nome,unidade,serie,turma,segmento,ano) VALUES (?, 'Fictício','BC','7º ANO','7EFA','EF2',2027)");
+for (const ra of listaGrande) inserirAluno.run(ra);
+const caminhoLista = '/api/adm/olimpiadas/competicoes/LIT-POESIA/elegiveis';
+r = await api(caminhoLista, 'POST', {ras: listaGrande.join('\n')});
+ok('5.000 RAs de 15 dígitos substituem a lista inteira', r.status === 200 && db.prepare("SELECT COUNT(*) AS n FROM olimp_elegiveis WHERE competicao_id='LIT-POESIA'").get().n === 5000);
+r = await api(caminhoLista, 'POST', {ras: 'é'.repeat(50000)});
+ok('Limite do corpo conta bytes UTF-8', r.status === 413);
 const falhas = results.filter(x => x[0] !== 'OK');
 for (const [s, n, e] of results) console.log(s, n, s === 'OK' ? '' : e);
 console.log(falhas.length ? `${falhas.length} falha(s)` : `TODOS OK (${results.length})`);

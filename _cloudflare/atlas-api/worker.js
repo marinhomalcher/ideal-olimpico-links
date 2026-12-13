@@ -132,8 +132,25 @@ async function readJson(request, maxBytes = MAX_BODY_BYTES) {
   if (!request.headers.get('Content-Type')?.toLowerCase().startsWith('application/json')) {
     throw new HttpError(415, 'Formato inválido.');
   }
-  const text = await request.text();
-  if (text.length > maxBytes) throw new HttpError(413, 'Dados grandes demais.');
+  if (Number(request.headers.get('Content-Length')) > maxBytes) throw new HttpError(413, 'Dados grandes demais.');
+  const reader = request.body?.getReader();
+  const decoder = new TextDecoder();
+  let bytes = 0, text = '';
+  if (reader) {
+    try {
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        bytes += value.byteLength;
+        if (bytes > maxBytes) {
+          await reader.cancel();
+          throw new HttpError(413, 'Dados grandes demais.');
+        }
+        text += decoder.decode(value, { stream: true });
+      }
+      text += decoder.decode();
+    } finally { reader.releaseLock(); }
+  }
   let data;
   try { data = JSON.parse(text); } catch { throw new HttpError(400, 'Dados inválidos.'); }
   if (!data || typeof data !== 'object' || Array.isArray(data)) throw new HttpError(400, 'Dados inválidos.');

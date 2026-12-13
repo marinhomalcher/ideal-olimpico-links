@@ -141,11 +141,17 @@ function paraPortal(c, olimp, grupo, ms) {
 }
 /* Catálogo visível no portal: grupos exibidos, olimpíadas exibidas, competições não retiradas e com prova ainda por vir. */
 export async function catalogoPublico(env) {
-  const { grupos, olimpiadas, competicoes } = await carregar(env);
   const ms = agoraMs(env);
-  const gMap = new Map(grupos.filter(g => g.exibir).map(g => [g.id, g]));
-  const oMap = new Map(olimpiadas.filter(o => o.exibir && gMap.has(o.grupo_id)).map(o => [o.id, o]));
-  const itens = competicoes.filter(c => !c.retirada_em && oMap.has(c.olimpiada_id) && visivelHoje(c, ms))
+  const [grupos, olimpiadas, competicoes] = await Promise.all([
+    env.DB.prepare('SELECT id, nome, subtitulo, filtro, ordem, valor_padrao FROM olimp_grupos WHERE exibir = 1 ORDER BY ordem, id').all(),
+    env.DB.prepare('SELECT o.id, o.grupo_id, o.sigla, o.nome FROM olimp_olimpiadas o JOIN olimp_grupos g ON g.id = o.grupo_id WHERE o.exibir = 1 AND g.exibir = 1').all(),
+    env.DB.prepare(`SELECT c.* FROM olimp_competicoes c
+      JOIN olimp_olimpiadas o ON o.id = c.olimpiada_id JOIN olimp_grupos g ON g.id = o.grupo_id
+      WHERE c.retirada_em IS NULL AND o.exibir = 1 AND g.exibir = 1 AND (c.data_prova IS NULL OR c.data_prova >= ?)`).bind(hojeBelem(ms)).all()
+  ]);
+  const gMap = new Map(grupos.results.map(g => [g.id, g]));
+  const oMap = new Map(olimpiadas.results.filter(o => gMap.has(o.grupo_id)).map(o => [o.id, o]));
+  const itens = competicoes.results.filter(c => oMap.has(c.olimpiada_id))
     .map(c => { const o = oMap.get(c.olimpiada_id); return paraPortal(c, o, gMap.get(o.grupo_id), ms); });
   const home = [...gMap.values()].map(g => {
     const l = itens.filter(c => c.grupoId === g.id);
@@ -165,7 +171,10 @@ export async function rotaCatalogoPortal(env, path, body) {
   const { competicoes: lista } = await catalogoPublico(env);
   if (path === '/api/portal/catalogo/literatura') {
     const opcoes = [];
+    const classificadas = await env.DB.prepare('SELECT competicao_id FROM olimp_elegiveis WHERE ra = ?').bind(ra).all();
+    const elegivel = new Set(classificadas.results.map(e => e.competicao_id));
     for (const c of lista.filter(x => x.grupoId === 'LITERATURA')) {
+      if (c.exigeClassificacao && !elegivel.has(c.id)) continue;
       const linha = await env.DB.prepare('SELECT data_prova, prazo_oficial, idade_max FROM olimp_competicoes WHERE id = ?').bind(c.id).first();
       const idade = idadeEm(aluno.nascimento, linha.data_prova || linha.prazo_oficial || hojeBelem(agoraMs(env)));
       if (idade === null) erro(400, 'A data de nascimento cadastrada não pôde ser validada.');
@@ -297,7 +306,7 @@ export async function rotaOlimpiadasAdm(request, env, path, { readJson, registra
       return { ok: true, competicao: comp.id, elegiveis: r.results };
     }
     if (request.method !== 'POST') erro(405, 'Método não permitido.');
-    const b = await readJson(request, 64 * 1024);
+    const b = await readJson(request, m[2] === 'elegiveis' ? 96 * 1024 : 64 * 1024);
     if (m[2] === 'situacao') {
       if (!SITUACOES.includes(b.situacao)) erro(400, 'Situação inválida.');
       if (comp.retirada_em) erro(409, 'Restaure a competição antes de mudar a situação.');
@@ -308,7 +317,8 @@ export async function rotaOlimpiadasAdm(request, env, path, { readJson, registra
       await env.DB.prepare('UPDATE olimp_competicoes SET retirada_em = NULL WHERE id = ?').bind(comp.id).run();
     } else {
       /* Lista de classificados: RAs separados por espaço, vírgula ou linha; substitui a lista anterior. */
-      const ras = [...new Set(String(b.ras ?? '').split(/[\s,;]+/).map(s => s.trim()).filter(Boolean))];
+      if (typeof b.ras !== 'string') erro(400, 'Informe a lista de matrículas.');
+      const ras = [...new Set(b.ras.split(/[\s,;]+/).map(s => s.trim()).filter(Boolean))];
       if (ras.length > 5000) erro(400, 'No máximo 5.000 matrículas por competição.');
       const invalidos = ras.filter(r => !/^\d{1,15}$/.test(r));
       if (invalidos.length) erro(400, 'Matrícula inválida: ' + invalidos.slice(0, 5).join(', ') + '.');
@@ -320,9 +330,11 @@ export async function rotaOlimpiadasAdm(request, env, path, { readJson, registra
       }
       const fora = ras.filter(r => !conhecidos.has(r));
       if (fora.length) erro(400, 'Matrícula fora do cadastro de alunos: ' + fora.slice(0, 5).join(', ') + (fora.length > 5 ? ` e mais ${fora.length - 5}` : '') + '.');
-      const ops = [env.DB.prepare('DELETE FROM olimp_elegiveis WHERE competicao_id = ?').bind(comp.id)];
-      for (const r of ras) ops.push(env.DB.prepare('INSERT INTO olimp_elegiveis (competicao_id, ra) VALUES (?, ?)').bind(comp.id, r));
-      for (let i = 0; i < ops.length; i += 100) await env.DB.batch(ops.slice(i, i + 100));
+      await env.DB.batch([
+        env.DB.prepare('DELETE FROM olimp_elegiveis WHERE competicao_id = ?').bind(comp.id),
+        env.DB.prepare('INSERT INTO olimp_elegiveis (competicao_id, ra) SELECT ?, value FROM json_each(?)')
+          .bind(comp.id, JSON.stringify(ras))
+      ]);
     }
     await registrar(env, 'olimpiadas_' + m[2], { adm: sessao.email, competicao: comp.id, situacao: b.situacao });
     return paraAdm(await carregar(env), ms);
