@@ -73,7 +73,7 @@ async function call(path, { method = 'GET', body, token, origin = ORIGIN, ctype 
 
 // ---- testes do servidor ----
 let r = await call('/api/saude');
-ok("Saúde: banco conectado, schema 31", r.status === 200 && r.data.schema === "31", JSON.stringify(r.data));
+ok("Saúde: banco conectado, schema 32", r.status === 200 && r.data.schema === "32", JSON.stringify(r.data));
 r = await call('/api/adm/professores');
 ok('Sem login: lista de professores recusada (401)', r.status === 401, r.data?.error);
 r = await call('/api/adm/login', { method: 'POST', body: { credential: await jwt({ email: 'outra.pessoa@gmail.com' }) } });
@@ -162,6 +162,11 @@ await ctx.route('https://atlas.provasideal.com.br/atlas/**', route => {
   route.fulfill({ status: 200, contentType: f.endsWith('.html') ? 'text/html' : f.endsWith('.png') ? 'image/png' : f.endsWith('.css') ? 'text/css' : 'application/octet-stream', body: fs.readFileSync(p) });
 });
 await ctx.route('https://accounts.google.com/gsi/client', route => route.fulfill({ status: 200, contentType: 'application/javascript', body: gisMock }));
+// 13/12/2026: no endereço do ATLAS, o Sair vai para /api/ do próprio endereço
+await ctx.route('https://atlas.provasideal.com.br/api/**', async route => {
+  const u = route.request().url().replace('https://atlas.provasideal.com.br', 'http://localhost:8787');
+  route.fulfill({ response: await route.fetch({ url: u, headers: { ...route.request().headers(), origin: ORIGIN } }) });
+});
 await ctx.route('https://atlas-api.marinhomalcher.workers.dev/**', async route => {
   const u = route.request().url().replace('https://atlas-api.marinhomalcher.workers.dev', 'http://localhost:8787');
   const resp = await route.fetch({ url: u, headers: { ...route.request().headers(), origin: ORIGIN } });

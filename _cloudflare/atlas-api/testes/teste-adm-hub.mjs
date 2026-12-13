@@ -61,6 +61,7 @@ await ctx.route(ORIGEM + '/**', route => {
   if (route.request().method() === 'HEAD') return route.fulfill({ status: 200, body: '' });
   return route.fulfill({ status: 200, contentType: tipos[f.split('.').pop()] || 'application/octet-stream', body: fs.readFileSync(p) });
 });
+let sairStatus = 200;
 await ctx.route('https://atlas-api.marinhomalcher.workers.dev/**', route => {
   const req = route.request(); const u = new URL(req.url());
   chamadas.push(req.method() + ' ' + u.pathname + ' ' + (req.headers().authorization || ''));
@@ -70,7 +71,7 @@ await ctx.route('https://atlas-api.marinhomalcher.workers.dev/**', route => {
     ? route.fulfill({ status: 200, contentType: 'application/json', headers: cors, body: JSON.stringify({ ok: true, email: 'adm@grupoideal.com.br' }) })
     : route.fulfill({ status: 401, contentType: 'application/json', headers: cors, body: JSON.stringify({ ok: false, error: 'Sessão expirada. Entre novamente.' }) });
   if (u.pathname === '/api/adm/login') return route.fulfill({ status: 200, contentType: 'application/json', headers: cors, body: JSON.stringify({ ok: true, token: 'tok-teste', email: 'adm@grupoideal.com.br' }) });
-  if (u.pathname === '/api/adm/sair') return route.fulfill({ status: 200, contentType: 'application/json', headers: cors, body: JSON.stringify({ ok: true }) });
+  if (u.pathname === '/api/adm/sair') return route.fulfill({ status: sairStatus, contentType: 'application/json', headers: cors, body: JSON.stringify(sairStatus === 200 ? { ok: true } : { ok: false, error: 'Sessão expirada. Entre novamente.' }) });
   return route.fulfill({ status: 404, contentType: 'application/json', headers: cors, body: '{"ok":false}' });
 });
 let googleCallback = null;
@@ -147,6 +148,11 @@ ok('Aba Resultados leva aos Mapas de desempenho', await page.getAttribute('#aba-
 await page.click('#sairBtn');
 await page.waitForTimeout(400);
 ok('Sair: chama /api/adm/sair, apaga o token e volta ao login', chamadas.some(c => c.startsWith('POST /api/adm/sair')) && await page.evaluate(() => sessionStorage.getItem('atlas_adm_token')) === null && await visivel('loginSec'));
+// revisão do ChatGPT (13/12/2026): se o servidor recusar o Sair (401), a tela não diz "Você saiu"
+await page.evaluate(() => sessionStorage.setItem('atlas_adm_token', 'tok-teste')); await page.goto(ORIGEM + '/adm/?r=9'); await page.waitForTimeout(400);
+sairStatus = 401; await page.click('#sairBtn'); await page.waitForTimeout(400);
+ok('Sair recusado pelo servidor (401): não aparece "Você saiu"', !(await page.textContent('#loginStatus')).includes('Você saiu'), await page.textContent('#loginStatus'));
+sairStatus = 200;
 await page.evaluate(() => sessionStorage.setItem('atlas_adm_token', 'tok-vencido'));
 await page.goto(ORIGEM + '/adm/');
 await page.waitForTimeout(500);

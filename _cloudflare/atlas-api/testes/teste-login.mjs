@@ -2,6 +2,7 @@
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { DatabaseSync } from 'node:sqlite';
 import fs from 'node:fs';
+import { createHash } from 'node:crypto';
 import http from 'node:http';
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
@@ -78,7 +79,7 @@ async function call(path, { method = 'GET', body, token, origin = ORIGIN, ctype 
 db.exec("UPDATE usuarios SET papel='supervisor' WHERE nome='Márcio Alex'");
 const lastCode=()=>mails.at(-1)?.codigo;
 let r = await call('/api/saude');
-ok('Schema 31 no schema.sql completo', r.data.schema === "31", r.data.schema);
+ok('Schema 32 no schema.sql completo', r.data.schema === "32", r.data.schema);
 // admin: só @grupoideal.com.br
 r = await call('/api/adm/login', { method: 'POST', body: { credential: await jwt({}) } }); const token=r.data.token;
 // 13/12/2026: sessão presa ao portal — o token de um portal não vale no outro; sessão sem portal não vale
@@ -98,6 +99,63 @@ r = await call('/api/adm/login', { method: 'POST', body: { credential: await jwt
   ok('Portal: sessão antiga (sem portal) pede novo login', (await call('/api/adm/sessao', { token })).status === 401);
   db.prepare("UPDATE sessoes SET portal = 'atlas' WHERE tipo='adm' AND portal IS NULL").run();
 }
+// páginas internas do ADM: Sair passa pelo atlas-sair-adm.js (endereço próprio, só confirma depois do servidor)
+for (const f of fs.readdirSync(REPO + 'atlas').filter(f => /^admin.*\.html$/.test(f))) { const h = fs.readFileSync(REPO + 'atlas/' + f, 'utf8'); if (h.includes("$('#logout')")) ok('Sair de ' + f + ' usa atlas-sair-adm.js', h.includes('atlas-sair-adm.js') && h.includes('await window.atlasSairAdm()') && !h.includes("api('/api/adm/sair'")); }
+// 13/12/2026: "Manter conectado por 30 dias" (só ADM, só no endereço próprio do portal, cookie HttpOnly)
+{ const A = 'https://atlas.provasideal.com.br';
+  const proprio = async (path, { body, cookie, origin = A } = {}) => {
+    const h = { Origin: origin, 'Content-Type': 'application/json' }; if (cookie) h.Cookie = cookie;
+    const res = await worker.fetch(new Request(A + path, { method: 'POST', headers: h, body: JSON.stringify(body || {}) }), env);
+    return { status: res.status, data: await res.json().catch(() => null), cookie: res.headers.get('Set-Cookie') || '' };
+  };
+  let x = await proprio('/api/adm/login', { body: { credential: await jwt({}), lembrar: true } });
+  const ck = x.cookie;
+  ok('30 dias: login com "manter conectado" no endereço do ATLAS grava cookie HttpOnly, Secure, SameSite=Strict, 30 dias, só em /api/adm/', x.status === 200 && /^atlas_adm_lembrar=[\w-]{40,};/.test(ck) && /HttpOnly/.test(ck) && /Secure/.test(ck) && /SameSite=Strict/.test(ck) && /Max-Age=2592000/.test(ck) && /Path=\/api\/adm\//.test(ck) && !/Domain/i.test(ck), ck);
+  ok('30 dias: o lembrete fica só como hash no banco', db.prepare('SELECT COUNT(*) n FROM adm_lembretes').get().n === 1 && !db.prepare('SELECT token_hash FROM adm_lembretes').get().token_hash.includes(ck.split(';')[0].split('=')[1]));
+  const valor = ck.split(';')[0];
+  x = await proprio('/api/adm/retomar', { cookie: valor });
+  ok('30 dias: com o cookie, retomar dá uma sessão nova de 8 h do ATLAS', x.status === 200 && !!x.data.token && (await call('/api/adm/sessao', { token: x.data.token, origin: A })).status === 200, x.status);
+  ok('30 dias: a sessão retomada não vale nas Olimpíadas', (await call('/api/adm/sessao', { token: x.data.token, origin: 'https://idealolimpico.com.br' })).status === 401);
+  ok('30 dias: retomar de outra origem é recusado', (await proprio('/api/adm/retomar', { cookie: valor, origin: 'https://idealolimpico.com.br' })).status === 403);
+  ok('30 dias: retomar sem cookie pede login', (await proprio('/api/adm/retomar')).status === 401);
+  x = await call('/api/adm/login', { method: 'POST', origin: A, body: { credential: await jwt({}), lembrar: true } });
+  ok('30 dias: pelo servidor antigo (outro endereço) não grava cookie', x.status === 200 && !x.headers.get('Set-Cookie') && db.prepare('SELECT COUNT(*) n FROM adm_lembretes').get().n === 1);
+  x = await proprio('/api/adm/login', { body: { credential: await jwt({}) } });
+  ok('30 dias: sem marcar a opção, nenhum cookie', x.status === 200 && !x.cookie);
+  db.prepare("UPDATE adm_lembretes SET expira_em = '2000-01-01T00:00:00Z'").run();
+  ok('30 dias: lembrete vencido pede login', (await proprio('/api/adm/retomar', { cookie: valor })).status === 401);
+  db.prepare("UPDATE adm_lembretes SET expira_em = '2099-01-01T00:00:00Z'").run();
+  const t2 = (await proprio('/api/adm/retomar', { cookie: valor })).data.token;
+  const res = await worker.fetch(new Request(A + '/api/adm/sair', { method: 'POST', headers: { Origin: A, Cookie: valor, Authorization: 'Bearer ' + t2, 'Content-Type': 'application/json' }, body: '{}' }), env);
+  ok('30 dias: sair apaga o lembrete e o cookie', res.status === 200 && /Max-Age=0/.test(res.headers.get('Set-Cookie') || '') && db.prepare('SELECT COUNT(*) n FROM adm_lembretes').get().n === 0);
+  ok('30 dias: depois de sair, o cookie antigo não retoma', (await proprio('/api/adm/retomar', { cookie: valor })).status === 401);
+  // revisão do ChatGPT (13/12/2026): sair sem Bearer / com Bearer vencido também revoga; retomada limitada ao fim do lembrete
+  const novoLembrete = async () => (await proprio('/api/adm/login', { body: { credential: await jwt({}), lembrar: true } })).cookie.split(';')[0];
+  let c1 = await novoLembrete();
+  x = await proprio('/api/adm/sair', { cookie: c1 });
+  ok('Sair sem Bearer (página interna sem token) apaga o cookie', x.status === 200 && /Max-Age=0/.test(x.cookie));
+  ok('Depois de sair sem Bearer, retomar dá 401', (await proprio('/api/adm/retomar', { cookie: c1 })).status === 401);
+  c1 = await novoLembrete();
+  const tVelho = (await proprio('/api/adm/retomar', { cookie: c1 })).data.token;
+  db.prepare("UPDATE sessoes SET expira_em = '2000-01-01T00:00:00Z' WHERE token_hash = ?").run(createHash('sha256').update(tVelho).digest('hex'));
+  { const res = await worker.fetch(new Request(A + '/api/adm/sair', { method: 'POST', headers: { Origin: A, Cookie: c1, Authorization: 'Bearer ' + tVelho, 'Content-Type': 'application/json' }, body: '{}' }), env);
+    ok('Sair com Bearer vencido também revoga', res.status === 200 && /Max-Age=0/.test(res.headers.get('Set-Cookie') || '')); }
+  ok('Depois de sair com Bearer vencido, retomar dá 401', (await proprio('/api/adm/retomar', { cookie: c1 })).status === 401);
+  c1 = await novoLembrete();
+  const fim = new Date(Date.now() + 60 * 1000).toISOString().replace(/\.\d{3}Z$/, 'Z');
+  db.prepare('UPDATE adm_lembretes SET expira_em = ?').run(fim);
+  x = await proprio('/api/adm/retomar', { cookie: c1 });
+  ok('Retomar no último minuto dá só esse minuto', x.status === 200 && x.data.expira_em === fim, x.data?.expira_em + ' vs ' + fim);
+  ok('Sair de outra origem sem sessão não revoga nada', (await proprio('/api/adm/sair', { cookie: c1, origin: 'https://idealolimpico.com.br' })).status !== 200 && db.prepare('SELECT COUNT(*) n FROM adm_lembretes').get().n === 1);
+  // revisão do ChatGPT: sair pelo ATLAS não derruba a sessão das Olimpíadas, mesmo com o Bearer dela enviado por engano
+  { const tO = (await call('/api/adm/login', { method: 'POST', origin: 'https://idealolimpico.com.br', body: { credential: await jwt({}) } })).data.token;
+    const c2 = await novoLembrete();
+    const res = await worker.fetch(new Request(A + '/api/adm/sair', { method: 'POST', headers: { Origin: A, Cookie: c2, Authorization: 'Bearer ' + tO, 'Content-Type': 'application/json' }, body: '{}' }), env);
+    ok('Sair pelo ATLAS revoga o lembrete do ATLAS', res.status === 200 && (await proprio('/api/adm/retomar', { cookie: c2 })).status === 401);
+    ok('Sair pelo ATLAS preserva a sessão das Olimpíadas (Bearer dela enviado por engano)', (await call('/api/adm/sessao', { token: tO, origin: 'https://idealolimpico.com.br' })).status === 200); }
+  db.exec('DELETE FROM adm_lembretes');
+}
+
 r = await call('/api/adm/professores', { method: 'POST', token, body: { nome: 'Novo Pleno', email: 'novo@pleno.grupoideal.com.br', disciplina: 'Química' } });
 ok('ADM: subdomínio (pleno) recusado', r.status === 400, r.data?.error);
 r = await call('/api/adm/professores', { method: 'POST', token, body: { nome: 'Nova Prof', email: 'nova.prof', disciplina: 'Artes' } });
