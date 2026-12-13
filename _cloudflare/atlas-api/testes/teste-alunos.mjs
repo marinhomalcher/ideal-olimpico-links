@@ -25,7 +25,7 @@ function stmt(q, args = []) {
 }
 const SEGREDO = 'segredo-do-portal-para-os-testes-0123456789';
 const env = { DB: { prepare: q => stmt(q), batch: async ops => { for (const o of ops) await o.run(); } }, ADMIN_EMAIL: 'adm@example.com', ATLAS_HOJE_TESTE: '2026-11-21', PORTAL_ATLAS_SECRET: SEGREDO };
-db.prepare('INSERT INTO sessoes (token_hash, tipo, email, usuario_id, expira_em) VALUES (?, ?, ?, ?, ?)').run(createHash('sha256').update('adm-token').digest('hex'), 'adm', 'adm@example.com', null, '2099-01-01T00:00:00Z');
+db.prepare('INSERT INTO sessoes (token_hash, tipo, email, usuario_id, expira_em, portal) VALUES (?, ?, ?, ?, ?, \'olimpiadas\')').run(createHash('sha256').update('adm-token').digest('hex'), 'adm', 'adm@example.com', null, '2099-01-01T00:00:00Z');
 const origin = 'https://idealolimpico.com.br';
 async function api(path, method = 'GET', body) {
   const r = await worker.fetch(new Request('https://atlas-api.example' + path, { method, headers: { Origin: origin, Authorization: 'Bearer adm-token', ...(body === undefined ? {} : { 'Content-Type': 'application/json' }) }, body: body === undefined ? undefined : JSON.stringify(body) }), env, { waitUntil() {} });
@@ -40,7 +40,7 @@ const conta = (q, ...a) => db.prepare(q).get(...a).n;
 const aluno = ra => db.prepare('SELECT * FROM alunos WHERE ra = ?').get(ra);
 
 /* ---------- migração ---------- */
-ok('Schema 30', db.prepare("SELECT valor FROM meta WHERE chave='schema_versao'").get().valor === '30');
+ok('Schema 31', db.prepare("SELECT valor FROM meta WHERE chave='schema_versao'").get().valor === '31');
 { const m = new DatabaseSync(':memory:');
   m.exec(sql.split('-- ---------- v19 ----------')[0]); m.exec(fs.readFileSync(repo + '_cloudflare/atlas-api/migrations/0019_alunos.sql', 'utf8'));
   ok('Migração 0019 cria a tabela alunos e marca a versão 19', m.prepare("SELECT COUNT(*) AS n FROM sqlite_master WHERE name = 'alunos'").get().n === 1 && m.prepare("SELECT valor FROM meta WHERE chave = 'schema_versao'").get().valor === '19'); }

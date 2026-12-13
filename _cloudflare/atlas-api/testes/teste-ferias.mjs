@@ -63,7 +63,7 @@ async function jwt(claims, { key = kp.privateKey, kid = 'teste1', alg = 'RS256' 
   return head + '.' + b64u(new Uint8Array(sig));
 }
 
-const ORIGIN = 'https://idealolimpico.com.br';
+const ORIGIN = 'https://atlas.provasideal.com.br';
 async function call(path, { method = 'GET', body, token, origin = ORIGIN, ctype = 'application/json' } = {}) {
   /*__tagsAuto*/ if (body&&body.dados&&typeof body.dados==='object'&&body.dados.tags===undefined&&/^\/api\/itens(\/[A-Z]\d{7})?$/.test(path)) body={...body,dados:{...body.dados,tags:['teste','automatico']}};
   if (body&&Array.isArray(body.itens)&&path==='/api/itens/grupo') body={...body,itens:body.itens.map(d=>d&&d.tags===undefined?{...d,tags:['teste','grupo']}:d)};
@@ -126,14 +126,14 @@ c=await call('/api/login/codigo',{method:'POST',body:{email:'dig.ferias@grupoide
 const server = http.createServer(async (req, res) => { const chunks=[]; for await (const c of req) chunks.push(c); const request=new Request('https://atlas-api.test'+req.url,{method:req.method,headers:req.headers,body:['GET','HEAD','OPTIONS'].includes(req.method)?undefined:Buffer.concat(chunks)}); const response=await worker.fetch(request,env); res.writeHead(response.status,Object.fromEntries(response.headers)); res.end(Buffer.from(await response.arrayBuffer())); }).listen(8794);
 const K=S+'katexpkg/package/dist/';
 const browser=await chromium.launch(); const ctx=await browser.newContext({viewport:{width:1280,height:900}});
-await ctx.route('https://idealolimpico.com.br/atlas/**', route=>{const f=new URL(route.request().url()).pathname.replace('/atlas/','')||'index.html';const p=REPO+'atlas/'+f;if(!fs.existsSync(p))return route.fulfill({status:404,body:'nf'});route.fulfill({status:200,contentType:f.endsWith('.html')?'text/html':f.endsWith('.js')?'application/javascript':f.endsWith('.json')?'application/json':f.endsWith('.css')?'text/css':'image/png',body:fs.readFileSync(p)})});
+await ctx.route('https://atlas.provasideal.com.br/atlas/**', route=>{const f=new URL(route.request().url()).pathname.replace('/atlas/','')||'index.html';const p=REPO+'atlas/'+f;if(!fs.existsSync(p))return route.fulfill({status:404,body:'nf'});route.fulfill({status:200,contentType:f.endsWith('.html')?'text/html':f.endsWith('.js')?'application/javascript':f.endsWith('.json')?'application/json':f.endsWith('.css')?'text/css':'image/png',body:fs.readFileSync(p)})});
 await ctx.route('https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/**', r2=>{const p=new URL(r2.request().url()).pathname.replace('/npm/katex@0.19.1/dist/','');r2.fulfill({status:200,headers:{'content-type':p.endsWith('.js')?'application/javascript':p.endsWith('.css')?'text/css':'font/'+p.split('.').pop(),'access-control-allow-origin':'*'},body:fs.readFileSync(K+p)})});
 await ctx.route('https://accounts.google.com/**', r2=>r2.fulfill({status:200,contentType:'application/javascript',body:'window.google={accounts:{id:{initialize(){},renderButton(){},disableAutoSelect(){}}}}'}));
 await ctx.route('https://atlas-api.marinhomalcher.workers.dev/**', async route=>{const u=route.request().url().replace('https://atlas-api.marinhomalcher.workers.dev','http://localhost:8794');const resp=await route.fetch({url:u,headers:{...route.request().headers(),origin:ORIGIN}});route.fulfill({response:resp})});
 const page=await ctx.newPage(); const errors=[]; page.on('pageerror',e=>errors.push(e.message)); const dialogs=[];page.on('dialog',d=>{dialogs.push(d.message());d.dismiss()});
 // aberto: resumo com tabela
 env.ATLAS_HOJE_TESTE='2026-11-13';
-db.exec('DELETE FROM login_rate_limits');await page.goto('https://idealolimpico.com.br/atlas/');await page.click('[data-role="Professor"]');await page.fill('#email','edi.franco');await page.click('#loginButton');await page.waitForSelector('#code-step:not([hidden])');await page.fill('#code',lastCode());await page.click('#verifyButton');
+db.exec('DELETE FROM login_rate_limits');await page.goto('https://atlas.provasideal.com.br/atlas/');await page.click('[data-role="Professor"]');await page.fill('#email','edi.franco');await page.click('#loginButton');await page.waitForSelector('#code-step:not([hidden])');await page.fill('#code',lastCode());await page.click('#verifyButton');
 await page.waitForURL(/professor\.html/);await page.click('#aba-resumo');await page.waitForFunction(()=>document.querySelector('#resumo-mes-sel').options.length>0&&document.querySelector('#resumo-mes').textContent!=='–');
 ok('Tela: sem tabela de meses (só o resumo)', !(await page.$('#resumo-tabela')));
 const opts=await page.$$eval('#resumo-mes-sel option',o=>o.map(x=>x.textContent));
@@ -147,7 +147,7 @@ ok('Tela: Ano todo mostra 3 enviadas e correções', (await page.textContent('#r
 await page.locator('#meu-resumo').screenshot({path:S+'resumo-tabela.png'});
 // férias: professor já logado
 env.ATLAS_HOJE_TESTE='2026-07-10';
-await page.goto('https://idealolimpico.com.br/atlas/professor.html');await page.waitForSelector('#atlas-ferias');
+await page.goto('https://atlas.provasideal.com.br/atlas/professor.html');await page.waitForSelector('#atlas-ferias');
 ok('Tela: professor logado em julho vê FÉRIAS', (await page.textContent('#atlas-ferias')).includes('FÉRIAS')&&(await page.textContent('#atlas-ferias')).includes('1º de agosto'));
 await page.screenshot({path:S+'ferias.png'});
 await page.click('#atlas-ferias button');await page.waitForURL(/atlas\/(index\.html)?$/);
@@ -160,7 +160,7 @@ await page.evaluate(()=>{sessionStorage.clear();localStorage.removeItem('atlas_u
 await page.click('[data-role="Professor"]');await page.fill('#email','edi.franco');await page.click('#loginButton');await page.waitForSelector('#atlas-ferias');
 ok('Tela inicial: pedir código nas férias mostra FÉRIAS', (await page.textContent('#atlas-ferias')).includes('FÉRIAS'));
 await page.click('#atlas-ferias button');
-await page.goto('https://idealolimpico.com.br/atlas/admin-relatorio.html');await page.evaluate(t=>sessionStorage.setItem('atlas_adm_token',t),tAdm);await page.reload();await page.waitForSelector('table.rel');
+await page.goto('https://atlas.provasideal.com.br/atlas/admin-relatorio.html');await page.evaluate(t=>sessionStorage.setItem('atlas_adm_token',t),tAdm);await page.reload();await page.waitForSelector('table.rel');
 ok('Tela ADM funciona nas férias', !(await page.$('#atlas-ferias')));
 ok('Sem erros de JavaScript', errors.filter(e=>!/FÉRIAS/.test(e)).length===0, errors.join(' | '));
 ok('Nenhum alert/confirm', dialogs.length===0);

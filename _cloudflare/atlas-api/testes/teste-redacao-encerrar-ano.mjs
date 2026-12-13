@@ -39,11 +39,11 @@ globalThis.fetch = async (url, opts) => {
   return realFetch(url, opts);
 };
 function sessao(token, tipo, email, id = null) {
-  db.prepare('INSERT INTO sessoes (token_hash, tipo, email, usuario_id, expira_em) VALUES (?, ?, ?, ?, ?)')
+  db.prepare('INSERT INTO sessoes (token_hash, tipo, email, usuario_id, expira_em, portal) VALUES (?, ?, ?, ?, ?, \'atlas\')')
     .run(createHash('sha256').update(token).digest('hex'), tipo, email, id, '2099-01-01T00:00:00Z');
 }
 sessao('adm-token', 'adm', 'adm@example.com');
-const origin = 'https://idealolimpico.com.br';
+const origin = 'https://atlas.provasideal.com.br';
 async function api(path, method = 'GET', body, token = 'adm-token') {
   const r = await worker.fetch(new Request('https://atlas-api.example' + path, { method, headers: { Origin: origin, Authorization: 'Bearer ' + token, ...(body === undefined ? {} : { 'Content-Type': 'application/json' }) }, body: body === undefined ? undefined : JSON.stringify(body) }), env, { waitUntil() {} });
   return { status: r.status, data: await r.json() };
@@ -51,7 +51,7 @@ async function api(path, method = 'GET', body, token = 'adm-token') {
 async function madrugada() { const ctx = { p: [], waitUntil(x) { this.p.push(x); } }; await worker.scheduled({ cron: '17 6 * * *' }, env, ctx); await Promise.all(ctx.p); }
 const conta = (sql, ...a) => db.prepare(sql).get(...a).n;
 
-ok('Schema 30', db.prepare("SELECT valor FROM meta WHERE chave='schema_versao'").get().valor === '30');
+ok('Schema 31', db.prepare("SELECT valor FROM meta WHERE chave='schema_versao'").get().valor === '31');
 
 /* ---------- dados fictícios do ano 2026 ---------- */
 let r = await api('/api/adm/redacao/turmas');
@@ -149,7 +149,7 @@ r = await api('/api/adm/redacao/equipe');
 ok('Professora continua cadastrada, agora sem turma', r.status === 200 && r.data.equipe.some(x => x.id === profId && x.funcao === 'professor' && x.turmas.length === 0), JSON.stringify(r.data.equipe));
 r = await api('/api/redacao/sessao', 'GET', undefined, 'prof-token');
 ok('Professora ainda entra na Redação', r.status === 200 && r.data.usuario.turmas.length === 0, r.data.error);
-ok('Schema continua 30', db.prepare("SELECT valor FROM meta WHERE chave='schema_versao'").get().valor === '30');
+ok('Schema continua 31', db.prepare("SELECT valor FROM meta WHERE chave='schema_versao'").get().valor === '31');
 
 /* ---------- rodar de novo não faz nada ---------- */
 const c1 = await contagens(env, 2026);

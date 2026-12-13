@@ -45,7 +45,7 @@ globalThis.fetch = async (url, op = {}) => {
   }
   return fetchReal(url, op);
 };
-db.prepare('INSERT INTO sessoes (token_hash, tipo, email, usuario_id, expira_em) VALUES (?, ?, ?, ?, ?)').run(createHash('sha256').update('adm-token').digest('hex'), 'adm', 'adm@example.com', null, '2099-01-01T00:00:00Z');
+db.prepare('INSERT INTO sessoes (token_hash, tipo, email, usuario_id, expira_em, portal) VALUES (?, ?, ?, ?, ?, \'olimpiadas\')').run(createHash('sha256').update('adm-token').digest('hex'), 'adm', 'adm@example.com', null, '2099-01-01T00:00:00Z');
 async function api(path, method = 'GET', body, token = 'adm-token', contentType = 'application/json') {
   const headers = { Origin: 'https://idealolimpico.com.br', Authorization: 'Bearer ' + token };
   if (body !== undefined) headers['Content-Type'] = contentType;
@@ -54,7 +54,7 @@ async function api(path, method = 'GET', body, token = 'adm-token', contentType 
 }
 const alunos = [];
 for (let i = 0; i < 6; i++) alunos.push({ ra: String(20000 + i), nome: 'Aluno Fictício ' + ['Ana', 'Bruno', 'Carla', 'Davi', 'Elisa', 'Fábio'][i], unidade: 'BC', segmento: 'EM', serie: '3ª Série', codigo: '3EMA' });
-ok('Alunos fictícios importados', (await api('/api/adm/redacao/alunos/importar', 'POST', { ano: 2026, alunos })).status === 200);
+ok('Alunos fictícios importados', (await api('/api/adm/alunos/importar', 'POST', { ano: 2026, alunos })).status === 200);
 
 const atlas = repo + 'atlas/';
 const server = http.createServer((req, res) => {

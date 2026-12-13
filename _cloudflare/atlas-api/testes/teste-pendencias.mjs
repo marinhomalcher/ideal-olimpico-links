@@ -65,7 +65,7 @@ async function jwt(claims, { key = kp.privateKey, kid = 'teste1', alg = 'RS256' 
 
 
 // ===== Área do digitador, Eliminar e Pendências do ADM (02/12/2026) =====
-const ORIGIN = 'https://idealolimpico.com.br';
+const ORIGIN = 'https://atlas.provasideal.com.br';
 async function call(path, { method = 'GET', body, token, origin = ORIGIN } = {}) {
   const headers = { Origin: origin };
   if (token) headers.Authorization = 'Bearer ' + token;
@@ -273,7 +273,7 @@ const server = http.createServer(async (req, res) => { const chunks = []; for aw
 const K = S + 'katexpkg/package/dist/';
 const browser = await chromium.launch(); const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
 const tipoDe = f => f.endsWith('.html') ? 'text/html' : f.endsWith('.js') ? 'application/javascript' : f.endsWith('.json') ? 'application/json' : f.endsWith('.css') ? 'text/css' : 'image/png';
-await ctx.route('https://idealolimpico.com.br/**', route => { let f = new URL(route.request().url()).pathname.replace(/^\//, ''); if (f.endsWith('/') || f === '') f += 'index.html'; const p = REPO + f; if (!fs.existsSync(p) || fs.statSync(p).isDirectory()) return route.fulfill({ status: 404, body: 'nf' }); route.fulfill({ status: 200, contentType: tipoDe(f), body: fs.readFileSync(p) }); });
+await ctx.route('https://atlas.provasideal.com.br/**', route => { let f = new URL(route.request().url()).pathname.replace(/^\//, ''); if (f.endsWith('/') || f === '') f += 'index.html'; const p = REPO + f; if (!fs.existsSync(p) || fs.statSync(p).isDirectory()) return route.fulfill({ status: 404, body: 'nf' }); route.fulfill({ status: 200, contentType: tipoDe(f), body: fs.readFileSync(p) }); });
 await ctx.route('https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/**', r2 => { const p = new URL(r2.request().url()).pathname.replace('/npm/katex@0.19.1/dist/', ''); r2.fulfill({ status: 200, headers: { 'content-type': p.endsWith('.js') ? 'application/javascript' : p.endsWith('.css') ? 'text/css' : 'font/' + p.split('.').pop(), 'access-control-allow-origin': '*' }, body: fs.readFileSync(K + p) }); });
 await ctx.route('https://accounts.google.com/**', r2 => r2.fulfill({ status: 200, contentType: 'application/javascript', body: 'window.google={accounts:{id:{initialize(){},renderButton(){},disableAutoSelect(){}}}}' }));
 await ctx.route('https://script.google.com/**', r2 => r2.fulfill({ status: 200, contentType: 'text/html', body: '' }));
@@ -293,7 +293,7 @@ const page = await ctx.newPage(); const errors = []; page.on('pageerror', e => e
 const dialogs = []; page.on('dialog', d => { dialogs.push(d.message()); d.dismiss(); });
 const foto = async (pg, nome) => { if (process.env.ATLAS_PRINTS) await pg.screenshot({ path: process.env.ATLAS_PRINTS + '/' + nome + '.png', fullPage: true }); };   // prints para conferir a olho
 // --- digitador entra pelo cartão Professor e cai na área dele ---
-db.exec('DELETE FROM login_rate_limits'); await page.goto('https://idealolimpico.com.br/atlas/'); await page.click('[data-role="Professor"]'); await page.fill('#email', 'ana.lima'); await page.click('#loginButton'); await page.waitForSelector('#code-step:not([hidden])'); await page.fill('#code', lastCode()); await page.click('#verifyButton');
+db.exec('DELETE FROM login_rate_limits'); await page.goto('https://atlas.provasideal.com.br/atlas/'); await page.click('[data-role="Professor"]'); await page.fill('#email', 'ana.lima'); await page.click('#loginButton'); await page.waitForSelector('#code-step:not([hidden])'); await page.fill('#code', lastCode()); await page.click('#verifyButton');
 await page.waitForURL(/digitador-lote\.html/); await page.waitForSelector('#box-arquivo');
 ok('Tela Dig: cai direto na área do lote, com as duas abas', page.url().endsWith('digitador-lote.html') && (await page.$$eval('.abas-dig a', as => as.map(a => a.textContent).join('|'))) === 'Enviar lote de provas antigas|Enviar questões (uma por vez)' && (await page.textContent('#usuario-nome')) === 'Ana Lima');
 ok('Tela Dig: não tem "Eliminar" nem "Distribuir as questões aos professores"', await page.isHidden('#i-eliminar') && !(await page.content()).includes('admin-conferir.html') && !(await page.content()).includes('Distribuir'));
@@ -334,13 +334,13 @@ ok('Tela Dig: a imagem do lote virou arquivo do ATLAS', doDig.some(l => /atlas:i
 ok('Tela Dig: a correção do digitador não vira aviso ao Supervisor (aviso sem ação)', !avs.some(a => /corrigiu esta quest/i.test(a.problema || '')), JSON.stringify(avs)); }
 await page.click('.abas-dig a[href="digitador.html"]'); await page.waitForURL(/digitador\.html/); await page.waitForSelector('#es-form');
 ok('Tela Dig: a segunda aba é a tela de enviar uma questão por vez, com a volta para o lote', (await page.$$eval('.abas-dig a.on', as => as.map(a => a.textContent).join(''))) === 'Enviar questões (uma por vez)');
-await page.goto('https://idealolimpico.com.br/atlas/professor.html'); await page.waitForURL(/digitador-lote\.html/);
+await page.goto('https://atlas.provasideal.com.br/atlas/professor.html'); await page.waitForURL(/digitador-lote\.html/);
 ok('Tela Dig: fora das duas páginas dele, volta para a área do lote', page.url().endsWith('digitador-lote.html'));
 ok('Tela Dig: sem erros de JavaScript', errors.length === 0, errors.join(' | '));
 
 // --- ADM: o lote com o botão Eliminar ---
 const padm = await ctx.newPage(); const errosAdm = []; padm.on('pageerror', e => errosAdm.push(e.message)); padm.on('dialog', d => { dialogs.push(d.message()); d.dismiss(); });
-await padm.goto('https://idealolimpico.com.br/atlas/admin-enviar-lote.html');
+await padm.goto('https://atlas.provasideal.com.br/atlas/admin-enviar-lote.html');
 await padm.evaluate(t => sessionStorage.setItem('atlas_adm_token', t), tAdm);
 await padm.reload(); await padm.waitForSelector('#box-arquivo');
 await padm.setInputFiles('#arquivo', arquivoLote);
@@ -365,7 +365,7 @@ ok('Tela ADM: ao recarregar o lote, a eliminada continua fora', await padm.evalu
 ok('Tela ADM (lote): sem erros de JavaScript', errosAdm.length === 0, errosAdm.join(' | '));
 
 // --- ADM: o quadro de Pendências na área do Administrador ---
-await padm.goto('https://idealolimpico.com.br/atlas/admin.html'); await padm.waitForSelector('#pendencias-box');
+await padm.goto('https://atlas.provasideal.com.br/atlas/admin.html'); await padm.waitForSelector('#pendencias-box');
 const textoBox = await padm.textContent('#pendencias-box');
 ok('Área do ADM: o quadro de Pendências aparece no topo, com a contagem', (await padm.textContent('#pendencias-box h2')).startsWith('Pendências') && Number(await padm.textContent('#pendencias-box .pend-n')) >= 3, textoBox.slice(0, 160));
 ok('Área do ADM: mostra a questão que a leitura não completou, o conserto e a retirada', textoBox.includes('Q03 · Matemática · PROVA_DO_DIGITADOR') && textoBox.includes('equação do MathType') && textoBox.includes('PROVA_DO_DIGITADOR') && textoBox.includes('Pedido de conserto da questão ' + codAprovado) && textoBox.includes('Telma Paes'), textoBox.slice(0, 300));
@@ -391,7 +391,7 @@ await padm.waitForSelector('.pend-lista li');
     const arq = { kind: 'file', name: 'PROVA_DO_DIGITADOR.lote.json', getFile: async () => new File([conteudo], 'PROVA_DO_DIGITADOR.lote.json', { type: 'application/json' }) };
     const sub = { kind: 'directory', name: 'JÁ NO BANCO', getFileHandle: async n => { if (n === arq.name) return arq; throw new Error('nf'); }, values: async function* () {} };
     return { kind: 'directory', name: 'INSERIR QUESTÕES ATLAS', getFileHandle: async () => { throw new Error('nf'); }, values: async function* () { yield sub; } }; }; }, JSON.stringify(loteTela));
-  await padm.goto('https://idealolimpico.com.br/atlas/' + href); await padm.waitForSelector('#box-arquivo');
+  await padm.goto('https://atlas.provasideal.com.br/atlas/' + href); await padm.waitForSelector('#box-arquivo');
   ok('Vindo das Pendências: quadro grande pede o arquivo, com o nome dele', await padm.isVisible('#alvo-box') && (await padm.textContent('#alvo-box .alvo-nome')) === 'PROVA_DO_DIGITADOR.lote.json' && (await padm.textContent('#alvo-box .alvo-tit')).includes('Q03'), await padm.textContent('#alvo-box'));
   await foto(padm, '9-adm-quadro-arquivo');
   // 11/12/2026: com a pasta INSERIR QUESTÕES ATLAS ligada, um clique acha o arquivo (aqui numa subpasta)
@@ -404,7 +404,7 @@ await padm.waitForSelector('.pend-lista li');
   await foto(padm, '8-adm-ja-inseri');
   await padm.click('#fora-ok'); await padm.waitForFunction(() => /já inserida por fora/.test(document.querySelector('#app-status').textContent));
   ok('Dentro da questão: confirmado, a questão sai das Pendências', !!db.prepare("SELECT 1 FROM lote_pendencias WHERE prova='PROVA_DO_DIGITADOR' AND n=3 AND resolvida_em IS NOT NULL").get() && await padm.isHidden('#insp'));
-  await padm.goto('https://idealolimpico.com.br/atlas/admin.html'); await padm.waitForSelector('#pendencias-box'); }
+  await padm.goto('https://atlas.provasideal.com.br/atlas/admin.html'); await padm.waitForSelector('#pendencias-box'); }
 ok('Área do ADM: o conserto leva à página das questões', (await padm.getAttribute('.pend-linha[data-tipo="conserto"] a.pend-btn', 'href')) === 'admin-questoes.html');
 db.exec("INSERT INTO adm_avisos (tipo, titulo, texto, link) VALUES ('selecao', 'Seleção de Literatura recebida (1ª série REG)', 'Com 10 questões.', 'admin-selecoes.html?id=1')");
 await padm.reload(); await padm.waitForSelector('.pend-linha[data-tipo="aviso"]');
@@ -467,15 +467,15 @@ ok('Editar: a questão resolvida não abre de novo', r.status === 404, r.status)
 r = await call('/api/itens/digitador/pendencias', { method: 'POST', token: tAna, body: { prova: 'PROVA_DO_DIGITADOR', itens: [{ n: 2, disciplina: 'Geografia', tipo: 'reprovada', motivo: 'reprovada: x' }] } });
 ok('Digitador fica sabendo que o ADM resolveu, com o código', r.data.resolvidas.some(x => x.n === 2 && x.codigo === feita.item_codigo) && !r.data.com_adm.includes(2), JSON.stringify(r.data));
 // a digitadora abre o arquivo de novo: a resolvida aparece como resolvida, fora da conferência
-await page.goto('https://idealolimpico.com.br/atlas/digitador-lote.html'); await page.waitForSelector('#box-arquivo'); await page.setInputFiles('#arquivo', arquivoLote);
+await page.goto('https://atlas.provasideal.com.br/atlas/digitador-lote.html'); await page.waitForSelector('#box-arquivo'); await page.setInputFiles('#arquivo', arquivoLote);
 await page.waitForFunction(() => typeof LOTE === 'object' && LOTE && LOTE.questoes.some(q => q.resolvida !== undefined));
 ok('Tela Dig: ao reabrir o lote, a questão que o ADM resolveu aparece como "resolvida pelo ADM", com o código', (await page.$$eval('#tbody tr', ls => ls.filter(l => l.children[0].textContent.trim() === '02').map(l => l.children[3].textContent.trim() + '|' + l.children[5].textContent.trim()).join(''))) === 'resolvida pelo ADM|O ADM consertou e enviou ao banco: código ' + feita.item_codigo + '.' && await page.evaluate(() => visiveis().every(q => q.n !== 2)));
 ok('Tela Dig: sem erros de JavaScript depois de reabrir', errors.length === 0, errors.join(' | '));
-await padm.goto('https://idealolimpico.com.br/atlas/admin.html'); await padm.waitForSelector('#pendencias-box');
+await padm.goto('https://atlas.provasideal.com.br/atlas/admin.html'); await padm.waitForSelector('#pendencias-box');
 ok('Área do ADM: a questão enviada saiu do quadro; a outra continua', !(await padm.$(SEL2)) && !!(await padm.$('.pend-linha[data-tipo="consertar"]:has-text("PROVA_Z ")')));
 ok('Área do ADM: sem erros de JavaScript', errosAdm.length === 0, errosAdm.join(' | '));
 // --- o mesmo quadro no painel /adm/ ---
-await padm.goto('https://idealolimpico.com.br/atlas/adm/');  // 13/12/2026: Pendências ficam no ADM do ATLAS
+await padm.goto('https://atlas.provasideal.com.br/atlas/adm/');  // 13/12/2026: Pendências ficam no ADM do ATLAS
  await padm.waitForSelector('#pendencias-box', { timeout: 15000 });
 await foto(padm, '4-painel-adm');
 ok('ADM do ATLAS: o mesmo quadro de Pendências aparece', (await padm.textContent('#pendencias-box')).includes('Pedido de conserto') && (await padm.getAttribute('.pend-linha[data-tipo="conserto"] a.pend-btn', 'href')) === '../admin-questoes.html');

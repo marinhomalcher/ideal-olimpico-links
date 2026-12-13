@@ -32,12 +32,12 @@ const env = {
   IMAGENS: r2Rigoroso(objetos)
 };
 function sessao(token, tipo, email, id = null) {
-  db.prepare('INSERT INTO sessoes (token_hash, tipo, email, usuario_id, expira_em) VALUES (?, ?, ?, ?, ?)')
+  db.prepare('INSERT INTO sessoes (token_hash, tipo, email, usuario_id, expira_em, portal) VALUES (?, ?, ?, ?, ?, \'atlas\')')
     .run(createHash('sha256').update(token).digest('hex'), tipo, email, id, '2099-01-01T00:00:00Z');
 }
 sessao('adm-token', 'adm', 'adm@example.com');
 async function api(path, method = 'GET', body, token = 'adm-token', contentType = 'application/json') {
-  const headers = { Origin: 'https://idealolimpico.com.br', Authorization: 'Bearer ' + token };
+  const headers = { Origin: 'https://atlas.provasideal.com.br', Authorization: 'Bearer ' + token };
   if (body !== undefined) headers['Content-Type'] = contentType;
   if (Buffer.isBuffer(body)) headers['Content-Length'] = String(body.length);   /* como o navegador faz */
   const request = new Request('https://atlas-api.example' + path, {

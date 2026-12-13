@@ -66,7 +66,7 @@ async function jwt(claims, { key = kp.privateKey, kid = 'teste1', alg = 'RS256' 
 
 // ---- Enviar lote de provas antigas (28/11/2026) ----
 // Mesmo caminho da tela admin-enviar-lote.html: uma chamada por questão, com avisos e imagem embutida (data URI).
-const ORIGIN = 'https://idealolimpico.com.br';
+const ORIGIN = 'https://atlas.provasideal.com.br';
 async function call(path, { method = 'GET', body, token, origin = ORIGIN } = {}) {
   const headers = { Origin: origin };
   if (token) headers.Authorization = 'Bearer ' + token;
@@ -196,7 +196,7 @@ ok('Supervisor: a linha da ressalva do ADM sai em destaque', /\/\^Ressalva\/i\.t
 const server = http.createServer(async (req, res) => { const chunks=[]; for await (const c of req) chunks.push(c); const request=new Request('https://atlas-api.test'+req.url,{method:req.method,headers:req.headers,body:['GET','HEAD','OPTIONS'].includes(req.method)?undefined:Buffer.concat(chunks)}); const response=await worker.fetch(request,env); res.writeHead(response.status,Object.fromEntries(response.headers)); res.end(Buffer.from(await response.arrayBuffer())); }).listen(8796);
 const K=S+'katexpkg/package/dist/';
 const browser=await chromium.launch(); const ctx=await browser.newContext({viewport:{width:1280,height:900}});
-await ctx.route('https://idealolimpico.com.br/atlas/**', route=>{const f=new URL(route.request().url()).pathname.replace('/atlas/','')||'index.html';const p=REPO+'atlas/'+f;if(!fs.existsSync(p))return route.fulfill({status:404,body:'nf'});route.fulfill({status:200,contentType:f.endsWith('.html')?'text/html':f.endsWith('.js')?'application/javascript':f.endsWith('.json')?'application/json':f.endsWith('.css')?'text/css':'image/png',body:fs.readFileSync(p)})});
+await ctx.route('https://atlas.provasideal.com.br/atlas/**', route=>{const f=new URL(route.request().url()).pathname.replace('/atlas/','')||'index.html';const p=REPO+'atlas/'+f;if(!fs.existsSync(p))return route.fulfill({status:404,body:'nf'});route.fulfill({status:200,contentType:f.endsWith('.html')?'text/html':f.endsWith('.js')?'application/javascript':f.endsWith('.json')?'application/json':f.endsWith('.css')?'text/css':'image/png',body:fs.readFileSync(p)})});
 await ctx.route('https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/**', r2=>{const p=new URL(r2.request().url()).pathname.replace('/npm/katex@0.19.1/dist/','');r2.fulfill({status:200,headers:{'content-type':p.endsWith('.js')?'application/javascript':p.endsWith('.css')?'text/css':'font/'+p.split('.').pop(),'access-control-allow-origin':'*'},body:fs.readFileSync(K+p)})});
 await ctx.route('https://accounts.google.com/**', r2=>r2.fulfill({status:200,contentType:'application/javascript',body:'window.google={accounts:{id:{initialize(){},renderButton(){},disableAutoSelect(){}}}}'}));
 await ctx.route('https://atlas-api.marinhomalcher.workers.dev/**', async route=>{const u=route.request().url().replace('https://atlas-api.marinhomalcher.workers.dev','http://localhost:8796');const resp=await route.fetch({url:u,headers:{...route.request().headers(),origin:ORIGIN}});route.fulfill({response:resp})});
@@ -222,7 +222,7 @@ const loteTela = {
 };
 const page = await ctx.newPage(); const errors = []; page.on('pageerror', e => errors.push(e.message));
 const dialogs = []; page.on('dialog', d => { dialogs.push(d.message()); d.dismiss(); });
-await page.goto('https://idealolimpico.com.br/atlas/admin-enviar-lote.html');
+await page.goto('https://atlas.provasideal.com.br/atlas/admin-enviar-lote.html');
 await page.evaluate(t => sessionStorage.setItem('atlas_adm_token', t), tAdm);
 await page.reload();
 await page.waitForSelector('#box-arquivo');

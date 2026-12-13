@@ -20,14 +20,16 @@ function stmt(sql, args = []) {
     all: async () => ({ results: db.prepare(sql).all(...args) }) };
 }
 const env = { DB: { prepare: sql => stmt(sql), batch: async ops => Promise.all(ops.map(x => x.run())) }, ADMIN_EMAIL: 'adm@example.com', ATLAS_HOJE_TESTE: '2026-11-14' };
-function sessao(token, tipo, email, id = null) { db.prepare('INSERT INTO sessoes (token_hash, tipo, email, usuario_id, expira_em) VALUES (?, ?, ?, ?, ?)').run(createHash('sha256').update(token).digest('hex'), tipo, email, id, '2099-01-01T00:00:00Z'); }
+function sessao(token, tipo, email, id = null) { db.prepare('INSERT INTO sessoes (token_hash, tipo, email, usuario_id, expira_em, portal) VALUES (?, ?, ?, ?, ?, \'atlas\')').run(createHash('sha256').update(token).digest('hex'), tipo, email, id, '2099-01-01T00:00:00Z'); }
 sessao('adm-token', 'adm', 'adm@example.com');
-const origin = 'https://idealolimpico.com.br';
+// 13/12/2026: Alunos é do ADM das Olimpíadas — sessão própria, feita em idealolimpico.com.br
+db.prepare('INSERT INTO sessoes (token_hash, tipo, email, usuario_id, expira_em, portal) VALUES (?, ?, ?, ?, ?, \'olimpiadas\')').run(createHash('sha256').update('adm-olimp').digest('hex'), 'adm', 'adm@example.com', null, '2099-01-01T00:00:00Z');
+const origin = 'https://atlas.provasideal.com.br';
 async function api(path, method = 'GET', body, token = 'adm-token') {
-  const r = await worker.fetch(new Request('https://atlas-api.example' + path, { method, headers: { Origin: origin, Authorization: 'Bearer ' + token, ...(body === undefined ? {} : { 'Content-Type': 'application/json' }) }, body: body === undefined ? undefined : JSON.stringify(body) }), env, { waitUntil() {} });
+  const r = await worker.fetch(new Request('https://atlas-api.example' + path, { method, headers: { Origin: /^\/api\/adm\/(alunos|desempenho)(\/|$|\?)/.test(path) ? 'https://idealolimpico.com.br' : origin, Authorization: 'Bearer ' + (/^\/api\/adm\/(alunos|desempenho)(\/|$|\?)/.test(path) && token === 'adm-token' ? 'adm-olimp' : token), ...(body === undefined ? {} : { 'Content-Type': 'application/json' }) }, body: body === undefined ? undefined : JSON.stringify(body) }), env, { waitUntil() {} });
   return { status: r.status, data: await r.json() };
 }
-ok('Schema 30', db.prepare("SELECT valor FROM meta WHERE chave='schema_versao'").get().valor === '30');
+ok('Schema 31', db.prepare("SELECT valor FROM meta WHERE chave='schema_versao'").get().valor === '31');
 let r = await api('/api/adm/redacao/turmas');
 ok('15 turmas iniciais', r.status === 200 && r.data.turmas.length === 15, r.data.turmas?.length);
 const primeira = r.data.turmas.find(x => x.unidade === 'BC' && x.codigo === '1EMA');
@@ -187,7 +189,7 @@ ok('Página Alunos cabe no celular', await page.evaluate(() => document.document
 await page.evaluate(() => sessionStorage.removeItem('atlas_adm_token'));
 await page.goto(base + '/alunos-admin.html');
 await page.locator('#auth-error').waitFor({ state: 'visible' });
-ok('Sem login, a página Alunos manda para o ADM com retorno', await page.locator('#auth-error a').getAttribute('href') === 'admin.html?volta=alunos-admin.html');
+ok('Sem login, a página Alunos manda para o ADM das Olimpíadas', await page.locator('#auth-error a').getAttribute('href') === 'https://idealolimpico.com.br/adm/#alunos');
 ok('Sem erro JavaScript nas telas', errors.length === 0, errors.join(' | '));
 await browser.close();
 await new Promise(resolve => server.close(resolve));

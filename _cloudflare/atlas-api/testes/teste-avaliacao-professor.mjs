@@ -67,7 +67,7 @@ async function jwt(claims = {}) {
   const sig = await crypto.subtle.sign('RSASSA-PKCS1-v1_5', kp.privateKey, new TextEncoder().encode(head));
   return head + '.' + b64u(new Uint8Array(sig));
 }
-const ORIGIN = 'https://idealolimpico.com.br';
+const ORIGIN = 'https://atlas.provasideal.com.br';
 async function call(path, { method = 'GET', body, token, origin = ORIGIN } = {}) {
   if (body && body.dados && typeof body.dados === 'object' && body.dados.tags === undefined && /^\/api\/itens(\/[A-Z]\d{7})?$/.test(path)) body = { ...body, dados: { ...body.dados, tags: ['teste', 'automatico'] } };
   if (path === '/api/itens' && method === 'POST' && body && body.confirmar_repetida === undefined) body = { ...body, confirmar_repetida: true };
@@ -100,7 +100,7 @@ const qQ = await aprovada({ assunto: 'Estequiometria', comando: 'Mols e massa mo
 const itemId = codigo => db.prepare('SELECT id FROM itens WHERE codigo = ?').get(codigo).id;
 
 let r = await call('/api/saude');
-ok('Schema 30', r.data.schema === '30', r.data.schema);
+ok('Schema 31', r.data.schema === '31', r.data.schema);
 { const m = new DatabaseSync(':memory:');
   m.exec(SQL.split('-- ---------- v23 ----------')[0]); m.exec(fs.readFileSync(REPO + '_cloudflare/atlas-api/migrations/0023_avaliacao_votos.sql', 'utf8'));
   ok('Migração 0023 cria avaliacao_votos sobre o schema 22 e marca a versão 23', m.prepare("SELECT COUNT(*) AS n FROM sqlite_master WHERE name = 'avaliacao_votos'").get().n === 1 && m.prepare("SELECT valor FROM meta WHERE chave = 'schema_versao'").get().valor === '23');
@@ -272,12 +272,12 @@ const PORTA = 8797;
 const server = http.createServer(async (req, res) => { const chunks = []; for await (const c of req) chunks.push(c); const request = new Request('https://atlas-api.test' + req.url, { method: req.method, headers: req.headers, body: ['GET', 'HEAD', 'OPTIONS'].includes(req.method) ? undefined : Buffer.concat(chunks) }); const response = await worker.fetch(request, env); res.writeHead(response.status, Object.fromEntries(response.headers)); res.end(Buffer.from(await response.arrayBuffer())); }).listen(PORTA);
 const K = S + 'katexpkg/package/dist/';
 const browser = await chromium.launch(); const ctx = await browser.newContext({ viewport: { width: 1400, height: 950 } });
-await ctx.route('https://idealolimpico.com.br/atlas/**', route => { const f = new URL(route.request().url()).pathname.replace('/atlas/', '') || 'index.html'; const p = REPO + 'atlas/' + f; if (!fs.existsSync(p)) return route.fulfill({ status: 404, body: 'nf' }); route.fulfill({ status: 200, contentType: f.endsWith('.html') ? 'text/html' : f.endsWith('.js') ? 'application/javascript' : f.endsWith('.json') ? 'application/json' : f.endsWith('.css') ? 'text/css' : 'image/png', body: fs.readFileSync(p) }); });
+await ctx.route('https://atlas.provasideal.com.br/atlas/**', route => { const f = new URL(route.request().url()).pathname.replace('/atlas/', '') || 'index.html'; const p = REPO + 'atlas/' + f; if (!fs.existsSync(p)) return route.fulfill({ status: 404, body: 'nf' }); route.fulfill({ status: 200, contentType: f.endsWith('.html') ? 'text/html' : f.endsWith('.js') ? 'application/javascript' : f.endsWith('.json') ? 'application/json' : f.endsWith('.css') ? 'text/css' : 'image/png', body: fs.readFileSync(p) }); });
 await ctx.route('https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/**', r2 => { const p = new URL(r2.request().url()).pathname.replace('/npm/katex@0.19.1/dist/', ''); r2.fulfill({ status: 200, headers: { 'content-type': p.endsWith('.js') ? 'application/javascript' : p.endsWith('.css') ? 'text/css' : 'font/' + p.split('.').pop(), 'access-control-allow-origin': '*' }, body: fs.readFileSync(K + p) }); });
 await ctx.route('https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js', r2 => r2.fulfill({ status: 200, headers: { 'content-type': 'application/javascript', 'access-control-allow-origin': '*' }, body: fs.readFileSync(S + 'h2c/package/dist/html2canvas.min.js') }));
 await ctx.route('https://atlas-api.marinhomalcher.workers.dev/**', async route => { const u = route.request().url().replace('https://atlas-api.marinhomalcher.workers.dev', 'http://localhost:' + PORTA); const resp = await route.fetch({ url: u, headers: { ...route.request().headers(), origin: ORIGIN } }); route.fulfill({ response: resp }); });
 const page = await ctx.newPage(); const errors = []; page.on('pageerror', e => errors.push(e.message)); const dialogs = []; page.on('dialog', d => { dialogs.push(d.message()); d.dismiss(); });
-async function login(card, user) { db.exec('DELETE FROM login_rate_limits'); await page.goto('https://idealolimpico.com.br/atlas/'); await page.evaluate(() => { sessionStorage.clear(); localStorage.removeItem('atlas_user_auth'); }); await page.goto('https://idealolimpico.com.br/atlas/'); await page.click(`[data-role="${card}"]`); await page.fill('#email', user); await page.click('#loginButton'); await page.waitForSelector('#code-step:not([hidden])'); await page.fill('#code', lastCode()); await page.click('#verifyButton'); }
+async function login(card, user) { db.exec('DELETE FROM login_rate_limits'); await page.goto('https://atlas.provasideal.com.br/atlas/'); await page.evaluate(() => { sessionStorage.clear(); localStorage.removeItem('atlas_user_auth'); }); await page.goto('https://atlas.provasideal.com.br/atlas/'); await page.click(`[data-role="${card}"]`); await page.fill('#email', user); await page.click('#loginButton'); await page.waitForSelector('#code-step:not([hidden])'); await page.fill('#code', lastCode()); await page.click('#verifyButton'); }
 // --- professor: menu com contador e lista ---
 await login('Professor', 'edi.franco'); await page.waitForURL(/professor\.html/);
 await page.waitForFunction(() => !document.querySelector('#aval-badge').hidden);
@@ -312,13 +312,13 @@ await page.click('#v-voltar'); await page.waitForFunction(() => document.querySe
 ok('Voltar à lista: a MED aparece como "Pedido enviado", aguardando o supervisor', (await page.textContent('#lista')).includes('aguardando o supervisor'));
 // --- supervisor: fase na lista e botão verde ---
 await login('Supervisor', 'marcio.alex'); await page.waitForURL(/supervisor\.html/);
-await page.goto('https://idealolimpico.com.br/atlas/supervisor-selecoes.html'); await page.waitForSelector('#lista table');
+await page.goto('https://atlas.provasideal.com.br/atlas/supervisor-selecoes.html'); await page.waitForSelector('#lista table');
 txt = await page.textContent('#lista');
 ok('Tela Sup: lista mostra "Em avaliação pelos professores", "Aprovada pelos professores" e o botão "Enviar ao diagramador"', txt.includes('Em avaliação pelos professores') && txt.includes('Aprovada pelos professores') && txt.includes('Enviar ao diagramador'), txt.slice(0, 300));
-await page.goto('https://idealolimpico.com.br/atlas/supervisor-selecoes.html?id=' + s2); await page.waitForSelector('#avaliacao-box:not([hidden])');
+await page.goto('https://atlas.provasideal.com.br/atlas/supervisor-selecoes.html?id=' + s2); await page.waitForSelector('#avaliacao-box:not([hidden])');
 txt = await page.textContent('#avaliacao-box');
 ok('Tela Sup (em avaliação): quadro com 2 professores, 1 pediu mudança, 1 pedido em aberto, sem botão verde; editor fechado', txt.includes('Em avaliação pelos professores') && txt.includes('1 pediram mudança') && txt.includes('1 pedido(s) em aberto') && !(await page.$('#enviar-diagramador')) && await page.isHidden('#editor-bloco'), txt);
-await page.goto('https://idealolimpico.com.br/atlas/supervisor-selecoes.html?id=' + s3); await page.waitForSelector('#enviar-diagramador');
+await page.goto('https://atlas.provasideal.com.br/atlas/supervisor-selecoes.html?id=' + s3); await page.waitForSelector('#enviar-diagramador');
 await page.screenshot({ path: S + 'aval-s-liberada.png', fullPage: true });
 await page.click('#enviar-diagramador'); await page.waitForSelector('#aval-nota');
 ok('Botão verde pede confirmação no segundo clique', (await page.textContent('#enviar-diagramador')).includes('Confirmar'));
@@ -326,7 +326,7 @@ await page.click('#enviar-diagramador'); await page.waitForFunction(() => docume
 ok('Tela Sup: botão verde envia a seleção (situação enviada)', db.prepare('SELECT situacao FROM selecoes WHERE id = ?').get(s3).situacao === 'enviada');
 // --- ADM: Avaliações mostra a fase ---
 await page.addInitScript(t => { try { sessionStorage.setItem('atlas_adm_token', t); } catch {} }, tAdm);
-await page.goto('https://idealolimpico.com.br/atlas/admin-avaliacoes.html'); await page.waitForSelector('.prova');
+await page.goto('https://atlas.provasideal.com.br/atlas/admin-avaliacoes.html'); await page.waitForSelector('.prova');
 txt = await page.textContent('#lista');
 ok('Tela ADM Avaliações: disciplina "Em avaliação pelos professores" com o prazo', txt.includes('Em avaliação pelos professores') && txt.includes('prazo '), txt.slice(0, 200));
 await browser.close(); server.close();

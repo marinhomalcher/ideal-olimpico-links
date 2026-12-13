@@ -64,7 +64,7 @@ r = await call(aviso(), { segredo: null });
 ok('Sem segredo: 401', r.status === 401 && ms.envios.length === n, r.status);
 r = await call(aviso(), { segredo: SEGREDO + 'a' });
 ok('Segredo errado: 401', r.status === 401 && ms.envios.length === n, r.status);
-r = await call(aviso(), { origin: 'https://idealolimpico.com.br' });
+r = await call(aviso(), { origin: 'https://atlas.provasideal.com.br' });
 ok('Navegador (com Origin) é recusado mesmo com segredo', r.status === 403 && ms.envios.length === n, r.status);
 r = await call(undefined, { method: 'GET' });
 ok('GET não existe', r.status !== 200 && ms.envios.length === n, r.status);

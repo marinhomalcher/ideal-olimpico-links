@@ -29,11 +29,11 @@ const env = {
   IMAGENS: r2Rigoroso(objetos, { falharExclusao: () => { const f = falharExclusao; falharExclusao = false; return f; } })
 };
 function sessao(token, tipo, email, id = null) {
-  db.prepare('INSERT INTO sessoes (token_hash, tipo, email, usuario_id, expira_em) VALUES (?, ?, ?, ?, ?)')
+  db.prepare('INSERT INTO sessoes (token_hash, tipo, email, usuario_id, expira_em, portal) VALUES (?, ?, ?, ?, ?, \'atlas\')')
     .run(createHash('sha256').update(token).digest('hex'), tipo, email, id, '2099-01-01T00:00:00Z');
 }
 sessao('adm-token', 'adm', 'adm@example.com');
-const origin = 'https://idealolimpico.com.br';
+const origin = 'https://atlas.provasideal.com.br';
 const pdf = Buffer.from('%PDF-1.4\n1 0 obj<</Type/Catalog>>endobj\n%%EOF\n');
 async function api(path, method = 'GET', body, token = 'adm-token', contentType = 'application/json') {
   const headers = { Origin: origin, Authorization: 'Bearer ' + token };
@@ -45,7 +45,7 @@ async function api(path, method = 'GET', body, token = 'adm-token', contentType 
   const response = await worker.fetch(request, env, { waitUntil() {} });
   return { status: response.status, data: response.headers.get('Content-Type')?.includes('json') ? await response.json() : Buffer.from(await response.arrayBuffer()), headers: response.headers };
 }
-ok('Schema 30', db.prepare("SELECT valor FROM meta WHERE chave='schema_versao'").get().valor === '30');
+ok('Schema 31', db.prepare("SELECT valor FROM meta WHERE chave='schema_versao'").get().valor === '31');
 { /* migração 0017 aplicada sobre o schema v16 */
   const m = new DatabaseSync(':memory:'), sql = fs.readFileSync(repo + '_cloudflare/atlas-api/schema.sql', 'utf8');
   m.exec(sql.split('-- ---------- v17 ----------')[0]); m.exec(fs.readFileSync(repo + '_cloudflare/atlas-api/migrations/0017_redacao_envios.sql', 'utf8'));

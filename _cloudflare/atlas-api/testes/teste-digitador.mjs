@@ -69,7 +69,7 @@ async function jwt(claims, { key = kp.privateKey, kid = 'teste1', alg = 'RS256' 
   return head + '.' + b64u(new Uint8Array(sig));
 }
 
-const ORIGIN = 'https://idealolimpico.com.br';
+const ORIGIN = 'https://atlas.provasideal.com.br';
 async function call(path, { method = 'GET', body, token, origin = ORIGIN, ctype = 'application/json' } = {}) {
   /*__tagsAuto*/ if (body&&body.dados&&typeof body.dados==='object'&&body.dados.tags===undefined&&/^\/api\/itens(\/[A-Z]\d{7})?$/.test(path)) body={...body,dados:{...body.dados,tags:['teste','automatico']}};
   if (body&&Array.isArray(body.itens)&&path==='/api/itens/grupo') body={...body,itens:body.itens.map(d=>d&&d.tags===undefined?{...d,tags:['teste','grupo']}:d)};
@@ -209,7 +209,7 @@ ok('Sem prazo: volta a entrar', !!tHel2);
 const server = http.createServer(async (req, res) => { const chunks=[]; for await (const c of req) chunks.push(c); const request=new Request('https://atlas-api.test'+req.url,{method:req.method,headers:req.headers,body:['GET','HEAD','OPTIONS'].includes(req.method)?undefined:Buffer.concat(chunks)}); const response=await worker.fetch(request,env); res.writeHead(response.status,Object.fromEntries(response.headers)); res.end(Buffer.from(await response.arrayBuffer())); }).listen(8793);
 const K=S+'katexpkg/package/dist/';
 const browser=await chromium.launch(); const ctx=await browser.newContext({viewport:{width:1280,height:900},acceptDownloads:true});
-await ctx.route('https://idealolimpico.com.br/atlas/**', route=>{const f=new URL(route.request().url()).pathname.replace('/atlas/','')||'index.html';const p=REPO+'atlas/'+f;if(!fs.existsSync(p))return route.fulfill({status:404,body:'nf'});route.fulfill({status:200,contentType:f.endsWith('.html')?'text/html':f.endsWith('.js')?'application/javascript':f.endsWith('.json')?'application/json':f.endsWith('.css')?'text/css':'image/png',body:fs.readFileSync(p)})});
+await ctx.route('https://atlas.provasideal.com.br/atlas/**', route=>{const f=new URL(route.request().url()).pathname.replace('/atlas/','')||'index.html';const p=REPO+'atlas/'+f;if(!fs.existsSync(p))return route.fulfill({status:404,body:'nf'});route.fulfill({status:200,contentType:f.endsWith('.html')?'text/html':f.endsWith('.js')?'application/javascript':f.endsWith('.json')?'application/json':f.endsWith('.css')?'text/css':'image/png',body:fs.readFileSync(p)})});
 await ctx.route('https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/**', r2=>{const p=new URL(r2.request().url()).pathname.replace('/npm/katex@0.19.1/dist/','');r2.fulfill({status:200,headers:{'content-type':p.endsWith('.js')?'application/javascript':p.endsWith('.css')?'text/css':'font/'+p.split('.').pop(),'access-control-allow-origin':'*'},body:fs.readFileSync(K+p)})});
 await ctx.route('https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js', r2=>r2.fulfill({status:200,headers:{'content-type':'application/javascript','access-control-allow-origin':'*'},body:fs.readFileSync(S+'cdn/package/dist/exceljs.min.js')}));
 await ctx.route('https://accounts.google.com/**', r2=>r2.fulfill({status:200,contentType:'application/javascript',body:'window.google={accounts:{id:{initialize(){},renderButton(){},disableAutoSelect(){}}}}'}));
@@ -217,7 +217,7 @@ await ctx.route('https://atlas-api.marinhomalcher.workers.dev/**', async route=>
 const page=await ctx.newPage(); const errors=[]; page.on('pageerror',e=>errors.push(e.message)); const dialogs=[];page.on('dialog',d=>{dialogs.push(d.message());d.dismiss()});
 const paste=(sel,text)=>page.evaluate(([sel,text])=>{const el=document.querySelector(sel);el.focus();const dt=new DataTransfer();dt.setData('text/plain',text);el.dispatchEvent(new ClipboardEvent('paste',{clipboardData:dt,bubbles:true,cancelable:true}))},[sel,text]);
 // --- digitador ---
-db.exec('DELETE FROM login_rate_limits');await page.goto('https://idealolimpico.com.br/atlas/');await page.click('[data-role="Professor"]');await page.fill('#email','helio.santos');await page.click('#loginButton');await page.waitForSelector('#code-step:not([hidden])');await page.fill('#code',lastCode());await page.click('#verifyButton');
+db.exec('DELETE FROM login_rate_limits');await page.goto('https://atlas.provasideal.com.br/atlas/');await page.click('[data-role="Professor"]');await page.fill('#email','helio.santos');await page.click('#loginButton');await page.waitForSelector('#code-step:not([hidden])');await page.fill('#code',lastCode());await page.click('#verifyButton');
 await page.waitForURL(/digitador-lote\.html/);
 ok('Tela: digitador cai direto na área do lote (02/12/2026)', page.url().endsWith('digitador-lote.html'));
 await page.click('.abas-dig a[href="digitador.html"]');await page.waitForURL(/digitador\.html/);await page.waitForSelector('#es-form');
@@ -245,10 +245,10 @@ await paste('#comando','Um corpo cai.\nQual a aceleração?');await paste('#alt-
 await page.click('#es-enviar');await page.waitForSelector('#es-previa:not([hidden])');await page.click('#es-enviar');await page.waitForSelector('#es-repetida:not([hidden])');
 ok('Tela Dig: alerta de repetida aparece', true);
 await page.click('#es-rep-cancelar');
-await page.goto('https://idealolimpico.com.br/atlas/professor.html');await page.waitForURL(/digitador-lote\.html/);
+await page.goto('https://atlas.provasideal.com.br/atlas/professor.html');await page.waitForURL(/digitador-lote\.html/);
 ok('Tela: digitador que abre professor.html volta para a área dele', true);
 // --- ADM: enviar ---
-await page.goto('https://idealolimpico.com.br/atlas/admin-enviar.html');await page.evaluate(t=>sessionStorage.setItem('atlas_adm_token',t),tAdm);await page.reload();
+await page.goto('https://atlas.provasideal.com.br/atlas/admin-enviar.html');await page.evaluate(t=>sessionStorage.setItem('atlas_adm_token',t),tAdm);await page.reload();
 await page.waitForSelector('#es-form');
 await page.selectOption('#es-disciplina','História');
 await paste('#comando','Questão antiga de História');await paste('#alt-a','a) um\nb) dois\nc) três\nd) quatro\ne) cinco');await page.selectOption('#es-gabarito','A');
@@ -257,7 +257,7 @@ ok('Tela ADM: envia questão de História', (await page.textContent('#es-ok')).i
 ok('Tela ADM: sem o menu lateral antigo; "Voltar ao painel" leva à aba ATLAS do /adm/', await page.locator('#app-view aside').count()===0 && (await page.getAttribute('a.back-link','href'))==='adm/');
 await page.screenshot({path:S+'adm-enviar.png',fullPage:false});
 // --- ADM: relatório ---
-await page.goto('https://idealolimpico.com.br/atlas/admin-relatorio.html');await page.waitForSelector('table.rel');
+await page.goto('https://atlas.provasideal.com.br/atlas/admin-relatorio.html');await page.waitForSelector('table.rel');
 const tx=await page.textContent('#rel-tabela');
 ok('Tela Relatório: mostra Edi, ADM e o digitador', tx.includes('Edi Franco')&&tx.includes('ADM')&&tx.includes('Helio'), tx.slice(0,200));
 await page.selectOption('#f-recorte','area');await page.selectOption('#f-valor','CH');await page.click('#f-gerar');await page.waitForFunction(()=>document.querySelector('#rel-titulo').textContent.includes('Humanas'));
@@ -268,7 +268,7 @@ const [dl]=await Promise.all([page.waitForEvent('download'),page.click('#f-excel
 const xp=S+'rel-teste.xlsx';await dl.saveAs(xp);
 ok('Tela Relatório: Excel baixado', fs.statSync(xp).size>4000&&/\.xlsx$/.test(dl.suggestedFilename()), dl.suggestedFilename());
 // --- ADM: cadastro com digitador ---
-await page.goto('https://idealolimpico.com.br/atlas/admin.html');await page.waitForSelector('#list table');
+await page.goto('https://atlas.provasideal.com.br/atlas/admin.html');await page.waitForSelector('#list table');
 ok('Tela Cadastros: etiqueta Colaborador na tabela (o digitador aparece assim desde 24/11/2026)', (await page.textContent('#list')).includes('Colaborador') && !(await page.textContent('#list')).includes('Digitador'));
 await page.click('#add');await page.fill('#name','Outro Digitador');await page.fill('#email','outro.dig');await page.check('#is-digitador');
 ok('Tela Cadastros: marcar digitador esconde a disciplina', await page.isHidden('#subject-row'));
@@ -278,7 +278,7 @@ ok('Tela Cadastros: digitador salvo com prazo', novo&&novo.digitador===1&&novo.a
 ok('Tela Cadastros: supervisores não oferecem digitador', !(await page.textContent('#supervisors')).includes('Outro Digitador'));
 // --- Supervisor ---
 await page.evaluate(()=>{sessionStorage.clear();localStorage.removeItem('atlas_user_auth')});
-db.exec('DELETE FROM login_rate_limits');await page.goto('https://idealolimpico.com.br/atlas/');await page.click('[data-role="Supervisor"]');await page.fill('#email','sup.mat');await page.click('#loginButton');await page.waitForSelector('#code-step:not([hidden])');await page.fill('#code',lastCode());await page.click('#verifyButton');
+db.exec('DELETE FROM login_rate_limits');await page.goto('https://atlas.provasideal.com.br/atlas/');await page.click('[data-role="Supervisor"]');await page.fill('#email','sup.mat');await page.click('#loginButton');await page.waitForSelector('#code-step:not([hidden])');await page.fill('#code',lastCode());await page.click('#verifyButton');
 passarPeloProfessor();await page.waitForURL(/supervisor\.html/);await page.waitForSelector('.selo-classificar');
 ok('Tela Sup: selo CLASSIFICAR na fila', (await page.$$('.selo-classificar')).length>=1);
 ok('Tela Sup: autor aparece como Digitador, sem o nome', (await page.textContent('#queue, body')).includes('Digitador'));
@@ -292,7 +292,7 @@ ok('Tela Sup: editor mostra dificuldade quando está vazia', !!(await page.$('#e
 ok('Tela Sup: origem aparece como Acervo Ideal', (await page.textContent('#item-content, body')).includes('Acervo Ideal'));
 await page.screenshot({path:S+'sup-classificar.png',fullPage:false});
 await page.evaluate(()=>{sessionStorage.clear();localStorage.removeItem('atlas_user_auth')});
-db.exec('DELETE FROM login_rate_limits');await page.goto('https://idealolimpico.com.br/atlas/');await page.click('[data-role="Professor"]');await page.fill('#email','edi.franco');await page.click('#loginButton');await page.waitForSelector('#code-step:not([hidden])');await page.fill('#code',lastCode());await page.click('#verifyButton');
+db.exec('DELETE FROM login_rate_limits');await page.goto('https://atlas.provasideal.com.br/atlas/');await page.click('[data-role="Professor"]');await page.fill('#email','edi.franco');await page.click('#loginButton');await page.waitForSelector('#code-step:not([hidden])');await page.fill('#code',lastCode());await page.click('#verifyButton');
 await page.waitForURL(/professor\.html/);await page.click('#aba-resumo');await page.waitForFunction(()=>document.querySelector('#resumo-mes').textContent!=='–');
 ok('Tela Prof: quadro Meu resumo com 12 meses e o mês atual', (await page.textContent('#resumo-mes-rot')).includes('em ')&&(await page.textContent('#resumo-cartoes')).includes('aprovadas'), await page.textContent('#meu-resumo'));
 await page.locator('#meu-resumo').screenshot({path:S+'resumo-prof.png'});

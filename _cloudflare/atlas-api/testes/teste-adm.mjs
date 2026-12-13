@@ -59,7 +59,7 @@ async function jwt(claims, { key = kp.privateKey, kid = 'teste1', alg = 'RS256' 
   return head + '.' + b64u(new Uint8Array(sig));
 }
 
-const ORIGIN = 'https://idealolimpico.com.br';
+const ORIGIN = 'https://atlas.provasideal.com.br';
 async function call(path, { method = 'GET', body, token, origin = ORIGIN, ctype = 'application/json' } = {}) {
   /*__tagsAuto*/ if (body&&body.dados&&typeof body.dados==='object'&&body.dados.tags===undefined&&/^\/api\/itens(\/[A-Z]\d{7})?$/.test(path)) body={...body,dados:{...body.dados,tags:['teste','automatico']}};
   if (body&&Array.isArray(body.itens)&&path==='/api/itens/grupo') body={...body,itens:body.itens.map(d=>d&&d.tags===undefined?{...d,tags:['teste','grupo']}:d)};
@@ -73,7 +73,7 @@ async function call(path, { method = 'GET', body, token, origin = ORIGIN, ctype 
 
 // ---- testes do servidor ----
 let r = await call('/api/saude');
-ok("Saúde: banco conectado, schema 30", r.status === 200 && r.data.schema === "30", JSON.stringify(r.data));
+ok("Saúde: banco conectado, schema 31", r.status === 200 && r.data.schema === "31", JSON.stringify(r.data));
 r = await call('/api/adm/professores');
 ok('Sem login: lista de professores recusada (401)', r.status === 401, r.data?.error);
 r = await call('/api/adm/login', { method: 'POST', body: { credential: await jwt({ email: 'outra.pessoa@gmail.com' }) } });
@@ -155,7 +155,7 @@ const badCred = await jwt({ email: 'intruso@gmail.com' });
 const gisMock = `window.google={accounts:{id:{initialize(o){window.__cb=o.callback},renderButton(el){const b=document.createElement('button');b.id='gbtn';b.textContent='Entrar com Google';b.onclick=()=>window.__cb({credential:window.__useBad?${JSON.stringify(badCred)}:${JSON.stringify(goodCred)}});el.appendChild(b)},disableAutoSelect(){}}}};`;
 const browser = await chromium.launch();
 const ctx = await browser.newContext();
-await ctx.route('https://idealolimpico.com.br/atlas/**', route => {
+await ctx.route('https://atlas.provasideal.com.br/atlas/**', route => {
   const f = new URL(route.request().url()).pathname.replace('/atlas/', '') || 'index.html';
   const p = REPO + 'atlas/' + f;
   if (!fs.existsSync(p)) return route.fulfill({ status: 404, body: 'nf' });
@@ -169,7 +169,7 @@ await ctx.route('https://atlas-api.marinhomalcher.workers.dev/**', async route =
 });
 const page = await ctx.newPage();
 const errors = []; page.on('pageerror', e => errors.push(e.message)); page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
-await page.goto('https://idealolimpico.com.br/atlas/admin.html');
+await page.goto('https://atlas.provasideal.com.br/atlas/admin.html');
 await page.waitForSelector('#gbtn');
 ok('Tela: sem login mostra só o botão do Google', await page.isVisible('#login-view') && !(await page.isVisible('#app-view')));
 await page.evaluate(() => { window.__useBad = true; }); await page.click('#gbtn');

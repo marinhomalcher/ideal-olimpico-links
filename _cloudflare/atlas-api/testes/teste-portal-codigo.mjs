@@ -71,7 +71,7 @@ r = await call({ ra: '12345', codigo: '111111' }, { segredo: SEGREDO.slice(0, -1
 ok('Segredo errado: 401', r.status === 401 && ms.envios.length === n, r.status);
 r = await call({ ra: '12345', codigo: '111111' }, { segredo: SEGREDO + 'a' });
 ok('Segredo com sobra: 401', r.status === 401 && ms.envios.length === n, r.status);
-r = await call({ ra: '12345', codigo: '111111' }, { origin: 'https://idealolimpico.com.br' });
+r = await call({ ra: '12345', codigo: '111111' }, { origin: 'https://atlas.provasideal.com.br' });
 ok('Chamada de navegador (com Origin) é recusada mesmo com segredo', r.status === 403 && ms.envios.length === n, r.status);
 r = await call(undefined, { method: 'GET' });
 ok('GET não existe', r.status !== 200 && ms.envios.length === n, r.status);
@@ -162,7 +162,7 @@ ok('Sem a variável, o RA de teste vai para o @aluno', d[1] === '99999@aluno.gru
 
 // ---- login dos professores continua igual ----
 limpar();
-r = await worker.fetch(new Request('https://atlas-api.test/api/login/codigo', { method: 'POST', headers: { Origin: 'https://idealolimpico.com.br', 'Content-Type': 'application/json' }, body: JSON.stringify({ email: 'ninguem@grupoideal.com.br' }) }), env);
+r = await worker.fetch(new Request('https://atlas-api.test/api/login/codigo', { method: 'POST', headers: { Origin: 'https://atlas.provasideal.com.br', 'Content-Type': 'application/json' }, body: JSON.stringify({ email: 'ninguem@grupoideal.com.br' }) }), env);
 ok('Login do ATLAS continua respondendo', r.status === 200);
 
 for (const x of results) console.log(x.join(' | '));

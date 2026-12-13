@@ -53,7 +53,7 @@ async function jwt(claims = {}) {
   const head = b64u(JSON.stringify({ alg: 'RS256', kid: 'teste1', typ: 'JWT' })) + '.' + b64u(JSON.stringify(payload));
   return head + '.' + b64u(new Uint8Array(await crypto.subtle.sign('RSASSA-PKCS1-v1_5', kp.privateKey, new TextEncoder().encode(head))));
 }
-const ORIGIN = 'https://idealolimpico.com.br';
+const ORIGIN = 'https://atlas.provasideal.com.br';
 async function call(path, { method = 'GET', body, token } = {}) {
   const headers = { Origin: ORIGIN };
   if (token) headers.Authorization = 'Bearer ' + token;
@@ -299,7 +299,7 @@ const server = http.createServer(async (req, res) => {
   res.end(Buffer.from(await response.arrayBuffer()));
 }).listen(8789);
 const browser = await chromium.launch(); const ctx = await browser.newContext({ viewport: { width: 1280, height: 950 } });
-await ctx.route('https://idealolimpico.com.br/atlas/**', route => {
+await ctx.route('https://atlas.provasideal.com.br/atlas/**', route => {
   const f = new URL(route.request().url()).pathname.replace('/atlas/', '') || 'index.html';
   const p = REPO + 'atlas/' + f;
   if (!fs.existsSync(p)) return route.fulfill({ status: 404, body: 'nf' });
@@ -315,7 +315,7 @@ const page = await ctx.newPage();
 const errosJs = []; page.on('pageerror', e => errosJs.push(e.message));
 const caixas = []; page.on('dialog', d => { caixas.push(d.message()); d.dismiss(); });
 db.exec('DELETE FROM login_rate_limits');
-await page.goto('https://idealolimpico.com.br/atlas/');
+await page.goto('https://atlas.provasideal.com.br/atlas/');
 await page.click('[data-role="Professor"]');
 await page.fill('#email', 'ana.geo@grupoideal.com.br');
 await page.click('#loginButton');
@@ -323,7 +323,7 @@ await page.waitForSelector('#code-step:not([hidden])');
 await page.fill('#code', ultimoCodigo());
 await page.click('#verifyButton');
 await page.waitForURL(/professor\.html/);
-await page.goto('https://idealolimpico.com.br/atlas/professor-conferir.html');
+await page.goto('https://atlas.provasideal.com.br/atlas/professor-conferir.html');
 await page.waitForSelector('#lista tr', { timeout: 15000 });
 if (process.env.ATLAS_PRINTS) await page.screenshot({ path: process.env.ATLAS_PRINTS + '/professor-catalogar.png' });
 await page.locator('#lista tr button').first().click();
@@ -371,7 +371,7 @@ if (await page.locator('#lista tr button').count()) {
 ok('Tela: nenhuma caixa do navegador (confirm/alert)', caixas.length === 0, caixas.join(' | '));
 // 07/12/2026: relatório de produtividade com a conferência; Enviar questões com o lote em aba própria
 const foto = async nome => { if (process.env.ATLAS_PRINTS) await page.screenshot({ path: process.env.ATLAS_PRINTS + '/' + nome + '.png', fullPage: true }); };
-await page.goto('https://idealolimpico.com.br/atlas/admin-relatorio.html'); await page.evaluate(t => sessionStorage.setItem('atlas_adm_token', t), tAdm); await page.reload();
+await page.goto('https://atlas.provasideal.com.br/atlas/admin-relatorio.html'); await page.evaluate(t => sessionStorage.setItem('atlas_adm_token', t), tAdm); await page.reload();
 await page.waitForSelector('#f-recorte'); await page.selectOption('#f-recorte', 'disciplina'); await page.selectOption('#f-valor', 'Geografia'); await page.click('#f-gerar');
 await page.waitForSelector('table.rel');
 ok('Tela Relatório: colunas da conferência', (await page.textContent('table.rel thead')).includes('Na fila p/ conferir') && (await page.textContent('table.rel thead')).includes('Conferidas'));
@@ -379,21 +379,21 @@ await page.locator('table.rel tr', { hasText: 'Ana Geo' }).locator('button.conf-
 await page.waitForSelector('#conf-det .conf-lista tbody tr');
 ok('Tela Relatório: o número abre a lista das questões do professor', (await page.textContent('#conf-det h4')).includes('Ana Geo') && (await page.$$('#conf-det .conf-lista tbody tr')).length >= 1, await page.textContent('#conf-det'));
 await foto('relatorio-conferencia');
-await page.goto('https://idealolimpico.com.br/atlas/admin-enviar.html'); await page.waitForSelector('.abas-envio a.on');
+await page.goto('https://atlas.provasideal.com.br/atlas/admin-enviar.html'); await page.waitForSelector('.abas-envio a.on');
 ok('Tela Enviar: abas "Uma questão por vez" e "Lote de provas antigas"', (await page.textContent('.abas-envio a.on')) === 'Uma questão por vez' && await page.isVisible('.abas-envio a[href="admin-enviar-lote.html"]'));
 await page.click('.abas-envio a[href="admin-enviar-lote.html"]'); await page.waitForSelector('.lote-secao #box-arquivo');
 ok('Tela Enviar: a aba do lote abre a seção do lote', (await page.textContent('.abas-envio a.on')) === 'Lote de provas antigas' && (await page.textContent('.lote-secao h2')) === 'Lote de provas antigas');
 await foto('enviar-lote-secao');
 // 09/12/2026: CH na tela Distribuir e no cadastro
 for (let n = 0; n < 3; n++) await call('/api/adm/itens/enviar', { method: 'POST', token: tAdm, body: { disciplina: 'Filosofia', dados: { etapa: 'em', comando: '<p>Outra pergunta inédita ' + n + ' sobre o empirismo de ' + ['Berkeley', 'Bentham', 'Mill'][n] + '</p>', 'alt-a': '<p>vento ' + n + '</p>', 'alt-b': '<p>chuva ' + n + '</p>', 'alt-c': '<p>trovão ' + n + '</p>', 'alt-d': '<p>neblina ' + n + '</p>', 'alt-e': '<p>granizo ' + n + '</p>', gabarito: 'B' } } });
-await page.goto('https://idealolimpico.com.br/atlas/admin-conferir.html'); await page.waitForSelector('#tb-disc tr');
+await page.goto('https://atlas.provasideal.com.br/atlas/admin-conferir.html'); await page.waitForSelector('#tb-disc tr');
 const linhaFil = page.locator('#tb-disc tr', { hasText: 'Filosofia' });
 ok('Tela Distribuir: avisa quem está sem CH', (await linhaFil.textContent()).includes('1 sem CH: Fil Sem CH'), await linhaFil.textContent());
 await linhaFil.locator('button').click(); await page.waitForSelector('#ficou:not([hidden]) #tb-ficou tr');
 const ficou = await page.textContent('#tb-ficou');
 ok('Tela Distribuir: "como ficou" mostra a CH (e a média com * para quem não tem)', (await page.textContent('#ficou thead')).includes('CH') && ficou.includes('30') && ficou.includes('20*'), ficou);
 await foto('distribuir-ch');
-await page.goto('https://idealolimpico.com.br/atlas/admin.html'); await page.waitForSelector('#list table');
+await page.goto('https://atlas.provasideal.com.br/atlas/admin.html'); await page.waitForSelector('#list table');
 ok('Tela Cadastro: coluna CH na lista, com "— falta" para professor sem CH', (await page.textContent('#list thead')).includes('CH') && (await page.locator('#list tr', { hasText: 'Fil Trinta' }).textContent()).includes('30') && (await page.locator('#list tr', { hasText: 'Fil Sem CH' }).textContent()).includes('falta'));
 await page.locator('#list tr', { hasText: 'Fil Dez' }).locator('button.edit').click(); await page.waitForSelector('#carga-horaria');
 ok('Tela Cadastro: Editar mostra a CH', (await page.inputValue('#carga-horaria')) === '10');

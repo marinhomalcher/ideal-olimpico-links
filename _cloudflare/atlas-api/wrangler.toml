@@ -41,5 +41,9 @@ binding = "IMAGENS"
 bucket_name = "atlas-imagens"
 
 # Cópia de segurança automática do banco, todo dia às 03h17 (horário de Brasília = 06h17 UTC).
+# 13/12/2026: envio dos códigos de login pela Cloudflare (codigo@provasideal.com.br e codigo@idealolimpico.com.br)
+[[send_email]]
+name = "EMAIL"
+
 [triggers]
 crons = ["17 6 * * *"]

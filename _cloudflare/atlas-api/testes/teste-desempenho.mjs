@@ -29,7 +29,7 @@ const env = {
   ADMIN_EMAIL: 'adm@example.com', MS_TENANT_ID: 'tenant-teste', MS_CLIENT_ID: 'cliente-teste', MS_CLIENT_SECRET: 'segredo-ms-teste',
   SHAREPOINT_SITE: 'site-teste', PORTAL_ATLAS_SECRET: SEGREDO
 };
-for (const [t, tipo] of [['adm-token', 'adm'], ['user-token', 'usuario']]) db.prepare('INSERT INTO sessoes (token_hash, tipo, email, usuario_id, expira_em) VALUES (?, ?, ?, ?, ?)')
+for (const [t, tipo] of [['adm-token', 'adm'], ['user-token', 'usuario']]) db.prepare('INSERT INTO sessoes (token_hash, tipo, email, usuario_id, expira_em, portal) VALUES (?, ?, ?, ?, ?, \'olimpiadas\')')
   .run(createHash('sha256').update(t).digest('hex'), tipo, tipo === 'adm' ? 'adm@example.com' : 'prof@grupoideal.com.br', null, '2099-01-01T00:00:00Z');
 
 /* SharePoint falso: guarda os arquivos por caminho */
@@ -63,7 +63,7 @@ const jpeg = n => new Uint8Array([0xFF, 0xD8, 0xFF, 0xE0, n, 1, 2, 3]);
 const conta = (q, ...a) => db.prepare(q).get(...a).n;
 
 /* ---------- migração ---------- */
-ok('Schema 30', db.prepare("SELECT valor FROM meta WHERE chave='schema_versao'").get().valor === '30');
+ok('Schema 31', db.prepare("SELECT valor FROM meta WHERE chave='schema_versao'").get().valor === '31');
 { const m = new DatabaseSync(':memory:');
   m.exec(sql.split('-- ---------- v18 ----------')[0]); m.exec(fs.readFileSync(REPO + '_cloudflare/atlas-api/migrations/0018_desempenho.sql', 'utf8'));
   ok('Migração 0018 cria desempenho_documentos e marca a versão 18', m.prepare("SELECT COUNT(*) AS n FROM sqlite_master WHERE name = 'desempenho_documentos'").get().n === 1 && m.prepare("SELECT valor FROM meta WHERE chave = 'schema_versao'").get().valor === '18'); }
@@ -78,7 +78,7 @@ ok('Encerramento do ano apaga também os gabaritos', /desempenho_gabaritos WHERE
 /* ---------- alunos fictícios ---------- */
 const alunos = [];
 for (let i = 0; i < 4; i++) alunos.push({ ra: String(20000 + i), nome: 'Aluno Fictício ' + i, unidade: 'BC', segmento: 'EM', serie: '3ª Série', codigo: '3EMA' });
-let r = await adm('/api/adm/redacao/alunos/importar', 'POST', { ano: 2026, alunos });
+let r = await adm('/api/adm/alunos/importar', 'POST', { ano: 2026, alunos });
 ok('Alunos fictícios importados', r.status === 200, r.data.error);
 r = await adm('/api/adm/desempenho/alunos');
 ok('ADM lista os alunos com unidade e turma (para casar nomes de arquivo)', r.status === 200 && r.data.alunos.length === 4 && r.data.alunos[0].unidade === 'BC' && r.data.alunos[0].codigo === '3EMA', JSON.stringify(r.data.alunos?.[0]));
