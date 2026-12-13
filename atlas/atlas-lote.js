@@ -55,7 +55,7 @@ const HTML_DA_TELA=`<p class="status" id="app-status" role="status"></p>
 <p class="status error" id="i-edit-erro" role="alert"></p>
 <div class="insp-acoes"><button type="button" class="btn p" id="i-salvar">Salvar a correção</button><button type="button" class="btn" id="i-cancelar">Cancelar</button></div>
 </div>
-<div class="insp-acoes" id="i-acoes"><button type="button" class="btn v" id="i-aprovar">✓ Aprovar e ver a próxima</button><button type="button" class="btn r" id="i-ressalva">⚠ Aprovar com ressalva</button><button type="button" class="btn" id="i-editar">✎ Editar</button><button type="button" class="btn x" id="i-tirar">✗ Reprovar — vai para inserir à mão</button><button type="button" class="btn e" id="i-eliminar" hidden>🗑 Eliminar — não entra no banco</button><button type="button" class="btn" id="i-fora" hidden>✓ Já inseri por fora</button><span class="espaco"></span><button type="button" class="btn" id="i-ant" title="Seta ←">← Anterior</button><button type="button" class="btn" id="i-prox" title="Seta →">Próxima →</button></div>
+<div class="insp-acoes" id="i-acoes"><button type="button" class="btn v" id="i-aprovar">✓ Aprovar e ver a próxima</button><button type="button" class="btn r" id="i-ressalva">⚠ Aprovar com ressalva</button><button type="button" class="btn x" id="i-eliminar" hidden>🗑 Eliminar — não entra no banco</button><button type="button" class="btn" id="i-tirar">✋ Editar à mão — vai para inserir à mão</button><button type="button" class="btn" id="i-editar">✎ Editar</button><button type="button" class="btn" id="i-fora" hidden>✓ Já inseri por fora</button><span class="espaco"></span><button type="button" class="btn" id="i-ant" title="Seta ←">← Anterior</button><button type="button" class="btn" id="i-prox" title="Seta →">Próxima →</button></div>
 </div>
 <div class="filtros" role="tablist"><button type="button" class="f on" data-f="faltam" id="f-faltam">Faltam</button><button type="button" class="f" data-f="direto">Só as diretas</button><button type="button" class="f" data-f="aviso">Só com aviso</button><button type="button" class="f" data-f="manual">Só manuais</button><button type="button" class="f" data-f="feitas" id="f-feitas">Já aprovadas</button><button type="button" class="f" data-f="eliminadas" id="f-eliminadas">Eliminadas</button><button type="button" class="f" id="f-repetida" data-f="repetida" hidden>Só as que já estão no banco</button><button type="button" class="f" data-f="todas">Todas</button></div>
 <p class="obs" id="f-escondidas" hidden></p>
@@ -607,7 +607,7 @@ function tirarAtual(){
   if(ATUAL===null)return;
   const q=LOTE.questoes.find(x=>x.n===ATUAL);if(!q)return;
   if(CFG.rotas.consertar&&q.dados)return abrirReprovar();   // digitador: escreve o motivo e a questão vai inteira ao ADM
-  oferecerDesfazer(fotoDe(q),'Questão '+String(q.n).padStart(2,'0')+' reprovada — vai para inserir à mão.');
+  oferecerDesfazer(fotoDe(q),'Questão '+String(q.n).padStart(2,'0')+' foi para editar à mão (inserir à mão).');
   reprovar(q,CFG.adm?'reprovada por você na conferência; vai para inserir à mão':'reprovada na conferência; vai para o ADM inserir');guardarConferidas();sincronizarPendencias();
   const prox=proximaPendente();mostrarPrevia();
   if(prox!==undefined)abrirInspecao(prox);else fecharInspecao();
