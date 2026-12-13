@@ -13,7 +13,7 @@ export const MODALIDADES = Object.freeze(['PART', 'ENEM1', 'ENEM2']);
 // Regra do Marinho (24/11/2026): ENEM 1º dia = linguagens e humanas; ENEM 2º dia = Biologia, Física, Química e Matemática.
 const DIA2 = Object.freeze(['Biologia', 'Física', 'Química', 'Matemática']);
 export const disciplinaPermitida = (disciplina, modalidade) => modalidade === 'ENEM1' ? !DIA2.includes(disciplina) : modalidade === 'ENEM2' ? DIA2.includes(disciplina) : true;
-const LINK_ATLAS = 'https://idealolimpico.com.br/atlas/';
+const LINK_ATLAS = 'https://atlas.provasideal.com.br/';
 const API_PUBLICA = 'https://atlas-api.marinhomalcher.workers.dev';
 const ANEXO_MAX = 2.5 * 1024 * 1024;        // acima disso o e-mail vai só com o link (limite do envio pela Microsoft)
 const LINK_VALIDADE_SEG = 30 * 24 * 3600;
@@ -275,7 +275,7 @@ export async function rotaProvasAdm(request, env, path, url, h) {
     await h.registrar(env, 'prova_excluida', { adm: h.sessao.email, prova: prova.id, selecoes_apagadas: sels, avisados: avisados.map(x => x.email) });
     for (const sup of avisados) h.avisar(env, sup.email, 'ATLAS: a prova ' + nomeProva(prova) + ' foi excluída',
       'Olá, ' + (sup.nome || 'supervisor(a)') + '.\n\nA Administração excluiu a prova ' + nomeProva(prova) + '. A seleção de questões de ' + sup.disciplina +
-      ' que você tinha começado para ela também foi apagada, e as questões voltaram a ficar disponíveis no banco.\n\nNão é preciso fazer nada.\n\nhttps://idealolimpico.com.br/atlas/');
+      ' que você tinha começado para ela também foi apagada, e as questões voltaram a ficar disponíveis no banco.\n\nNão é preciso fazer nada.\n\nhttps://atlas.provasideal.com.br/');
     return { ok: true, selecoes_apagadas: sels.length, avisados: avisados.length };
   }
   if (m[2] === '/word' && request.method === 'GET') {

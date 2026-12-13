@@ -15,7 +15,7 @@ import { NOME_MODALIDADE, dataBR } from './prova-word.js';
 import { tabelaDeCodigos } from './codigo-supervisor.js';
 
 const erro = (status, mensagem) => { throw new RedacaoError(status, mensagem); };
-const LINK_ATLAS = 'https://idealolimpico.com.br/atlas/';
+const LINK_ATLAS = 'https://atlas.provasideal.com.br/';
 const PRAZO_DIAS_UTEIS = 3;
 const PEDIDO_HORAS = 24;                         // horas corridas para o supervisor responder (usado pela etapa C)
 const TIPOS_PEDIDO = Object.freeze({ trocar: 'Trocar a questão', corrigir: 'Corrigir texto ou gabarito' });

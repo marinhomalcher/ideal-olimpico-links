@@ -99,7 +99,7 @@ function textoRelatorio(relatorio) {
     (relatorio.copia ? `Cópia de segurança nova (já sem redação): ${relatorio.copia}\n` : 'Cópia de segurança nova: não foi possível fazer (armazenamento indisponível).\n') +
     `Cópias anteriores apagadas: ${relatorio.copias_removidas}\n\n` +
     'Professoras, digitalizadores e coordenadores continuam cadastrados. As turmas do ano novo entram pela planilha de alunos.\n\n' +
-    'https://idealolimpico.com.br/atlas/admin.html';
+    'https://atlas.provasideal.com.br/adm/';
 }
 
 /* Chamada pela rotina agendada. Só age em 31/12; em qualquer outro dia volta sem fazer nada. */
