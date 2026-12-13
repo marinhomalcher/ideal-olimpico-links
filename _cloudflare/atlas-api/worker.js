@@ -10,6 +10,7 @@ import { tabelaDeCodigos, codificarNomes, origemDoSegredo } from './codigo-super
 import { rotaPessoasPlanilha } from './pessoas-planilha.js';
 import { rotaAlunosAdm, rotaAlunosPortal } from './alunos.js';
 import { rotaOlimpiadasAdm, catalogoPublico, rotaCatalogoPortal } from './olimpiadas.js';
+import { rpcPortal } from './portal-aluno.js';
 import { rotaCalendarioAdm } from './calendario.js';
 import { rotaProvasAdm, provaDaSelecao, provasAbertasDaDisciplina, provaParaNovaSelecao, ligarSelecao, desligarSelecao, fecharProvaSeCompleta, aoDevolverSelecao, entregarProva } from './provas.js';
 import { indiceDe, procurar } from './semelhanca.js';
@@ -650,13 +651,15 @@ async function enviarCodigoPortalAluno(request, env) {
   if (!porRa.permitido) throw new HttpError(429, 'Muitos códigos pedidos para esta matrícula. Aguarde ' + porRa.aguardeMinutos + ' minutos.');
   if (!porMinuto.permitido || !porHora.permitido) throw new HttpError(429, 'Muitos alunos entrando agora. Tente de novo em 1 minuto.');
 
+  if (!await enviarCodigoAlunoEmail(env, ra, codigo)) throw new HttpError(502, 'Não foi possível enviar o código.');
+  return { ok: true };
+}
+async function enviarCodigoAlunoEmail(env, ra, codigo) {
   const assunto = 'Seu código de acesso ao Portal IDEAL OLÍMPICO';
   const texto = 'Seu código para entrar no Portal IDEAL OLÍMPICO é: ' + codigo +
     '\n\nEle expira em 10 minutos. Não envie este código a ninguém.' +
     '\nSe você não pediu este código, ignore esta mensagem.\n\n' + LINK_PORTAL;
-  const ok = await enviarEmail(env, destinoCodigoPortal(env, ra), assunto, texto, null, null, env.EMAIL_ALUNOS_CLOUDFLARE === 'true' ? REMETENTE_CODIGO_PORTAL : null);
-  if (!ok) throw new HttpError(502, 'Não foi possível enviar o código.');
-  return { ok: true };
+  return enviarEmail(env, destinoCodigoPortal(env, ra), assunto, texto, null, null, env.EMAIL_ALUNOS_CLOUDFLARE === 'true' ? REMETENTE_CODIGO_PORTAL : null);
 }
 // Avisos do portal ao aluno (pedido registrado, pagamento aprovado, comprovante rejeitado), no e-mail
 // pessoal informado no cadastro. O texto vem pronto do Apps Script; aqui só se confere, limita e envia
@@ -2863,7 +2866,7 @@ async function rotasSelecoesAdm(request, env, path, url, sessao) {
 // Guarda as tabelas de conteúdo e cadastro; não guarda sessões nem códigos de login.
 // As imagens já ficam no R2 e não são copiadas de novo.
 const TABELAS_BACKUP = ['meta', 'usuarios', 'retiradas', 'grupos', 'grupo_versoes', 'itens', 'item_versoes', 'revisoes', 'consertos', 'reservas', 'selecoes', 'selecao_itens', 'eventos',
-  'redacao_turmas', 'redacao_alunos', 'redacao_equipe', 'redacao_professor_turmas', 'redacao_digitalizador_unidades', 'redacao_importacoes', 'redacao_lotes', 'redacao_paginas', 'redacao_correcoes', 'coordenadores', 'redacao_envios', 'desempenho_documentos', 'desempenho_gabaritos', 'alunos', 'provas', 'prova_disciplinas', 'professor_series', 'dias_nao_uteis', 'avaliacao_professores', 'avaliacao_visualizacoes', 'avaliacao_pedidos', 'avaliacao_mensagens', 'avaliacao_votos', 'repetidas_ignoradas', 'olimp_grupos', 'olimp_olimpiadas', 'olimp_competicoes', 'olimp_elegiveis'];
+  'redacao_turmas', 'redacao_alunos', 'redacao_equipe', 'redacao_professor_turmas', 'redacao_digitalizador_unidades', 'redacao_importacoes', 'redacao_lotes', 'redacao_paginas', 'redacao_correcoes', 'coordenadores', 'redacao_envios', 'desempenho_documentos', 'desempenho_gabaritos', 'alunos', 'provas', 'prova_disciplinas', 'professor_series', 'dias_nao_uteis', 'avaliacao_professores', 'avaliacao_visualizacoes', 'avaliacao_pedidos', 'avaliacao_mensagens', 'avaliacao_votos', 'repetidas_ignoradas', 'olimp_grupos', 'olimp_olimpiadas', 'olimp_competicoes', 'olimp_elegiveis', 'portal_solicitacoes', 'portal_config'];
 const MANTER_BACKUPS = 60;
 
 async function fazerBackup(env, origem) {
@@ -3996,6 +3999,13 @@ export default {
         if (!portalConfigurado(env)) throw new HttpError(503, 'Indisponível.');
         await conferirSegredoPortal(request, env);
         return reply(await rotaCatalogoPortal(env, url.pathname, await readJson(request, 1024)), 200, null);
+      }
+      if (url.pathname === '/api/portal/rpc' && request.method === 'POST') {
+        // Operações do portal do aluno no ATLAS (etapa 2, 13/12/2026): só o proxy do portal, com o segredo.
+        if (origin) throw new HttpError(403, 'Origem não permitida.');
+        if (!portalConfigurado(env)) throw new HttpError(503, 'Indisponível.');
+        await conferirSegredoPortal(request, env);
+        return reply(await rpcPortal(env, await readJson(request, 16 * 1024), { hmacHex, secureEqual, gerarCodigoAcesso, consultarLimiteLogin, enviarCodigo: enviarCodigoAlunoEmail, registrar, hojeSP, waitUntil: p => ctx.waitUntil(p) }), 200, null);
       }
       if (url.pathname === '/api/portal/aviso-aluno' && request.method === 'POST') {
         if (origin) throw new HttpError(403, 'Origem não permitida.');

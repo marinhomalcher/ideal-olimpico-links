@@ -257,6 +257,19 @@ async function confirmarNoAtlas(env, args) {
   }
   return { args: limpos };
 }
+// ---------- Virada para o ATLAS (saída do Google, etapa 2, 13/12/2026) ----------
+// Com PORTAL_BACKEND = "atlas" (variável no painel) e o ATLAS configurado, as operações abaixo vão para
+// /api/portal/rpc do atlas-api em vez do Apps Script. A sessão do aluno passa a ser do ATLAS, então a
+// virada só deve ser ligada quando TODAS as operações do portal estiverem nesta lista.
+const ATLAS_RPC_METODOS = Object.freeze(['solicitarCodigoAluno', 'autenticarAlunoCodigo', 'confirmarCadastroAluno', 'solicitarAlteracaoCadastral',
+  'encerrarSessaoAluno', 'lembrarAcessoAluno', 'retomarSessaoAluno']);
+const viradaAtlas = env => env.PORTAL_BACKEND === 'atlas' && atlasConfigurado(env);
+async function chamarAtlasRpc(env, method, args) {
+  const r = await chamarAtlas(env, '/api/portal/rpc', { method, args });
+  if (r.status !== 200 || !r.data || typeof r.data.ok !== 'boolean') throw new Error('ATLAS indisponível');
+  return r.data;
+}
+
 export default {
   async fetch(request, env) {
     const origin = request.headers.get('Origin');
@@ -276,7 +289,7 @@ export default {
     const backend = env.APPS_SCRIPT_PROD_EXEC_URL;
     const secret = env.PORTAL_PROD_PROXY_SECRET;
     const rateKeySecret = env.PORTAL_RATE_KEY_SECRET;
-    if (!backend || !secret || !rateKeySecret) return reply({ ok: false, error: 'Conexão não configurada.' }, 503, origin);
+    if (!rateKeySecret || (!viradaAtlas(env) && (!backend || !secret))) return reply({ ok: false, error: 'Conexão não configurada.' }, 503, origin);
     let parsed;
     try {
       parsed = JSON.parse(await readLimitedText(request));
@@ -345,6 +358,15 @@ export default {
       return reply({ ok: false, error: 'Serviço temporariamente indisponível.' }, 503, origin);
     }
 
+    if (viradaAtlas(env) && ATLAS_RPC_METODOS.includes(parsed.method)) {
+      try {
+        const result = await chamarAtlasRpc(env, parsed.method, parsed.args);
+        return reply(parsed.method === 'solicitarAlteracaoCadastral' ? sanitizeCorrectionResult(result) : result, 200, origin);
+      } catch {
+        return reply({ ok: false, error: 'A conexão falhou. Verifique o estado antes de repetir uma operação.' }, 502, origin);
+      }
+    }
+    if (!backend || !secret) return reply({ ok: false, error: 'Conexão não configurada.' }, 503, origin);
     try {
       const target = new URL(backend);
       if (target.protocol !== 'https:' || target.hostname !== 'script.google.com' || target.username || target.password || target.port ||
