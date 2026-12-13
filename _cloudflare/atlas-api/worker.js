@@ -222,6 +222,15 @@ async function criarSessao(env, request, tipo, email, usuarioId, horas, expiraMa
    com Origin igual ao endereço. Prazo contado do login, sem renovação; sair apaga o lembrete e o cookie. */
 const COOKIE_LEMBRAR = 'atlas_adm_lembrar';
 const LEMBRAR_DIAS = 30;
+// 13/12/2026: páginas antigas do ATLAS (idealolimpico.com.br/atlas/...) vão para atlas.provasideal.com.br.
+// Só páginas (.html ou sem extensão); arquivos (.js, .css, imagens) passam. Alunos e Mapas de desempenho ficam aqui.
+function redirecionarAtlasAntigo(url) {
+  const caminho = url.pathname.replace(/^\/atlas(\/|$)/, '/');
+  if (/\/(alunos-admin|desempenho-admin)(\.html)?$/.test(caminho)) return null;
+  const ultimo = caminho.split('/').pop();
+  if (ultimo.includes('.') && !ultimo.endsWith('.html')) return null;
+  return new Response(null, { status: 302, headers: { Location: 'https://atlas.provasideal.com.br' + caminho + url.search, 'Cache-Control': 'no-store' } });
+}
 function portalDoProprioEndereco(request) {
   const u = new URL(request.url), o = request.headers.get('Origin') || '';
   if (o !== 'https://' + u.host) return null;
@@ -3946,6 +3955,10 @@ export default {
     const env = Object.assign(Object.create(envOriginal || {}), { __ctx: ctx });
     const origin = request.headers.get('Origin');
     const url = new URL(request.url);
+    if (url.hostname === 'idealolimpico.com.br' && /^\/atlas(\/|$)/.test(url.pathname)) {
+      const r = redirecionarAtlasAntigo(url);
+      return r || fetch(request);   // arquivos e páginas das Olimpíadas seguem para o GitHub Pages
+    }
     if (request.method === 'OPTIONS') return reply(null, 204, origin);
     try {
       if (url.pathname === '/api/saude' && request.method === 'GET') {
