@@ -475,10 +475,11 @@ await padm.goto('https://idealolimpico.com.br/atlas/admin.html'); await padm.wai
 ok('Área do ADM: a questão enviada saiu do quadro; a outra continua', !(await padm.$(SEL2)) && !!(await padm.$('.pend-linha[data-tipo="consertar"]:has-text("PROVA_Z ")')));
 ok('Área do ADM: sem erros de JavaScript', errosAdm.length === 0, errosAdm.join(' | '));
 // --- o mesmo quadro no painel /adm/ ---
-await padm.goto('https://idealolimpico.com.br/adm/'); await padm.waitForSelector('#pendencias-box', { timeout: 15000 });
+await padm.goto('https://idealolimpico.com.br/atlas/adm/');  // 13/12/2026: Pendências ficam no ADM do ATLAS
+ await padm.waitForSelector('#pendencias-box', { timeout: 15000 });
 await foto(padm, '4-painel-adm');
-ok('Painel /adm/: o mesmo quadro de Pendências aparece', (await padm.textContent('#pendencias-box')).includes('Pedido de conserto') && (await padm.getAttribute('.pend-linha[data-tipo="conserto"] a.pend-btn', 'href')) === '../atlas/admin-questoes.html');
-ok('Painel /adm/: a questão para consertar abre na tela de editar (o painel não carrega as imagens do ATLAS)', (await padm.getAttribute('.pend-linha[data-tipo="consertar"] a.pend-btn', 'href')) === '../atlas/admin-enviar-lote.html?consertar=' + linhaZ.id && !(await padm.$('.pend-aberta')));
+ok('ADM do ATLAS: o mesmo quadro de Pendências aparece', (await padm.textContent('#pendencias-box')).includes('Pedido de conserto') && (await padm.getAttribute('.pend-linha[data-tipo="conserto"] a.pend-btn', 'href')) === '../admin-questoes.html');
+ok('Painel /adm/: a questão para consertar abre na tela de editar (o painel não carrega as imagens do ATLAS)', (await padm.getAttribute('.pend-linha[data-tipo="consertar"] a.pend-btn', 'href')) === '../admin-enviar-lote.html?consertar=' + linhaZ.id && !(await padm.$('.pend-aberta')));
 ok('Painel /adm/: sem erros de JavaScript', errosAdm.length === 0, errosAdm.join(' | '));
 ok('Nenhum e-mail foi para o Gmail do ADM em todo o teste', paraAdm().length === 0, JSON.stringify(paraAdm()).slice(0, 200));
 ok('Telas: nenhum alert/confirm', dialogs.length === 0, dialogs.join('|'));

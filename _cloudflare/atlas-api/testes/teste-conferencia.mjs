@@ -286,7 +286,7 @@ ok('Tela do ADM distribui direto pelo botão da linha, sem prévia, e mostra com
   !adm.includes('Ver a divisão') && !adm.includes('/api/adm/conferencia/previa') && adm.includes("b.addEventListener('click',()=>distribuir(nome,b))") && adm.includes('como ficou'));
 ok('Tela do ADM tem a aba "Andamento dos professores" (recebeu, conferiu, faltam)', adm.includes('id="aba-and"') && adm.includes('/api/adm/conferencia/andamento') && adm.includes('<th>Recebeu</th><th>Conferiu</th><th>Faltam</th>'));
 ok('Menu do professor leva à conferência', fs.readFileSync(REPO + 'atlas/professor.html', 'utf8').includes('professor-conferir.html'));
-ok('Painel do ADM leva à distribuição', fs.readFileSync(REPO + 'adm/index.html', 'utf8').includes('admin-conferir.html'));
+ok('Painel do ADM leva à distribuição', fs.readFileSync(REPO + 'atlas/adm/index.html', 'utf8').includes('admin-conferir.html'));
 
 
 // ===== navegador: a tela do professor com a catalogação obrigatória =====
