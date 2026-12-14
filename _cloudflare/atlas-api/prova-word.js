@@ -111,6 +111,24 @@ function omml(no) {
     default: return seq(f);
   }
 }
+// 13/12/2026 (pedido do Marinho): tabela feita em LaTeX (\begin{array} com \hline ou |) vira tabela de verdade no Word.
+// Devolve o HTML de uma <table> ou null quando não é tabela (ex.: fração montada com array).
+export function arrayLatexParaTabela(latex) {
+  const m = String(latex || '').match(/\\begin\{array\}\{([^}]*)\}([\s\S]*?)\\end\{array\}/);
+  if (!m) return null;
+  const linhas = m[2].split(/\\\\/).map(l => l.replace(/\\hline/g, '').trim()).filter(Boolean);
+  const ncol = Math.max(...linhas.map(l => l.split('&').length));
+  if (!(/\\hline/.test(m[2]) || /\|/.test(m[1])) || linhas.length < 2 || ncol < 2) return null;
+  const cel = c => {
+    let t = c.trim().replace(/\{,\}/g, ',').replace(/\{\.\}/g, '.');
+    let negrito = false;
+    t = t.replace(/\\textbf\{([^{}]*)\}|\\mathbf\{([^{}]*)\}/g, (_, a, b) => { negrito = true; return a ?? b; });
+    t = t.replace(/\\(?:text|mathrm|textrm|mbox)\{([^{}]*)\}/g, '$1').replace(/\\[,;: ]|~/g, ' ').replace(/\\%/g, '%').replace(/[{}]/g, '').replace(/\s+/g, ' ').trim();
+    const h = xml(t);
+    return '<td>' + (negrito ? '<b>' + h + '</b>' : h) + '</td>';
+  };
+  return '<table>' + linhas.map(l => '<tr>' + l.split('&').map(cel).join('') + '</tr>').join('') + '</table>';
+}
 // Equação do editor: <span class="atlas-equation" data-latex="…"><span class="katex"><span class="katex-mathml"><math>…</math>…
 export function equacaoOmml(noSpan) {
   const achar = no => { if (typeof no === 'string') return null; if (no.tag === 'math') return no; for (const c of no.children) { const r = achar(c); if (r) return r; } return null; };
@@ -195,6 +213,8 @@ export function htmlParaParagrafos(html, ctx) {
     if (typeof no === 'string') { runsAtuais.push(run(no.replace(/\r/g, ''), fmt)); return; }
     const t = no.tag, cls = classes(no);
     if (cls.includes('atlas-equation')) {
+      const tab = arrayLatexParaTabela(no.attrs['data-latex']);
+      if (tab) { fecharP(); for (const n of analisar(tab).children) andar(n, fmt, ambiente); return; }
       const o = equacaoOmml(no);
       if (!o) return;
       if (no.attrs['data-display'] === 'block') { abrirP({ equacaoBloco: true }); runsAtuais.push('<m:oMathPara><m:oMath>' + o + '</m:oMath></m:oMathPara>'); fecharP(); }
@@ -272,7 +292,10 @@ function tabela(linhas, fmt) {
     t += '<w:tr>';
     for (const c of l.children) {
       if (typeof c === 'string' || (c.tag !== 'td' && c.tag !== 'th')) continue;
-      const paras = htmlParaParagrafos(c.children.map(serializar).join(''), { imagens: () => null, keepNext: false, jc: 'left' });
+      const html = c.children.map(serializar).join('');
+      // 14/12/2026 (Marinho): número dentro da tabela fica sempre centralizado
+      const numero = /^[\s\d.,%+\-−±]+$/.test(textoPuroHtml(html)) && /\d/.test(textoPuroHtml(html));
+      const paras = htmlParaParagrafos(html, { imagens: () => null, keepNext: false, jc: numero ? 'center' : 'left' });
       t += '<w:tc><w:tcPr><w:tcW w:w="' + larg + '" w:type="dxa"/></w:tcPr>' + (paras.length ? paras.map(p => p.replace(PARA_ESPACO, '<w:spacing w:after="40"/>')) .join('') : '<w:p/>') + '</w:tc>';
     }
     t += '</w:tr>';
