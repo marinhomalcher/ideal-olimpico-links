@@ -147,9 +147,8 @@ function limparColado(t){return String(t||'').replace(/\r\n?/g,'\n').split('\n')
       if(document.querySelector('.atlas-barra'))return;
       const primeiro=[...editors.values()].sort((a,b)=>a.compareDocumentPosition(b)&Node.DOCUMENT_POSITION_FOLLOWING?-1:1)[0];if(!primeiro)return;
       const lab=document.querySelector('label[for="'+primeiro.id+'"]');
-      const svg=d=>'<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="'+d+'" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
       const defs=[['bold','<b>N</b>','Negrito (Ctrl+B)','Negrito'],['italic','<i>I</i>','Itálico (Ctrl+I)','Itálico'],['underline','<u>S</u>','Sublinhado (Ctrl+U)','Sublinhado'],
-        ['justifyCenter',svg('M5 6h14M8 10h8M5 14h14M8 18h8'),'Centralizar','Centralizado'],['justifyFull',svg('M5 6h14M5 10h14M5 14h14M5 18h14'),'Justificar','Justificado']];
+        ['justifyCenter','<svg viewBox="0 0 32 32" width="18" height="18" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h24 M4 18h24"/><path stroke="var(--icone-acento, #a07736)" d="M9 12h14 M9 24h14"/></g></svg>','Centralizar','Centralizado'],['justifyFull','<svg viewBox="0 0 32 32" width="18" height="18" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h24 M4 18h24"/><path stroke="var(--icone-acento, #a07736)" d="M4 12h24 M4 24h24"/></g></svg>','Justificar','Justificado']];
       const bar=document.createElement('div');bar.className='atlas-barra';bar.setAttribute('role','toolbar');bar.setAttribute('aria-label','Formatação do texto');
       for(const [cmd,rotulo,dica,nome] of defs){const b=document.createElement('button');b.type='button';b.dataset.cmd=cmd;b.title=dica;b.setAttribute('aria-label',nome);b.setAttribute('aria-pressed','false');b.innerHTML=rotulo;
         b.addEventListener('mousedown',e=>e.preventDefault());

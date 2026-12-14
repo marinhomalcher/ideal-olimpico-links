@@ -1,11 +1,11 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
-<script src="atlas-endereco.js?v=20261214a"></script>
-<meta name="atlas-versao" content="20261214a"><script src="atlas-versao.js?v=20261214a" defer></script><script src="atlas-botoes.js?v=20261214a"></script>
+<script src="atlas-endereco.js?v=20261214c"></script>
+<meta name="atlas-versao" content="20261214c"><script src="atlas-versao.js?v=20261214c" defer></script><script src="atlas-botoes.js?v=20261214c"></script>
 <meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ATLAS | Minhas provas</title>
-<script src="atlas-ferias.js?v=20261214a"></script><script src="auth.js?v=20261214a"></script>
+<script src="atlas-ferias.js?v=20261214c"></script><script src="auth.js?v=20261214c"></script>
 <style>
 .question img{display:block;max-width:100%;max-height:380px;height:auto;margin:10px 0}.question table{border-collapse:collapse;margin:12px 0;max-width:100%;width:auto}.question td,.question th{border:1px solid #a99498;padding:7px 10px;min-width:64px}.question .atlas-equation{display:inline-block;vertical-align:middle;max-width:100%;overflow-x:auto}
 
@@ -118,10 +118,11 @@ body.modo-editor header{position:sticky;top:0;z-index:7}body.modo-editor main{pa
 @media(max-width:1100px){.tres{grid-template-columns:1fr}.col{position:static;max-height:none}.col-centro{order:-1}.navq .atalhos{display:none}}
 </style>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css" integrity="sha384-WwGtaC6ywCHxA5cstpj/3+xIZvTez8dq2IcBQaXRkenHZ7FVVq1ZROtURwfbtTlG" crossorigin="anonymous">
-<link rel="icon" type="image/png" href="atlas-favicon.png"><link rel="stylesheet" href="atlas-marca.css?v=20261214a"><link rel="stylesheet" href="atlas-visual.css?v=20261214a"></head>
+<link rel="icon" type="image/png" href="atlas-favicon.png"><link rel="stylesheet" href="atlas-marca.css?v=20261214c"><link rel="stylesheet" href="atlas-visual.css?v=20261214c"><link rel="stylesheet" href="./institucional-a.css?v=20261214c">
+</head>
 <body class="vn vn-supervisor">
-<header><div class="brand"><img class="brand-atlas" src="atlas-horizontal-escuro.png" alt="ATLAS"></div><div class="role"><a class="back-link" href="index.html">← Voltar ao início</a>Área do Supervisor <button type="button" onclick="ATLAS_SAIR()" style="margin-left:12px;border:1px solid #cbaeb2;background:#fff;color:#98151d;border-radius:8px;padding:6px 10px;cursor:pointer">Sair</button></div><img class="ideal-dir" src="ideal-logo-hd.png" alt="Ideal 50 anos"></header>
-<div class="shell"><aside><small>ÁREA DO SUPERVISOR</small><a href="supervisor.html">Fila de análise</a><a href="supervisor-selecoes.html" class="active">Minhas provas</a></aside><main>
+<header><div class="brand"><img class="marca-simbolo" src="simbolo-a.png" alt=""><b class="marca-nome">ATLAS</b><span class="area-marca">Banco de questões</span></div><div class="role"><a class="back-link" href="index.html">← Voltar ao início</a>Área do Supervisor <button type="button" onclick="ATLAS_SAIR()" style="margin-left:12px;border:1px solid #cbaeb2;background:#fff;color:#98151d;border-radius:8px;padding:6px 10px;cursor:pointer">Sair</button></div><img class="ideal-dir" src="ideal-50-a.png" alt="Ideal 50 anos"></header>
+<div class="shell"><aside class="menu-institucional"><small>ÁREA DO SUPERVISOR</small><a href="supervisor.html"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 32 32"><use href="icones-a.svg#fila"/></svg>Fila de análise</a><a href="supervisor-selecoes.html" class="active"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 32 32"><use href="icones-a.svg#provas"/></svg>Minhas provas</a></aside><main>
 <div class="crumb">Supervisor / Minhas provas</div><h1>Minhas provas</h1><p class="lead" id="lead">Escolha a prova, selecione questões aprovadas e finalize: o caderno vai ao Diagramador quando todas as disciplinas enviarem.</p>
 <div class="notice" id="notice" role="status"></div>
 
@@ -161,9 +162,9 @@ body.modo-editor header{position:sticky;top:0;z-index:7}body.modo-editor main{pa
     <section class="col-centro" aria-label="Questão">
       <div class="navq">
         <button type="button" class="voltar-sel" id="voltar" title="Voltar a Minhas provas">← Minhas provas</button><span class="sel-nome"><span id="sel-titulo">Seleção</span><span id="sel-info"></span></span><span class="nav-sep" aria-hidden="true"></span>
-        <div class="nav-meio"><div class="setas"><button type="button" id="nav-primeira" title="Primeira questão" aria-label="Primeira questão"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 5v14M18 6l-7 6 7 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button type="button" id="nav-ant" title="Anterior (seta ←)" aria-label="Questão anterior"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
+        <div class="nav-meio"><div class="setas"><button type="button" id="nav-primeira" title="Primeira questão" aria-label="Primeira questão"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 32 32"><use href="icones-a.svg#primeira"/></svg></button><button type="button" id="nav-ant" title="Anterior (seta ←)" aria-label="Questão anterior"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 32 32"><use href="icones-a.svg#ant"/></svg></button></div>
         <label for="nav-num">Questão</label><select id="nav-num"></select><span>de <span id="nav-total">0</span></span>
-        <div class="setas"><button type="button" id="nav-prox" title="Próxima (seta →)" aria-label="Próxima questão"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button type="button" id="nav-ultima" title="Última questão" aria-label="Última questão"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M18 5v14M6 6l7 6-7 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div></div>
+        <div class="setas"><button type="button" id="nav-prox" title="Próxima (seta →)" aria-label="Próxima questão"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 32 32"><use href="icones-a.svg#prox"/></svg></button><button type="button" id="nav-ultima" title="Última questão" aria-label="Última questão"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 32 32"><use href="icones-a.svg#ultima"/></svg></button></div></div>
         <span class="atalhos">Teclado: ← → navegam · A adiciona ou remove</span><button type="button" class="laterais" id="laterais" aria-pressed="false">Recolher laterais</button>
       </div>
       <div class="acao-q"><button type="button" class="primary" id="add">+ Adicionar questão</button><span id="q-status"></span></div>
@@ -189,8 +190,8 @@ body.modo-editor header{position:sticky;top:0;z-index:7}body.modo-editor main{pa
 <dialog id="escolhidas-dialog" class="preview-dialog" aria-labelledby="esc-titulo"><h2 id="esc-titulo">Questões escolhidas (<span id="qtd-d">0</span>)</h2><p class="hint">Use ↑ ↓ para mudar a ordem da prova.</p><div id="escolhidas"></div><div class="modal-actions"><button type="button" class="secondary" onclick="this.closest('dialog').close()">Fechar</button></div></dialog>
 <dialog id="preview" class="preview-dialog" aria-labelledby="preview-titulo"><h2 id="preview-titulo">Questão</h2><div id="preview-corpo"></div><div class="modal-actions"><button type="button" class="secondary" onclick="this.closest('dialog').close()">Fechar</button></div></dialog>
 <script src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js" integrity="sha384-a1WQdjRj162i159OYq041X6I4K8NenkrI09LlPmiHg0YOb7CR+wJOraXwK9abpnE" crossorigin="anonymous"></script>
-<script src="atlas-editor.js?v=20261214a"></script>
-<script src="atlas-tags.js?v=20261214a"></script>
+<script src="atlas-editor.js?v=20261214c"></script>
+<script src="atlas-tags.js?v=20261214c"></script>
 <script>
 
 const originLabel={autoral:'Autoral',enem:'ENEM',outros:'Outros',adaptada:'Adaptada',acervo:'Acervo Ideal'};
