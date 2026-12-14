@@ -212,7 +212,7 @@ export function htmlParaParagrafos(html, ctx) {
       case 'img': {
         const img = ctx.imagens(no.attrs.src || '', no.attrs.style || '');
         if (!img) return;
-        abrirP({ jc: 'center' });
+        abrirP({ jc: ctx.jcImagem || 'center' });
         runsAtuais.push(desenhoImagem(img));
         fecharP();
         return;
@@ -414,7 +414,7 @@ export async function gerarCadernoDocx(prova, blocos, lerImagem) {
         // 13/12/2026 (pedido do Marinho): alternativa que é só imagem (gráfico) leva a letra numa linha e a imagem embaixo
         if (/<img\b/i.test(h) && !h.replace(/<[^>]*>/g, '').replace(/&nbsp;|\s/g, '')) {
           corpo.push(paragrafo(run(l.toUpperCase() + ')'), { keepNext: true, keepLines: true, jc: 'left', ind: RECUO_ALT }));
-          corpo.push(...htmlParaParagrafos(h, { imagens, keepNext: false, ind: '<w:ind w:left="425"/>', jc: 'left' }));
+          corpo.push(...htmlParaParagrafos(h, { imagens, keepNext: false, ind: '<w:ind w:left="425"/>', jc: 'left', jcImagem: 'left' }));
         } else
         corpo.push(...htmlParaParagrafos(h, { imagens, keepNext: !ultima, recuo: true, prefixo: run(l.toUpperCase() + ')\t'), tabs: '<w:tab w:val="left" w:pos="425"/>', jc: 'both' }));
         if (d['ref-' + l]) corpo.push(paragrafo(run(String(d['ref-' + l]), { tam: 16, cor: '555555' }), { keepNext: !ultima, jc: 'right', ind: RECUO_ALT.replace('w:hanging="425"', 'w:hanging="0"'), spacing: '<w:spacing w:after="100"/>' }));
