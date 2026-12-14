@@ -7,7 +7,7 @@ const HTML_DA_TELA=`<p class="status" id="app-status" role="status"></p>
 <div class="passos"><span class="passo on" id="p1">1. Escolher o arquivo</span><span class="passo" id="p2">2. Conferir uma a uma</span><span class="passo" id="p3">3. Enviar</span></div>
 <div class="card" id="box-arquivo"><label class="arq"><input type="file" id="arquivo" accept=".json,application/json"><span class="hint">Escolha o arquivo <b>.lote.json</b> da prova (gerado pela rotina de importação).</span></label></div>
 <div id="box-previa" hidden>
-<div class="card arq"><div><div class="nome" id="l-nome"></div><small id="l-sub"></small></div><button type="button" class="btn" id="atualizar" title="Lê o arquivo de novo e confere outra vez com o banco">↻ Atualizar</button><button type="button" class="btn" id="trocar">Trocar arquivo</button></div>
+<div class="card arq"><div><div class="nome" id="l-nome"></div><small id="l-sub"></small></div><button type="button" class="btn" id="atualizar" title="Lê o arquivo de novo e confere outra vez com o banco">↻ Atualizar</button><button type="button" class="btn" id="trocar">Trocar arquivo</button></div><div class="leitura" id="leitura" hidden><span id="leitura-t">Conferindo com o banco…</span><div class="leitura-barra"><i id="leitura-i"></i></div><b id="leitura-p">0%</b></div>
 <div class="cont"><div class="v"><b id="c-direto">0</b>sobem direto, sem aviso</div><div class="a"><b id="c-aviso">0</b>sobem com aviso ao Supervisor</div><div class="r"><b id="c-manual">0</b><span id="t-manual">ficam para você inserir à mão</span></div><div class="b" id="box-repetidas" hidden><b id="c-repetida">0</b>já estão no banco</div></div>
 <p class="obs" id="obs-manual"></p>
 <div class="conf-topo"><div><b id="conf-n">0</b> de <b id="conf-total">0</b> conferidas</div><div class="barra"><i id="conf-barra"></i></div><button type="button" class="btn v" id="conferir">Conferir as questões, uma a uma</button></div>
@@ -118,8 +118,19 @@ async function procurarRepetidas(){
   const itens=LOTE.questoes.filter(q=>q.dados||q.comparar).map(q=>({n:q.n,disciplina:q.disciplina,dados:semImagens(q.dados||q.comparar)}));
   if(!itens.length)return;
   status($('#app-status'),'Vendo quais questões já estão no banco…');
+  /* 14/12/2026 (pedido do Marinho): barra de progresso. As questões vão em partes, por disciplina,
+     para a barra andar e para lote grande não estourar o tempo do servidor. */
+  const grupos=new Map();for(const it of itens){const k=it.disciplina||'';if(!grupos.has(k))grupos.set(k,[]);grupos.get(k).push(it)}
+  const partes=[];for(const g of grupos.values())for(let i=0;i<g.length;i+=30)partes.push(g.slice(i,i+30));
+  const barra=$('#leitura'),mostrar=f=>{barra.hidden=false;const p=Math.round(f*100);$('#leitura-i').style.width=p+'%';$('#leitura-p').textContent=p+'%'};
+  $('#leitura-t').textContent='Conferindo com o banco…';mostrar(0);
   try{
-    const d=await api(CFG.rotas.repetidas,{method:'POST',body:{itens}});
+    const d={repetidas:{}};let feitos=0;
+    for(const parte of partes){
+      const r=await api(CFG.rotas.repetidas,{method:'POST',body:{itens:parte}});
+      Object.assign(d.repetidas,r.repetidas||{});feitos+=parte.length;mostrar(feitos/itens.length);
+    }
+    $('#leitura-t').textContent='Conferência com o banco concluída';setTimeout(()=>{barra.hidden=true},2500);
     let n=0;
     for(const q of LOTE.questoes){
       const achadas=d.repetidas[String(q.n)];
@@ -132,6 +143,7 @@ async function procurarRepetidas(){
     mostrarPrevia();
     sincronizarPendencias();
   }catch(e){
+    barra.hidden=true;
     if(e.message==='__sessao__')return;
     status($('#app-status'),'Não deu para conferir as repetidas agora ('+e.message+'). Dá para seguir: o ATLAS recusa a repetida na hora do envio.',true);
   }
