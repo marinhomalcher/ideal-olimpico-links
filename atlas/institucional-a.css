@@ -154,16 +154,16 @@
   body :is(main,.shell) .panel > :is(h2,h3), body .panel.sec h2,
   body.vn[class] :is(.col-filtros,.col-resumo,.col-dados,.lote-secao) h3,
   body.vn[class] .lote-secao > h2 {color:#65182d !important;}
-  body :is(.tabs,.tabs2,.abas,.pc-tabs,.abas-envio,.abas-dig):not(#appSec > .tabs):not(.mt-bar):not(.notas):not(.tabs2):not(.pc-tabs) {
+  body :is(.tabs,.tabs2,.abas,.pc-tabs,.abas-envio,.abas-dig):not(#appSec > .tabs):not(.mt-bar):not(.notas) {
     background:transparent;display:flex;flex-wrap:wrap;gap:8px;
     padding:0 0 14px;border-bottom:1px solid #e6dbd4;margin-bottom:18px;
   }
-  body :is(.tabs,.tabs2,.abas,.pc-tabs,.abas-envio,.abas-dig):not(#appSec > .tabs):not(.mt-bar):not(.notas):not(.tabs2):not(.pc-tabs) > :is(button,a) {
+  body :is(.tabs,.tabs2,.abas,.pc-tabs,.abas-envio,.abas-dig):not(#appSec > .tabs):not(.mt-bar):not(.notas) > :is(button,a) {
     background:#fff;color:#65182d;border:1px solid #d9c9ca;border-radius:8px;
     padding:10px 16px;font-weight:600;text-decoration:none;box-shadow:none;
   }
-  body :is(.tabs,.tabs2,.abas,.pc-tabs,.abas-envio,.abas-dig):not(#appSec > .tabs) > :is(button,a):hover {background:#f7efea;}
-  body :is(.tabs,.tabs2,.abas,.pc-tabs,.abas-envio,.abas-dig):not(#appSec > .tabs) > :is(.active,.on,[aria-selected="true"]) {
+  body :is(.tabs,.abas,.abas-envio,.abas-dig):not(#appSec > .tabs) > :is(button,a):hover {background:#f7efea;}
+  body :is(.tabs,.tabs2,.abas,.pc-tabs,.abas-envio,.abas-dig):not(#appSec > .tabs):not(.mt-bar):not(.notas) > :is(.active,.on,[aria-selected="true"]) {
     background:#650d25;color:#fff;border-color:#650d25;
   }
   body .primary,body.vn[class] .primary,body .lote .btn.p {
@@ -173,7 +173,7 @@
   body .b3d,body .b3d:disabled {box-shadow:0 1px 2px #41212c14 !important;}
   body .b3d:not(:disabled):not([aria-disabled="true"]):active,
   body .b3d.b3d-apertado,body .b3d.b3d-ocupado {transform:translateY(1px) !important;box-shadow:none !important;}
-  body :is(.tabs,.tabs2,.abas,.pc-tabs,.abas-envio,.abas-dig):not(.mt-bar):not(.notas):not(.tabs2):not(.pc-tabs) .b3d {box-shadow:none !important;}
+  body :is(.tabs,.abas,.abas-envio,.abas-dig):not(.mt-bar):not(.notas) .b3d {box-shadow:none !important;}
   body :is(button,a,input,select,textarea):focus-visible {outline:2px solid #986a2d;outline-offset:3px;}
   body.vn[class] :is(label[for="texto-base"],label[for="comando"]) {background:#650d25;}
   body.vn[class] :is(#texto-base,#comando) {border-left-color:#c5a26c;}
@@ -190,7 +190,7 @@
     body > header .brand .marca-simbolo {width:36px;height:36px;}
     body > header > img.ideal-dir {height:30px;padding:0;max-width:105px;}
     body .menu-institucional a > svg {width:25px;height:25px;flex-basis:25px;}
-    body :is(.tabs,.tabs2,.abas,.pc-tabs,.abas-envio,.abas-dig):not(#appSec > .tabs):not(.mt-bar):not(.notas):not(.tabs2):not(.pc-tabs) > :is(button,a) {padding:9px 12px;}
+    body :is(.tabs,.tabs2,.abas,.pc-tabs,.abas-envio,.abas-dig):not(#appSec > .tabs):not(.mt-bar):not(.notas) > :is(button,a) {padding:9px 12px;}
     body .sup-grid {grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));}
   }
 }
