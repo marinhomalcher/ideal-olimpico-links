@@ -175,7 +175,8 @@
   body .b3d.b3d-apertado,body .b3d.b3d-ocupado {transform:translateY(1px) !important;box-shadow:none !important;}
   body :is(.tabs,.abas,.abas-envio,.abas-dig):not(.mt-bar):not(.notas) .b3d {box-shadow:none !important;}
   body :is(button,a,input,select,textarea):focus-visible {outline:2px solid #986a2d;outline-offset:3px;}
-  body.vn[class] :is(label[for="texto-base"],label[for="comando"]) {background:#650d25;}
+  /* 14/12/2026: fundo vinho só onde o rótulo é etiqueta de letra branca; no lote e na conferência ele é texto comum */
+  body.vn-professor[class] :is(label[for="texto-base"],label[for="comando"]),body.vn-adm[class] .envio-simples :is(label[for="texto-base"],label[for="comando"]) {background:#650d25;color:#fff;}
   body.vn[class] :is(#texto-base,#comando) {border-left-color:#c5a26c;}
   body.vn[class] .lote-secao #box-arquivo {border-color:#d7c3a5;}
   body.vn[class] .lote-secao #box-arquivo.arrastando {background:#fff8ec;border-color:#986a2d;}
