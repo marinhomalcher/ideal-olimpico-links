@@ -117,3 +117,10 @@
   body .tabs .tab svg {width:23px;height:23px;flex:none;}
   button[data-role="Professor"]:disabled {background:#eee7e2;color:#553e44;cursor:default;}
 }
+
+@media screen {
+  body .menu-institucional a:has(> svg)::before {display:none;}
+  body .menu-institucional a > svg {flex:none;width:23px;height:23px;--icone-acento:#edc783;}
+  body .menu-institucional a:is(.active,.on) > svg {--icone-acento:#936524;}
+  .setas svg,.mt-dock svg {vertical-align:middle;}
+}

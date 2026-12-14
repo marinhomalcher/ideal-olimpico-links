@@ -24,7 +24,20 @@ window.AtlasPendencias = (function () {
     '.pend-elimina{border:1px solid #e3a9ad;border-radius:10px;background:#fff;padding:12px 14px;margin:12px 0 0;font-size:14px}.pend-elimina label{display:block;margin:3px 0}.pend-elimina textarea{width:100%;box-sizing:border-box;border:1px solid #cbbfc2;border-radius:8px;padding:8px 10px;font:inherit;margin:6px 0 0}' +
     '@media(max-width:800px){.pend-origem{grid-template-columns:repeat(2,auto)}.pend-aberta{margin-left:0}}' +
     '.pend-erro{color:#a21923;font-weight:700;font-size:13px;margin:6px 0}@media(max-width:640px){.pend-linha{flex-wrap:wrap}.pend-btn{min-width:0}.pend-lista{margin-left:0}}';
-  const ICONES = { mao: '✍️', conserto: '🔧', impasse: '⚖️', prova: '📄', retirada: '🗑️', selecao: '📥', redacao: '📝' };
+  const ICONES = { mao:'lapis', conserto:'chave', impasse:'balanca', prova:'provas', retirada:'arquivo', selecao:'lotes', redacao:'lapis' };
+  function iconePendencia(tipo, base) {
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg');
+    const use = document.createElementNS(ns, 'use');
+    use.setAttribute('href', base + 'icones-a.svg#' + (ICONES[tipo] || 'sino'));
+    svg.setAttribute('aria-hidden', 'true');
+    svg.setAttribute('width', '22');
+    svg.setAttribute('height', '22');
+    svg.append(use);
+    const caixa = el('span', 'pend-ic');
+    caixa.append(svg);
+    return caixa;
+  }
   const ROTULO = { acao: 'pede ação', decisao: 'pede decisão', aviso: 'aviso' };
   const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; };
   const q2 = n => 'Q' + String(n).padStart(2, '0');
@@ -113,7 +126,7 @@ window.AtlasPendencias = (function () {
       const frag = document.createDocumentFragment();
       const l = el('div', 'pend-linha');
       l.dataset.tipo = p.tipo;
-      l.append(el('span', 'pend-ic', ICONES[p.icone] || '🔔'));
+      l.append(iconePendencia(p.icone, base));
       const t = el('div', 'pend-txt');
       const b = el('b', '', p.titulo);
       t.append(b, el('span', 'pend-tag ' + p.pede, ROTULO[p.pede] || p.pede));
