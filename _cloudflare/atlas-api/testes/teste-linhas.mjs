@@ -14,6 +14,12 @@ const { htmlParaParagrafos } = await import(pathToFileURL(REPO + '_cloudflare/at
 const w = htmlParaParagrafos('<ol class="atlas-linhas"><li class="recuo">Primeira linha</li><li>segunda linha</li></ol><ol><li>item</li></ol>', { imagens: () => null }).join('');
 ok('Word: linha numerada leva o número em cinza, sem ponto', w.includes('<w:color w:val="808285"/>') && w.includes('>1</w:t>') && w.includes('>2</w:t>') && w.includes('Primeira linha'), w.slice(0, 160));
 ok('Word: lista comum continua com "1."', w.includes('>1.</w:t>'));
+// 13/12/2026: tabela em LaTeX (array com \hline) vira tabela do Word; fração montada com array continua fração
+const lt = 'x \\begin{array}{|c|c|}\\hline \\textbf{Dia} & \\textbf{Horas} \\\\ \\hline \\text{Segunda} & 1{,}5 \\\\ \\hline \\end{array}';
+const wt = htmlParaParagrafos('<p><span class="atlas-equation" data-latex="' + lt.replace(/&/g, '&amp;') + '"></span></p>', { imagens: () => null }).join('');
+ok('Word: tabela em LaTeX vira tabela com cabeçalho em negrito e vírgula', wt.includes('<w:tbl>') && wt.includes('<w:b/>') && wt.includes('>1,5</w:t>') && wt.includes('>Segunda</w:t>'), wt.slice(0, 160));
+const wf = htmlParaParagrafos('<p><span class="atlas-equation" data-latex="\\begin{array}{c}a\\\\ \\hline b\\end{array}"></span></p>', { imagens: () => null }).join('');
+ok('Word: array de uma coluna (fração) não vira tabela', !wf.includes('<w:tbl>'));
 
 // tela: página mínima com o editor do ATLAS
 const srv = http.createServer((req, res) => {
