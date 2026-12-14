@@ -292,7 +292,10 @@ function tabela(linhas, fmt) {
     t += '<w:tr>';
     for (const c of l.children) {
       if (typeof c === 'string' || (c.tag !== 'td' && c.tag !== 'th')) continue;
-      const paras = htmlParaParagrafos(c.children.map(serializar).join(''), { imagens: () => null, keepNext: false, jc: 'left' });
+      const html = c.children.map(serializar).join('');
+      // 14/12/2026 (Marinho): número dentro da tabela fica sempre centralizado
+      const numero = /^[\s\d.,%+\-−±]+$/.test(textoPuroHtml(html)) && /\d/.test(textoPuroHtml(html));
+      const paras = htmlParaParagrafos(html, { imagens: () => null, keepNext: false, jc: numero ? 'center' : 'left' });
       t += '<w:tc><w:tcPr><w:tcW w:w="' + larg + '" w:type="dxa"/></w:tcPr>' + (paras.length ? paras.map(p => p.replace(PARA_ESPACO, '<w:spacing w:after="40"/>')) .join('') : '<w:p/>') + '</w:tc>';
     }
     t += '</w:tr>';
