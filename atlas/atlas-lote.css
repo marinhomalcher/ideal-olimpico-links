@@ -88,3 +88,4 @@
   .lote.lote-adm #i-acoes #i-ant,.lote.lote-adm #i-acoes #i-prox{grid-column:auto;text-align:center}
 }
 .lote .desfazer{display:flex;align-items:center;gap:14px;background:#2b2b38;color:#fff;border-radius:10px;padding:10px 16px;margin:0 0 10px;max-width:640px}.lote .desfazer .btn{background:#fff;color:#98151d;font-weight:700}
+.lote .leitura{display:flex;align-items:center;gap:12px;flex-basis:100%;margin-top:10px;font-size:13.5px;color:#5b4a4d}.lote .leitura-barra{flex:1;height:10px;background:#eadfe2;border-radius:999px;overflow:hidden}.lote .leitura-barra i{display:block;height:100%;width:0;background:linear-gradient(90deg,#2e9e5b,#1f7a43);transition:width .3s}
