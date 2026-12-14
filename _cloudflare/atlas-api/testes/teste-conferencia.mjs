@@ -326,6 +326,11 @@ await page.waitForURL(/professor\.html/);
 await page.goto('https://atlas.provasideal.com.br/atlas/professor-conferir.html');
 await page.waitForSelector('#lista tr', { timeout: 15000 });
 if (process.env.ATLAS_PRINTS) await page.screenshot({ path: process.env.ATLAS_PRINTS + '/professor-catalogar.png' });
+{ // 14/12/2026: avanço em 10 blocos, sem números; lista com no máximo 10 esperando
+  const av = await page.textContent('#avanco');
+  ok('Tela do professor: avanço em 10 blocos e frase, sem números', (await page.locator('#blocos i').count()) === 10 && !/\d/.test(av.replace('Sem prazo', '')) && (await page.textContent('#av-frase')).length > 3, av);
+  ok('Tela do professor: lista mostra no máximo 10 esperando', (await page.locator('#lista tbody tr').count()) <= 10);
+}
 await page.locator('#lista tr button').first().click();
 await page.waitForSelector('#ver-view:not([hidden])');
 await page.waitForSelector('#cl-assunto', { timeout: 15000 });
