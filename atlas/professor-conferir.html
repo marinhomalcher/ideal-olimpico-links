@@ -1,11 +1,11 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
-<script src="atlas-endereco.js?v=20261214c"></script>
-<meta name="atlas-versao" content="20261214c"><script src="atlas-versao.js?v=20261214c" defer></script><script src="atlas-botoes.js?v=20261214c"></script>
+<script src="atlas-endereco.js?v=20261214d"></script>
+<meta name="atlas-versao" content="20261214d"><script src="atlas-versao.js?v=20261214d" defer></script><script src="atlas-botoes.js?v=20261214d"></script>
 <meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ATLAS | Catalogar questões</title>
-<script src="atlas-ferias.js?v=20261214c"></script><script src="auth.js?v=20261214c"></script>
+<script src="atlas-ferias.js?v=20261214d"></script><script src="auth.js?v=20261214d"></script>
 <style>
 /* Avaliar provas (etapa B da aprovação das provas, 28/11/2026; mockups aprov-p-lista.png e aprov-p-ver.png aprovados em 27/11/2026).
    A questão é desenhada em IMAGEM (canvas) com marca-d'água "GRUPO IDEAL · uso interno" + código do professor: sem texto
@@ -51,7 +51,7 @@ textarea#pedido-texto{width:100%;min-height:120px;border:1px solid #d8cdd0;borde
 @media(max-width:740px){.shell{grid-template-columns:1fr}aside{border-right:0;border-bottom:1px solid var(--line)}.cartao{grid-template-columns:1fr}}
 </style>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css" integrity="sha384-WwGtaC6ywCHxA5cstpj/3+xIZvTez8dq2IcBQaXRkenHZ7FVVq1ZROtURwfbtTlG" crossorigin="anonymous">
-<link rel="icon" type="image/png" href="atlas-favicon.png"><link rel="stylesheet" href="atlas-marca.css?v=20261214c"><link rel="stylesheet" href="atlas-visual.css?v=20261214c"><style>
+<link rel="icon" type="image/png" href="atlas-favicon.png"><link rel="stylesheet" href="atlas-marca.css?v=20261214d"><link rel="stylesheet" href="atlas-visual.css?v=20261214d"><style>
 .avanco{background:#fff;border:1px solid #e6dadd;border-radius:16px;padding:16px 20px;margin:0 0 12px}.av-t{font-weight:700;margin:0 0 8px}
 .blocos{display:flex;gap:6px}.blocos i{flex:1;height:28px;border-radius:8px;background:#ece7e8}.blocos i.f{background:linear-gradient(180deg,#2e9e5b,#1f7a43)}.blocos i.a{background:#c58a00}
 .av-leg{display:flex;justify-content:space-between;font-size:12px;color:#70676b;margin-top:5px}.av-frase{margin-top:8px;font-weight:700;color:#98151d}
@@ -96,7 +96,7 @@ textarea#pedido-texto{width:100%;min-height:120px;border:1px solid #d8cdd0;borde
 .rich-editor img{max-width:100%;height:auto}
 .status.error{color:#a21923}
 .empty{color:#70676b;padding:18px 0}
-</style><link rel="stylesheet" href="./institucional-a.css?v=20261214c">
+</style><link rel="stylesheet" href="./institucional-a.css?v=20261214d">
 </head>
 <body class="vn vn-professor">
 <script>
@@ -168,9 +168,9 @@ if(matchMedia('(pointer:coarse)').matches&&Math.min(screen.width,screen.height)<
 <dialog id="equation-dialog" aria-labelledby="eq-title"><h2 id="eq-title">Inserir equação</h2><label for="equation-input">Escreva a expressão em LaTeX</label><input id="equation-input" placeholder="Ex.: \frac{a}{b}"><p class="hint">Para um expoente solto (cm², H₂O) não precisa de equação: use <strong>Ctrl + .</strong> para sobrescrito e <strong>Ctrl + ,</strong> para subscrito, direto no texto. </p><div id="equation-preview" aria-label="Prévia da equação"></div><p id="equation-error" class="field-error" role="alert" hidden>Revise a expressão.</p><div class="modal-actions"><button type="button" class="secondary" onclick="this.closest('dialog').close()">Cancelar</button><button type="button" class="primary" id="equation-insert">Inserir</button></div></dialog>
 <p class="status" id="status" role="status" hidden></p>
 <script src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js" integrity="sha384-a1WQdjRj162i159OYq041X6I4K8NenkrI09LlPmiHg0YOb7CR+wJOraXwK9abpnE" crossorigin="anonymous"></script>
-<script src="atlas-editor.js?v=20261214c"></script>
-<script src="atlas-classificacao.js?v=20261214c"></script>
-<script src="atlas-tags.js?v=20261214c"></script>
+<script src="atlas-editor.js?v=20261214d"></script>
+<script src="atlas-classificacao.js?v=20261214d"></script>
+<script src="atlas-tags.js?v=20261214d"></script>
 <script>
 const $=s=>document.querySelector(s);
 function msg(el,texto,erro=false){if(!el)return;el.textContent=texto||'';el.hidden=!texto;el.classList.toggle('error',!!erro)}
