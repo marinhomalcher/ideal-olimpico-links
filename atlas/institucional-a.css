@@ -1,0 +1,108 @@
+/* Identidade institucional do ATLAS. As áreas de edição e documentos impressos
+   mantêm sua própria formatação. */
+@media screen {
+  body, body.vn[class] {
+    --vinho-a: #650d25;
+    --ouro-a: #b58a45;
+    --papel-a: #faf8f4;
+    --vn1: #922440;
+    --vn2: #650d25;
+    --vn-ink: #511626;
+    --vn-line: #e6dbd4;
+    --vn-soft: #f6eaec;
+    background-color: var(--papel-a);
+  }
+  body > header, body.vn[class] > header {
+    background: #fff;
+    color: var(--vinho-a);
+    border-bottom: 2px solid #ceb079;
+    box-shadow: none;
+  }
+  header .brand .marca-simbolo {
+    width: clamp(34px, 4vw, 52px);
+    height: auto;
+    object-fit: contain;
+  }
+  header .brand .marca-nome {
+    font: 750 clamp(19px, 2.4vw, 32px)/1 "Segoe UI", sans-serif;
+    letter-spacing: .11em;
+    color: var(--vinho-a);
+  }
+  body > header .brand, body.vn[class] > header .brand { gap: 10px; color: var(--vinho-a); }
+  body > header .brand span, body > header .brand p,
+  body > header .role, body > header .user, body > header .back,
+  body.vn[class] > header :is(.role,.user,.role *,.user *,.brand span,.back-link) { color: #57192c; }
+  body > header :is(.role,.user) button,body.vn[class] > header :is(.role,.user) button {
+    background: #fff !important; color: #650d25 !important;
+    border: 1px solid #c9adae !important; border-radius: 8px !important;
+  }
+  body > header img.ideal-dir,body.vn[class] > header img.ideal-dir,
+  body > header .assinatura-ideal { width: auto; height: clamp(25px,3.1vw,43px); padding: 0 12px; margin: 0; background: white; box-shadow: none; }
+  header .assinatura-ideal { margin-inline-start: auto !important; }
+  header .adm-badge { background: #f7f1eb; color: #57192c; }
+  header .adm-badge span { color: #58444a; }
+  header .school-logo { box-shadow: none; }
+  body .shell > .menu-institucional, body.vn[class] .menu-institucional {
+    background: var(--vinho-a); color: #fff; border: 0; padding: 24px 12px;
+  }
+  body .menu-institucional small { color: #f3dbb7 !important; }
+  body .menu-institucional a,body.vn[class] .menu-institucional a {
+    display: flex; align-items: center; gap: 10px; min-height: 44px;
+    margin-block: 3px; padding: 8px 12px; border-radius: 8px; color: #fff; background: transparent; box-shadow: none;
+  }
+  body .menu-institucional a:hover,body.vn[class] .menu-institucional a:hover { background: #81243e; }
+  body .menu-institucional a:is(.active,.on),body.vn[class] .menu-institucional a:is(.active,.on) { background: #fff6e7; color: #591128; }
+  body.vn[class] .menu-institucional a::before {
+    flex: 0 0 20px; height: 20px; border: 0; border-radius: 0; box-shadow: none;
+    background: currentColor; mask: var(--ic) center/contain no-repeat;
+  }
+  body .panel,body .login-card,body .caixa { border-color: #e3d9d2; box-shadow: 0 3px 14px #41212c09; }
+  body .tabs { background: var(--vinho-a); }
+  body .tabs .tab { color: #fff; }
+  body .tabs .tab:hover { background: #80253e; }
+  body .tabs .tab[aria-selected="true"] { background: #fff6e7; color: #591128; border-color: var(--ouro-a); }
+  body .menu-institucional a:focus-visible { outline: 2px solid #f8cd79; outline-offset: 1px; }
+  @media(max-width:740px) {
+    body .shell:has(> .menu-institucional) { display: block; }
+    body .shell > .menu-institucional,body.vn[class] .shell > .menu-institucional {
+      display:flex; align-items:center; gap:4px; padding:5px 8px; overflow-x:auto; max-width:100%;
+    }
+    body .menu-institucional > small { display:none; }
+    body .menu-institucional a { flex:none; white-space:nowrap; }
+    body header .brand .marca-simbolo { width:32px; }
+    body header .brand .marca-nome { font-size:17px; }
+    body > header .head { flex-wrap:wrap; }
+    body > header .head .brand h1 {font-size:18px;}
+  }
+}
+@media screen {
+  body .card .ic { color:#691931; background:#f6ede8; box-shadow:none; }
+  body .card em { color:#691931; }
+  .marca-nome + .area-marca { font: 500 15px/1.2 "Segoe UI",sans-serif; letter-spacing:0; }
+  body.vn[class] header .brand .area-marca { border-left:1px solid #c8a16b; padding-left:14px; }
+  @media(min-width:900px) {
+    #appSec:has(> .tabs):not(.hidden) { display:grid; grid-template-columns:224px minmax(0,1fr); align-content:start; }
+    #appSec > .pend-hub {grid-column:1/-1;}
+    #appSec > .tabs {grid-column:1;position:static;min-height:72vh;padding:22px 12px;}
+    #appSec > .tabs nav {flex-direction:column;padding:0;}
+    #appSec > .tabs .tab {text-align:left;text-transform:none;letter-spacing:0;border:0;border-radius:8px;}
+    #appSec > main {grid-column:2;min-width:0;}
+  }
+  @media(max-width:740px) {
+    body > header:has(.marca-simbolo) {flex-wrap:wrap;gap:6px 12px;padding:8px 12px;}
+    body > header:has(.marca-simbolo) :is(.role,.user) {order:2;width:100%;justify-content:flex-end;}
+    body > header .brand .area-marca {display:none;}
+  }
+}
+@media screen {
+  body {font-family:"Segoe UI",Arial,sans-serif;}
+  body .card:has(.ic)::before {height:3px;background:#c8a36a;}
+  body .card:has(.ic) em {background:#f4ebe7;color:#65182b;}
+  body .card:has(.ic):hover em {background:#65182b;color:white;}
+  body .panel.sec {background:#fff;border-left:3px solid #c4a064;}
+  body .panel.sec h2 {color:#62172a;}
+  body .menu-institucional a .badge {background:#f4e6d2;color:#5e1728;}
+  body > .toolbar {background:#fff;color:#591128;border-bottom:2px solid #ceb079;}
+  body > .toolbar p,body > .toolbar a {color:#5f4150;}
+  body .marca-hero {max-width:270px;}
+}
