@@ -49,9 +49,9 @@ footer{background:#eaf0f6;border-top:1px solid #dce3ec;padding:18px 24px;text-al
 <div class="marca-hero"><img src="atlas-assinatura-a.png" alt="ATLAS — o banco inteligente de itens do Ideal" width="1000" height="762"></div>
 <section class="intro"><div class="eyebrow">Grupo Ideal · Ambiente de acesso</div><h1>Bem-vindo ao ATLAS</h1><p>Selecione seu perfil para acessar as ferramentas do banco de itens e dos simulados ENEM.</p></section>
 <section class="cards" aria-label="Escolha seu perfil">
-<article class="card"><div class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z"/><path d="M8 7h8M8 11h8"/></svg></div><h2>Professor</h2><p>Cadastre uma questão e envie para análise do Supervisor.</p><button class="go" data-role="Professor">Entrar como Professor <span>›</span></button></article>
-<article class="card"><div class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m9 12 2 2 4-4"/><circle cx="12" cy="12" r="9"/><path d="M12 3v2M21 12h-2M12 21v-2M3 12h2"/></svg></div><h2>Supervisor</h2><p>Analise questões da disciplina e organize a seleção do simulado.</p><button class="go" data-role="Supervisor">Entrar como Supervisor <span>›</span></button></article>
-<article class="card"><div class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 3h14v18H5zM8 7h8M8 11h8M8 15h5"/><path d="m15 16 2 2 3-4"/></svg></div><h2>Redação</h2><p>Corrija as redações das suas turmas ou envie as folhas digitalizadas.</p><button class="go" data-role="Redação">Entrar na Redação <span>›</span></button></article>
+<article class="card"><div class="icon" aria-hidden="true"><svg aria-hidden="true" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8q6-3 12 1v16q-6-4-12-1z M15 9q5-3 10-2v6 M15 25q3-2 6-2"/><path stroke="var(--icone-acento, #a07736)" d="M21 19l7-8 2 2-7 8-3 1z"/></svg></div><h2>Professor</h2><p>Cadastre uma questão e envie para análise do Supervisor.</p><button class="go" data-role="Professor">Entrar como Professor <span>›</span></button></article>
+<article class="card"><div class="icon" aria-hidden="true"><svg aria-hidden="true" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6H6v23h18V17 M17 6h6v5 M10 5h2a2 2 0 014 0h2v4h-8z M10 14h7 M10 19h4"/><path stroke="var(--icone-acento, #a07736)" d="M17 20l3 3 8-9"/></svg></div><h2>Supervisor</h2><p>Analise questões da disciplina e organize a seleção do simulado.</p><button class="go" data-role="Supervisor">Entrar como Supervisor <span>›</span></button></article>
+<article class="card"><div class="icon" aria-hidden="true"><svg aria-hidden="true" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h13l5 5v5 M19 3v6h5 M6 3v25h15 M10 12h8 M10 16h5"/><path stroke="var(--icone-acento, #a07736)" d="M16 22l10-10 3 3-10 10-4 1z M24 14l3 3"/></svg></div><h2>Redação</h2><p>Corrija as redações das suas turmas ou envie as folhas digitalizadas.</p><button class="go" data-role="Redação">Entrar na Redação <span>›</span></button></article>
 </section>
 <div class="security"><strong>Acesso protegido.</strong> O perfil e as permissões são confirmados após a autenticação institucional.</div>
 </main>
@@ -72,6 +72,12 @@ async function sessaoSalva(avisarFerias){let saved;try{saved=JSON.parse(sessionS
   if(!saved?.token||!saved?.expira_em||Date.parse(saved.expira_em)<=Date.now())return null;
   try{const r=await fetch(API+'/api/login/sessao',{headers:{Authorization:'Bearer '+saved.token},cache:'no-store'});const d=await r.json().catch(()=>({}));if(r.ok&&d.ok&&d.usuario)return d.usuario;if(r.status===423&&d.ferias){if(avisarFerias)window.ATLAS_FERIAS(d.reabre,true);return avisarFerias?'ferias':null}}catch{return null}
   sessionStorage.removeItem('atlas_user_auth');localStorage.removeItem('atlas_user_auth');return null}
+const telefoneProfessor = matchMedia('(pointer:coarse)').matches && Math.min(screen.width,screen.height) < 600;
+if (telefoneProfessor) {
+  const botao = document.querySelector('[data-role="Professor"]');
+  botao.disabled = true;
+  botao.textContent = 'Use um tablet ou computador';
+}
 document.querySelectorAll('[data-role]').forEach(button=>button.addEventListener('click',async()=>{
   role=button.dataset.role;
   if(button.dataset.verificando)return;button.dataset.verificando='1';

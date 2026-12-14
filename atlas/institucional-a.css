@@ -106,3 +106,14 @@
   body > .toolbar p,body > .toolbar a {color:#5f4150;}
   body .marca-hero {max-width:270px;}
 }
+@media screen {
+  body .cards .card :is(.ic,.icon):has(svg[viewBox="0 0 32 32"]) {
+    display:inline-grid;place-items:center;width:48px;height:48px;border-radius:12px;
+    color:#69172e;background:#fcf5eb;border:1px solid #ead9bf;box-shadow:none;
+  }
+  body .cards .card :is(.ic,.icon) svg[viewBox="0 0 32 32"] {width:31px;height:31px;}
+  body .tabs .tab:has(svg) {display:inline-flex;align-items:center;gap:10px;--icone-acento:#f0cc86;}
+  body .tabs .tab[aria-selected="true"] {--icone-acento:#996d29;}
+  body .tabs .tab svg {width:23px;height:23px;flex:none;}
+  button[data-role="Professor"]:disabled {background:#eee7e2;color:#553e44;cursor:default;}
+}
