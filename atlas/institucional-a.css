@@ -196,7 +196,7 @@
 }
 @media screen {
   body.institucional-redacao {--navy:#650d25;--ink:#30282b;--muted:#70676b;--line:#e6dbd4;--soft:#f7efea;}
-  body.institucional-redacao > header {height:auto;min-height:70px;}
+  body.institucional-redacao:not(:has(#folha)) > header {height:auto;min-height:70px;}
   body.institucional-redacao :is(main,.wrap) > .card {border-color:#e6dbd4;border-left:3px solid #c5a26c;box-shadow:0 3px 14px #41212c08;}
   body.institucional-redacao .card h2 {color:#65182d;}
   body.institucional-redacao :is(.unit,.voltar) {color:#65182d;border-color:#d9c9ca;background:#faf6f1;}
@@ -213,4 +213,12 @@
   body.vn[class] .conf-caixa {background:#fff;border-color:#e6dbd4;border-left-color:#c5a26c;}
   body .conf-num {color:#650d25;}
   body main > .card:not(:has(.ic)) {border-color:#e6dbd4;box-shadow:0 3px 14px #41212c08;}
+}
+
+/* Correção de redação: o topo continua fino (54 px) para a folha ganhar altura; só cores e marca mudam. */
+@media screen {
+  body.institucional-redacao:has(#folha) > header {height:54px; flex-wrap:nowrap; padding-block:0; overflow:hidden;}
+  body.institucional-redacao:has(#folha) > header .brand .marca-simbolo {height:34px; width:34px;}
+  body.institucional-redacao:has(#folha) > header .brand .marca-nome {font-size:20px;}
+  body.institucional-redacao:has(#folha) > header .school-logo img {max-height:40px;}
 }
