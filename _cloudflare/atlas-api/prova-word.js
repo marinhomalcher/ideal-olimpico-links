@@ -175,14 +175,14 @@ const RECUO_ALT = '<w:ind w:left="425" w:hanging="425"/>';
 export function htmlParaParagrafos(html, ctx) {
   const raiz = analisar(String(html || ''));
   const saida = [];
-  let runsAtuais = [], primeiro = true, pAtual = {};
+  let runsAtuais = [], primeiro = true, pAtual = {}, fim = false;
   const abrirP = (opc = {}) => { fecharP(); pAtual = opc; };
   const fecharP = () => {
     while (runsAtuais.length && runsAtuais[runsAtuais.length - 1] === '<w:r><w:br/></w:r>') runsAtuais.pop();
     const temConteudo = runsAtuais.some(r => r.length);
-    if (temConteudo || (primeiro && ctx.prefixo)) {
+    if (temConteudo || (primeiro && ctx.prefixo && fim)) {   // a letra vai no 1º parágrafo COM conteúdo (13/12/2026)
       let conteudo = runsAtuais.join('');
-      let opc = { keepNext: ctx.keepNext !== false, keepLines: true, jc: pAtual.jc || ctx.jc || 'both', ind: pAtual.ind || (ctx.recuo ? RECUO_ALT : '') };
+      let opc = { keepNext: ctx.keepNext !== false, keepLines: true, jc: pAtual.jc || ctx.jc || 'both', ind: pAtual.ind || ctx.ind || (ctx.recuo ? RECUO_ALT : '') };
       if (primeiro && ctx.prefixo) { conteudo = ctx.prefixo + conteudo; if (ctx.tabs) opc.tabs = ctx.tabs; }
       if (pAtual.equacaoBloco) opc.jc = 'center';
       if (pAtual.spacing) opc.spacing = pAtual.spacing;
@@ -212,7 +212,7 @@ export function htmlParaParagrafos(html, ctx) {
       case 'img': {
         const img = ctx.imagens(no.attrs.src || '', no.attrs.style || '');
         if (!img) return;
-        abrirP({ jc: 'center' });
+        abrirP({ jc: ctx.jcImagem || 'center' });
         runsAtuais.push(desenhoImagem(img));
         fecharP();
         return;
@@ -260,7 +260,7 @@ export function htmlParaParagrafos(html, ctx) {
     }
   };
   raiz.children.forEach(c => andar(c, {}, 'raiz'));
-  fecharP();
+  fim = true; fecharP();
   return saida;
 }
 function tabela(linhas, fmt) {
@@ -410,7 +410,13 @@ export async function gerarCadernoDocx(prova, blocos, lerImagem) {
       const letras = 'abcde'.split('').filter(l => d['alt-' + l]);
       letras.forEach((l, i) => {
         const ultima = i === letras.length - 1;
-        corpo.push(...htmlParaParagrafos(d['alt-' + l], { imagens, keepNext: !ultima, recuo: true, prefixo: run(l.toUpperCase() + ')\t'), tabs: '<w:tab w:val="left" w:pos="425"/>', jc: 'both' }));
+        const h = String(d['alt-' + l] || '');
+        // 13/12/2026 (pedido do Marinho): alternativa que é só imagem (gráfico) leva a letra numa linha e a imagem embaixo
+        if (/<img\b/i.test(h) && !h.replace(/<[^>]*>/g, '').replace(/&nbsp;|\s/g, '')) {
+          corpo.push(paragrafo(run(l.toUpperCase() + ')'), { keepNext: true, keepLines: true, jc: 'left', ind: RECUO_ALT }));
+          corpo.push(...htmlParaParagrafos(h, { imagens, keepNext: false, ind: '<w:ind w:left="425"/>', jc: 'left', jcImagem: 'left' }));
+        } else
+        corpo.push(...htmlParaParagrafos(h, { imagens, keepNext: !ultima, recuo: true, prefixo: run(l.toUpperCase() + ')\t'), tabs: '<w:tab w:val="left" w:pos="425"/>', jc: 'both' }));
         if (d['ref-' + l]) corpo.push(paragrafo(run(String(d['ref-' + l]), { tam: 16, cor: '555555' }), { keepNext: !ultima, jc: 'right', ind: RECUO_ALT.replace('w:hanging="425"', 'w:hanging="0"'), spacing: '<w:spacing w:after="100"/>' }));
       });
       numero++;
