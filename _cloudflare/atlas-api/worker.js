@@ -4062,6 +4062,10 @@ export default {
         if (!ALLOWED_ORIGINS.includes(origin)) throw new HttpError(403, 'Origem não permitida.');
         return reply(await verificarCodigoAcesso(request, env), 200, origin);
       }
+      // Público: só diz se o ATLAS está em manutenção, para o aviso da página inicial.
+      if (url.pathname === '/api/estado' && request.method === 'GET') {
+        return reply({ ok: true, manutencao: emManutencao(env) }, 200, origin);
+      }
       if (url.pathname === '/api/login/sessao' && request.method === 'GET') {
         if (!ALLOWED_ORIGINS.includes(origin)) throw new HttpError(403, 'Origem não permitida.');
         const sessao = await sessaoAtual(request, env, 'usuario');

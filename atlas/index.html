@@ -1,8 +1,8 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
-<script src="atlas-endereco.js?v=20261215a"></script>
-<meta name="atlas-versao" content="20261215a"><script src="atlas-versao.js?v=20261215a" defer></script><script src="atlas-botoes.js?v=20261215a"></script>
+<script src="atlas-endereco.js?v=20261215b"></script>
+<meta name="atlas-versao" content="20261215b"><script src="atlas-versao.js?v=20261215b" defer></script><script src="atlas-botoes.js?v=20261215b"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
@@ -39,15 +39,17 @@ footer{background:#eaf0f6;border-top:1px solid #dce3ec;padding:18px 24px;text-al
 .overlay{position:fixed;inset:0;background:#0c1729a6;display:none;place-items:center;padding:20px;z-index:2}.overlay.open{display:grid}.dialog{width:min(440px,100%);background:white;border-radius:16px;padding:28px;box-shadow:0 24px 70px #07122655;position:relative}.close{position:absolute;right:17px;top:14px;border:0;background:transparent;font-size:24px;color:#64748b;cursor:pointer}.dialog .icon{margin-bottom:14px}.dialog h2{margin:0 0 6px;color:var(--navy)}.dialog p{color:var(--muted);font-size:14px;margin:0 0 20px}.dialog label{display:block;font-size:13px;font-weight:700;margin-bottom:6px}.dialog input{width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:8px;font:inherit;margin-bottom:14px}.dialog input:focus{outline:3px solid #284c8e24;border-color:var(--blue)}.demo{font-size:12px!important;padding:10px 12px;background:#fff8e8;border:1px solid #f0d7a8;border-radius:8px;color:#775317!important;margin:14px 0 0!important}
 .login-status{min-height:20px;margin:10px 0!important;color:#a21923!important}.login-status.info{color:#46616c!important}.remember{display:flex!important;align-items:center;gap:9px;margin:2px 0 14px!important;font-weight:normal!important}.remember input{width:auto!important;margin:0!important}.code-step[hidden],.email-step[hidden]{display:none}.email-field{display:flex;align-items:center;border:1px solid #cbd5e1;border-radius:8px;margin-bottom:14px;overflow:hidden}.dialog .email-field input{min-width:0;flex:1;width:auto;border:0;border-radius:0;margin:0;outline:0}.email-field:focus-within{outline:3px solid #b21d2724;border-color:var(--blue)}.email-field span{padding:12px 11px 12px 0;white-space:nowrap;color:#66585d;font-size:14px;user-select:none}.dialog .email-field input:focus{outline:0}
 @media(max-width:900px){.cards{grid-template-columns:repeat(2,1fr)}}@media(max-width:760px){main{padding:46px 0}.cards{grid-template-columns:1fr;max-width:500px;margin:auto}.card{min-height:0}.intro{margin-bottom:28px}.intro p{font-size:15px}}
+.aviso-manutencao{max-width:900px;margin:0 auto 34px;padding:20px 24px;border:2px solid #98151d;border-radius:14px;background:#fbecef;color:#6e2026;text-align:center;font-size:17px}.aviso-manutencao[hidden]{display:none}.aviso-manutencao strong{display:block;color:#98151d;font-size:24px;letter-spacing:.03em;margin-bottom:4px}
 .sessao-ativa{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;max-width:760px;margin:0 auto 18px;padding:10px 14px;border:1px solid #cfe3d4;background:#f1faf3;color:#1f5130;border-radius:10px;font-size:14px}.sessao-ativa button{border:1px solid #9cc7a8;background:#fff;color:#1f5130;border-radius:8px;padding:5px 12px;font-weight:bold;cursor:pointer}
 </style>
-<link rel="icon" type="image/png" href="atlas-favicon.png"><link rel="stylesheet" href="atlas-marca.css?v=20261215a"><link rel="stylesheet" href="./institucional-a.css?v=20261214d">
+<link rel="icon" type="image/png" href="atlas-favicon.png"><link rel="stylesheet" href="atlas-marca.css?v=20261215b"><link rel="stylesheet" href="./institucional-a.css?v=20261214d">
 </head>
 <body>
 <header><div class="brand"><img class="marca-simbolo" src="simbolo-a.png" alt=""><b class="marca-nome">ATLAS</b><div class="brand-label"><small>O BANCO INTELIGENTE DE ITENS DO IDEAL</small></div></div><img class="ideal-dir" src="ideal-50-a.png" alt="Ideal 50 anos"></header>
 <main>
 <div class="marca-hero"><img src="atlas-assinatura-a.png" alt="ATLAS — o banco inteligente de itens do Ideal" width="1000" height="762"></div>
 <section class="intro"><div class="eyebrow">Grupo Ideal · Ambiente de acesso</div><h1>Bem-vindo ao ATLAS</h1><p>Selecione seu perfil para acessar as ferramentas do banco de itens e dos simulados ENEM.</p></section>
+<div class="aviso-manutencao" id="aviso-manutencao" role="status" hidden><strong>O portal está em manutenção</strong>Estamos revisando as questões do banco. O acesso de professores e supervisores volta em breve. O que você já fez está guardado.<br>A Redação continua funcionando.</div>
 <section class="cards" aria-label="Escolha seu perfil">
 <article class="card"><div class="icon" aria-hidden="true"><svg aria-hidden="true" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8q6-3 12 1v16q-6-4-12-1z M15 9q5-3 10-2v6 M15 25q3-2 6-2"/><path stroke="var(--icone-acento, #a07736)" d="M21 19l7-8 2 2-7 8-3 1z"/></svg></div><h2>Professor</h2><p>Cadastre uma questão e envie para análise do Supervisor.</p><button class="go" data-role="Professor">Entrar como Professor <span>›</span></button></article>
 <article class="card"><div class="icon" aria-hidden="true"><svg aria-hidden="true" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6H6v23h18V17 M17 6h6v5 M10 5h2a2 2 0 014 0h2v4h-8z M10 14h7 M10 19h4"/><path stroke="var(--icone-acento, #a07736)" d="M17 20l3 3 8-9"/></svg></div><h2>Supervisor</h2><p>Analise questões da disciplina e organize a seleção do simulado.</p><button class="go" data-role="Supervisor">Entrar como Supervisor <span>›</span></button></article>
@@ -57,13 +59,15 @@ footer{background:#eaf0f6;border-top:1px solid #dce3ec;padding:18px 24px;text-al
 </main>
 <footer><strong>ATLAS</strong> &nbsp;·&nbsp; Banco Inteligente de Itens do Grupo Ideal</footer>
 <div class="overlay" id="overlay" role="dialog" aria-modal="true" aria-labelledby="dialogTitle"><section class="dialog"><button class="close" aria-label="Fechar">×</button><div class="icon" aria-hidden="true"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 32 32"><use href="icones-a.svg#cadeado"/></svg></div><h2 id="dialogTitle">Acesso do perfil</h2><p id="dialog-lead">Use o seu <strong>e-mail institucional do Grupo Ideal</strong>. Digite só a parte antes do @; o final <strong>@grupoideal.com.br</strong> já está preenchido.</p><form id="email-step" class="email-step"><label for="email">E-mail institucional</label><div class="email-field"><input id="email" type="text" inputmode="email" placeholder="nome.sobrenome" autocomplete="username" autocapitalize="off" spellcheck="false" maxlength="64" required aria-label="Parte inicial do e-mail institucional"><span>@grupoideal.com.br</span></div><button class="go" id="loginButton" type="submit">Enviar código <span>›</span></button></form><form id="code-step" class="code-step" hidden><p id="sent-to"></p><label for="code">Código de 6 dígitos</label><input id="code" type="text" inputmode="numeric" pattern="[0-9]{6}" minlength="6" maxlength="6" autocomplete="one-time-code" required><label class="remember"><input type="checkbox" id="remember"> Manter acesso por 7 dias neste dispositivo</label><button class="go" id="verifyButton" type="submit">Confirmar código <span>›</span></button></form><p class="login-status" id="login-status" role="status" aria-live="polite"></p></section></div>
-<script src="atlas-ferias.js?v=20261215a"></script>
+<script src="atlas-ferias.js?v=20261215b"></script>
 <script>
 const API='https://atlas-api.marinhomalcher.workers.dev';
 const overlay=document.querySelector('#overlay'),title=document.querySelector('#dialogTitle'),email=document.querySelector('#email');
 const emailStep=document.querySelector('#email-step'),codeStep=document.querySelector('#code-step'),code=document.querySelector('#code');
 const loginStatus=document.querySelector('#login-status');
-let role='Professor',requestedEmail='';
+let role='Professor',requestedEmail='',manutencao=false;
+// Aviso de manutenção: o servidor diz se está ligado (ATLAS_MANUTENCAO no wrangler.toml).
+fetch(API+'/api/estado',{cache:'no-store'}).then(r=>r.json()).then(d=>{manutencao=d.manutencao===true;document.querySelector('#aviso-manutencao').hidden=!manutencao}).catch(()=>{});
 function setStatus(message,info=false){loginStatus.textContent=message;loginStatus.classList.toggle('info',info)}
 function resetSteps(){emailStep.hidden=false;codeStep.hidden=true;code.value='';requestedEmail='';setStatus('')}
 function closeDialog(){overlay.classList.remove('open');resetSteps()}
@@ -80,6 +84,7 @@ if (telefoneProfessor) {
 }
 document.querySelectorAll('[data-role]').forEach(button=>button.addEventListener('click',async()=>{
   role=button.dataset.role;
+  if(manutencao&&role!=='Redação'){window.ATLAS_FERIAS('manutencao',true);return}
   if(button.dataset.verificando)return;button.dataset.verificando='1';
   const usuario=await sessaoSalva(true);delete button.dataset.verificando;if(usuario==='ferias')return;
   if(usuario){location.href=role==='Redação'?'redacao.html':usuario.papel==='digitador'?'digitador-lote.html':(role==='Supervisor'&&usuario.papel==='supervisor')?'supervisor.html':'professor.html';return}
