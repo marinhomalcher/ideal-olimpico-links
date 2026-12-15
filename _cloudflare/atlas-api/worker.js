@@ -82,6 +82,22 @@ function hojeSP(env) {
   if (teste && /^\d{4}-\d{2}-\d{2}$/.test(teste)) return teste;
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date());
 }
+// Manutenção (15/12/2026, pedido do Marinho): fecha o ATLAS das questões para todos, menos a Administração,
+// enquanto ATLAS_MANUTENCAO = "1" no wrangler.toml. A Redação continua aberta. Para reabrir: "0" e novo deploy.
+function emManutencao(env) { return String((env && env.ATLAS_MANUTENCAO) || '') === '1'; }
+function bloquearManutencao(env) {
+  if (!emManutencao(env)) return;
+  const e = new HttpError(423, 'ATLAS EM MANUTENÇÃO. Estamos revisando as questões do banco. O acesso volta em breve.');
+  e.extra = { ferias: true, manutencao: true, reabre: 'manutencao' };
+  throw e;
+}
+async function bloquearManutencaoForaDaRedacao(env, usuarioId, email) {
+  if (!emManutencao(env)) return;
+  const red = await env.DB.prepare(
+    'SELECT 1 AS ok FROM redacao_equipe e JOIN usuarios u ON u.id = e.usuario_id WHERE e.ativo = 1 AND u.ativo = 1 AND (u.id = ? OR u.email = ? COLLATE NOCASE)'
+  ).bind(usuarioId || 0, email || '').first();
+  if (!red) bloquearManutencao(env);
+}
 function emFerias(env, digitador = false) {
   const [, m, d] = hojeSP(env).split('-').map(Number);
   return m === 7 || (!digitador && ((m === 1 && d <= 4) || (m === 12 && d >= 22)));
@@ -99,6 +115,7 @@ function bloquearFerias(env, digitador = false) {
 
 // No recesso de dezembro/janeiro só o digitador (ativo e no prazo) entra; por isso o login consulta o cadastro.
 async function bloquearFeriasLogin(env, email) {
+  await bloquearManutencaoForaDaRedacao(env, 0, email);
   if (!emFerias(env)) return;
   const dig = emFerias(env, true) ? null : await env.DB.prepare(
     "SELECT 1 AS ok FROM usuarios u LEFT JOIN redacao_equipe e ON e.usuario_id = u.id " +
@@ -1027,6 +1044,7 @@ async function usuarioDaSessao(request, env) {
   if (!user) throw new HttpError(401, 'Acesso desativado. Entre novamente.');
   if (!user.disciplina && user.papel !== 'digitador') throw new HttpError(403, 'Seu acesso é apenas ao portal de Redação.');
   bloquearFerias(env, user.papel === 'digitador');
+  bloquearManutencao(env);
   return user;
 }
 
@@ -4056,6 +4074,7 @@ export default {
           "SELECT 1 AS ok FROM redacao_equipe WHERE usuario_id = ? AND digitalizador = 1 AND ativo = 1"
         ).bind(usuario.id).first();
         bloquearFerias(env, usuario.papel === 'digitador' || !!digRedacao);
+        await bloquearManutencaoForaDaRedacao(env, usuario.id, '');
         return reply({ ok: true, usuario, expira_em: sessao.expira_em }, 200, origin);
       }
       if (url.pathname === '/api/login/sair' && request.method === 'POST') {

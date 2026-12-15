@@ -122,6 +122,19 @@ env.ATLAS_HOJE_TESTE='2026-12-23';db.exec("UPDATE usuarios SET ativo=0 WHERE ema
 c=await call('/api/login/codigo',{method:'POST',body:{email:'dig.ferias@grupoideal.com.br'}});ok('Digitador desativado: recesso fechado para ele', c.status===423, c.status);
 db.exec("UPDATE usuarios SET ativo=1, acesso_ate='2026-01-01' WHERE email='dig.ferias@grupoideal.com.br'");db.exec('DELETE FROM login_rate_limits');
 c=await call('/api/login/codigo',{method:'POST',body:{email:'dig.ferias@grupoideal.com.br'}});ok('Digitador com prazo vencido: recesso fechado para ele', c.status===423, c.status);
+// ===== manutenção: fecha para todos (inclusive digitador), menos a Administração e a Redação =====
+env.ATLAS_HOJE_TESTE='2026-12-15';env.ATLAS_MANUTENCAO='1';
+db.exec("UPDATE usuarios SET acesso_ate=NULL WHERE email='dig.ferias@grupoideal.com.br'");db.exec('DELETE FROM login_rate_limits');
+c=await call('/api/login/codigo',{method:'POST',body:{email:'edi.franco@grupoideal.com.br'}});r=await call('/api/login/sessao',{token:tEdi});
+ok('Manutenção: professor fechado (código e sessão)', c.status===423&&c.data.manutencao===true&&r.status===423&&r.data.reabre==='manutencao', c.status+'/'+r.status);
+r=await call('/api/itens/meus',{token:tEdi});ok('Manutenção: rotas do professor fechadas', r.status===423);
+r=await call('/api/supervisor/fila?situacao=analise',{token:tMarcio});ok('Manutenção: supervisor fechado', r.status===423);
+r=await call('/api/itens/digitador',{method:'POST',token:tDig,body:{disciplina:'Matemática',dados:{...conteudoDig,comando:'manutenção'}}});ok('Manutenção: digitador fechado', r.status===423, r.status);
+r=await call('/api/adm/relatorio?ano=2026',{token:tAdm});ok('Manutenção: ADM continua entrando', r.status===200, r.status);
+db.exec("INSERT INTO redacao_equipe (usuario_id,funcao,ativo) SELECT id,'professor',1 FROM usuarios WHERE email='telma.paes@grupoideal.com.br'");
+const tTelma=await tok('telma.paes@grupoideal.com.br');r=await call('/api/login/sessao',{token:tTelma});c=await call('/api/itens/meus',{token:tTelma});
+ok('Manutenção: equipe da Redação entra, mas não no banco de questões', !!tTelma&&r.status===200&&c.status===423, r.status+'/'+c.status);
+env.ATLAS_MANUTENCAO='0';r=await call('/api/login/sessao',{token:tEdi});ok('Manutenção desligada: professor volta', r.status===200, r.status);
 // ===== telas =====
 const server = http.createServer(async (req, res) => { const chunks=[]; for await (const c of req) chunks.push(c); const request=new Request('https://atlas-api.test'+req.url,{method:req.method,headers:req.headers,body:['GET','HEAD','OPTIONS'].includes(req.method)?undefined:Buffer.concat(chunks)}); const response=await worker.fetch(request,env); res.writeHead(response.status,Object.fromEntries(response.headers)); res.end(Buffer.from(await response.arrayBuffer())); }).listen(8794);
 const K=S+'katexpkg/package/dist/';
@@ -145,6 +158,11 @@ ok('Tela: escolher março filtra os cartões', (await page.textContent('#resumo-
 await page.selectOption('#resumo-mes-sel','ano');
 ok('Tela: Ano todo mostra 3 enviadas e correções', (await page.textContent('#resumo-mes'))==='3'&&(await page.textContent('#resumo-cartoes')).includes('correções reenviadas'));
 await page.locator('#meu-resumo').screenshot({path:S+'resumo-tabela.png'});
+// manutenção: professor já logado
+env.ATLAS_HOJE_TESTE='2026-12-15';env.ATLAS_MANUTENCAO='1';
+await page.goto('https://atlas.provasideal.com.br/atlas/professor.html');await page.waitForSelector('#atlas-ferias');
+ok('Tela: professor logado vê EM MANUTENÇÃO, sem FÉRIAS', (await page.textContent('#atlas-ferias')).includes('EM MANUTENÇÃO')&&!(await page.textContent('#atlas-ferias')).includes('FÉRIAS'));
+await page.screenshot({path:S+'manutencao.png'});env.ATLAS_MANUTENCAO='0';
 // férias: professor já logado
 env.ATLAS_HOJE_TESTE='2026-07-10';
 await page.goto('https://atlas.provasideal.com.br/atlas/professor.html');await page.waitForSelector('#atlas-ferias');
@@ -162,7 +180,7 @@ ok('Tela inicial: pedir código nas férias mostra FÉRIAS', (await page.textCon
 await page.click('#atlas-ferias button');
 await page.goto('https://atlas.provasideal.com.br/atlas/admin-relatorio.html');await page.evaluate(t=>sessionStorage.setItem('atlas_adm_token',t),tAdm);await page.reload();await page.waitForSelector('table.rel');
 ok('Tela ADM funciona nas férias', !(await page.$('#atlas-ferias')));
-ok('Sem erros de JavaScript', errors.filter(e=>!/FÉRIAS/.test(e)).length===0, errors.join(' | '));
+ok('Sem erros de JavaScript', errors.filter(e=>!/FÉRIAS|MANUTENÇÃO/.test(e)).length===0, errors.join(' | '));
 ok('Nenhum alert/confirm', dialogs.length===0);
 await browser.close();server.close();
 for(const [s,n,e] of results)console.log(s,n,e?'— '+e:'');
