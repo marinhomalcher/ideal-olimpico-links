@@ -211,9 +211,9 @@ const st=await page.textContent('#status');const GT=(st.match(/GL\d{6}/)||[])[0]
 ok('Tela: grupo enviado com 2 códigos', !!GT && (st.match(/L\d{7}/g)||[]).length===2, st);
 const gv=JSON.parse(db.prepare('SELECT v.dados FROM grupo_versoes v JOIN grupos g ON g.id=v.grupo_id WHERE g.codigo=?').get(GT).dados);
 ok('Tela: texto guardado no grupo', gv['texto-base'].includes('Gonçalves Dias'));
-// repetida pela tela (questão única)
+// repetida pela tela (questão única). Desde 14/12/2026 a IGUAL não sobe nem com "mesmo assim": aqui o comando muda um pouco.
 await page.check('input[name="modo"][value="unica"]');
-await preencherQ('Pergunta um do poema','A');await paste('#texto-base','Poema de Gonçalves Dias para as questões.');
+await preencherQ('Pergunta um do poema citado','A');await paste('#texto-base','Poema de Gonçalves Dias para as questões.');
 for(const l of 'abcde'){await page.evaluate(id=>document.querySelector(id).replaceChildren(),'#alt-'+l);await paste('#alt-'+l,'Pergunta um do poema opção '+l)}
 await page.evaluate(()=>{try{if(typeof tagsCampo!=='undefined'&&tagsCampo.get().length<2)tagsCampo.set(['teste','ui'])}catch{}});await page.click('#enviar');await page.evaluate(()=>{try{if(typeof tagsCampo!=='undefined'&&tagsCampo.get().length<2)tagsCampo.set(['teste','ui'])}catch{}});await page.click('#enviar');await page.waitForSelector('#repetida-box:not([hidden])');
 ok('Tela: aviso de possível repetida com o código', (await page.textContent('#repetida-texto')).includes('L'));

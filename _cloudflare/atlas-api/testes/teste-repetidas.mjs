@@ -192,6 +192,13 @@ ok('Lote: a nova não aparece', !r.data.repetidas['3']);
 // envio do ADM (lote) não trava parecida, trava repetida
 r = await call('/api/adm/itens/enviar', { method: 'POST', token: tAdm, body: { disciplina: 'Literatura', dados: Q() } });
 ok('Envio do ADM: repetida volta 409', r.status === 409 && r.data.repetidas[0].tipo === 'repetida');
+// Trava de reenvio (14/12/2026): questão IGUAL não entra de novo nem com "enviar mesmo assim".
+r = await call('/api/adm/itens/enviar', { method: 'POST', token: tAdm, body: { disciplina: 'Literatura', dados: Q(), confirmar_repetida: true } });
+ok('Trava: ADM com "mesmo assim" e questão igual volta 409 com o código', r.status === 409 && r.data.repetidas?.[0]?.codigo === orig && /não pode subir de novo/.test(r.data.error || r.data.erro || JSON.stringify(r.data)), JSON.stringify(r.data).slice(0, 200));
+r = await call('/api/itens', { method: 'POST', token: tTelma, body: { dados: Q(), confirmar_repetida: true } });
+ok('Trava: professor com "mesmo assim" e questão igual também volta 409', r.status === 409 && r.data.repetidas?.[0]?.codigo === orig, JSON.stringify(r.data).slice(0, 200));
+r = await call('/api/adm/itens/grupo', { method: 'POST', token: tAdm, body: { disciplina: 'Literatura', texto: { 'texto-base': TB }, itens: [{ dados: { ...Q(), 'texto-base': '' } }, { dados: { ...Q({ comando: '<p>Outra pergunta, inédita, sobre o mesmo texto.</p>', 'alt-a': 'Rhizobium', 'alt-b': 'Nitrossomonas', 'alt-c': 'Nitrobacter', 'alt-d': 'Pseudomonas', 'alt-e': 'Azotobacter' }), 'texto-base': '' } }], confirmar_repetida: true } });
+ok('Trava: grupo com uma questão igual volta 409', r.status === 409, r.status + ' ' + JSON.stringify(r.data).slice(0, 160));
 
 // ===== telas =====
 const server = http.createServer(async (req, res) => { const chunks=[]; for await (const c of req) chunks.push(c); const request=new Request('https://atlas-api.test'+req.url,{method:req.method,headers:req.headers,body:['GET','HEAD','OPTIONS'].includes(req.method)?undefined:Buffer.concat(chunks)}); const response=await worker.fetch(request,env); res.writeHead(response.status,Object.fromEntries(response.headers)); res.end(Buffer.from(await response.arrayBuffer())); }).listen(8791);

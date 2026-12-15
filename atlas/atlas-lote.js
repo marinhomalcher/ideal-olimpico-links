@@ -136,7 +136,9 @@ async function procurarRepetidas(){
       const achadas=d.repetidas[String(q.n)];
       delete q.repetida;delete q.parecida;delete q.substitui;
       // ENEM do PDF original (12/12/2026): a nova nunca some; o ADM vê as duas lado a lado e decide (trocar a do banco ou entrar como nova).
-      if(achadas&&achadas.length&&loteEnem()){q.substitui=achadas[0];n++;continue}
+      // Trava de reenvio (14/12/2026): aprovação antiga ("Aprovar", sem escolher trocar ou nova) não vale para a repetida:
+      // a questão volta a pedir a decisão lado a lado. Antes ela subia de novo, com "enviar mesmo assim".
+      if(achadas&&achadas.length&&loteEnem()){q.substitui=achadas[0];n++;if(CONFERIDA[q.n]&&CONFERIDA[q.n]!=='trocar'&&CONFERIDA[q.n]!=='nova'){delete CONFERIDA[q.n];guardarConferidas()}continue}
       if(achadas&&achadas.length){if(achadas[0].tipo==='parecida')q.parecida=achadas[0];else{q.repetida=achadas[0];n++}}
     }
     status($('#app-status'),n&&loteEnem()?(n+(n===1?' questão parece já estar no banco: confira as duas lado a lado e decida.':' questões parecem já estar no banco: confira cada uma lado a lado e decida.')):n?(n+(n===1?' questão desta prova já está no banco e foi deixada de fora da conferência.':' questões desta prova já estão no banco e foram deixadas de fora da conferência.')):'Nenhuma questão desta prova está no banco ainda.');
@@ -664,7 +666,7 @@ async function carregarConserto(id,aviso){
 }
 async function enviarTudo(){
   if(ENVIANDO||!LOTE)return;ENVIANDO=true;$('#enviar').disabled=true;$('#trocar').disabled=true;passo(3);$('#resultado').hidden=true;
-  const fila=LOTE.questoes.filter(q=>q.situacao!=='manual'&&!q.repetida&&!q.eliminada&&CONFERIDA[q.n]&&!(RESULTADO[q.n]&&RESULTADO[q.n].ok));
+  const fila=LOTE.questoes.filter(q=>q.situacao!=='manual'&&!q.repetida&&!q.eliminada&&CONFERIDA[q.n]&&!(q.substitui&&CONFERIDA[q.n]!=='trocar'&&CONFERIDA[q.n]!=='nova')&&!(RESULTADO[q.n]&&RESULTADO[q.n].ok));
   // questões que dividem o mesmo texto vão juntas, como um grupo (testlet) do ATLAS
   const porGrupo=new Map(),envios=[];
   for(const q of fila){if(!q.grupo){envios.push([q]);continue}
@@ -689,7 +691,7 @@ async function enviarTudo(){
         let r;
         if(q.substitui&&CONFERIDA[q.n]==='trocar')
           r=await api('/api/adm/itens/'+encodeURIComponent(q.substitui.codigo)+'/substituir',{method:'POST',body:{versao:q.substitui.versao,disciplina:q.disciplina,dados:await comImagensSubidas(q.dados),lote:LOTE.prova}});
-        else r=await api(CFG.rotas.enviar,{method:'POST',body:{disciplina:q.disciplina,dados:await comImagensSubidas(q.dados),avisos:q.avisos||[],...(q.substitui?{confirmar_repetida:true}:{}),...(LOTE.conserto?{pendencia:LOTE.conserto}:{lote:{prova:LOTE.prova,n:q.n}})}});
+        else r=await api(CFG.rotas.enviar,{method:'POST',body:{disciplina:q.disciplina,dados:await comImagensSubidas(q.dados),avisos:q.avisos||[],...(q.substitui&&CONFERIDA[q.n]==='nova'?{confirmar_repetida:true}:{}),...(LOTE.conserto?{pendencia:LOTE.conserto}:{lote:{prova:LOTE.prova,n:q.n}})}});
         RESULTADO[q.n]={ok:true,codigo:r.item.codigo,trocada:!!(q.substitui&&CONFERIDA[q.n]==='trocar')};
         // ENEM: a dificuldade é a medida do INEP, gravada à parte e travada na régua
         if(q.medida_inep&&CFG.adm){try{await api('/api/adm/medidas',{method:'POST',body:{origem:String(LOTE.prova||'ENEM').replace(/_/g,' '),medidas:[{codigo:r.item.codigo,...q.medida_inep}]}})}

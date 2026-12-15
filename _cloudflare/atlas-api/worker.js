@@ -1166,6 +1166,26 @@ async function repetidasDe(env, disciplina, dados, excluirId = null, { comDados 
   return achadas;
 }
 const semId = lista => lista.map(({ id, ...r }) => r);
+// Trava de reenvio (14/12/2026): questão IGUAL a uma do banco (mesmo texto do enunciado e das alternativas) nunca entra
+// de novo, nem com "enviar mesmo assim" (confirmar_repetida). Este "mesmo assim" vale só para a repetida por margem,
+// que o ADM ou o professor conferiu e disse que é outra questão. Em 14/12/2026 um lote do ENEM entrou 2 ou 3 vezes assim.
+// Só vale para questão com texto de verdade (80 letras ou mais, juntando texto, comando e alternativas): duas questões
+// curtas com alternativas em imagem podem ter o mesmo texto e ser diferentes.
+async function erroSeIdentica(env, listaDados) {
+  const lista = [];
+  for (const d of listaDados) {
+    const plano = ['texto-base', 'comando', 'alt-a', 'alt-b', 'alt-c', 'alt-d', 'alt-e'].map(c => textoPlano(d && d[c])).join('');
+    const a = plano.length >= 80 ? await assinaturaDe(d) : '';
+    if (a && !lista.includes(a)) lista.push(a);
+  }
+  if (!lista.length) return;
+  const r = await env.DB.prepare("SELECT codigo, situacao FROM itens WHERE situacao <> 'descartado' AND assinatura IN (" + lista.map(() => '?').join(',') + ') LIMIT 3').bind(...lista).all();
+  if (!r.results.length) return;
+  const nomes = { analise: 'em análise', ajustes: 'aguardando ajuste', aprovado: 'aprovada', rascunho: 'rascunho' };
+  const e = new HttpError(409, 'Esta questão já está no banco, igual: ' + r.results.map(x => x.codigo + ' (' + (nomes[x.situacao] || x.situacao) + ')').join(', ') + '. Ela não pode subir de novo.');
+  e.extra = { repetidas: r.results.map(x => ({ codigo: x.codigo, situacao: x.situacao, tipo: 'repetida', enunciado: 100, alternativas: 5 })) };
+  throw e;
+}
 function erroRepetida(repetidas) {
   const nomes = { analise: 'em análise', ajustes: 'aguardando ajuste', aprovado: 'aprovada', rascunho: 'rascunho' };
   const e = new HttpError(409, (repetidas[0].tipo === 'repetida' ? 'Esta questão parece já estar no banco: ' : 'Esta questão é parecida com outra do banco: ') +
@@ -1234,6 +1254,7 @@ async function enviarSemClassificacao(env, request, autorId, origemEnvio) {
   }
   const achadas = await repetidasDe(env, disciplina, dadosObj, null, { comDados: body.confirmar_repetida !== true });
   if (body.confirmar_repetida !== true && achadas.some(a => a.tipo === 'repetida')) throw erroRepetida(achadas.filter(a => a.tipo === 'repetida'));
+  await erroSeIdentica(env, [dadosObj]);
   for (let tentativa = 0; tentativa < 10; tentativa++) {
     const codigo = await sortearCodigoLivre(env, LETRA_PROVISORIA);
     try {
@@ -1402,6 +1423,7 @@ async function criarGrupoSemClassificacao(env, request, autorId, origemEnvio) {
   const candsG = await candidatosDe(env, disciplina);
   const achadasG = [];
   for (const c of completos) achadasG.push(await repetidasDe(env, disciplina, c, null, { cands: candsG }));
+  await erroSeIdentica(env, completos);
   if (body.confirmar_repetida !== true) {
     const todas = [];
     for (const lista of achadasG) for (const r of lista) if (r.tipo === 'repetida' && !todas.some(t => t.codigo === r.codigo)) todas.push(r);
@@ -1460,6 +1482,7 @@ async function criarGrupo(request, env, user) {
   const candsG = await candidatosDe(env, user.disciplina);
   const achadasG = [];
   for (const c of completos) achadasG.push(await repetidasDe(env, user.disciplina, c, null, { cands: candsG }));
+  await erroSeIdentica(env, completos);
   if (body.confirmar_repetida !== true) {
     const todas = [];
     for (const lista of achadasG) for (const r of lista) if (r.tipo === 'repetida' && !todas.some(t => t.codigo === r.codigo)) todas.push(r);
@@ -1522,6 +1545,7 @@ async function rotasItens(request, env, path) {
     const assinatura = await assinaturaDe(dadosObj);
     const achadas = await repetidasDe(env, user.disciplina, dadosObj, null, { comDados: body.confirmar_repetida !== true });
     if (body.confirmar_repetida !== true && achadas.some(a => a.tipo === 'repetida')) throw erroRepetida(achadas.filter(a => a.tipo === 'repetida'));
+    await erroSeIdentica(env, [dadosObj]);
     for (let tentativa = 0; tentativa < 10; tentativa++) {
       const codigo = await sortearCodigoLivre(env, user.disciplina);
       try {
