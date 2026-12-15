@@ -162,7 +162,13 @@ await page.locator('#meu-resumo').screenshot({path:S+'resumo-tabela.png'});
 env.ATLAS_HOJE_TESTE='2026-12-15';env.ATLAS_MANUTENCAO='1';
 await page.goto('https://atlas.provasideal.com.br/atlas/professor.html');await page.waitForSelector('#atlas-ferias');
 ok('Tela: professor logado vê EM MANUTENÇÃO, sem FÉRIAS', (await page.textContent('#atlas-ferias')).includes('EM MANUTENÇÃO')&&!(await page.textContent('#atlas-ferias')).includes('FÉRIAS'));
-await page.screenshot({path:S+'manutencao.png'});env.ATLAS_MANUTENCAO='0';
+await page.screenshot({path:S+'manutencao.png'});
+await page.goto('https://atlas.provasideal.com.br/atlas/');await page.waitForSelector('#aviso-manutencao:not([hidden])');
+ok('Página inicial: aviso de manutenção aparece', (await page.textContent('#aviso-manutencao')).includes('O portal está em manutenção'));
+await page.screenshot({path:S+'manutencao-inicio.png',fullPage:true});
+await page.click('[data-role="Supervisor"]');ok('Página inicial: Supervisor vê a tela de manutenção', !!(await page.waitForSelector('#atlas-ferias')));await page.click('#atlas-ferias button');
+env.ATLAS_MANUTENCAO='0';await page.goto('https://atlas.provasideal.com.br/atlas/');await page.waitForTimeout(400);
+ok('Página inicial: sem aviso quando aberto', await page.isHidden('#aviso-manutencao'));
 // férias: professor já logado
 env.ATLAS_HOJE_TESTE='2026-07-10';
 await page.goto('https://atlas.provasideal.com.br/atlas/professor.html');await page.waitForSelector('#atlas-ferias');
