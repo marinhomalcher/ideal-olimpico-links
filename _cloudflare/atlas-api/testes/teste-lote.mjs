@@ -128,6 +128,12 @@ ok('Lote: os avisos ficam guardados no envio', av(x2).length === 1 && av(x3)[0].
 const q1 = lote.questoes[0];
 let r = await call('/api/adm/itens/enviar', { method: 'POST', token: tAdm, body: { disciplina: q1.disciplina, dados: q1.dados, avisos: q1.avisos } });
 ok('Lote: reenviar a mesma questão é recusado como repetida (409)', r.status === 409 && Array.isArray(r.data.repetidas) && r.data.repetidas[0].codigo === x1, JSON.stringify(r.data).slice(0, 200));
+// 15/12/2026: o lote do ADM já chega com o nível de Bloom; o resto da classificação continua com o professor
+for (const [bloom, espera] of [['Analisar', 'Analisar'], ['Nível inventado', '']]) {
+  const rb = await call('/api/adm/itens/enviar', { method: 'POST', token: tAdm, body: { disciplina: 'Física', dados: { ...Q('Questão fictícia com nível ' + bloom), bloom, assunto: 'Não vale', dificuldade: 'Fácil' }, avisos: [], confirmar_repetida: true } });
+  const g = rb.status === 200 ? JSON.parse(db.prepare('SELECT v.dados FROM itens i JOIN item_versoes v ON v.item_id=i.id AND v.versao=i.versao_atual WHERE i.codigo=?').get(rb.data.item.codigo).dados) : {};
+  ok('Lote: nível de Bloom "' + bloom + '" entra como "' + espera + '"', rb.status === 200 && g.bloom === espera && !g.assunto && !g.dificuldade, JSON.stringify([rb.status, rb.data, g.bloom]));
+}
 // proteções
 r = await call('/api/adm/itens/enviar', { method: 'POST', body: { disciplina: 'Física', dados: Q('Sem login') } });
 ok('Lote: sem login do ADM é recusado', r.status === 401 || r.status === 403, r.status);

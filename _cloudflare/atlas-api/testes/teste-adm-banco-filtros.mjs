@@ -117,7 +117,7 @@ ok('Assunto e subtema nascem desligados e dependem do anterior', html.includes('
 // Questão do acervo sem classificação: o ADM corrige e salva sem classificar; para aprovar continua exigindo (02/12/2026)
 ok('Editar: a classificação só é exigida para aprovar ou quando a questão já era classificada',
   html.includes("if(classifEdit&&(aprovar||jaClassificada)){const falta=classifEdit.faltando()") &&
-  html.includes('const jaClassificada=!!(current.dados&&(current.dados.assunto||current.dados.bloom||current.dados.dificuldade));'));
+  html.includes('const jaClassificada=!!(current.dados&&(current.dados.assunto||current.dados.dificuldade));'));
 
 for (const x of results) console.log(x.join(' | '));
 const bad = results.filter(x => x[0] !== 'OK  ').length; console.log(bad ? `\n${bad} FALHA(S)` : `\nTODOS OS TESTES PASSARAM (${results.length})`); process.exit(bad ? 1 : 0);

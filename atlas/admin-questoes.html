@@ -337,8 +337,9 @@ $('#save-aprovar').addEventListener('click',()=>{aprovarAoSalvar=true;$('#edit-f
 $('#save-edit').addEventListener('click',()=>{aprovarAoSalvar=false});
 $('#edit-form').addEventListener('submit',async e=>{e.preventDefault();const aprovar=aprovarAoSalvar;aprovarAoSalvar=false;const err=$('#edit-error'),btn=aprovar?$('#save-aprovar'):$('#save-edit');
   /* Questão do acervo ainda sem classificação: o ADM corrige o texto e salva sem classificar (02/12/2026);
-     a classificação só é exigida para aprovar ou quando a questão já tinha (mesma regra do servidor, PR 201). */
-  const jaClassificada=!!(current.dados&&(current.dados.assunto||current.dados.bloom||current.dados.dificuldade));
+     a classificação só é exigida para aprovar ou quando a questão já tinha (mesma regra do servidor, PR 201).
+     O nível de Bloom sozinho não conta: desde 15/12/2026 ele já chega marcado. */
+  const jaClassificada=!!(current.dados&&(current.dados.assunto||current.dados.dificuldade));
   if(classifEdit&&(aprovar||jaClassificada)){const falta=classifEdit.faltando();if(falta){err.textContent=falta;err.hidden=false;return}}
   const dados={...(current.dados||{})};for(const id of AtlasRich.ids)dados[id]=rich.valid(id)?rich.read(id):'';dados.referencia=$('#referencia').value.trim();dados.gabarito=$('#gabarito').value;dados.tags=tagsEdit.get();Object.assign(dados,extrasCampo.ler());if(classifEdit)Object.assign(dados,classifEdit.ler());
   btn.disabled=true;err.hidden=true;
