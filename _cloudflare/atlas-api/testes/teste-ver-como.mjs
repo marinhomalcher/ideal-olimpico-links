@@ -129,7 +129,10 @@ ok('O token não vale em outro portal', (await call('/api/itens/conferir', { tok
 
 // ---------- ler: igual ao que a pessoa vê ----------
 const igual = async (path, tv, t) => { const a = await call(path, { token: tv }), b = await call(path, { token: t }); delete a.data.expira_em; delete b.data.expira_em; /* a validade é diferente de propósito */ return a.status === 200 && JSON.stringify(a.data) === JSON.stringify(b.data); };
-ok('Professor: a fila é a mesma', await igual('/api/itens/conferir', vp.token, 'paulo'));
+{ // 16/12/2026: o professor recebe só a próxima; o ADM, até 10 para andar por elas
+  const a = (await call('/api/itens/conferir', { token: vp.token })).data, b = (await call('/api/itens/conferir', { token: 'paulo' })).data;
+  ok('Professor: a próxima questão e a semana são as mesmas; só o ADM recebe as seguintes', b.itens.length === 1 && a.itens.length > 1 && a.itens.length <= 10 && JSON.stringify(a.itens[0]) === JSON.stringify(b.itens[0]) && JSON.stringify(a.semana) === JSON.stringify(b.semana), JSON.stringify([a, b]).slice(0, 400));
+}
 const supDif = []; for (const p of ['/api/supervisor/fila?situacao=analise', '/api/supervisor/banco?selecao=' + rasc, '/api/supervisor/selecoes', '/api/supervisor/selecoes/' + rasc]) if (!await igual(p, vs.token, 'sup')) supDif.push(p + ' ' + (await call(p, { token: vs.token })).status + '/' + (await call(p, { token: 'sup' })).status);
 ok('Supervisor: fila, banco e provas são os mesmos', supDif.length === 0, supDif);
 r = await call('/api/avaliacoes/' + sel + '/questao/1', { token: vp.token });
@@ -183,9 +186,9 @@ await page.goto(ORIGEM + '/adm/index.html'); await page.evaluate(() => sessionSt
 await page.goto(ORIGEM + '/adm/index.html?a=1#pessoas'); await page.waitForSelector('#vc-abrir:not([disabled])');
 await page.screenshot({ path: S + 'vc-1-adm.png' });
 await page.selectOption('#vc-pessoa', { label: 'Paulo Exemplo' }); await page.click('#vc-abrir'); await page.waitForURL(/professor-conferir/);
-await page.waitForSelector('.lista-tab');
+await page.waitForSelector('#b-proxima');
 ok('Faixa amarela diz quem é e que é só leitura', /vendo como Paulo Exemplo · Professor de Química\. Só leitura/.test(await page.textContent('.vc-faixa')));
-await page.click('.lista-tab button'); await page.waitForFunction(() => document.querySelectorAll('#cl-classif select option').length > 5);
+await page.click('#b-proxima'); await page.waitForFunction(() => document.querySelectorAll('#cl-classif select option').length > 5);
 await page.screenshot({ path: S + 'vc-2-professor.png', fullPage: true });
 const t1 = await page.textContent('#q-tit'); await page.click('#vc-prox'); await page.waitForFunction(t => document.querySelector('#q-tit').textContent !== t, t1);
 ok('Próxima e Anterior andam pelas questões', (await page.textContent('#vc-pos')) === '2 de 3' && await page.isEnabled('#vc-ant'));
@@ -256,7 +259,7 @@ await page.evaluate(() => { localStorage.clear(); sessionStorage.setItem('atlas_
 await page.goto(ORIGEM + '/professor-conferir.html').catch(() => {}); await page.waitForURL(/\/adm\//);
 ok('Passados os 60 minutos, volta sozinho ao ADM', true);
 await page.evaluate(() => { sessionStorage.clear(); sessionStorage.setItem('atlas_user_auth', JSON.stringify({ token: 'paulo', expira_em: '2099-01-01T00:00:00Z', usuario: {} })); });
-await page.goto(ORIGEM + '/professor-conferir.html'); await page.waitForSelector('.lista-tab'); await page.click('.lista-tab button'); await page.waitForSelector('#b-certa');
+await page.goto(ORIGEM + '/professor-conferir.html'); await page.waitForSelector('#b-proxima'); await page.click('#b-proxima'); await page.waitForSelector('#b-certa');
 ok('Professor de verdade: sem faixa, sem cadeado, sem setas novas', !(await page.$('.vc-faixa')) && !(await page.getAttribute('#b-certa', 'aria-disabled')) && await page.isHidden('#vc-nav'));
 await page.click('#b-problema'); ok('… e os botões dele funcionam', await page.isVisible('#q-motivo'));
 

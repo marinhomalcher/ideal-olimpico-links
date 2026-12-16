@@ -122,9 +122,13 @@ ok('Enquanto está com o professor, a questão não aparece na fila do superviso
   !r.data.itens.some(i => codigos.includes(i.codigo)) && r.data.itens.some(i => i.codigo === rProf.data.item.codigo), JSON.stringify(r.data.itens.map(i => i.codigo)));
 
 r = await call('/api/itens/conferir', { token: tAna });
-const daAna = r.data.itens.map(i => i.codigo);
-ok('A professora vê só a parte dela', r.status === 200 && daAna.length >= 2 && daAna.every(c => codigos.includes(c)), JSON.stringify(r.data.contagem));
-ok('A fila do professor traz o resumo da questão e quantos avisos tem', r.data.itens.every(i => typeof i.comando === 'string') && r.data.itens.some(i => i.avisos > 0));
+// 16/12/2026: a fila do professor não é mais mostrada a ele (vem só a próxima questão); o teste lê a fila no banco
+const filaNoBanco = email => db.prepare("SELECT i.codigo FROM conferencias c JOIN itens i ON i.id=c.item_id JOIN usuarios u ON u.id=c.professor_id WHERE u.email=? AND c.estado='esperando' AND i.situacao='analise' ORDER BY i.id").all(email).map(x => x.codigo);
+const filaDaAna = () => filaNoBanco('ana.geo@grupoideal.com.br');
+const daAna = filaDaAna();
+ok('A professora recebe só a próxima questão dela, sem contagem nem lista', r.status === 200 && daAna.length >= 2 && daAna.every(c => codigos.includes(c)) && r.data.itens.length === 1 && r.data.itens[0].codigo === daAna[0] && Object.keys(r.data).sort().join() === 'itens,ok,semana', JSON.stringify(r.data));
+ok('Sem CH na disciplina inteira: máximo de 10 por semana', r.data.semana.teto === 10 && r.data.semana.feitas === 0 && Object.keys(r.data.semana).sort().join() === 'feitas,reabre,teto', JSON.stringify(r.data.semana));
+ok('A próxima questão traz o resumo e quantos avisos tem', r.data.itens.every(i => typeof i.comando === 'string' && typeof i.avisos === 'number'));
 
 r = await call('/api/itens/' + daAna[0], { token: tAna });
 ok('A professora abre a questão da conferência dela', r.status === 200 && r.data.item.em_conferencia === true, r.status);
@@ -324,14 +328,15 @@ await page.fill('#code', ultimoCodigo());
 await page.click('#verifyButton');
 await page.waitForURL(/professor\.html/);
 await page.goto('https://atlas.provasideal.com.br/atlas/professor-conferir.html');
-await page.waitForSelector('#lista tr', { timeout: 15000 });
+await page.waitForSelector('#lista .prox', { timeout: 15000 });
 if (process.env.ATLAS_PRINTS) await page.screenshot({ path: process.env.ATLAS_PRINTS + '/professor-catalogar.png' });
-{ // 14/12/2026: avanço em 10 blocos, sem números; lista com no máximo 10 esperando
-  const av = await page.textContent('#avanco');
-  ok('Tela do professor: avanço em 10 blocos e frase, sem números', (await page.locator('#blocos i').count()) === 10 && !/\d/.test(av.replace('Sem prazo', '')) && (await page.textContent('#av-frase')).length > 3, av);
-  ok('Tela do professor: lista mostra no máximo 10 esperando', (await page.locator('#lista tbody tr').count()) <= 10);
+{ // 16/12/2026: máximo da semana, barra da semana e uma questão por vez; nada de avanço, filtros ou lista
+  const tela = await page.textContent('#lista-view');
+  ok('Tela do professor: diz o máximo da semana e que não é obrigatório', /Máximo: 10 questões por semana/.test(tela) && /Não é obrigatório catalogar 10 questões/.test(tela), tela.replace(/\s+/g, ' ').slice(0, 400));
+  ok('Tela do professor: a barra tem um pedaço por questão do máximo', (await page.locator('#sm-barra i').count()) === 10 && (await page.locator('#sm-barra i.f').count()) < 10);
+  ok('Tela do professor: uma questão por vez, sem avanço, filtros, lista ou total', (await page.locator('#lista .prox').count()) === 1 && !(await page.$('#avanco, #filtros, .lista-tab, #badge-n')) && !/avanço|já conferidas|esperando você|faltam/i.test(tela));
 }
-await page.locator('#lista tr button').first().click();
+await page.locator('#b-proxima').first().click();
 await page.waitForSelector('#ver-view:not([hidden])');
 await page.waitForSelector('#cl-assunto', { timeout: 15000 });
 ok('Tela: a conferência mostra os campos de catalogação', await page.isVisible('#cl-assunto') && await page.isVisible('#tags-conf-caixa, #tags-conf'));
@@ -364,7 +369,7 @@ ok('Tela: com a catalogação preenchida a questão vai ao supervisor', /enviada
   // mais 6 questões do acervo, para a professora ter fila de novo
   for (let n = 1; n <= 6; n++) await call('/api/adm/itens/enviar', { method: 'POST', token: tAdm, body: { disciplina: 'Geografia', dados: Q('Questão fictícia extra ' + n + ' para o caso das descartadas') } });
   await call('/api/adm/conferencia/distribuir', { method: 'POST', token: tAdm, body: { disciplina: 'Geografia' } });
-  const esperando = (await call('/api/itens/conferir', { token: tAna })).data.itens.filter(i => i.estado === 'esperando').map(i => i.codigo);
+  const esperando = filaDaAna();
   if (esperando.length >= 2) {
     const [cDesc, cSql] = esperando;
     const itDesc = db.prepare('SELECT versao_atual FROM itens WHERE codigo=?').get(cDesc);
@@ -374,9 +379,9 @@ ok('Tela: com a catalogação preenchida a questão vai ao supervisor', /enviada
     db.prepare("UPDATE itens SET situacao='descartado' WHERE codigo=?").run(cSql);   // descarte feito por fora (script/ADM)
     const lista = (await call('/api/itens/conferir', { token: tAna })).data;
     ok('Questão descartada por fora (ainda em conferencias) não aparece na lista nem na contagem do professor',
-      !lista.itens.some(i => i.codigo === cSql) && lista.contagem.esperando === esperando.length - 2, JSON.stringify(lista.contagem));
+      !lista.itens.some(i => i.codigo === cSql) && filaDaAna().length === esperando.length - 2 && lista.itens[0]?.codigo !== cDesc, JSON.stringify(lista));
     await page.goto('https://atlas.provasideal.com.br/atlas/professor-conferir.html');
-    await page.waitForSelector('#lista tr, #lista .empty', { timeout: 15000 });
+    await page.waitForSelector('#lista .prox, #lista .empty', { timeout: 15000 });
     ok('Tela: a lista do professor não traz a questão descartada', !(await page.textContent('#lista')).includes(cSql));
     // abre uma esperando, a questão sai da análise enquanto ele cataloga, e o envio avisa em vez de ficar mudo
     const cMudo = esperando.find(c => c !== cDesc && c !== cSql);
@@ -394,7 +399,7 @@ ok('Tela: com a catalogação preenchida a questão vai ao supervisor', /enviada
       db.prepare("UPDATE itens SET situacao='analise' WHERE codigo=?").run(cMudo);
       db.prepare("UPDATE itens SET situacao='analise' WHERE codigo=?").run(cSql);
       await page.goto('https://atlas.provasideal.com.br/atlas/professor-conferir.html');
-      await page.waitForSelector('#lista tr', { timeout: 15000 });
+      await page.waitForSelector('#lista .prox', { timeout: 15000 });
     }
     ok('Tela: há um lugar para o erro ao lado dos botões', prof.includes('id="acoes-erro"') && prof.includes("$('#acoes-erro').textContent=erro"));
     // aprovação pelo ADM com a questão esperando: some da lista e "Tem problema" dá 409
@@ -406,7 +411,7 @@ ok('Tela: com a catalogação preenchida a questão vai ao supervisor', /enviada
       const rp = await call('/api/itens/conferir/' + cApr.codigo, { method: 'POST', token: tAna, body: { estado: 'problema', motivo: 'Texto confuso.' } });
       ok('"Tem problema" numa questão que saiu da análise é recusado (409)', rp.status === 409, rp.status + ' ' + (rp.data?.error || ''));
       const l2 = (await call('/api/itens/conferir', { token: tAna })).data;
-      ok('A questão aprovada pelo ADM some da lista e da contagem', !l2.itens.some(i => i.codigo === cApr.codigo), JSON.stringify(l2.contagem));
+      ok('A questão aprovada pelo ADM some da lista e da contagem', !l2.itens.some(i => i.codigo === cApr.codigo), JSON.stringify(l2));
       const rel = await call('/api/adm/relatorio/conferencias?professor=' + db.prepare("SELECT id FROM usuarios WHERE email='ana.geo@grupoideal.com.br'").get().id, { token: tAdm });
       ok('Relatório do professor também não traz a questão esperando que saiu da análise', rel.status === 200 && !rel.data.itens.some(i => i.codigo === cApr.codigo && i.estado === 'esperando'), rel.status);
     }
@@ -414,12 +419,12 @@ ok('Tela: com a catalogação preenchida a questão vai ao supervisor', /enviada
     for (let n = 1; n <= 3; n++) await call('/api/adm/itens/enviar', { method: 'POST', token: tAdm, body: { disciplina: 'Geografia', dados: Q('Questão fictícia reposta ' + n) } });
     await call('/api/adm/conferencia/distribuir', { method: 'POST', token: tAdm, body: { disciplina: 'Geografia' } });
     await page.goto('https://atlas.provasideal.com.br/atlas/professor-conferir.html');
-    await page.waitForSelector('#lista tr', { timeout: 15000 });
+    await page.waitForSelector('#lista .prox', { timeout: 15000 });
   } else ok('Caso das descartadas: faltaram questões esperando para o teste', false, esperando.length);
 }
 // 12/12/2026: "Não é da minha disciplina" na conferência do professor
-if (await page.locator('#lista tr button').count()) {
-  await page.locator('#lista tr button').first().click();
+if (await page.locator('#b-proxima').count()) {
+  await page.locator('#b-proxima').first().click();
   await page.waitForSelector('#ver-view:not([hidden])');
   const codDev = await page.evaluate(() => ATUAL.codigo);
   await page.click('#b-devolver');
