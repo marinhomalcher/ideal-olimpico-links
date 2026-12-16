@@ -3119,14 +3119,14 @@ const MAX_MOTIVO_CONFERENCIA = 600;
 const SQL_PROFESSOR_COM_ACESSO =
   "u2.ativo = 1 AND u2.digitador = 0 AND (u2.acesso_ate IS NULL OR u2.acesso_ate >= date('now','-3 hours'))";
 
-/* Conferência que ainda vale: a já respondida, e a que espera um professor que continua na escola.
-   Se o professor sai, a questão dele volta sozinha para a fila de distribuição. */
 /* 16/12/2026: questão que saiu da análise depois de distribuída (descartada, aprovada pelo ADM ou retirada) ficava
    "esperando" na fila do professor: aparecia na lista dele, pesava na divisão e o envio falhava sem aviso.
    Antes de listar, contar ou distribuir, a fila vencida é apagada (a questão volta a ser distribuível se voltar à análise). */
 async function limparConferenciasVencidas(env) {
   await env.DB.prepare("DELETE FROM conferencias WHERE estado = 'esperando' AND item_id IN (SELECT id FROM itens WHERE situacao <> 'analise')").run();
 }
+/* Conferência que ainda vale: a já respondida, e a que espera um professor que continua na escola.
+   Se o professor sai, a questão dele volta sozinha para a fila de distribuição. */
 const SQL_CONFERENCIA_VALIDA =
   "SELECT c.item_id FROM conferencias c JOIN usuarios u2 ON u2.id = c.professor_id " +
   "WHERE c.estado <> 'esperando' OR (" + SQL_PROFESSOR_COM_ACESSO + ")";
@@ -3391,6 +3391,7 @@ const AREAS = Object.freeze({
 });
 // Por autor: questões enviadas em cada mês do ano (horário de Brasília) e a situação delas hoje.
 async function relatorioProducao(env, url) {
+  await limparConferenciasVencidas(env);   // 16/12/2026: a coluna "na fila" não conta questão que saiu da análise
   const ano = Number(url.searchParams.get('ano')) || anoAtualSP();
   if (ano < 2020 || ano > 2100) throw new HttpError(400, 'Ano inválido.');
   const recorte = url.searchParams.get('recorte') || 'todos';
@@ -3552,8 +3553,8 @@ async function rotasRetiradas(request, env, path, sessao) {
     const rid = r.meta.last_row_id;
     const admId = await admUsuarioId(env);
     const ops = itens.map(i => env.DB.prepare("UPDATE itens SET situacao = 'descartado', retirada_id = ?, atualizado_em = strftime('%Y-%m-%dT%H:%M:%SZ','now') WHERE id = ? AND retirada_id IS NULL").bind(rid, i.id));
-    // 16/12/2026: questão retirada sai da fila de conferência do professor.
-    ops.push(env.DB.prepare("DELETE FROM conferencias WHERE estado = 'esperando' AND item_id IN (" + itens.map(() => '?').join(',') + ")").bind(...itens.map(i => i.id)));
+    // 16/12/2026: questão retirada sai da fila de conferência do professor (sem um "?" por questão: o D1 aceita 100 parâmetros).
+    ops.push(env.DB.prepare("DELETE FROM conferencias WHERE estado = 'esperando' AND item_id IN (SELECT id FROM itens WHERE retirada_id = ?)").bind(rid));
     ops.push(env.DB.prepare("INSERT INTO eventos (usuario_id, acao, detalhe) VALUES (?, 'questoes_retiradas', ?)").bind(admId, JSON.stringify({ adm: sessao.email, retirada: rid, professor: u.nome, total: itens.length, prazo, motivo })));
     await env.DB.batch(ops);
     return { ok: true, retirada: resumoRetirada(env, await retiradaPorId(env, rid)) };
