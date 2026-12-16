@@ -18,6 +18,10 @@ ok('Word: lista comum continua com "1."', w.includes('>1.</w:t>'));
 const lt = 'x \\begin{array}{|c|c|}\\hline \\textbf{Dia} & \\textbf{Horas} \\\\ \\hline \\text{Segunda} & 1{,}5 \\\\ \\hline \\end{array}';
 const wt = htmlParaParagrafos('<p><span class="atlas-equation" data-latex="' + lt.replace(/&/g, '&amp;') + '"></span></p>', { imagens: () => null }).join('');
 ok('Word: tabela em LaTeX vira tabela com cabeçalho em negrito e vírgula', wt.includes('<w:tbl>') && wt.includes('<w:b/>') && wt.includes('>1,5</w:t>') && wt.includes('>Segunda</w:t>'), wt.slice(0, 160));
+// 16/12/2026: R$ e itálico dentro da tabela em LaTeX
+const lr = '\\begin{array}{|c|c|}\\hline \\textbf{Custo (R\\$)} & \\textit{T}\\text{ < 0} \\\\ \\hline \\text{a} & \\text{10\\%} \\\\ \\hline \\end{array}';
+const wr = htmlParaParagrafos('<p><span class="atlas-equation" data-latex="' + lr.replace(/&/g, '&amp;').replace(/</g, '&lt;') + '"></span></p>', { imagens: () => null }).join('');
+ok('Word: tabela em LaTeX aceita R$ e itálico', wr.includes('>Custo (R$)</w:t>') && wr.includes('<w:i/>') && wr.includes('10%') && !wr.includes('textit'), wr.slice(0, 160));
 const wf = htmlParaParagrafos('<p><span class="atlas-equation" data-latex="\\begin{array}{c}a\\\\ \\hline b\\end{array}"></span></p>', { imagens: () => null }).join('');
 ok('Word: array de uma coluna (fração) não vira tabela', !wf.includes('<w:tbl>'));
 

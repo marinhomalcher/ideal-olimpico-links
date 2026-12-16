@@ -123,8 +123,9 @@ export function arrayLatexParaTabela(latex) {
     let t = c.trim().replace(/\{,\}/g, ',').replace(/\{\.\}/g, '.');
     let negrito = false;
     t = t.replace(/\\textbf\{([^{}]*)\}|\\mathbf\{([^{}]*)\}/g, (_, a, b) => { negrito = true; return a ?? b; });
-    t = t.replace(/\\(?:text|mathrm|textrm|mbox)\{([^{}]*)\}/g, '$1').replace(/\\[,;: ]|~/g, ' ').replace(/\\%/g, '%').replace(/[{}]/g, '').replace(/\s+/g, ' ').trim();
-    const h = xml(t);
+    t = t.replace(/\\textit\{([^{}]*)\}/g, '\u0001$1\u0002');   // itálico (ex.: T, E°, n-decano)
+    t = t.replace(/\\(?:text|mathrm|textrm|mbox)\{([^{}]*)\}/g, '$1').replace(/\\[,;: ]|~/g, ' ').replace(/\\([%$])/g, '$1').replace(/[{}]/g, '').replace(/\s+/g, ' ').trim();
+    const h = xml(t).replace(/\u0001/g, '<i>').replace(/\u0002/g, '</i>');
     return '<td>' + (negrito ? '<b>' + h + '</b>' : h) + '</td>';
   };
   return '<table>' + linhas.map(l => '<tr>' + l.split('&').map(cel).join('') + '</tr>').join('') + '</table>';
