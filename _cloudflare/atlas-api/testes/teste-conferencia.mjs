@@ -265,13 +265,16 @@ ok('Professora não entra na tela do ADM', r.status === 401 || r.status === 403,
 
 // catálogo de Geografia revisto pelos professores (30/11/2026)
 {
-  const cat = JSON.parse(fs.readFileSync(REPO + 'atlas/catalogo-assuntos.json', 'utf8')).disciplines.Geografia;
-  ok('Geografia ATLAS: assuntos consolidados estão nos caminhos adotados',
-    !!cat['Conceitos-Chave']['Território']['Configuração Territorial Brasileira'] &&
-    !!cat['Geografia Física']['Biogeografia']['Biomas'] &&
-    !!cat['Geografia Física']['Geomorfologia'] && !!cat['Geral']['Econômica']['Modos de Produção']);
-  ok('Geografia ATLAS: remove Temática e reúne Mercosul em Blocos Econômicos',
-    !cat['Geral']['Temática'] && !!cat['Brasil']['Econômica']['Blocos Econômicos']['Mercosul']);
+  const todas = JSON.parse(fs.readFileSync(REPO + 'atlas/catalogo-assuntos.json', 'utf8')).disciplines, cat = todas.Geografia;
+  // lista unificada (16/12/2026): cada assunto em um lugar só
+  ok('Geografia: física e meio ambiente têm um lugar só',
+    !!cat['Geografia Física']['Biogeografia']['Biomas do Brasil'] && !!cat['Geografia Física']['Geomorfologia'] &&
+    !!cat['Meio Ambiente'] && !cat['Brasil']['Física'] && !cat['Geral']['Física'] && !!cat['Geral']['Econômica']['Modos de Produção']);
+  ok('Geografia: Mercosul no Brasil e sem Temática', !!cat['Brasil']['Econômica']['Mercosul'] && !cat['Geral']['Temática']);
+  ok('Matemática: 28 temas, sem os nomes em dobro', Object.keys(todas['Matemática']).length === 28 &&
+    !!todas['Matemática']['Matemática Financeira']['Porcentagem'] && !todas['Matemática']['Médias'] && !todas['Matemática']['Logarítmos']);
+  const fundo = n => Object.keys(n).length ? 1 + Math.max(...Object.values(n).map(fundo)) : 0;
+  ok('Nenhuma disciplina passa dos 4 níveis do formulário', Object.values(todas).every(d => fundo(d) <= 4));
   ok('O catálogo é buscado com a versão da página (senão o navegador serve a árvore velha)',
     fs.readFileSync(REPO + 'atlas/atlas-classificacao.js', 'utf8').includes("comVersao('catalogo-assuntos.json')") &&
     fs.readFileSync(REPO + 'atlas/professor.html', 'utf8').includes("catalogo-assuntos.json?v="));
