@@ -1247,12 +1247,18 @@ async function avisosImportacaoDe(env, itemId) {
   const ev = await env.DB.prepare("SELECT detalhe FROM eventos WHERE item_id = ? AND acao = 'item_enviado' ORDER BY id LIMIT 1").bind(itemId).first();
   try { const d = JSON.parse((ev && ev.detalhe) || '{}'); return Array.isArray(d.avisos) ? d.avisos : []; } catch { return []; }
 }
+// 15/12/2026 (Marinho): o lote do ADM já chega com o nível de Bloom marcado; o professor muda se quiser.
+// Valor fora da lista (ou vindo do digitador) entra em branco, como antes.
+function bloomDoLote(bloom, origemEnvio) {
+  return origemEnvio === 'adm' && ['Lembrar', 'Compreender', 'Aplicar', 'Analisar', 'Avaliar'].includes(bloom) ? bloom : '';
+}
 async function enviarSemClassificacao(env, request, autorId, origemEnvio) {
   const body = await readJson(request, MAX_ITEM_BYTES + 64 * 1024);
   // "Não sei a disciplina": só o digitador; a questão vai para o ADM definir.
   const disciplina = (origemEnvio === 'digitador' && body.disciplina === SEM_DISCIPLINA) ? SEM_DISCIPLINA : limparDisciplina(body.disciplina);
   const entrada = { ...(body.dados || {}) };
-  for (const k of ['assunto', 'subtema', 'nivel4', 'nivel5', 'bloom', 'dificuldade', 'fonte']) entrada[k] = '';
+  for (const k of ['assunto', 'subtema', 'nivel4', 'nivel5', 'dificuldade', 'fonte']) entrada[k] = '';
+  entrada.bloom = bloomDoLote(entrada.bloom, origemEnvio);
   // Prova antiga da escola: origem fixa "Acervo Ideal"; as tags ficam com o Supervisor.
   // Exceção (12/12/2026): lote do ADM tirado do PDF original do ENEM continua com origem "enem".
   entrada.origem = origemEnvio === 'adm' && body.dados && body.dados.origem === 'enem' ? 'enem' : 'acervo'; entrada.tags = [];
@@ -1423,7 +1429,8 @@ async function criarGrupoSemClassificacao(env, request, autorId, origemEnvio) {
   const dadosItens = [], assinaturas = [], avisosItens = [], completos = [];
   for (let k = 0; k < lista.length; k++) {
     const entrada = { ...((lista[k] || {}).dados || {}), 'texto-base': '', referencia: '', textos_extras: [], layout: textoGrupo.layout };
-    for (const campo of ['assunto', 'subtema', 'nivel4', 'nivel5', 'bloom', 'dificuldade', 'fonte']) entrada[campo] = '';
+    for (const campo of ['assunto', 'subtema', 'nivel4', 'nivel5', 'dificuldade', 'fonte']) entrada[campo] = '';
+    entrada.bloom = bloomDoLote(entrada.bloom, origemEnvio);
     entrada.origem = 'acervo'; entrada.tags = [];
     if (!entrada.etapa) entrada.etapa = 'em';
     try {
@@ -2280,7 +2287,8 @@ async function rotasAdmItens(request, env, path, sessao) {
     if (Number(body.versao) !== item.versao_atual) throw new HttpError(409, 'A questão do banco mudou desde que você a abriu. Abra de novo.');
     const disciplina = limparDisciplina(body.disciplina || item.disciplina);
     const entrada = { ...(body.dados || {}) };
-    for (const k of ['assunto', 'subtema', 'nivel4', 'nivel5', 'bloom', 'dificuldade', 'fonte']) entrada[k] = '';
+    for (const k of ['assunto', 'subtema', 'nivel4', 'nivel5', 'dificuldade', 'fonte']) entrada[k] = '';
+    entrada.bloom = bloomDoLote(entrada.bloom, 'adm');
     entrada.origem = entrada.origem === 'enem' ? 'enem' : 'acervo'; entrada.tags = [];
     if (!entrada.etapa) entrada.etapa = 'em';
     const dados = await validarDadosComImagens(env, entrada, { importacao: true });
