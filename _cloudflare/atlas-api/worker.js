@@ -3289,25 +3289,57 @@ async function giroDe(env, disciplina) {
   return r ? Number(r.valor) || 0 : 0;
 }
 
+/* Máximo semanal (16/12/2026, pedido do Marinho): cada professor cataloga até um número de questões por semana,
+   proporcional à CH dele, com teto de 20. É máximo, não obrigação, e o que sobra não passa para a semana seguinte.
+   A conta: as equipes de Matemática, Física, Português, Química e Biologia mandavam 1.496 questões por bimestre para
+   411 aulas semanais; o dobro disso em 10 semanas dá 0,728 questão por aula. Sem CH: a média da disciplina. */
+const QUESTOES_POR_AULA = 0.728, TETO_SEMANAL = 20, TETO_SEM_CH = 10;
+function tetoDaCh(ch) { return Math.min(TETO_SEMANAL, Math.max(1, Math.round(ch * QUESTOES_POR_AULA))); }
+async function tetoSemanalDe(env, user) {
+  const r = await env.DB.prepare(
+    "SELECT u.carga_horaria AS ch, (SELECT AVG(m.carga_horaria) FROM usuarios m WHERE m.papel = 'professor' AND m.ativo = 1 " +
+    "AND m.disciplina = u.disciplina AND m.carga_horaria > 0) AS media FROM usuarios u WHERE u.id = ?"
+  ).bind(user.id).first();
+  const ch = Number(r && r.ch) || Number(r && r.media) || 0;
+  return ch > 0 ? tetoDaCh(ch) : TETO_SEM_CH;
+}
+// A semana vai de segunda a domingo, no horário de Belém (UTC-3).
+function semanaDe(env) {
+  const hoje = new Date(hojeSP(env) + 'T00:00:00Z');
+  const seg = new Date(hoje.getTime() - ((hoje.getUTCDay() + 6) % 7) * 864e5);
+  const prox = new Date(seg.getTime() + 7 * 864e5).toISOString();
+  return { inicio: seg.toISOString().slice(0, 10) + 'T03:00:00Z', reabre: prox.slice(8, 10) + '/' + prox.slice(5, 7) };
+}
+const SQL_FEITAS_NA_SEMANA = "SELECT COUNT(*) FROM conferencias f WHERE f.professor_id = ? AND f.estado <> 'esperando' AND f.respondido_em >= ?";
+async function situacaoDaSemana(env, user) {
+  const { inicio, reabre } = semanaDe(env);
+  const teto = await tetoSemanalDe(env, user);
+  const r = await env.DB.prepare('SELECT (' + SQL_FEITAS_NA_SEMANA + ') AS n').bind(user.id, inicio).first();
+  return { teto, feitas: Math.min(teto, Number(r.n) || 0), reabre, inicio };   // nunca mais que o teto: o professor não vê o total dele
+}
+const erroDoMaximo = semana => new HttpError(409, 'Você chegou ao máximo de questões desta semana. A catalogação reabre na segunda-feira, ' + semana.reabre + '.');
+
 async function rotasConferenciaProfessor(request, env, path, user) {
   if (!path.startsWith('/api/itens/conferir')) return null;
   if (user.papel !== 'professor') throw new HttpError(403, 'Área do Professor.');
 
   if (path === '/api/itens/conferir' && request.method === 'GET') {
     await limparConferenciasVencidas(env);
+    const { teto, feitas, reabre } = await situacaoDaSemana(env, user), semana = { teto, feitas, reabre };
+    if (feitas >= teto && !env.__verComo) return { ok: true, itens: [], semana };
     const { results } = await env.DB.prepare(
-      "SELECT i.codigo, i.disciplina, c.estado, c.motivo, c.respondido_em, " +
+      "SELECT i.codigo, i.disciplina, c.estado, " +
       "substr(json_extract(v.dados, '$.comando'), 1, 300) AS comando, " +
       "(SELECT COALESCE(json_array_length(json_extract(ea.detalhe, '$.avisos')), 0) FROM eventos ea WHERE ea.item_id = i.id AND ea.acao = 'item_enviado' ORDER BY ea.id LIMIT 1) AS avisos " +
       "FROM conferencias c JOIN itens i ON i.id = c.item_id " +
       "JOIN item_versoes v ON v.item_id = i.id AND v.versao = i.versao_atual " +
       // 16/12/2026: questão descartada (ou já decidida) depois de distribuída saía da análise mas continuava na fila
       // do professor, e o envio dela falhava sem aviso. Esperando só o que ainda está em análise.
-      "WHERE c.professor_id = ? AND (c.estado <> 'esperando' OR i.situacao = 'analise') ORDER BY (c.estado = 'esperando') DESC, i.id LIMIT 500"
-    ).bind(user.id).all();
-    const conta = { esperando: 0, conferida: 0, problema: 0, descarte: 0 };
-    for (const r of results) conta[r.estado] = (conta[r.estado] || 0) + 1;
-    return { ok: true, itens: results.map(r => ({ ...r, comando: textoCurto(r.comando) })), contagem: conta };
+      // O professor não pode saber quantas já fez nem quantas faltam (16/12/2026): vai só a próxima questão, sem contagem.
+      // No "Ver como" do ADM vão 10, para ele andar pelas questões.
+      "WHERE c.professor_id = ? AND c.estado = 'esperando' AND i.situacao = 'analise' ORDER BY i.id LIMIT ?"
+    ).bind(user.id, env.__verComo ? 10 : 1).all();
+    return { ok: true, itens: results.map(r => ({ ...r, comando: textoCurto(r.comando) })), semana };
   }
 
   // "Não é da minha disciplina" (12/12/2026): o professor é o primeiro a receber; a questão volta ao ADM
@@ -3339,6 +3371,8 @@ async function rotasConferenciaProfessor(request, env, path, user) {
     const conf = await env.DB.prepare('SELECT * FROM conferencias WHERE item_id = ?').bind(item.id).first();
     if (!conf || conf.professor_id !== user.id) throw new HttpError(404, 'Questão não encontrada na sua conferência.');
     if (conf.estado !== 'esperando') throw new HttpError(409, 'Você já conferiu esta questão.');
+    const semana = await situacaoDaSemana(env, user);
+    if (semana.feitas >= semana.teto) throw erroDoMaximo(semana);
     const body = await readJson(request, MAX_ITEM_BYTES + 64 * 1024);
     const estado = String(body.estado || '');
     if (!ESTADOS_CONFERENCIA.includes(estado)) throw new HttpError(400, 'Escolha o que fazer com a questão.');
@@ -3369,10 +3403,22 @@ async function rotasConferenciaProfessor(request, env, path, user) {
         env.DB.prepare("UPDATE itens SET versao_atual = ?, assinatura = NULL, atualizado_em = strftime('%Y-%m-%dT%H:%M:%SZ','now') WHERE id = ? AND versao_atual = ?").bind(nova, item.id, item.versao_atual));
     }
     ops.push(
-      env.DB.prepare("UPDATE conferencias SET estado = ?, motivo = ?, respondido_em = strftime('%Y-%m-%dT%H:%M:%SZ','now') WHERE item_id = ?").bind(estado, motivo, item.id),
       env.DB.prepare("INSERT INTO eventos (usuario_id, acao, item_id, detalhe) VALUES (?, 'item_conferido', ?, ?)")
         .bind(user.id, item.id, JSON.stringify({ codigo: item.codigo, estado, motivo })));
-    await env.DB.batch(ops);
+    // A resposta e o máximo da semana são conferidos no mesmo comando: vários envios ao mesmo tempo não furam o teto.
+    const reservada = await env.DB.prepare(
+      "UPDATE conferencias SET estado = ?, motivo = ?, respondido_em = strftime('%Y-%m-%dT%H:%M:%SZ','now') " +
+      "WHERE item_id = ? AND professor_id = ? AND estado = 'esperando' AND (" + SQL_FEITAS_NA_SEMANA + ") < ? RETURNING item_id"
+    ).bind(estado, motivo, item.id, user.id, user.id, semana.inicio, semana.teto).first();
+    if (!reservada) {
+      const agora = await situacaoDaSemana(env, user);
+      throw agora.feitas >= agora.teto ? erroDoMaximo(agora) : new HttpError(409, 'Você já conferiu esta questão.');
+    }
+    try { await env.DB.batch(ops); }
+    catch (e) {   // não gravou a questão: ela volta a esperar, sem gastar a semana do professor
+      await env.DB.prepare("UPDATE conferencias SET estado = 'esperando', motivo = ?, respondido_em = NULL WHERE item_id = ? AND professor_id = ?").bind(conf.motivo, item.id, user.id).run();
+      throw e;
+    }
     return { ok: true, item: { codigo: item.codigo, estado } };
   }
   throw new HttpError(404, 'Rota indisponível.');
