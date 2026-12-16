@@ -3146,9 +3146,11 @@ async function professoresDe(env, disciplina) {
     SQL_PROFESSOR_COM_ACESSO + " ORDER BY u2.nome, u2.id"
   ).bind(disciplina).all();
   // Peso na distribuição = CH (aulas por semana). Sem CH no cadastro: a média da disciplina (09/12/2026).
-  const comCh = results.filter(p => Number(p.carga_horaria) > 0);
+  // 16/12/2026: a CH conta só turmas MED e REG. CH zero = não dá aula nelas e não recebe questão (vazio segue com a média).
+  const recebem = results.filter(p => p.carga_horaria === null || Number(p.carga_horaria) > 0);
+  const comCh = recebem.filter(p => Number(p.carga_horaria) > 0);
   const media = comCh.length ? Math.round(comCh.reduce((t, p) => t + Number(p.carga_horaria), 0) / comCh.length) : 1;
-  return results.map(p => ({ ...p, ch: Number(p.carga_horaria) > 0 ? Number(p.carga_horaria) : null, peso: Number(p.carga_horaria) > 0 ? Number(p.carga_horaria) : media }));
+  return recebem.map(p => ({ ...p, ch: Number(p.carga_horaria) > 0 ? Number(p.carga_horaria) : null, peso: Number(p.carga_horaria) > 0 ? Number(p.carga_horaria) : media }));
 }
 
 /* Divide as questões pulando o professor que escreveu a questão. Devolve [{item_id, professor_id}].
