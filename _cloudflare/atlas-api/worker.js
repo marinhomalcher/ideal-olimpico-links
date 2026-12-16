@@ -1,4 +1,5 @@
 // ATLAS — servidor (Cloudflare Worker).
+import { pedidoVerComo, acessoVerComo, travarEnv, rotaVerComoAdm } from './ver-como.js';
 import { rotaRedacaoAdm, rotaRedacaoUsuario, limparAlunosVirada, RedacaoError } from './redacao-cadastros.js';
 import { rotaLotesUsuario, rotaLotesAdm, limparPdfCancelados } from './redacao-lotes.js';
 import { rotaCorrecao } from './redacao-correcao.js';
@@ -84,7 +85,8 @@ function hojeSP(env) {
 }
 // Manutenção (15/12/2026, pedido do Marinho): fecha o ATLAS das questões para todos, menos a Administração,
 // enquanto ATLAS_MANUTENCAO = "1" no wrangler.toml. A Redação continua aberta. Para reabrir: "0" e novo deploy.
-function emManutencao(env) { return String((env && env.ATLAS_MANUTENCAO) || '') === '1'; }
+function emManutencao(env) { if (env && env.__verComo) return false;   // o ADM em "Ver como" passeia com o ATLAS fechado
+  return String((env && env.ATLAS_MANUTENCAO) || '') === '1'; }
 function bloquearManutencao(env) {
   if (!emManutencao(env)) return;
   const e = new HttpError(423, 'ATLAS EM MANUTENÇÃO. Estamos revisando as questões do banco. O acesso volta em breve.');
@@ -99,6 +101,7 @@ async function bloquearManutencaoForaDaRedacao(env, usuarioId, email) {
   if (!red) bloquearManutencao(env);
 }
 function emFerias(env, digitador = false) {
+  if (env && env.__verComo) return false;
   const [, m, d] = hojeSP(env).split('-').map(Number);
   return m === 7 || (!digitador && ((m === 1 && d <= 4) || (m === 12 && d >= 22)));
 }
@@ -222,10 +225,10 @@ function portalDaOrigem(request) {
   if (o === 'https://idealolimpico.com.br' || o === 'https://www.idealolimpico.com.br') return 'olimpiadas';
   return null;
 }
-async function criarSessao(env, request, tipo, email, usuarioId, horas, expiraMax = null) {
+async function criarSessao(env, request, tipo, email, usuarioId, horas, expiraMax = null, prefixo = '') {
   const portal = portalDaOrigem(request);
   if (!portal) throw new HttpError(403, 'Origem não autorizada.');
-  const token = bytesToB64url(crypto.getRandomValues(new Uint8Array(32)));
+  const token = prefixo + bytesToB64url(crypto.getRandomValues(new Uint8Array(32)));   // prefixo "ver_" = sessão só leitura (ver-como.js)
   let expira = isoDaqui(horas);
   if (expiraMax && expiraMax < expira) expira = expiraMax;   // sessão retomada não passa do fim do lembrete de 30 dias
   await env.DB.prepare('DELETE FROM sessoes WHERE expira_em < ?').bind(agoraIso()).run();
@@ -3856,6 +3859,8 @@ async function rotasAdm(request, env, path) {
   }
 
   const sessao = await sessaoAtual(request, env, 'adm');
+  const verComo = await rotaVerComoAdm(request, env, path, { sessao, readJson, criarSessao, erro: (st, m) => new HttpError(st, m) });
+  if (verComo) return verComo;
   const redacaoLotes = await rotaLotesAdm(request, env, path, { hojeSP, registrar, sessao, readJson });
   if (redacaoLotes) return redacaoLotes;
   const redacaoAdm = await rotaRedacaoAdm(request, env, path, { readJson, hojeSP, registrar, emailEmUso, sessao });
@@ -4014,6 +4019,12 @@ export default {
     }
     if (request.method === 'OPTIONS') return reply(null, 204, origin);
     try {
+      // "Ver como" do ADM: token só leitura. A trava é aqui, antes de qualquer rota.
+      if (pedidoVerComo(request)) {
+        const acesso = acessoVerComo(request.method, url.pathname);
+        if (!acesso) throw new HttpError(403, 'Ver como: só leitura. Nada foi gravado.');
+        if (acesso === 'ler') travarEnv(env);
+      }
       if (url.pathname === '/api/saude' && request.method === 'GET') {
         const row = await env.DB.prepare("SELECT valor FROM meta WHERE chave = 'schema_versao'").first();
         return reply({ ok: true, modo: 'teste', banco: 'conectado', schema: row ? row.valor : null, avisos_ativos: env.ATLAS_AVISOS_ATIVOS === '1', codigo_supervisor: origemDoSegredo(env), envio: microsoftConfigurado(env) ? 'microsoft' : 'apps-script', portal_aluno: portalConfigurado(env) }, 200, origin);
@@ -4087,7 +4098,7 @@ export default {
         ).bind(usuario.id).first();
         bloquearFerias(env, usuario.papel === 'digitador' || !!digRedacao);
         await bloquearManutencaoForaDaRedacao(env, usuario.id, '');
-        return reply({ ok: true, usuario, expira_em: sessao.expira_em }, 200, origin);
+        return reply({ ok: true, usuario, expira_em: sessao.expira_em, ...(env.__verComo ? { ver_como: true } : {}) }, 200, origin);
       }
       if (url.pathname === '/api/login/sair' && request.method === 'POST') {
         if (!ALLOWED_ORIGINS.includes(origin)) throw new HttpError(403, 'Origem não permitida.');

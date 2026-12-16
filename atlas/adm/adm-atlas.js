@@ -68,6 +68,8 @@
     abrirAba(abaDoEndereco(), false);
     // Pendências do ADM (no lugar dos e-mails): o mesmo quadro da área do Administrador do ATLAS.
     if (window.AtlasPendencias) window.AtlasPendencias.montar($('#pendencias'), { api, base: '../' });
+    // "Ver como": a tela de qualquer professor, supervisor ou pessoa da Redação, só leitura.
+    if (window.AtlasVerComo) window.AtlasVerComo.montar($('#ver-como'), { api, base: '../' });
   }
 
   // Abas: a escolhida fica no endereço (#atlas), para favorito e para voltar do navegador.
