@@ -123,8 +123,9 @@ export function arrayLatexParaTabela(latex) {
     let t = c.trim().replace(/\{,\}/g, ',').replace(/\{\.\}/g, '.');
     let negrito = false;
     t = t.replace(/\\textbf\{([^{}]*)\}|\\mathbf\{([^{}]*)\}/g, (_, a, b) => { negrito = true; return a ?? b; });
-    t = t.replace(/\\(?:text|mathrm|textrm|mbox)\{([^{}]*)\}/g, '$1').replace(/\\[,;: ]|~/g, ' ').replace(/\\%/g, '%').replace(/[{}]/g, '').replace(/\s+/g, ' ').trim();
-    const h = xml(t);
+    t = t.replace(/\\textit\{([^{}]*)\}/g, '\u0001$1\u0002');   // itálico (ex.: T, E°, n-decano)
+    t = t.replace(/\\(?:text|mathrm|textrm|mbox)\{([^{}]*)\}/g, '$1').replace(/\\[,;: ]|~/g, ' ').replace(/\\([%$])/g, '$1').replace(/[{}]/g, '').replace(/\s+/g, ' ').trim();
+    const h = xml(t).replace(/\u0001/g, '<i>').replace(/\u0002/g, '</i>');
     return '<td>' + (negrito ? '<b>' + h + '</b>' : h) + '</td>';
   };
   return '<table>' + linhas.map(l => '<tr>' + l.split('&').map(cel).join('') + '</tr>').join('') + '</table>';
@@ -139,10 +140,24 @@ export function equacaoOmml(noSpan) {
 }
 
 // ---------- imagens: tamanho em pixels (JPEG, PNG, WebP) ----------
+// Imagem redesenhada com mais pixels (16/12/2026): o PNG traz a marca "atlas-largura" (tEXt) com a largura em pixels da
+// imagem que ela substituiu, para sair na prova do mesmo tamanho de antes, só mais nítida. Sem a marca, nada muda.
+function larguraMarcada(u, dv) {
+  for (let i = 8; i + 12 <= u.length;) {
+    const len = dv.getUint32(i), tipo = String.fromCharCode(...u.slice(i + 4, i + 8));
+    if (tipo === 'IDAT' || i + 12 + len > u.length) return 0;
+    if (tipo === 'tEXt' && len < 40) {
+      const m = String.fromCharCode(...u.slice(i + 8, i + 8 + len)).match(/^atlas-largura\0(\d{1,5})$/);
+      if (m) return Number(m[1]);
+    }
+    i += 12 + len;
+  }
+  return 0;
+}
 function tamanhoImagem(b) {
   const u = b instanceof Uint8Array ? b : new Uint8Array(b);
   const dv = new DataView(u.buffer, u.byteOffset, u.byteLength);
-  if (u[0] === 0x89 && u[1] === 0x50 && u.length > 24) return { tipo: 'png', w: dv.getUint32(16), h: dv.getUint32(20) };
+  if (u[0] === 0x89 && u[1] === 0x50 && u.length > 24) return { tipo: 'png', w: dv.getUint32(16), h: dv.getUint32(20), natural: larguraMarcada(u, dv) };
   if (u[0] === 0xff && u[1] === 0xd8) {
     let i = 2;
     while (i + 9 < u.length) {
@@ -401,7 +416,7 @@ export async function gerarCadernoDocx(prova, blocos, lerImagem) {
     const r = cacheImg.get(src);
     if (!r) return null;
     // Tamanho aprovado pelo Marinho no exemplo de 23/11/2026: a imagem como se tivesse 150 dpi, no máximo a largura do texto.
-    const larguraNatural = Math.round(r.px.w * 15 * 96 / 150);   // px -> twips
+    const larguraNatural = Math.round((r.px.natural || r.px.w) * 15 * 96 / 150);   // px -> twips
     const w = Math.min(larguraNatural, LARGURA_TEXTO_TWIPS);
     return { rId: r.rId, w, h: Math.max(1, Math.round(w * r.px.h / r.px.w)) };
   };

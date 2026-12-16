@@ -18,8 +18,31 @@ ok('Word: lista comum continua com "1."', w.includes('>1.</w:t>'));
 const lt = 'x \\begin{array}{|c|c|}\\hline \\textbf{Dia} & \\textbf{Horas} \\\\ \\hline \\text{Segunda} & 1{,}5 \\\\ \\hline \\end{array}';
 const wt = htmlParaParagrafos('<p><span class="atlas-equation" data-latex="' + lt.replace(/&/g, '&amp;') + '"></span></p>', { imagens: () => null }).join('');
 ok('Word: tabela em LaTeX vira tabela com cabeçalho em negrito e vírgula', wt.includes('<w:tbl>') && wt.includes('<w:b/>') && wt.includes('>1,5</w:t>') && wt.includes('>Segunda</w:t>'), wt.slice(0, 160));
+// 16/12/2026: R$ e itálico dentro da tabela em LaTeX
+const lr = '\\begin{array}{|c|c|}\\hline \\textbf{Custo (R\\$)} & \\textit{T}\\text{ < 0} \\\\ \\hline \\text{a} & \\text{10\\%} \\\\ \\hline \\end{array}';
+const wr = htmlParaParagrafos('<p><span class="atlas-equation" data-latex="' + lr.replace(/&/g, '&amp;').replace(/</g, '&lt;') + '"></span></p>', { imagens: () => null }).join('');
+ok('Word: tabela em LaTeX aceita R$ e itálico', wr.includes('>Custo (R$)</w:t>') && wr.includes('<w:i/>') && wr.includes('10%') && !wr.includes('textit'), wr.slice(0, 160));
 const wf = htmlParaParagrafos('<p><span class="atlas-equation" data-latex="\\begin{array}{c}a\\\\ \\hline b\\end{array}"></span></p>', { imagens: () => null }).join('');
 ok('Word: array de uma coluna (fração) não vira tabela', !wf.includes('<w:tbl>'));
+
+// 16/12/2026: PNG com a marca "atlas-largura" sai na largura da imagem antiga; sem a marca, pelos próprios pixels
+const { gerarCadernoDocx } = await import(pathToFileURL(REPO + '_cloudflare/atlas-api/prova-word.js').href);
+const { inflateRawSync } = require('node:zlib');
+const bloco = (tipo, dados) => { const b = Buffer.alloc(12 + dados.length); b.writeUInt32BE(dados.length, 0); b.write(tipo, 4, 'latin1'); dados.copy(b, 8); return b; };
+const ihdr = Buffer.alloc(13); ihdr.writeUInt32BE(1500, 0); ihdr.writeUInt32BE(750, 4);
+const larguraNoWord = async extra => {
+  const png = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 13, 10, 26, 10]), bloco('IHDR', ihdr), ...extra, bloco('IDAT', Buffer.alloc(4))]);
+  const z = Buffer.from(await gerarCadernoDocx({ serie: 1, tipo: 'REG', bimestre: 1, modalidade: 'PART', ano: 2026, aplicacao: '2026-12-16' },
+    [{ disciplina: 'Física', itens: [{ codigo: 'X1', dados: { 'texto-base': '<img src="atlas:img/' + 'a'.repeat(32) + '">', comando: 'c' } }] }], async () => new Uint8Array(png)));
+  for (let i = 0; (i = z.indexOf('PK\x03\x04', i, 'latin1')) >= 0; i += 4) {
+    const n = z.readUInt16LE(i + 26), ini = i + 30 + n + z.readUInt16LE(i + 28);
+    if (z.toString('latin1', i + 30, i + 30 + n) !== 'word/document.xml') continue;
+    const d = z.subarray(ini, ini + z.readUInt32LE(i + 18)), x = (z.readUInt16LE(i + 8) ? inflateRawSync(d) : d).toString();
+    return Number((x.match(/<wp:extent cx="(\d+)"/) || [])[1]) / 360000;
+  }
+};
+const marcada = await larguraNoWord([bloco('tEXt', Buffer.from('atlas-largura\0' + '300', 'latin1'))]), comum = await larguraNoWord([]);
+ok('Word: imagem redesenhada sai do tamanho da antiga', Math.abs(marcada - 5.08) < 0.05 && Math.abs(comum - 17) < 0.05, marcada + ' / ' + comum);
 
 // tela: página mínima com o editor do ATLAS
 const srv = http.createServer((req, res) => {
