@@ -359,6 +359,46 @@ ok('Tela: com a catalogação preenchida a questão vai ao supervisor', /enviada
   const j = JSON.parse(d.dados);
   ok('Tela: a catalogação escolhida foi gravada', !!(j.assunto && j.bloom && j.dificuldade && (j.tags || []).length >= 2), JSON.stringify([j.assunto, j.bloom, j.dificuldade, j.tags]));
 }
+// 16/12/2026: questão descartada depois de distribuída não fica na fila do professor; o erro do envio aparece ao lado dos botões.
+{
+  // mais 6 questões do acervo, para a professora ter fila de novo
+  for (let n = 1; n <= 6; n++) await call('/api/adm/itens/enviar', { method: 'POST', token: tAdm, body: { disciplina: 'Geografia', dados: Q('Questão fictícia extra ' + n + ' para o caso das descartadas') } });
+  await call('/api/adm/conferencia/distribuir', { method: 'POST', token: tAdm, body: { disciplina: 'Geografia' } });
+  const esperando = (await call('/api/itens/conferir', { token: tAna })).data.itens.filter(i => i.estado === 'esperando').map(i => i.codigo);
+  if (esperando.length >= 2) {
+    const [cDesc, cSql] = esperando;
+    const itDesc = db.prepare('SELECT versao_atual FROM itens WHERE codigo=?').get(cDesc);
+    const rd = await call('/api/supervisor/itens/' + cDesc + '/decisao', { method: 'POST', token: tSup, body: { decisao: 'descartar', motivo: 'Questão repetida no acervo.', versao: itDesc.versao_atual } });
+    ok('Supervisor descarta uma questão que estava com o professor', rd.status === 200, rd.status + ' ' + JSON.stringify(rd.data).slice(0, 120));
+    ok('O descarte tira a questão da fila de conferência', !db.prepare('SELECT 1 FROM conferencias c JOIN itens i ON i.id=c.item_id WHERE i.codigo=?').get(cDesc));
+    db.prepare("UPDATE itens SET situacao='descartado' WHERE codigo=?").run(cSql);   // descarte feito por fora (script/ADM)
+    const lista = (await call('/api/itens/conferir', { token: tAna })).data;
+    ok('Questão descartada por fora (ainda em conferencias) não aparece na lista nem na contagem do professor',
+      !lista.itens.some(i => i.codigo === cSql) && lista.contagem.esperando === esperando.length - 2, JSON.stringify(lista.contagem));
+    await page.goto('https://atlas.provasideal.com.br/atlas/professor-conferir.html');
+    await page.waitForSelector('#lista tr, #lista .empty', { timeout: 15000 });
+    ok('Tela: a lista do professor não traz a questão descartada', !(await page.textContent('#lista')).includes(cSql));
+    // abre uma esperando, a questão sai da análise enquanto ele cataloga, e o envio avisa em vez de ficar mudo
+    const cMudo = esperando.find(c => c !== cDesc && c !== cSql);
+    if (cMudo) {
+      await page.evaluate(c => abrir(c), cMudo);
+      await page.waitForSelector('#cl-assunto', { timeout: 15000 });
+      await page.selectOption('#cl-assunto', { index: 1 }); await page.waitForTimeout(300);
+      if (await page.isVisible('#cl-subtema') && (await page.locator('#cl-subtema option').count()) > 1) await page.selectOption('#cl-subtema', { index: 1 });
+      await page.selectOption('#cl-bloom', { index: 1 }); await page.selectOption('#cl-dificuldade', { index: 1 });
+      await page.fill('#tags-conf', 'teste'); await page.keyboard.press('Enter');
+      db.prepare("UPDATE itens SET situacao='descartado' WHERE codigo=?").run(cMudo);
+      await page.click('#b-certa');
+      await page.waitForSelector('#lista-view:not([hidden])', { timeout: 15000 });
+      ok('Tela: envio de questão que saiu da análise volta à lista com o aviso, em vez de ficar mudo', /saiu da (sua fila|análise)/i.test(await page.textContent('#notice')), await page.textContent('#notice'));
+      db.prepare("UPDATE itens SET situacao='analise' WHERE codigo=?").run(cMudo);
+      db.prepare("UPDATE itens SET situacao='analise' WHERE codigo=?").run(cSql);
+      await page.goto('https://atlas.provasideal.com.br/atlas/professor-conferir.html');
+      await page.waitForSelector('#lista tr', { timeout: 15000 });
+    }
+    ok('Tela: há um lugar para o erro ao lado dos botões', prof.includes('id="acoes-erro"') && prof.includes("$('#acoes-erro').textContent=erro"));
+  } else ok('Caso das descartadas: faltaram questões esperando para o teste', false, esperando.length);
+}
 // 12/12/2026: "Não é da minha disciplina" na conferência do professor
 if (await page.locator('#lista tr button').count()) {
   await page.locator('#lista tr button').first().click();

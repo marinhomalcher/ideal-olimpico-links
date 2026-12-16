@@ -1848,6 +1848,8 @@ async function rotasSupervisor(request, env, path, url) {
       item.codigo = codigoFinal;
     }
     await env.DB.batch([
+      // 16/12/2026: a questão que sai da análise sai também da fila de conferência do professor (se ainda estava lá).
+      env.DB.prepare("DELETE FROM conferencias WHERE item_id = ? AND estado = 'esperando'").bind(item.id),
       env.DB.prepare('INSERT INTO revisoes (item_id, versao, supervisor_id, decisao, motivo) VALUES (?, ?, ?, ?, ?)')
         .bind(item.id, item.versao_atual, user.id, decisao, motivo || null),
       env.DB.prepare('INSERT INTO eventos (usuario_id, acao, item_id, detalhe) VALUES (?, ?, ?, ?)')
@@ -3119,6 +3121,12 @@ const SQL_PROFESSOR_COM_ACESSO =
 
 /* Conferência que ainda vale: a já respondida, e a que espera um professor que continua na escola.
    Se o professor sai, a questão dele volta sozinha para a fila de distribuição. */
+/* 16/12/2026: questão que saiu da análise depois de distribuída (descartada, aprovada pelo ADM ou retirada) ficava
+   "esperando" na fila do professor: aparecia na lista dele, pesava na divisão e o envio falhava sem aviso.
+   Antes de listar, contar ou distribuir, a fila vencida é apagada (a questão volta a ser distribuível se voltar à análise). */
+async function limparConferenciasVencidas(env) {
+  await env.DB.prepare("DELETE FROM conferencias WHERE estado = 'esperando' AND item_id IN (SELECT id FROM itens WHERE situacao <> 'analise')").run();
+}
 const SQL_CONFERENCIA_VALIDA =
   "SELECT c.item_id FROM conferencias c JOIN usuarios u2 ON u2.id = c.professor_id " +
   "WHERE c.estado <> 'esperando' OR (" + SQL_PROFESSOR_COM_ACESSO + ")";
@@ -3180,6 +3188,7 @@ async function rotasConferenciaAdm(request, env, path, sessao) {
   if (!path.startsWith('/api/adm/conferencia')) return null;
 
   if (path === '/api/adm/conferencia' && request.method === 'GET') {
+    await limparConferenciasVencidas(env);
     const { results: esperando } = await env.DB.prepare(SQL_A_DISTRIBUIR + 'ORDER BY i.id').all();
     const { results: andamento } = await env.DB.prepare(
       "SELECT i.disciplina, c.estado, COUNT(*) n FROM conferencias c JOIN itens i ON i.id = c.item_id " +
@@ -3200,6 +3209,7 @@ async function rotasConferenciaAdm(request, env, path, sessao) {
   // Andamento da conferência, professor por professor (02/12/2026, mockup aprovado): quanto cada um recebeu,
   // conferiu (= conferiu e classificou; a questão já seguiu ao supervisor), falta, e o que apontou como problema/descarte.
   if (path === '/api/adm/conferencia/andamento' && request.method === 'GET') {
+    await limparConferenciasVencidas(env);
     const { results } = await env.DB.prepare(
       "SELECT i.disciplina, c.professor_id, u.nome, c.estado, COUNT(*) n FROM conferencias c " +
       "JOIN itens i ON i.id = c.item_id JOIN usuarios u ON u.id = c.professor_id " +
@@ -3234,6 +3244,7 @@ async function rotasConferenciaAdm(request, env, path, sessao) {
   }
 
   if (path === '/api/adm/conferencia/distribuir' && request.method === 'POST') {
+    await limparConferenciasVencidas(env);
     const body = await readJson(request);
     const disciplina = limparDisciplina(body.disciplina);
     const professores = await professoresDe(env, disciplina);
@@ -3283,13 +3294,16 @@ async function rotasConferenciaProfessor(request, env, path, user) {
   if (user.papel !== 'professor') throw new HttpError(403, 'Área do Professor.');
 
   if (path === '/api/itens/conferir' && request.method === 'GET') {
+    await limparConferenciasVencidas(env);
     const { results } = await env.DB.prepare(
       "SELECT i.codigo, i.disciplina, c.estado, c.motivo, c.respondido_em, " +
       "substr(json_extract(v.dados, '$.comando'), 1, 300) AS comando, " +
       "(SELECT COALESCE(json_array_length(json_extract(ea.detalhe, '$.avisos')), 0) FROM eventos ea WHERE ea.item_id = i.id AND ea.acao = 'item_enviado' ORDER BY ea.id LIMIT 1) AS avisos " +
       "FROM conferencias c JOIN itens i ON i.id = c.item_id " +
       "JOIN item_versoes v ON v.item_id = i.id AND v.versao = i.versao_atual " +
-      "WHERE c.professor_id = ? ORDER BY (c.estado = 'esperando') DESC, i.id LIMIT 500"
+      // 16/12/2026: questão descartada (ou já decidida) depois de distribuída saía da análise mas continuava na fila
+      // do professor, e o envio dela falhava sem aviso. Esperando só o que ainda está em análise.
+      "WHERE c.professor_id = ? AND (c.estado <> 'esperando' OR i.situacao = 'analise') ORDER BY (c.estado = 'esperando') DESC, i.id LIMIT 500"
     ).bind(user.id).all();
     const conta = { esperando: 0, conferida: 0, problema: 0, descarte: 0 };
     for (const r of results) conta[r.estado] = (conta[r.estado] || 0) + 1;
@@ -3330,6 +3344,8 @@ async function rotasConferenciaProfessor(request, env, path, user) {
     if (!ESTADOS_CONFERENCIA.includes(estado)) throw new HttpError(400, 'Escolha o que fazer com a questão.');
     const motivo = String(body.motivo || '').replace(/\s+/g, ' ').trim().slice(0, MAX_MOTIVO_CONFERENCIA);
     if (estado !== 'conferida' && !motivo) throw new HttpError(400, 'Escreva o motivo para o Supervisor.');
+    // 16/12/2026: vale para os três estados (antes só "está certa"/"corrigir" conferiam a situação).
+    if (item.situacao !== 'analise') { await limparConferenciasVencidas(env); throw new HttpError(409, 'A questão saiu da análise (foi descartada ou aprovada) e já não está na sua fila.'); }
     const ops = [];
     const atual = JSON.parse((await env.DB.prepare('SELECT dados FROM item_versoes WHERE item_id = ? AND versao = ?').bind(item.id, item.versao_atual).first()).dados);
     // Quem confere cataloga a questão (decisão de 30/11/2026): assunto, subtema, Bloom, dificuldade e tags
@@ -3447,6 +3463,7 @@ async function relatorioProducao(env, url) {
 async function conferenciasDoProfessor(env, url) {
   const professorId = Number(url.searchParams.get('professor'));
   if (!Number.isInteger(professorId) || professorId <= 0) throw new HttpError(400, 'Escolha o professor.');
+  await limparConferenciasVencidas(env);
   const { results } = await env.DB.prepare(
     "SELECT i.codigo, i.disciplina, i.situacao, c.estado, c.motivo, c.distribuido_em, c.respondido_em, " +
     "substr(json_extract(v.dados, '$.comando'), 1, 300) AS comando, " +
@@ -3535,6 +3552,8 @@ async function rotasRetiradas(request, env, path, sessao) {
     const rid = r.meta.last_row_id;
     const admId = await admUsuarioId(env);
     const ops = itens.map(i => env.DB.prepare("UPDATE itens SET situacao = 'descartado', retirada_id = ?, atualizado_em = strftime('%Y-%m-%dT%H:%M:%SZ','now') WHERE id = ? AND retirada_id IS NULL").bind(rid, i.id));
+    // 16/12/2026: questão retirada sai da fila de conferência do professor.
+    ops.push(env.DB.prepare("DELETE FROM conferencias WHERE estado = 'esperando' AND item_id IN (" + itens.map(() => '?').join(',') + ")").bind(...itens.map(i => i.id)));
     ops.push(env.DB.prepare("INSERT INTO eventos (usuario_id, acao, detalhe) VALUES (?, 'questoes_retiradas', ?)").bind(admId, JSON.stringify({ adm: sessao.email, retirada: rid, professor: u.nome, total: itens.length, prazo, motivo })));
     await env.DB.batch(ops);
     return { ok: true, retirada: resumoRetirada(env, await retiradaPorId(env, rid)) };

@@ -135,6 +135,7 @@ if(matchMedia('(pointer:coarse)').matches&&Math.min(screen.width,screen.height)<
   <button type="button" class="secondary d" id="b-descarte"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 32 32"><use href="icones-a.svg#arquivo"/></svg> Pedir para descartar</button>
   <button type="button" class="secondary dv" id="b-devolver">↩ Não é da minha disciplina</button>
 </div>
+<p class="status error" id="acoes-erro" role="alert"></p>
 <div class="devolver" id="q-devolver" hidden role="alertdialog" aria-labelledby="devolver-titulo">
   <p id="devolver-titulo"><strong>Devolver esta questão?</strong> Ela sai da sua fila e volta ao ADM, que escolhe a disciplina certa. Ela nunca mais vem para <span id="devolver-disc"></span>.</p>
   <p><label for="devolver-sugestao">De qual disciplina você acha que é? <i>(opcional)</i></label></p>
@@ -173,7 +174,7 @@ if(matchMedia('(pointer:coarse)').matches&&Math.min(screen.width,screen.height)<
 <script src="atlas-tags.js?v=20261216a"></script>
 <script>
 const $=s=>document.querySelector(s);
-function msg(el,texto,erro=false){if(!el)return;el.textContent=texto||'';el.hidden=!texto;el.classList.toggle('error',!!erro)}
+function msg(el,texto,erro=false){if(!el)return;el.textContent=texto||'';el.hidden=!texto;el.classList.toggle('erro',!!erro)}
 const SELO={esperando:'esperando você',conferida:'conferida',problema:'tem problema',descarte:'pediu descarte'};
 let LISTA=[],CONTA={},FILTRO='esperando',ATUAL=null,RICH=null,CLASSIF=null,TAGS=null;
 
@@ -223,7 +224,8 @@ async function carregarLista(){
   atualizarResumo();desenharLista();
 }
 async function abrir(codigo){
-  let d;try{({item:d}=await ATLAS_API('/api/itens/'+encodeURIComponent(codigo)))}catch(e){msg($('#notice'),e.message,true);return}
+  let d;try{({item:d}=await ATLAS_API('/api/itens/'+encodeURIComponent(codigo)))}
+  catch(e){if($('#ver-view').hidden)msg($('#notice'),e.message,true);else $('#acoes-erro').textContent=e.message;return}
   ATUAL=d;navegarVerComo(codigo);$("#q-devolver").hidden=true;
   $('#lista-view').hidden=true;$('#ver-view').hidden=false;
   $('#q-tit').textContent='Catalogar a questão '+d.codigo;
@@ -233,7 +235,7 @@ async function abrir(codigo){
   for(const a of avisos){const p=document.createElement('p');p.textContent=AtlasRich.fraseAviso(a)+(a.sugestao?' → '+a.sugestao:'');cx.append(p)}
   mostrarQuestao();
   await montarCatalogo(d);
-  $('#q-motivo').hidden=true;$('#q-editar').hidden=true;
+  $('#q-motivo').hidden=true;$('#q-editar').hidden=true;$('#acoes-erro').textContent='';
   window.scrollTo(0,0);
 }
 /* "Ver como" do ADM (só leitura): anda pelas questões que o professor tem na tela, sem voltar à lista. */
@@ -320,10 +322,14 @@ function voltar(aviso){
   carregarLista();
 }
 $('#voltar').addEventListener('click',()=>voltar(''));
-$('#b-certa').addEventListener('click',async()=>{const cat=catalogoOuAviso();if(!cat)return;
+/* 16/12/2026: o erro do envio aparece ao lado dos botões (antes ia para o #notice, que fica na lista escondida,
+   e o professor via o botão "mudo"). Se a questão saiu da análise (descartada depois de distribuída), volta à lista. */
+$('#b-certa').addEventListener('click',async()=>{$('#acoes-erro').textContent='';const cat=catalogoOuAviso();if(!cat)return;
   const b=$('#b-certa');b.disabled=true;const codigo=ATUAL.codigo;
   const erro=await responder('conferida','',{...ATUAL.dados,...cat});b.disabled=false;
-  if(erro)return void msg($('#notice'),erro,true);voltar('Questão '+codigo+' enviada ao supervisor.')});
+  if(erro){if(/saiu da an[áa]lise|já conferiu/i.test(erro))return voltar('A questão '+codigo+' já saiu da sua fila: '+erro);
+    $('#acoes-erro').textContent=erro;$('#acoes-erro').scrollIntoView({block:'nearest'});return}
+  voltar('Questão '+codigo+' enviada ao supervisor.')});
 $('#b-problema').addEventListener('click',()=>pedirMotivo('problema'));
 $('#b-descarte').addEventListener('click',()=>pedirMotivo('descarte'));
 $('#b-corrigir').addEventListener('click',abrirEdicao);
