@@ -397,6 +397,24 @@ ok('Tela: com a catalogação preenchida a questão vai ao supervisor', /enviada
       await page.waitForSelector('#lista tr', { timeout: 15000 });
     }
     ok('Tela: há um lugar para o erro ao lado dos botões', prof.includes('id="acoes-erro"') && prof.includes("$('#acoes-erro').textContent=erro"));
+    // aprovação pelo ADM com a questão esperando: some da lista e "Tem problema" dá 409
+    const cApr = (await call('/api/itens/conferir', { token: tAna })).data.itens.find(i => i.estado === 'esperando');
+    if (cApr) {
+      const it = (await call('/api/itens/' + cApr.codigo, { token: tAna })).data.item;
+      const ra = await call('/api/adm/itens/' + cApr.codigo, { method: 'PUT', token: tAdm, body: { versao: it.versao_atual, aprovar: true, dados: { ...it.dados, assunto: 'Relevo', bloom: 'Aplicar', dificuldade: 'Média', tags: ['teste'], gabarito: 'B' } } });
+      ok('ADM aprova uma questão que estava com a professora', ra.status === 200, ra.status + ' ' + JSON.stringify(ra.data).slice(0, 120));
+      const rp = await call('/api/itens/conferir/' + cApr.codigo, { method: 'POST', token: tAna, body: { estado: 'problema', motivo: 'Texto confuso.' } });
+      ok('"Tem problema" numa questão que saiu da análise é recusado (409)', rp.status === 409, rp.status + ' ' + (rp.data?.error || ''));
+      const l2 = (await call('/api/itens/conferir', { token: tAna })).data;
+      ok('A questão aprovada pelo ADM some da lista e da contagem', !l2.itens.some(i => i.codigo === cApr.codigo), JSON.stringify(l2.contagem));
+      const rel = await call('/api/adm/relatorio/conferencias?professor=' + db.prepare("SELECT id FROM usuarios WHERE email='ana.geo@grupoideal.com.br'").get().id, { token: tAdm });
+      ok('Relatório do professor também não traz a questão esperando que saiu da análise', rel.status === 200 && !rel.data.itens.some(i => i.codigo === cApr.codigo && i.estado === 'esperando'), rel.status);
+    }
+    // repõe fila para os casos seguintes (a aprovação consumiu uma esperando)
+    for (let n = 1; n <= 3; n++) await call('/api/adm/itens/enviar', { method: 'POST', token: tAdm, body: { disciplina: 'Geografia', dados: Q('Questão fictícia reposta ' + n) } });
+    await call('/api/adm/conferencia/distribuir', { method: 'POST', token: tAdm, body: { disciplina: 'Geografia' } });
+    await page.goto('https://atlas.provasideal.com.br/atlas/professor-conferir.html');
+    await page.waitForSelector('#lista tr', { timeout: 15000 });
   } else ok('Caso das descartadas: faltaram questões esperando para o teste', false, esperando.length);
 }
 // 12/12/2026: "Não é da minha disciplina" na conferência do professor
