@@ -4,6 +4,8 @@
 // "Aplicação: dd/mm/aaaa · questões NN a NN". Letras das alternativas sem negrito; cada questão fica inteira na
 // página (keepNext); as fórmulas viram equações editáveis do Word (MathML do KaTeX -> OMML); imagens vêm do R2.
 
+import katex from './katex.mjs';
+
 export const ORDEM_DISCIPLINAS = Object.freeze(['Inglês', 'Português', 'Literatura', 'Artes', 'Educação Física', 'Filosofia', 'Sociologia', 'História', 'Geografia', 'Biologia', 'Física', 'Química', 'Matemática']);
 export const NOME_MODALIDADE = Object.freeze({ PART: 'Simulado particular', ENEM1: 'Simulado ENEM · 1º dia', ENEM2: 'Simulado ENEM · 2º dia' });
 const NOME_MODALIDADE_CAB = Object.freeze({ PART: 'SIMULADO PARTICULAR', ENEM1: 'SIMULADO ENEM', ENEM2: 'SIMULADO ENEM' });
@@ -58,11 +60,14 @@ function mr(texto, opc = {}) {
   if (texto === '') return '';
   return '<m:r>' + (opc.normal ? '<m:rPr><m:sty m:val="p"/></m:rPr>' : '') + '<m:t xml:space="preserve">' + xml(texto) + '</m:t></m:r>';
 }
+// O Word só centraliza o acento se ele vier como sinal combinante.
+const ACENTO = { '^': '\u0302', 'ˆ': '\u0302', '~': '\u0303', '˜': '\u0303', '→': '\u20D7', '⃗': '\u20D7', '˙': '\u0307' };
 const filhosElem = no => no.children.filter(c => typeof c !== 'string' || c.trim());
 function omml(no) {
   if (typeof no === 'string') return no.trim() ? mr(no.trim()) : '';
   const f = filhosElem(no), t = no.tag, a = no.attrs || {};
-  const seq = lista => lista.map(omml).join('');
+  // "sen x": o KaTeX separa a função do argumento com um sinal invisível; sem parêntese depois, vira espaço fino
+  const seq = lista => lista.map((n, i) => typeof n !== 'string' && n.tag === 'mo' && textoDe(n) === '\u2061' && lista[i + 1] && !/^[([{|]/.test(textoDe(lista[i + 1]).trim()) ? mr('\u2009') : omml(n)).join('');
   switch (t) {
     case 'math': case 'semantics': case 'mstyle': case 'mpadded': case 'menclose': case 'merror': return seq(f);
     case 'annotation': case 'annotation-xml': case 'mphantom': return '';
@@ -72,10 +77,17 @@ function omml(no) {
         const b = textoDe(f[0]).trim(), e = textoDe(f[f.length - 1]).trim();
         return '<m:d><m:dPr>' + (b !== '(' ? '<m:begChr m:val="' + xml(b) + '"/>' : '') + (e !== ')' ? '<m:endChr m:val="' + xml(e) + '"/>' : '') + '</m:dPr><m:e>' + seq(f.slice(1, -1)) + '</m:e></m:d>';
       }
+      // só a chave de abertura (função por partes, \begin{cases}): chave do tamanho da tabela, sem fechar
+      if (f.length === 2 && f[0].tag === 'mo' && f[0].attrs.fence === 'true' && f[1].tag === 'mtable') {
+        return '<m:d><m:dPr><m:begChr m:val="' + xml(textoDe(f[0]).trim()) + '"/><m:endChr m:val=""/></m:dPr><m:e>' + omml(f[1]) + '</m:e></m:d>';
+      }
       return seq(f);
     }
     case 'mi': case 'mn': case 'mo': case 'mtext': case 'ms': {
+      if (f.some(c => typeof c !== 'string')) return seq(f);   // \overset embrulha a matriz num <mo>
       const s = textoDe(no).replace(/⁢|⁡|⁣/g, '');   // invisible times / apply function
+      // cos, sen, log… e \mathrm saem em pé, como na tela
+      if (t === 'mi' && (a.mathvariant === 'normal' || s.length > 1)) return mr(s, { normal: true });
       return t === 'mtext' ? mr(s, { normal: true }) : mr(s.trim() === '' ? '' : s);
     }
     case 'mspace': return mr(' ');
@@ -86,7 +98,8 @@ function omml(no) {
     case 'msqrt': return '<m:rad><m:radPr><m:degHide m:val="1"/></m:radPr><m:deg/><m:e>' + seq(f) + '</m:e></m:rad>';
     case 'mroot': return '<m:rad><m:deg>' + omml(f[1] || '') + '</m:deg><m:e>' + omml(f[0] || '') + '</m:e></m:rad>';
     case 'mover': {
-      if (a.accent === 'true' && f[1]) return '<m:acc><m:accPr><m:chr m:val="' + xml(textoDe(f[1]).trim()) + '"/></m:accPr><m:e>' + omml(f[0] || '') + '</m:e></m:acc>';
+      if (f[1] && /^[‾¯―]$/.test(textoDe(f[1]).trim())) return '<m:bar><m:barPr><m:pos m:val="top"/></m:barPr><m:e>' + omml(f[0] || '') + '</m:e></m:bar>';   // segmento AB com traço em cima
+      if (a.accent === 'true' && f[1]) return '<m:acc><m:accPr><m:chr m:val="' + xml(ACENTO[textoDe(f[1]).trim()] || textoDe(f[1]).trim()) + '"/></m:accPr><m:e>' + omml(f[0] || '') + '</m:e></m:acc>';
       return '<m:limUpp><m:e>' + omml(f[0] || '') + '</m:e><m:lim>' + omml(f[1] || '') + '</m:lim></m:limUpp>';
     }
     case 'munder': return '<m:limLow><m:e>' + omml(f[0] || '') + '</m:e><m:lim>' + omml(f[1] || '') + '</m:lim></m:limLow>';
@@ -102,7 +115,9 @@ function omml(no) {
         return '<m:f><m:num>' + seq(filhosElem(linhas[0])) + '</m:num><m:den>' + seq(filhosElem(linhas[1])) + '</m:den></m:f>';
       }
       const ncol = Math.max(1, ...linhas.map(l => filhosElem(l).length));
-      return '<m:m><m:mPr><m:mcs><m:mc><m:mcPr><m:count m:val="' + ncol + '"/><m:mcJc m:val="center"/></m:mcPr></m:mc></m:mcs></m:mPr>' +
+      const alin = String(a.columnalign || '').split(/\s+/).filter(x => /^(left|center|right)$/.test(x));
+      const colunas = (n, al) => '<m:mc><m:mcPr><m:count m:val="' + n + '"/><m:mcJc m:val="' + al + '"/></m:mcPr></m:mc>';
+      return '<m:m><m:mPr><m:mcs>' + (alin.length === ncol ? alin.map(al => colunas(1, al)).join('') : colunas(ncol, 'center')) + '</m:mcs></m:mPr>' +
         linhas.map(l => '<m:mr>' + filhosElem(l).map(c => '<m:e>' + seq(filhosElem(c)) + '</m:e>').join('') + '</m:mr>').join('') + '</m:m>';
     }
     case 'mtr': case 'mtd': return seq(f);
@@ -130,12 +145,18 @@ export function arrayLatexParaTabela(latex) {
   };
   return '<table>' + linhas.map(l => '<tr>' + l.split('&').map(cel).join('') + '</tr>').join('') + '</table>';
 }
+// Mesmos ajustes do editor (atlas-editor.js): \sen e \tg; o grau do MathType, ^{^\circ}, vira ^{\circ}. Fórmula com erro volta vazia e segue como texto.
+function mathmlDoLatex(latex) {
+  try { return katex.renderToString(String(latex).replace(/\u200b/g, '').replace(/\^\{\s*\^\{?\s*\\circ\s*\}?\s*\}/g, '^{\\circ}'), { throwOnError: true, trust: false, strict: 'ignore', output: 'mathml', macros: { '\\sen': '\\operatorname{sen}', '\\tg': '\\operatorname{tg}' } }); }
+  catch { return ''; }
+}
 // Equação do editor: <span class="atlas-equation" data-latex="…"><span class="katex"><span class="katex-mathml"><math>…</math>…
 export function equacaoOmml(noSpan) {
   const achar = no => { if (typeof no === 'string') return null; if (no.tag === 'math') return no; for (const c of no.children) { const r = achar(c); if (r) return r; } return null; };
-  const math = achar(noSpan);
-  if (math) { const o = omml(math); if (o) return o; }
   const latex = noSpan.attrs && noSpan.attrs['data-latex'];
+  // O envio por lote guarda só o LaTeX, sem o desenho do KaTeX: monta o MathML aqui (16/12/2026).
+  const math = achar(noSpan) || (latex ? achar(analisar(mathmlDoLatex(latex))) : null);
+  if (math) { const o = omml(math); if (o) return o; }
   return latex ? mr(latex, { normal: true }) : '';
 }
 
