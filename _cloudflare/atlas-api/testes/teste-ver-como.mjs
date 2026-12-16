@@ -196,7 +196,7 @@ async function trava(seletores) {
     const e = page.locator(s).locator('visible=true').first();
     if (!await e.count()) { livres.push(s + ' (não está na tela)'); continue; }
     if (await e.getAttribute('aria-disabled') !== 'true') livres.push(s);
-    await e.click({ force: true }); await page.waitForTimeout(30);
+    await e.evaluate(x => x.scrollIntoView({ block: 'center' })); await e.click({ force: true }); await page.waitForTimeout(30);
   }
   return livres;
 }
@@ -221,6 +221,7 @@ ok('Troca de pessoa pela própria faixa', /Márcia Exemplo · Supervisor de Quí
 await page.click('button:has-text("Analisar item")'); await page.waitForSelector('#approve');
 l = await trava(['#approve', '#edit-item', '#request-adjustment', '#discard-item']);
 ok('Supervisor: aprovar, editar, pedir ajuste e descartar travados', l.length === 0, l);
+ok('O aviso "só leitura" não recebe clique (não leva ao ADM sem querer)', await page.evaluate(() => { const p = document.querySelector('.vc-pilula'); return p.classList.contains('aviso') && getComputedStyle(p).pointerEvents === 'none' && getComputedStyle(p.querySelector('button')).display === 'none'; }));
 await page.screenshot({ path: S + 'vc-4-supervisor.png' });
 await page.click('#back'); await page.click('[data-tab="aprovado"]');
 ok('Supervisor: voltar e trocar de aba funcionam', await page.getAttribute('[data-tab="aprovado"]', 'aria-selected') === 'true');

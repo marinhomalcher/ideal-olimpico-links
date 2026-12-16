@@ -81,7 +81,7 @@
 .vc-topo{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:9px 22px}.vc-topo>span{flex:1 1 320px}
 .vc-faixa .vc-b,.vc-pilula .vc-b{border:0;border-radius:999px;padding:8px 16px;font:bold 13px Arial;cursor:pointer;background:#3d2700;color:#fff}.vc-faixa .vc-b.claro{background:#fff;color:#3d2700}
 .vc-troca{background:#fff;padding:14px 22px;border-bottom:1px solid #e4dcdf}.vc-troca[hidden]{display:none}
-.vc-pilula{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:2147483000;background:#f2b01e;color:#3d2700;font:bold 13px Arial;border-radius:999px;padding:7px 8px 7px 16px;display:flex;gap:12px;align-items:center;box-shadow:0 4px 16px #0005}.vc-pilula[hidden]{display:none}
+.vc-pilula{position:fixed;right:14px;bottom:14px;z-index:2147483000;background:#f2b01e;color:#3d2700;font:bold 13px Arial;border-radius:999px;padding:7px 8px 7px 16px;display:flex;gap:12px;align-items:center;box-shadow:0 4px 16px #0005}.vc-pilula[hidden]{display:none}.vc-pilula.aviso{pointer-events:none;padding-right:16px}.vc-pilula.aviso .vc-b{display:none}
 @media print{.vc-faixa,.vc-pilula{display:none!important}}`;
   const estilo = txt => { const s = el('style'); s.textContent = txt; (document.head || document.documentElement).append(s); };
   estilo(CSS);
@@ -137,7 +137,8 @@
 
   async function voltar() { await encerrar(); location.href = 'adm/index.html#pessoas'; }
   let faixaTxt, some;
-  function avisar() { if (!faixaTxt) return; const p = document.querySelector('.vc-pilula'), t = p.querySelector('span'); p.hidden = false; t.textContent = '🔒 ' + MSG; clearTimeout(some); some = setTimeout(() => { t.textContent = faixaTxt; pilula(); }, 2500); }
+  function avisar() { if (!faixaTxt) return; const p = document.querySelector('.vc-pilula'), t = p.querySelector('span'); p.hidden = false; p.classList.add('aviso'); t.textContent = '🔒 ' + MSG;   // o aviso não recebe clique: não pode cobrir um botão e levar ao ADM sem querer
+     clearTimeout(some); some = setTimeout(() => { t.textContent = faixaTxt; p.classList.remove('aviso'); pilula(); }, 2500); }
   let visivel = true;
   const pilula = () => { const p = document.querySelector('.vc-pilula'); if (p) p.hidden = visivel; };
   function marcar() { for (const b of document.querySelectorAll(TRAVADOS)) if (b.getAttribute('aria-disabled') !== 'true') b.setAttribute('aria-disabled', 'true'); }
