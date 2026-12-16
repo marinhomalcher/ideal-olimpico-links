@@ -19,7 +19,7 @@ db.exec('PRAGMA foreign_keys = ON;');
 db.exec(fs.readFileSync(REPO + '_cloudflare/atlas-api/schema.sql', 'utf8'));
 function stmt(sql, args = []) {
   return {
-    bind: (...a) => stmt(sql, a),
+    bind: (...a) => { if (a.length > 100) throw new Error('D1_ERROR: too many SQL variables'); return stmt(sql, a); },   // limite real do D1
     run: async () => { const r = db.prepare(sql).run(...args); return { meta: { last_row_id: Number(r.lastInsertRowid), changes: r.changes } }; },
     first: async () => db.prepare(sql).get(...args) ?? null,
     all: async () => ({ results: db.prepare(sql).all(...args) })
@@ -182,6 +182,21 @@ ok('Texto mudou (assinatura zerada): a fila recalcula e passa a apontar', r.data
 db.exec('UPDATE itens SET busca=NULL, suspeita_id=NULL, suspeita=NULL');
 r = await call('/api/supervisor/fila?situacao=analise', { token: tMarcio });
 ok('Questões sem índice (antes da migração) são indexadas e comparadas na primeira fila', db.prepare('SELECT COUNT(*) n FROM itens WHERE busca IS NULL').get().n === 0 && r.data.itens.find(i => i.codigo === n3)?.tem_repetida == 1);
+// 16/12/2026: mais de 50 questões alteradas de uma vez na mesma disciplina (correção do banco): o envio do lote dava "Erro interno"
+{
+  const autor = db.prepare("SELECT id FROM usuarios WHERE email='telma.paes@grupoideal.com.br'").get().id, ids = [];
+  for (const [d, letra] of [['História', 'H'], ['Geografia', 'G']]) for (let k = 0; k < 60; k++) {
+    const id = Number(db.prepare("INSERT INTO itens (codigo, disciplina, autor_id, situacao, versao_atual) VALUES (?, ?, ?, 'analise', 1)").run('X' + (letra === 'H' ? 81 : 82) + String(10000 + k), d, autor).lastInsertRowid);
+    db.prepare('INSERT INTO item_versoes (item_id, versao, dados, autor_id) VALUES (?, 1, ?, ?)').run(id, JSON.stringify(Q({ 'texto-base': '<p>' + letra + k + '</p>', comando: '<p>' + letra + 'c' + k + '</p>' })), autor); ids.push(id);
+  }
+  r = await call('/api/adm/itens/enviar', { method: 'POST', token: tAdm, body: { disciplina: 'Literatura', dados: Q({ 'texto-base': '<p>Texto que só este teste manda, sobre a maré do rio Guamá em março.</p>', comando: '<p>O que faz a maré subir?</p>', 'alt-a': 'Lua', 'alt-b': 'Vento', 'alt-c': 'Chuva', 'alt-d': 'Barco', 'alt-e': 'Peixe' }) } });
+  ok('Lote: entra de primeira mesmo com 120 questões sem índice', r.status === 200 && r.data.ok, r.status + ' ' + JSON.stringify(r.data).slice(0, 120));
+  ok('…e todas ganharam índice', db.prepare('SELECT COUNT(*) n FROM itens WHERE busca IS NULL').get().n === 0);
+  if (r.data.item) { const x = db.prepare('SELECT id FROM itens WHERE codigo=?').get(r.data.item.codigo).id; ids.push(x); db.prepare('DELETE FROM eventos WHERE item_id=?').run(x); }
+  const lista = ids.join(',');
+  db.exec('UPDATE itens SET suspeita_id=NULL, suspeita=NULL WHERE suspeita_id IN (' + lista + ')');
+  db.exec('DELETE FROM item_versoes WHERE item_id IN (' + lista + '); DELETE FROM itens WHERE id IN (' + lista + ')');
+}
 // lote do ADM
 r = await call('/api/adm/itens/repetidas', { method: 'POST', token: tAdm, body: { itens: [
   { n: 1, disciplina: 'Literatura', dados: Q({ 'texto-base': TB + '<p>(UFPA 2019, adaptado)</p>' }) },

@@ -1109,12 +1109,16 @@ const suspeitaDe = a => a ? JSON.stringify({ tipo: a.tipo, enunciado: a.enunciad
 async function ignoradas(env, ids) {
   const m = new Map();
   if (!ids.length) return m;
-  const q = ids.map(() => '?').join(',');
-  const { results } = await env.DB.prepare('SELECT a_id, b_id FROM repetidas_ignoradas WHERE a_id IN (' + q + ') OR b_id IN (' + q + ')').bind(...ids, ...ids).all();
-  for (const r of results) {
-    if (!m.has(r.a_id)) m.set(r.a_id, new Set());
-    if (!m.has(r.b_id)) m.set(r.b_id, new Set());
-    m.get(r.a_id).add(r.b_id); m.get(r.b_id).add(r.a_id);
+  // O D1 aceita no máximo 100 valores por consulta e cada id entra duas vezes: em blocos de 50. Sem isso, com mais de 50
+  // questões alteradas de uma vez na mesma disciplina, o envio do lote dava "Erro interno" (16/12/2026).
+  for (let k = 0; k < ids.length; k += 50) {
+    const bloco = ids.slice(k, k + 50), q = bloco.map(() => '?').join(',');
+    const { results } = await env.DB.prepare('SELECT a_id, b_id FROM repetidas_ignoradas WHERE a_id IN (' + q + ') OR b_id IN (' + q + ')').bind(...bloco, ...bloco).all();
+    for (const r of results) {
+      if (!m.has(r.a_id)) m.set(r.a_id, new Set());
+      if (!m.has(r.b_id)) m.set(r.b_id, new Set());
+      m.get(r.a_id).add(r.b_id); m.get(r.b_id).add(r.a_id);
+    }
   }
   return m;
 }
