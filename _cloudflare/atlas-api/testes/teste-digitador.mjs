@@ -134,7 +134,7 @@ r=await call('/api/supervisor/itens/'+cA+'/decisao',{method:'POST',token:tMarcio
 ok('Aprovar sem classificação é bloqueado', r.status===409&&/Classifique/.test(r.data.error), r.data?.error);
 r=await call('/api/supervisor/itens/'+cA+'/decisao',{method:'POST',token:tMarcio,body:{decisao:'ajuste',motivo:'corrigir',versao:det.versao_atual}});
 ok('Pedir ajuste em questão do ADM é bloqueado', r.status===409);
-r=await call('/api/supervisor/itens/'+cA,{method:'PUT',token:tMarcio,body:{dados:{...det.dados,assunto:'Romantismo',tags:[]},versao:det.versao_atual}});
+r=await call('/api/supervisor/itens/'+cA,{method:'PUT',token:tMarcio,body:{dados:{...det.dados,assunto:'Romantismo',bloom:'',tags:[]},versao:det.versao_atual}});
 ok('Supervisor classifica parcialmente (sem Bloom) e salva', r.status===200, r.data?.error);
 det=(await call('/api/itens/'+cA,{token:tMarcio})).data.item;
 r=await call('/api/supervisor/itens/'+cA+'/decisao',{method:'POST',token:tMarcio,body:{decisao:'aprovar',motivo:'',versao:det.versao_atual}});
