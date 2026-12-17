@@ -1130,7 +1130,8 @@ async function ignoradas(env, ids) {
 // Repetidas em TODAS as disciplinas (12/12/2026): a mesma questão reenviada com outra disciplina passava despercebida.
 async function candidatosDe(env, disciplina) {
   if (true) {
-    const { results: ds } = await env.DB.prepare('SELECT DISTINCT disciplina FROM itens').all();
+    // Só as disciplinas com questão nova ou alterada: antes era uma consulta por disciplina, em fila, a cada questão aberta.
+    const { results: ds } = await env.DB.prepare('SELECT DISTINCT disciplina FROM itens WHERE assinatura IS NULL OR busca IS NULL').all();
     for (const d of ds) await preencherIndices(env, d.disciplina);
     return (await env.DB.prepare("SELECT id, codigo, situacao, busca FROM itens WHERE situacao <> 'descartado' AND busca IS NOT NULL").all()).results;
   }
@@ -2142,23 +2143,32 @@ async function gravarMedidas(env, request, sessao) {
   await registrar(env, 'dificuldade_medida', { adm: sessao.email, origem, gravadas, novas_versoes: novasVersoes, recusadas, nao_achadas: naoAchadas }, adm);
   return { ok: true, gravadas, novas_versoes: novasVersoes, recusadas, nao_achadas: naoAchadas };
 }
-async function detalheCompleto(env, item) {
-  const autor = await env.DB.prepare('SELECT autor_id FROM itens WHERE id = ?').bind(item.id).first();
-  const versao = await env.DB.prepare('SELECT dados FROM item_versoes WHERE item_id = ? AND versao = ?').bind(item.id, item.versao_atual).first();
-  const { results: revisoes } = await env.DB.prepare(
-    'SELECT r.versao, r.decisao, r.motivo, r.criado_em, u.nome AS supervisor FROM revisoes r JOIN usuarios u ON u.id = r.supervisor_id WHERE r.item_id = ? ORDER BY r.id'
-  ).bind(item.id).all();
-  const { results: versoes } = await env.DB.prepare(
-    'SELECT v.versao, v.criado_em, u.nome AS autor, u.papel AS papel_autor, (v.autor_id <> ? AND u.papel <> \'professor\') AS pelo_supervisor, (v.autor_id <> ? AND u.papel = \'professor\') AS pelo_classificador FROM item_versoes v JOIN usuarios u ON u.id = v.autor_id WHERE v.item_id = ? ORDER BY v.versao'
-  ).bind(autor.autor_id, autor.autor_id, item.id).all();
-  const classificacao = await classificacaoDe(env, item.id);
-  const { results: consertos } = await env.DB.prepare(
-    'SELECT c.id, c.motivo, c.situacao, c.resposta, c.criado_em, c.resolvido_em, u.nome AS solicitante FROM consertos c JOIN usuarios u ON u.id = c.solicitante_id WHERE c.item_id = ? ORDER BY c.id'
-  ).bind(item.id).all();
+// As consultas que não dependem uma da outra vão juntas: em fila, cada questão aberta esperava por todas (16/12/2026).
+// comRepetidas = false: a tela do ADM abre a questão na hora e pergunta pelas repetidas depois (comparar com o banco todo demora).
+async function detalheCompleto(env, item, { comRepetidas = true } = {}) {
   const { id, grupo_id, ...resumo } = item;
-  const inj = await injetarGrupo(env, grupo_id, JSON.parse(versao.dados));
-  const repetidas = item.situacao === 'descartado' ? [] : semId(await repetidasDe(env, item.disciplina, inj.dados, item.id, { comDados: true }));
-  return { ...resumo, dados: inj.dados, grupo: inj.grupo, repetidas, revisoes, versoes, consertos, classificacao, autor_id: autor.autor_id, medida: await medidaDe(env, item.id, inj.dados) };
+  const [autor, versao] = await Promise.all([
+    env.DB.prepare('SELECT autor_id FROM itens WHERE id = ?').bind(item.id).first(),
+    env.DB.prepare('SELECT dados FROM item_versoes WHERE item_id = ? AND versao = ?').bind(item.id, item.versao_atual).first()
+  ]);
+  const [{ results: revisoes }, { results: versoes }, classificacao, { results: consertos }, inj] = await Promise.all([
+    env.DB.prepare(
+    'SELECT r.versao, r.decisao, r.motivo, r.criado_em, u.nome AS supervisor FROM revisoes r JOIN usuarios u ON u.id = r.supervisor_id WHERE r.item_id = ? ORDER BY r.id'
+  ).bind(item.id).all(),
+    env.DB.prepare(
+    'SELECT v.versao, v.criado_em, u.nome AS autor, u.papel AS papel_autor, (v.autor_id <> ? AND u.papel <> \'professor\') AS pelo_supervisor, (v.autor_id <> ? AND u.papel = \'professor\') AS pelo_classificador FROM item_versoes v JOIN usuarios u ON u.id = v.autor_id WHERE v.item_id = ? ORDER BY v.versao'
+  ).bind(autor.autor_id, autor.autor_id, item.id).all(),
+    classificacaoDe(env, item.id),
+    env.DB.prepare(
+    'SELECT c.id, c.motivo, c.situacao, c.resposta, c.criado_em, c.resolvido_em, u.nome AS solicitante FROM consertos c JOIN usuarios u ON u.id = c.solicitante_id WHERE c.item_id = ? ORDER BY c.id'
+  ).bind(item.id).all(),
+    injetarGrupo(env, grupo_id, JSON.parse(versao.dados))
+  ]);
+  const [repetidas, medida] = await Promise.all([
+    comRepetidas && item.situacao !== 'descartado' ? repetidasDe(env, item.disciplina, inj.dados, item.id, { comDados: true }).then(semId) : [],
+    medidaDe(env, item.id, inj.dados)
+  ]);
+  return { ...resumo, dados: inj.dados, grupo: inj.grupo, repetidas, revisoes, versoes, consertos, classificacao, autor_id: autor.autor_id, medida };
 }
 
 async function rotasAdmItens(request, env, path, sessao) {
@@ -2337,16 +2347,27 @@ async function rotasAdmItens(request, env, path, sessao) {
     return { ok: true, item: { codigo: item.codigo, disciplina } };
   }
 
-  const m = path.match(/^\/api\/adm\/itens\/([A-Z]\d{7})(\/desfazer-descarte)?$/);
+  const m = path.match(/^\/api\/adm\/itens\/([A-Z]\d{7})(\/desfazer-descarte|\/repetidas)?$/);
   if (!m) return null;
   const item = await itemPorCodigo(env, m[1]);
 
+  if (m[2] === '/repetidas') {
+    if (request.method !== 'GET') throw new HttpError(404, 'Rota indisponível.');
+    if (item.situacao === 'descartado') return { ok: true, repetidas: [] };
+    const v = await env.DB.prepare('SELECT dados FROM item_versoes WHERE item_id = ? AND versao = ?').bind(item.id, item.versao_atual).first();
+    const inj = await injetarGrupo(env, item.grupo_id, JSON.parse(v.dados));
+    return { ok: true, repetidas: semId(await repetidasDe(env, item.disciplina, inj.dados, item.id)) };
+  }
   if (!m[2] && request.method === 'GET') {
-    const det = await detalheCompleto(env, item);
-    const descartadoEm = item.situacao === 'descartado' ? await dataDescarte(env, item.id) : null;
+    const semRepetidas = new URL(request.url).searchParams.get('repetidas') === 'depois';
+    const [det, descartadoEm, ret] = await Promise.all([
+      detalheCompleto(env, item, { comRepetidas: !semRepetidas }),
+      item.situacao === 'descartado' ? dataDescarte(env, item.id) : null,
+      env.DB.prepare('SELECT retirada_id FROM itens WHERE id = ?').bind(item.id).first()
+    ]);
     return { ok: true, item: { ...det, descartado_em: descartadoEm,
-      retirada: !!(await env.DB.prepare('SELECT retirada_id FROM itens WHERE id = ?').bind(item.id).first())?.retirada_id,
-      pode_desfazer: !!descartadoEm && diasDesde(descartadoEm) <= DIAS_DESFAZER_DESCARTE && !(await env.DB.prepare('SELECT retirada_id FROM itens WHERE id = ?').bind(item.id).first())?.retirada_id,
+      retirada: !!ret?.retirada_id,
+      pode_desfazer: !!descartadoEm && diasDesde(descartadoEm) <= DIAS_DESFAZER_DESCARTE && !ret?.retirada_id,
       prazo_dias: DIAS_DESFAZER_DESCARTE } };
   }
 
