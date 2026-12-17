@@ -470,6 +470,11 @@ await page.locator('#list tr', { hasText: 'Fil Dez' }).locator('button.edit').cl
 ok('Tela Cadastro: Editar mostra a CH', (await page.inputValue('#carga-horaria')) === '10');
 await page.fill('#carga-horaria', '12'); await page.click('#save'); await page.waitForFunction(() => /Cadastro atualizado/.test(document.querySelector('#app-status')?.textContent || ''));
 ok('Tela Cadastro: salvar grava a CH nova', db.prepare("SELECT carga_horaria c FROM usuarios WHERE email = 'fil.dez@grupoideal.com.br'").get().c === 12);
+await page.locator('#list tr', { hasText: 'Fil Dez' }).locator('button.edit').click(); await page.fill('#carga-horaria', '0'); await page.click('#save');
+await page.waitForFunction(() => { const tr = [...document.querySelectorAll('#list tr')].find(x => x.textContent.includes('Fil Dez')); return tr && tr.querySelector('.col-ch').textContent === '0'; });
+ok('Tela Cadastro: CH zero aparece como 0, não como "falta"', db.prepare("SELECT carga_horaria c FROM usuarios WHERE email = 'fil.dez@grupoideal.com.br'").get().c === 0);
+await page.locator('#list tr', { hasText: 'Fil Dez' }).locator('button.edit').click(); const zeroNaCaixa = await page.inputValue('#carga-horaria'); await page.click('#save'); await page.waitForFunction(() => !document.querySelector('#dialog').open);
+ok('Tela Cadastro: abrir e salvar quem tem CH zero não apaga o zero', zeroNaCaixa === '0' && db.prepare("SELECT carga_horaria c FROM usuarios WHERE email = 'fil.dez@grupoideal.com.br'").get().c === 0, zeroNaCaixa);
 await foto('cadastro-ch');
 // 11/12/2026: o ADM manda sem gabarito; professor e supervisor só aprovam depois de marcar
 {

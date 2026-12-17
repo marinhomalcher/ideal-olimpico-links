@@ -1,9 +1,9 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
-<script src="atlas-sair-adm.js?v=20261216d"></script>
-<script src="atlas-endereco.js?v=20261216d"></script>
-<meta name="atlas-versao" content="20261216d"><script src="atlas-versao.js?v=20261216d" defer></script><script src="atlas-botoes.js?v=20261216d"></script>
+<script src="atlas-sair-adm.js?v=20261216f"></script>
+<script src="atlas-endereco.js?v=20261216f"></script>
+<meta name="atlas-versao" content="20261216f"><script src="atlas-versao.js?v=20261216f" defer></script><script src="atlas-botoes.js?v=20261216f"></script>
 <meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>ATLAS | Questões (Administração)</title>
@@ -29,6 +29,35 @@ body.modo-largo main{padding-top:18px;padding-bottom:12px}.tres>.col-centro{alig
 .col-dados .meta{grid-template-columns:1fr;margin:0 0 12px;padding:12px;gap:8px}.col-dados .bloco{font-size:13px;margin:0 0 12px}.col-dados .bloco strong{display:block;color:#7a676c;font-size:12px;margin-bottom:3px}
 .usos{margin:2px 0 0;padding-left:18px}.acerto{font-size:12px;color:var(--muted);border-top:1px dashed var(--line);padding-top:8px;margin:0}
 .resolucao{margin-top:22px}.resolucao h3{margin:0 0 10px;background:var(--soft);color:#6e2026;border-radius:8px;padding:9px 12px;font-size:16px}.resolucao .gab{font-weight:bold;margin:0 0 8px}
+/* Tela larga (16/12/2026): até 2400px nada muda. De 2400 em diante a página usa a largura toda e os dados da questão ganham
+   coluna própria; de 2900 em diante entra a lista de questões e a questão fica em duas colunas, com letra maior. */
+.col-lista{display:none!important}.choice .letra i{font-style:normal}
+@media(min-width:2400px){
+.shell:has(>main>.tres){max-width:none}.shell>main:has(>.tres){padding-left:44px;padding-right:44px}
+.tres{grid-template-columns:320px minmax(0,1fr) 400px 330px;gap:22px}
+.tres>aside.col-filtros{display:contents}
+.col-filtros>.caixa{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto}.col-filtros>.caixa:first-child{order:2}.col-filtros>.caixa:last-child{order:1}
+#edit-form{max-width:1500px}
+}
+@media(min-width:2900px){
+.tres{grid-template-columns:320px 440px minmax(0,1fr) 420px 340px}
+.tres>aside.col-lista{display:flex!important}
+body.modo-largo main{padding-top:14px}body.modo-largo .crumb{display:none}
+body.modo-largo h1{float:left;margin:5px 24px 0 0}body.modo-largo main>.abas{border:0!important;padding:0!important;margin:0 0 14px!important}
+.q-duas.com-base{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 44px;align-items:start}
+.q-duas.com-base>.q-resp{border-left:1px solid var(--line);padding-left:44px}.q-duas:not(.com-base){max-width:1400px}
+.q-duas{font-size:19px;line-height:1.6}.q-duas .ref-fonte{font-size:14px}.q-duas .question img{max-height:520px}
+.q-duas>:first-child>.question>:first-child,.q-duas>.question>:first-child{margin-top:0}
+.q-duas .choice{position:relative;margin:0 0 12px;padding:11px 14px 11px 62px;min-height:54px;border:1px solid var(--line);border-radius:10px}
+.q-duas .choice .letra{position:absolute;left:14px;top:10px;width:32px;height:32px;border:1px solid #cbaeb2;border-radius:50%;display:grid;place-items:center;font-size:16px;font-weight:bold;line-height:1;color:#6e2026}.q-duas .choice .letra i{display:none}
+.q-duas .choice.certa{background:#e6f4ea;border-color:#9fcdb0}.q-duas .choice.certa .letra{background:#1f6b35;border-color:#1f6b35;color:#fff}
+.col-dados .meta p{font-size:15px}
+}
+.lista-q{display:flex;flex-direction:column}.lista-q button{display:block;width:100%;text-align:left;background:#fff;border:1px solid transparent;border-bottom-color:var(--line);border-radius:9px;padding:9px 12px;color:var(--ink);font-weight:normal}
+.lista-q button:hover{background:#faf5f6}.lista-q button[aria-current="true"]{background:var(--soft);border-color:#98151d;box-shadow:inset 4px 0 0 #98151d}
+.lista-q b{color:#6e2026}.lista-q .sit{float:right;font-size:11.5px}.lista-q small{display:block;margin:3px 0 0;padding:0;font-weight:400;letter-spacing:normal;text-transform:none;font-size:13.5px;color:#5c5054;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lista-pag{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0 0 8px;font-size:13px;color:var(--muted)}.lista-pag button{padding:6px 11px;font-size:13px}
+.col-lista>.caixa{display:flex;flex-direction:column;min-height:0}.col-lista .lista-q{overflow:auto;min-height:0}
 @media(max-width:1100px){.tres{grid-template-columns:1fr}.col{position:static;max-height:none}.col-centro{order:-1}.navq .atalhos{display:none}}
 .col-dados .meta p{display:grid;grid-template-columns:118px minmax(0,1fr);gap:8px;align-items:baseline;font-size:14px}.col-dados .meta strong{display:inline;font-size:13px}
 .rb-num{font-size:30px;font-weight:bold;color:#98151d;line-height:1}.rb-sub{color:#70676b;font-size:13px;margin:2px 0 12px}
@@ -76,7 +105,7 @@ dialog .modal-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:1
 .fix-box{margin-top:16px;padding:14px 16px;border:1px solid #e8cdd1;border-left:4px solid var(--red);border-radius:9px;background:#fffafa}.fix-box p{margin:4px 0}
 </style>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css" integrity="sha384-WwGtaC6ywCHxA5cstpj/3+xIZvTez8dq2IcBQaXRkenHZ7FVVq1ZROtURwfbtTlG" crossorigin="anonymous">
-<link rel="icon" type="image/png" href="atlas-favicon.png"><link rel="stylesheet" href="atlas-marca.css?v=20261216d"><link rel="stylesheet" href="atlas-visual.css?v=20261216d"><link rel="stylesheet" href="./institucional-a.css?v=20261214d">
+<link rel="icon" type="image/png" href="atlas-favicon.png"><link rel="stylesheet" href="atlas-marca.css?v=20261216f"><link rel="stylesheet" href="atlas-visual.css?v=20261216f"><link rel="stylesheet" href="./institucional-a.css?v=20261214d">
 </head>
 <body class="vn vn-adm">
 <header><div class="brand"><img class="marca-simbolo" src="simbolo-a.png" alt=""><b class="marca-nome">ATLAS</b><span class="area-marca">Banco de questões</span></div><div class="role"><a class="back-link" href="adm/">← Voltar ao painel</a><span id="user-box" class="user" hidden><span id="user-email"></span><button type="button" class="secondary" id="logout">Sair</button></span><span id="role-label">Área do Administrador</span></div><img class="ideal-dir" src="ideal-50-a.png" alt="Ideal 50 anos"></header>
@@ -96,6 +125,7 @@ dialog .modal-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:1
 </div>
 <div id="nav-view" class="tres">
 <aside class="col col-resumo" aria-label="Resumo da lista"><div class="caixa"><h3>Resumo da lista</h3><div id="resumo-banco"><p class="hint">Carregando…</p></div></div></aside>
+<aside class="col col-lista" aria-label="Questões da lista"><div class="caixa"><h3>Questões da lista</h3><div class="lista-pag"><button type="button" class="secondary" id="lista-ant">← Anteriores</button><span id="lista-info"></span><button type="button" class="secondary" id="lista-prox">Próximas →</button></div><p id="lista-aviso" role="alert" style="color:#a21923;font-weight:bold;font-size:13.5px;margin:4px 0 8px" hidden></p><div class="lista-q" id="lista-q"></div></div></aside>
 <section class="col-centro" aria-label="Questão">
 <div class="navq">
   <div class="setas"><button type="button" id="nav-primeira" title="Primeira questão" aria-label="Primeira questão"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 32 32"><use href="icones-a.svg#primeira"/></svg></button><button type="button" id="nav-ant" title="Anterior (seta ←)" aria-label="Questão anterior"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 32 32"><use href="icones-a.svg#ant"/></svg></button></div>
@@ -133,9 +163,9 @@ dialog .modal-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:1
 </main></div>
 <dialog id="equation-dialog" aria-labelledby="eq-title"><h2 id="eq-title">Inserir equação</h2><label for="equation-input">Escreva a expressão em LaTeX</label><input id="equation-input" placeholder="Ex.: \tan(\frac{\alpha+\beta}{2})"><p class="hint">Para um expoente solto (cm², H₂O) não precisa de equação: use <strong>Ctrl + .</strong> para sobrescrito e <strong>Ctrl + ,</strong> para subscrito, direto no texto. Aceita LaTeX matemático, incluindo frações, raízes, funções trigonométricas e símbolos gregos. Use \sen para seno em português. Dê dois cliques na equação para editar.</p><div id="equation-preview" aria-label="Prévia da equação"></div><p id="equation-error" class="field-error" role="alert" hidden>Revise a expressão: há um comando ou agrupamento inválido.</p><div class="modal-actions"><button type="button" class="secondary" onclick="this.closest('dialog').close()">Cancelar</button><button type="button" class="primary" id="equation-insert">Inserir</button></div></dialog>
 <script src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js" integrity="sha384-a1WQdjRj162i159OYq041X6I4K8NenkrI09LlPmiHg0YOb7CR+wJOraXwK9abpnE" crossorigin="anonymous"></script>
-<script src="atlas-editor.js?v=20261216d"></script>
-<script src="atlas-tags.js?v=20261216d"></script>
-<script src="atlas-classificacao.js?v=20261216d"></script>
+<script src="atlas-editor.js?v=20261216f"></script>
+<script src="atlas-tags.js?v=20261216f"></script>
+<script src="atlas-classificacao.js?v=20261216f"></script>
 <script>
 const API='https://atlas-api.marinhomalcher.workers.dev',GOOGLE_CLIENT_ID='432003570373-cscu1nvoldack2luihm9lnlsi9q2p115.apps.googleusercontent.com',TOKEN_KEY='atlas_adm_token';
 const $=s=>document.querySelector(s);
@@ -210,15 +240,29 @@ async function buscar(reset=false,soPagina=false){let p=new URLSearchParams();fo
   const k=alvoPos!==null?alvoPos:nav.indexOf(cur);alvoPos=null;pos=Math.max(0,Math.min(nav.length-1,k>=0?k:pos));
   $('#nav-total').textContent=total.toLocaleString('pt-BR');
   $('#banco-info').textContent=total?total.toLocaleString('pt-BR')+(total===1?' questão':' questões')+'.':'Nenhuma questão com estes filtros.';
-  await mostrar();return true}
+  desenharLista();await mostrar();return true}
 /* Resumo da lista inteira (à esquerda, como o painel "A prova" do Supervisor): situação, dificuldade e assuntos, contados no servidor. */
 function resumoBanco(resumo,n){const box=$('#resumo-banco');if(!resumo){box.innerHTML='<p class="hint">Carregando…</p>';return}
   const bloco=(t,pares,max)=>'<h4>'+t+'</h4>'+pares.slice(0,max).map(([v,q])=>'<div class="rb-linha"><span>'+escapeHTML(v)+'</span><b>'+q.toLocaleString('pt-BR')+'</b><span class="rb-barra"><i style="width:'+Math.round(q*100/n)+'%"></i></span></div>').join('');
   const vazio=pares=>pares.map(([v,q])=>[v||'—',q]);
   box.innerHTML='<div class="rb"><div class="rb-num">'+n.toLocaleString('pt-BR')+'</div><div class="rb-sub">'+(n===1?'questão':'questões')+' nesta lista</div>'+(n?bloco('Situação',resumo.situacao.map(([v,q])=>[sitLabel[v]||v,q]),6)+bloco('Dificuldade',vazio(resumo.dificuldade),4)+bloco('Assuntos',vazio(resumo.assunto),8):'')+'</div>'}
+/* Lista clicável da tela larga: as questões da página atual (50 por vez), com o começo do comando. */
+/* Com a página rolada, o aviso do topo não aparece: ele vai também para a lista, onde foi o clique. */
+function avisoEdicao(){const t='Salve ou cancele a edição antes de mudar de questão.';msg(t,true);const a=$('#lista-aviso');a.textContent=t;a.hidden=false}
+function limparAvisoEdicao(){const a=$('#lista-aviso');if(a.hidden)return;a.hidden=true;msg('')}
+function desenharLista(){const box=$('#lista-q'),ini=(pagina-1)*porPagina;
+  box.replaceChildren(...nav.map((c,k)=>{const l=linhas.get(c)||{},b=document.createElement('button');b.type='button';b.dataset.semEspera='1';
+    const s=document.createElement('span');s.className='sit '+(l.situacao||'');s.textContent=sitLabel[l.situacao]||l.situacao||'';
+    const n=document.createElement('b');n.textContent=(ini+k+1).toLocaleString('pt-BR')+' · '+c;
+    const t=document.createElement('small');t.textContent=textoPuro(String(l.inicio||'').replace(/<[^>]*$/,''))||'(sem texto no comando)';
+    b.append(s,n,t);b.addEventListener('click',()=>{if($('#edit-form').hidden)ir(ini+k);else avisoEdicao()});return b}));
+  $('#lista-info').textContent=nav.length?(ini+1).toLocaleString('pt-BR')+' a '+(ini+nav.length).toLocaleString('pt-BR'):'';
+  $('#lista-ant').disabled=pagina<=1;$('#lista-prox').disabled=ini+nav.length>=total}
+function marcarLista(){limparAvisoEdicao();const box=$('#lista-q');[...box.children].forEach((b,k)=>{if(k===pos)b.setAttribute('aria-current','true');else b.removeAttribute('aria-current')});
+  const b=box.children[pos];if(!b||!b.offsetParent)return;const r=b.getBoundingClientRect(),R=box.getBoundingClientRect();if(r.top<R.top)box.scrollTop-=R.top-r.top+8;else if(r.bottom>R.bottom)box.scrollTop+=r.bottom-R.bottom+8}
 /* Posição global (1 a total) = (página-1)*porPágina + posição na página. */
 function posGlobal(){return (pagina-1)*porPagina+pos}
-async function mostrar(){const n=nav.length,g=posGlobal();
+async function mostrar(){const n=nav.length,g=posGlobal();marcarLista();
   $('#nav-primeira').disabled=$('#nav-ant').disabled=!n||g===0;$('#nav-prox').disabled=$('#nav-ultima').disabled=!n||g>=total-1;$('#nav-num').disabled=!n;if(n){$('#nav-num').value=String(g+1);$('#nav-num').max=String(total)}
   $('#nav-vazio').hidden=!!n;if(!n){$('#details').hidden=true;current=null;$('#q-dados').innerHTML='<p class="hint">Nenhuma questão na tela.</p>';return}
   await abrir(nav[pos])}
@@ -230,6 +274,7 @@ async function ir(k){if(!total||irOcupado)return;const novo=Math.max(0,Math.min(
   const antes=pagina;irOcupado=true;try{pagina=pg;alvoPos=novo-(pg-1)*porPagina;if(!await buscar(false,true)){pagina=antes;alvoPos=null}}finally{irOcupado=false}}
 /* Abre uma questão pelo código (pendências, repetidas, ?codigo=): limpa os filtros e busca só ela. */
 async function abrirCodigo(c){c=String(c||'').trim().toUpperCase();mostrarAba('nav');for(const [,id] of FILTROS)$(id).value='';$('#f-situacao').value='todas';$('#f-q').value=c;await buscar(true);window.scrollTo({top:0})}
+for(const [id,passo] of [['#lista-ant',-1],['#lista-prox',1]])$(id).addEventListener('click',()=>{if($('#edit-form').hidden)ir((pagina-1+passo)*porPagina);else avisoEdicao()});
 $('#nav-primeira').addEventListener('click',()=>ir(0));$('#nav-ant').addEventListener('click',()=>ir(posGlobal()-1));
 $('#nav-prox').addEventListener('click',()=>ir(posGlobal()+1));$('#nav-ultima').addEventListener('click',()=>ir(total-1));
 const irDigitado=v=>String(v).trim()===''?mostrar():ir(Number(v)-1);
@@ -239,7 +284,10 @@ for(const [k,id] of FILTROS)if(k!=='q')$(id).addEventListener('change',()=>{for(
 let tq;$('#f-q').addEventListener('input',()=>{clearTimeout(tq);tq=setTimeout(()=>buscar(true),400)});
 $('#f-limpar').addEventListener('click',()=>{for(const [,id] of FILTROS)$(id).value='';$('#f-situacao').value='todas';buscar(true)});
 document.addEventListener('keydown',e=>{if($('#nav-view').hidden||!$('#edit-form').hidden||document.querySelector('dialog[open]'))return;
-  if(e.ctrlKey||e.metaKey||e.altKey)return;const t=e.target;if(t&&t.closest&&t.closest('input,select,textarea,[contenteditable="true"]'))return;
+  if(e.ctrlKey||e.metaKey||e.altKey)return;const t=e.target;
+  /* As setas valem também com o cursor na caixa do número (se nada foi digitado) e nos filtros já escolhidos; nos campos de texto, não. */
+  const livre=t&&((t.id==='nav-num'&&t.value===String(posGlobal()+1))||(t.matches&&t.matches('.col-filtros select')));
+  if(!livre&&t&&t.closest&&t.closest('input,select,textarea,[contenteditable="true"]'))return;
   if(e.key==='ArrowRight'){e.preventDefault();ir(posGlobal()+1)}else if(e.key==='ArrowLeft'){e.preventDefault();ir(posGlobal()-1)}});
 let disciplinasLista=[],SEM_DISC={};
 function textoPuro(html){return (new DOMParser().parseFromString(String(html||''),'text/html').body.textContent||'').replace(/\s+/g,' ').trim()}
@@ -278,11 +326,10 @@ async function abrir(codigo){
   const d=item.dados||{};const body=v=>AtlasRich.clean(v||'');
   $('#det-title').innerHTML='Questão '+escapeHTML(item.codigo)+' <span class="sit '+escapeHTML(item.situacao)+'">'+escapeHTML(sitLabel[item.situacao]||item.situacao)+'</span>';
   const meta=[['Código',item.codigo+(item.versao_atual>1?' (versão '+item.versao_atual+')':'')],['Professor',item.autor],['Disciplina',item.disciplina],['Etapa',d.etapa==='ef2'?'Ensino Fundamental II':'Ensino Médio'],['Origem',originLabel[d.origem]||d.origem],['Fonte',d.fonte],...(item.medida?[['Dificuldade',medidaTexto(item.medida).dif]]:[['Dificuldade prevista',d.dificuldade]]),['Assunto principal',d.assunto],['Subtema',d.subtema],['Detalhamento',d.nivel4],['Detalhamento adicional',d.nivel5],['Bloom',d.bloom]].filter(([,v])=>v);
-  let html0='';const sitNomeG={analise:'em análise',ajustes:'aguardando ajuste',aprovado:'aprovada',descartado:'descartada'};if(item.repetidas&&item.repetidas.length)html0+='<div class="alerta-repetida" role="alert"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:0 0 auto;margin-top:1px"><path d="M10.3 3.9 1.8 18.2A2 2 0 0 0 3.5 21h17a2 2 0 0 0 1.7-2.8L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg><div><strong>Atenção: possível questão repetida</strong><p>O texto desta questão é igual ao de: '+item.repetidas.map(r=>'<button type="button" class="cod-rep" data-cod="'+escapeHTML(r.codigo)+'">'+escapeHTML(r.codigo)+'</button>'+escapeHTML(' ('+(sitNomeG[r.situacao]||r.situacao)+')')).join(' ')+'. Clique no código para abrir e comparar antes de decidir.</p></div></div>';if(item.grupo)html0+='<div class="fix-box"><p><strong>Grupo '+escapeHTML(item.grupo.codigo)+'</strong> — texto-base compartilhado: '+item.grupo.membros.map(m=>escapeHTML(m.codigo+(m.codigo===item.codigo?' (esta)':'')+' — '+(sitNomeG[m.situacao]||m.situacao))).join('; ')+'.</p><p class="hint">Se corrigir o texto-base aqui, a correção vale para todas as questões do grupo.</p></div>';let lado='<div class="meta">'+meta.map(([n,v])=>'<p><strong>'+escapeHTML(n)+'</strong>'+escapeHTML(v)+'</p>').join('')+(d.tags&&d.tags.length?'<p><strong>Tags</strong>'+AtlasTags.html(d.tags,escapeHTML)+'</p>':'')+'</div>';let html='<div class="question">';
-  html+=AtlasRich.textosHTML(d);
+  let html0='';const sitNomeG={analise:'em análise',ajustes:'aguardando ajuste',aprovado:'aprovada',descartado:'descartada'};if(item.repetidas&&item.repetidas.length)html0+='<div class="alerta-repetida" role="alert"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:0 0 auto;margin-top:1px"><path d="M10.3 3.9 1.8 18.2A2 2 0 0 0 3.5 21h17a2 2 0 0 0 1.7-2.8L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg><div><strong>Atenção: possível questão repetida</strong><p>O texto desta questão é igual ao de: '+item.repetidas.map(r=>'<button type="button" class="cod-rep" data-cod="'+escapeHTML(r.codigo)+'">'+escapeHTML(r.codigo)+'</button>'+escapeHTML(' ('+(sitNomeG[r.situacao]||r.situacao)+')')).join(' ')+'. Clique no código para abrir e comparar antes de decidir.</p></div></div>';if(item.grupo)html0+='<div class="fix-box"><p><strong>Grupo '+escapeHTML(item.grupo.codigo)+'</strong> — texto-base compartilhado: '+item.grupo.membros.map(m=>escapeHTML(m.codigo+(m.codigo===item.codigo?' (esta)':'')+' — '+(sitNomeG[m.situacao]||m.situacao))).join('; ')+'.</p><p class="hint">Se corrigir o texto-base aqui, a correção vale para todas as questões do grupo.</p></div>';let lado='<div class="meta">'+meta.map(([n,v])=>'<p><strong>'+escapeHTML(n)+'</strong>'+escapeHTML(v)+'</p>').join('')+(d.tags&&d.tags.length?'<p><strong>Tags</strong>'+AtlasTags.html(d.tags,escapeHTML)+'</p>':'')+'</div>';const base=AtlasRich.textosHTML(d);let html='<div class="q-duas'+(base?' com-base':'')+'">'+(base?'<div class="question q-base">'+base+'</div>':'')+'<div class="q-resp"><div class="question">';
   const command=body(d.comando);html+='<div class="stem">'+command+'</div>';
-  for(const l of 'abcde')html+='<div class="choice">'+l.toUpperCase()+') '+body(d['alt-'+l])+'</div>'+AtlasRich.altRefHTML(d,l);
-  html+='</div><section class="resolucao"><h3>Resposta e resolução</h3><p class="gab">Gabarito: '+escapeHTML(d.gabarito||'—')+'</p>'+(d.resolucao?'<div class="stem">'+body(d.resolucao)+'</div>':'<p class="hint">Esta questão não tem resolução cadastrada.</p>')+'</section>';
+  for(const l of 'abcde')html+='<div class="choice'+(String(d.gabarito||'').toLowerCase()===l?' certa':'')+'"><span class="letra">'+l.toUpperCase()+'<i>)</i></span> '+body(d['alt-'+l])+'</div>'+AtlasRich.altRefHTML(d,l);
+  html+='</div><section class="resolucao"><h3>Resposta e resolução</h3><p class="gab">Gabarito: '+escapeHTML(d.gabarito||'—')+'</p>'+(d.resolucao?'<div class="stem">'+body(d.resolucao)+'</div>':'<p class="hint">Esta questão não tem resolução cadastrada.</p>')+'</section></div></div>';
   const linha=linhas.get(item.codigo),usos=linha?linha.usos:null;
   if(usos)lado+='<div class="bloco"><strong>Histórico de uso</strong>'+(usos.length?'<ul class="usos">'+usos.map(u=>'<li>'+escapeHTML(u.situacao==='aplicada'?'Aplicada: '+u.serie+'ª '+u.tipo+' '+u.ano:'Na seleção #'+u.selecao+' ('+u.serie+'ª '+u.tipo+', enviada)')+'</li>').join('')+'</ul>':'Nunca aplicada.')+'</div>';
   lado+='<div class="meta"><p><strong>Versões</strong>'+(item.versoes||[]).map(v=>escapeHTML('Versão '+v.versao+' — '+quando(v.criado_em)+' — '+(v.papel_autor==='adm'?'corrigida pelo ADM':v.pelo_supervisor?'editada pelo Supervisor ('+v.autor+')':'enviada por '+v.autor))).join('<br>')+'</p></div>';
@@ -330,7 +377,7 @@ $('#refuse-form').addEventListener('submit',async e=>{e.preventDefault();const r
 function medidaTexto(m){if(!m)return null;const r=Number(m.discriminacao);if(m.escala==='inep')return{dif:m.dificuldade+' 🔒 medida pelo INEP (≈ '+Math.round(Number(m.pontos)||0)+' pontos no ENEM)',acerto:'questão do ENEM',disc:'',origem:m.origem||''};return{dif:m.dificuldade+' 🔒 medida pelos alunos',acerto:Math.round(100*(Number(m.acerto)||0))+'% ('+m.alunos+(m.alunos===1?' aluno':' alunos')+')',disc:Number.isFinite(r)&&m.discriminacao!==null?(r<0?'negativa — rever gabarito':r<0.2?'fraca':r<0.3?'razoável':'boa'):'',origem:m.origem||''}}
 let classifEdit=null;
 $('#fix-item').addEventListener('click',async()=>{if(!current)return;esconderForms();classifEdit=null;try{classifEdit=await AtlasClassificacao.montar($('#ed-classif'),{disciplina:current.disciplina,dados:current.dados||{},prefixo:'ed',comDificuldade:true,medida:current.medida||null})}catch(e){$('#ed-classif').textContent='Não foi possível carregar os assuntos. A classificação fica como está.'}const d=current.dados||{};for(const id of AtlasRich.ids)rich.write(id,d[id]||'');$('#referencia').value=d.referencia||'';extrasCampo.escrever(d);$('#gabarito').value=d.gabarito||'';tagsEdit.set(d.tags||[]);$('#edit-error').hidden=true;$('#item-content').hidden=true;const f=$('#edit-form');f.hidden=false;$('#details').scrollIntoView({behavior:'smooth',block:'start'})});
-$('#cancel-edit').addEventListener('click',()=>{$('#edit-form').hidden=true;$('#item-content').hidden=false});
+$('#cancel-edit').addEventListener('click',()=>{limparAvisoEdicao();$('#edit-form').hidden=true;$('#item-content').hidden=false});
 /* Dois jeitos de salvar (28/11/2026): sem mudar a situação, ou aprovar (a questão volta ao banco como aprovada). */
 let aprovarAoSalvar=false;
 $('#save-aprovar').addEventListener('click',()=>{aprovarAoSalvar=true;$('#edit-form').requestSubmit()});

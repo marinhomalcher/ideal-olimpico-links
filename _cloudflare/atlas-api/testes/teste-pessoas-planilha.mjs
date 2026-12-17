@@ -253,7 +253,11 @@ ok('CH que não é número é erro da linha', r.status === 200 && r.data.erros.l
 r = await api('/api/adm/pessoas/' + pessoa('sergio.series@grupoideal.com.br').id, 'PUT', { carga_horaria: 18 });
 ok('CH pela tela (Editar cadastro) grava e aparece na lista', r.status === 200 && chDe('sergio.series@grupoideal.com.br') === 18 && (r.data.pessoas || []).find(x => x.email === 'sergio.series@grupoideal.com.br')?.carga_horaria === 18, JSON.stringify(r.data).slice(0, 160));
 r = await api('/api/adm/pessoas/' + pessoa('sergio.series@grupoideal.com.br').id, 'PUT', { carga_horaria: 0 });
-ok('CH fora de 1 a 80 é recusada', r.status === 400 && /CH/.test(r.data.error || ''), JSON.stringify(r.data));
+ok('CH zero é aceita (sem turma MED ou REG) e não vira "em branco"', r.status === 200 && chDe('sergio.series@grupoideal.com.br') === 0, JSON.stringify(r.data).slice(0, 160));
+r = await api('/api/adm/pessoas/previa', 'POST', { pessoas: [{ linha: 2, nome: 'Sérgio Séries', email: 'sergio.series', disciplina: 'Física', funcao: '', ch: '0' }] });
+ok('CH zero na planilha: linha sem mudança', r.status === 200 && r.data.iguais === 1, JSON.stringify(r.data).slice(0, 200));
+r = await api('/api/adm/pessoas/' + pessoa('sergio.series@grupoideal.com.br').id, 'PUT', { carga_horaria: 81 });
+ok('CH fora de 0 a 80 é recusada', r.status === 400 && /CH/.test(r.data.error || ''), JSON.stringify(r.data));
 r = await api('/api/adm/pessoas/importar', 'POST', { pessoas: [{ linha: 2, nome: 'Sérgio Séries', email: 'sergio.series', disciplina: 'Física', funcao: '', ch: '' }] });
 ok('CH em branco na planilha apaga a carga horária', r.status === 200 && chDe('sergio.series@grupoideal.com.br') === null);
 /* Tela: o quadro existe, carrega o ExcelJS com integridade e monta o modelo com as 4 colunas. */

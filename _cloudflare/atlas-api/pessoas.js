@@ -44,7 +44,7 @@ export async function listarPessoas(env) {
 export function limparCargaHoraria(v) {
   if (v === null || v === undefined || String(v).trim() === '') return null;
   const n = Number(String(v).trim().replace(',', '.'));
-  if (!Number.isInteger(n) || n < 1 || n > 80) erro(400, 'CH: informe o número de aulas por semana (inteiro de 1 a 80) ou deixe em branco.');
+  if (!Number.isInteger(n) || n < 0 || n > 80) erro(400, 'CH: informe o número de aulas por semana (inteiro de 0 a 80) ou deixe em branco.');
   return n;
 }
 
@@ -152,6 +152,40 @@ export async function salvarPessoa(env, id, body, h) {
   await registrar(env, 'pessoa_salva', { adm: sessao.email, id, nome, email, ativo, disciplina, digitador, classificador, diagramador,
     redacao: body.redacao, coordenacao: body.coordenacao, series: body.series, carga_horaria: cargaHoraria });
   return id;
+}
+
+/* Exclusão definitiva (16/12/2026): só de quem já está desativado e nunca deixou nada no ATLAS. Quem tem questão, revisão,
+   prova ou redação continua desativado, porque o nome dele faz parte desse histórico. */
+const HISTORICO = [
+  ['questões', 'itens', 'autor_id'], ['versões de questões', 'item_versoes', 'autor_id'], ['textos de grupo', 'grupos', 'autor_id'], ['versões de textos de grupo', 'grupo_versoes', 'autor_id'],
+  ['revisões', 'revisoes', 'supervisor_id'], ['pedidos de conserto', 'consertos', 'solicitante_id'], ['questões conferidas', 'conferencias', 'professor_id', " AND x.estado <> 'esperando'"],
+  ['seleções de prova', 'selecoes', 'supervisor_id'], ['avaliações de prova', 'avaliacao_professores', 'professor_id'], ['leituras de prova', 'avaliacao_visualizacoes', 'professor_id'],
+  ['pedidos sobre provas', 'avaliacao_pedidos', 'professor_id'], ['votos em provas', 'avaliacao_votos', 'professor_id'], ['retiradas de questões', 'retiradas', 'usuario_id'],
+  ['questões de lote pendentes', 'lote_pendencias', 'autor_id'], ['lotes de redação', 'redacao_lotes', 'digitalizador_id'], ['envios de redação', 'redacao_envios', 'digitalizador_id'],
+  ['redações corrigidas', 'redacao_correcoes', 'professor_id'], ['registros em questões', 'eventos', 'usuario_id', ' AND x.item_id IS NOT NULL']
+];
+export async function excluirPessoa(env, id, h) {
+  const p = await env.DB.prepare("SELECT id, nome, email, disciplina, ativo FROM usuarios WHERE id = ? AND papel IN ('professor','supervisor')").bind(id).first();
+  if (!p) erro(404, 'Pessoa não encontrada.');
+  if (p.ativo) erro(409, 'Desative o cadastro antes de excluir.');
+  const contas = await env.DB.prepare('SELECT ' + HISTORICO.map(([, tabela, coluna, mais = ''], i) => `(SELECT COUNT(*) FROM ${tabela} x WHERE x.${coluna} = ?1${mais}) AS h${i}`).join(', ')).bind(id).first();
+  const tem = HISTORICO.map(([nome], i) => [nome, Number(contas['h' + i])]).filter(([, n]) => n > 0);
+  if (tem.length) erro(409, p.nome + ' tem histórico no ATLAS (' + tem.map(([nome, n]) => nome + ': ' + n).join('; ') + '). Para não perder esse registro, o cadastro fica só desativado.');
+  const apagar = (tabela, coluna = 'usuario_id', mais = '') => env.DB.prepare(`DELETE FROM ${tabela} WHERE ${coluna} = ?${mais}`).bind(id);
+  try {
+    await env.DB.batch([
+      apagar('sessoes'), apagar('login_codigos'), apagar('reservas'), apagar('conferencias', 'professor_id', " AND estado = 'esperando'"),
+      apagar('professor_series'), apagar('coordenadores'), apagar('redacao_professor_turmas'), apagar('redacao_digitalizador_unidades'), apagar('redacao_equipe'),
+      env.DB.prepare('UPDATE repetidas_ignoradas SET usuario_id = NULL WHERE usuario_id = ?').bind(id),
+      env.DB.prepare('UPDATE eventos SET usuario_id = NULL WHERE usuario_id = ?').bind(id),
+      apagar('usuarios', 'id', ' AND ativo = 0')
+    ]);
+  } catch (e) {
+    // As chaves do banco são a última trava: se algo novo aponta para a pessoa, nada é apagado.
+    if (/FOREIGN KEY/i.test(String(e && e.message))) erro(409, p.nome + ' tem registros no ATLAS. Nada foi apagado; o cadastro fica só desativado.');
+    throw e;
+  }
+  await h.registrar(env, 'pessoa_excluida', { adm: h.sessao.email, id, nome: p.nome, email: p.email, disciplina: p.disciplina });
 }
 
 /* Diagramadores ativos: recebem por e-mail o caderno de cada prova fechada. */
