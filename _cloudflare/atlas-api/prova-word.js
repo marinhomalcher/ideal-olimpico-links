@@ -437,7 +437,10 @@ export async function gerarCadernoDocx(prova, blocos, lerImagem) {
     const r = cacheImg.get(src);
     if (!r) return null;
     // Tamanho aprovado pelo Marinho no exemplo de 23/11/2026: a imagem como se tivesse 150 dpi, no máximo a largura do texto.
-    const larguraNatural = Math.round((r.px.natural || r.px.w) * 15 * 96 / 150);   // px -> twips
+    // Desde 16/12/2026 a imagem pode ter até 2400 px: o que passa de 1200 no lado maior é nitidez, não tamanho. Sem isso, uma
+    // imagem em pé ficaria mais alta que a página.
+    const px = r.px.natural || r.px.w * Math.min(1, 1200 / Math.max(r.px.w, r.px.h));
+    const larguraNatural = Math.round(px * 15 * 96 / 150);   // px -> twips
     const w = Math.min(larguraNatural, LARGURA_TEXTO_TWIPS);
     return { rId: r.rId, w, h: Math.max(1, Math.round(w * r.px.h / r.px.w)) };
   };

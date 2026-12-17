@@ -196,6 +196,16 @@ ok('Depois da última da página não há o que adiantar, e nada quebra', await 
   const id = db.prepare('SELECT id FROM itens WHERE codigo = ?').get(c).id; db.prepare("INSERT INTO item_medidas (item_id, dificuldade, acerto, alunos, origem, chave) VALUES (?, 'Média', 50, 100, 'teste', 'x')").run(id);
   await page.evaluate(x => abrirCodigo(x), c); await naTela(c); await page.click('#fix-item'); await page.waitForSelector('#edit-form:not([hidden])'); await page.waitForTimeout(300);
   await page.evaluate(() => { const e = document.querySelector('#edit-form .rich-editor#comando, #edit-form #comando'); e.focus(); }); await page.keyboard.press('Control+End'); await page.keyboard.type(' Trocado');
+  // imagens grandes coladas: o que chega ao servidor
+  const colar = (w, h, ruido) => page.evaluate(async ([w, h, ruido]) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); g.fillStyle = '#000'; g.font = '40px Arial'; g.fillText('Imagem fictícia', 40, 80);
+    if (ruido) { const d = g.getImageData(0, 0, w, h); for (let i = 0; i < d.data.length; i++) if (i % 4 !== 3) d.data[i] = Math.random() * 256; g.putImageData(d, 0, 0); }
+    const tipo = ruido ? 'image/jpeg' : 'image/png', b = await new Promise(r => c.toBlob(r, tipo, .9)); window.__enviadas = window.__enviadas || [];
+    if (!window.__orig) { window.__orig = window.ATLAS_ENVIAR_IMAGEM; window.ATLAS_ENVIAR_IMAGEM = async x => { const i = await createImageBitmap(x); __enviadas.push([i.width, i.height, x.size]); return 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='; }; }
+    const antes = __enviadas.length, el = document.querySelector('#edit-form .rich-editor#texto-base, #edit-form #texto-base'); el.focus(); const dt = new DataTransfer(); dt.items.add(new File([b], 'x', { type: tipo })); el.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));
+    for (let i = 0; i < 100 && __enviadas.length === antes; i++) await new Promise(r => setTimeout(r, 100)); return __enviadas[antes] || null; }, [w, h, ruido]);
+  const i3 = await colar(3000, 1500), i1 = await colar(900, 600), iPesada = await colar(2400, 2400, true);
+  ok('Imagem de 3000 px é enviada com 2400 px', i3 && i3[0] === 2400 && i3[1] === 1200, JSON.stringify(i3)); ok('Imagem pequena não é esticada', i1 && i1[0] === 900 && i1[1] === 600, JSON.stringify(i1));
+  ok('Imagem pesada demais desce de degrau e cabe no limite do servidor', iPesada && iPesada[2] <= 3 * 1024 * 1024 && iPesada[0] < 2400, JSON.stringify(iPesada));
   await page.click('#save-aprovar'); await page.waitForSelector('#edit-error:not([hidden])');
   ok('Sem assunto, "Salvar e aprovar" pede o assunto', /assunto/.test(await page.textContent('#edit-error')) && db.prepare('SELECT versao_atual v FROM itens WHERE id = ?').get(id).v === 1);
   await page.click('#save-edit'); await page.waitForFunction(() => /Edição salva/.test(document.querySelector('#app-status').textContent), null, { timeout: 8000 }).catch(() => {});
