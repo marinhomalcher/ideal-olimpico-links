@@ -158,7 +158,7 @@ await paste('#comando','Os textos expressam interpretações divergentes. A dive
 for(const l of 'abcde')await paste('#alt-'+l,'Alternativa '+l);
 await page.locator('.link-fonte').first().click();await page.fill('#ref-a','Disponível em: https://www.expedia.com.br. Acesso em: 14 out. 2025.');
 await page.selectOption('#assunto','Romantismo');const subs=await page.$$eval('#subtema option',o=>o.map(x=>x.value).filter(Boolean));if(subs.length)await page.selectOption('#subtema',subs[0]);
-await page.selectOption('#origem','outros');await page.selectOption('#dificuldade','Fácil');await page.selectOption('#bloom','Analisar');await page.selectOption('#gabarito','B');await page.evaluate(()=>tagsCampo.set(['guerra fria','dois textos']));
+await page.selectOption('#origem','outros');await page.selectOption('#bloom','Analisar');await page.selectOption('#gabarito','B');await page.evaluate(()=>tagsCampo.set(['guerra fria','dois textos']));
 await page.click('#enviar');await page.waitForSelector('#previsao:not([hidden])');
 const prev=await page.innerHTML('#previsao');
 ok('Prévia: TEXTO I e TEXTO II, com as referências pequenas do Texto II e da fonte da A', prev.includes('TEXTO I</p>')&&prev.includes('TEXTO II</p>')&&(prev.match(/class="ref-fonte"/g)||[]).length===2, (prev.match(/class="ref-fonte"/g)||[]).length);

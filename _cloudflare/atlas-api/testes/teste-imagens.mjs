@@ -119,7 +119,7 @@ await page.click('h1');ok('Clicar fora esconde a alça', !(await page.isVisible(
 await pasteImage('#alt-a',900,600);
 ok('Alternativa também recebe imagem proporcional', /%$/.test((await ratio('#alt-a img')).style));
 await page.selectOption('#assunto','Romantismo');const subs=await page.$$eval('#subtema option',o=>o.map(x=>x.value).filter(Boolean));if(subs.length)await page.selectOption('#subtema',subs[0]);
-await page.selectOption('#origem','autoral');await page.selectOption('#dificuldade','Fácil');await page.selectOption('#bloom','Lembrar');
+await page.selectOption('#origem','autoral');await page.selectOption('#bloom','Lembrar');
 await paste('#comando','O gráfico que melhor representa é:');for(const l of 'bcde')await paste('#alt-'+l,'Opção '+l);await page.selectOption('#gabarito','B');
 await page.evaluate(()=>{try{if(typeof tagsCampo!=='undefined'&&tagsCampo.get().length<2)tagsCampo.set(['teste','ui'])}catch{}});await page.click('#enviar');
 /* A prévia converte a % do editor em px e só encolhe se não couber na caixa (max-width:100%);

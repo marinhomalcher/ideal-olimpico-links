@@ -174,7 +174,7 @@ await page.click('#aba-resumo');await page.waitForFunction(()=>document.body.cla
 ok('Aba Meu resumo: resumo e Minhas questões à vista, formulário escondido', await page.isVisible('#meu-resumo') && await page.isVisible('#meus-itens') && await page.isHidden('#questao-form') && (await page.textContent('#titulo-aba'))==='Meu resumo');
 await page.click('#aba-nova');await page.waitForFunction(()=>document.body.classList.contains('aba-nova'));
 ok('Tela Professor: "Minhas questões" vazia', await page.isVisible('#questao-form') && (await page.textContent('#meus-lista')).includes('ainda não enviou'));
-await page.selectOption('#assunto','Romantismo');await page.selectOption('#origem','autoral');await page.selectOption('#dificuldade','Fácil');await page.selectOption('#bloom','Lembrar');
+await page.selectOption('#assunto','Romantismo');await page.selectOption('#origem','autoral');await page.selectOption('#bloom','Lembrar');
 const subs=await page.$$eval('#subtema option',o=>o.map(x=>x.value).filter(Boolean)); if(subs.length) await page.selectOption('#subtema',subs[0]);
 await paste('#comando','Calcule $\\frac{1}{2}$ e responda.');for(const l of 'abcde')await paste('#alt-'+l,'Opção '+l);await page.selectOption('#gabarito','B');
 await page.evaluate(()=>{try{if(typeof tagsCampo!=='undefined'&&tagsCampo.get().length<2)tagsCampo.set(['teste','ui'])}catch{}});await page.click('#enviar');await page.evaluate(()=>{try{if(typeof tagsCampo!=='undefined'&&tagsCampo.get().length<2)tagsCampo.set(['teste','ui'])}catch{}});await page.click('#enviar');
@@ -209,7 +209,7 @@ ok('Tela Professor: reenvio (versão 2)', (await page.textContent('#status')).in
 // rascunho quando o login vence
 await page.selectOption('#assunto','Romantismo');await paste('#comando','Texto que não pode se perder');
 db.exec('DELETE FROM sessoes');
-await page.selectOption('#origem','outros');await page.selectOption('#dificuldade','Fácil');await page.selectOption('#bloom','Lembrar');for(const l of 'abcde')await paste('#alt-'+l,'X'+l);await page.selectOption('#gabarito','A');
+await page.selectOption('#origem','outros');await page.selectOption('#bloom','Lembrar');for(const l of 'abcde')await paste('#alt-'+l,'X'+l);await page.selectOption('#gabarito','A');
 if(subs.length) await page.selectOption('#subtema',subs[0]);
 await page.evaluate(()=>{try{if(typeof tagsCampo!=='undefined'&&tagsCampo.get().length<2)tagsCampo.set(['teste','ui'])}catch{}});await page.click('#enviar');await page.evaluate(()=>{try{if(typeof tagsCampo!=='undefined'&&tagsCampo.get().length<2)tagsCampo.set(['teste','ui'])}catch{}});await page.click('#enviar');
 await page.waitForURL(/index\.html|atlas\/(\?|$)/,{timeout:8000}).catch(()=>{});

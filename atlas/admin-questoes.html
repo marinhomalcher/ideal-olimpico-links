@@ -1,9 +1,9 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
-<script src="atlas-sair-adm.js?v=20261216j"></script>
-<script src="atlas-endereco.js?v=20261216j"></script>
-<meta name="atlas-versao" content="20261216j"><script src="atlas-versao.js?v=20261216j" defer></script><script src="atlas-botoes.js?v=20261216j"></script>
+<script src="atlas-sair-adm.js?v=20261217a"></script>
+<script src="atlas-endereco.js?v=20261217a"></script>
+<meta name="atlas-versao" content="20261217a"><script src="atlas-versao.js?v=20261217a" defer></script><script src="atlas-botoes.js?v=20261217a"></script>
 <meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>ATLAS | Questões (Administração)</title>
@@ -105,7 +105,7 @@ dialog .modal-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:1
 .fix-box{margin-top:16px;padding:14px 16px;border:1px solid #e8cdd1;border-left:4px solid var(--red);border-radius:9px;background:#fffafa}.fix-box p{margin:4px 0}
 </style>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css" integrity="sha384-WwGtaC6ywCHxA5cstpj/3+xIZvTez8dq2IcBQaXRkenHZ7FVVq1ZROtURwfbtTlG" crossorigin="anonymous">
-<link rel="icon" type="image/png" href="atlas-favicon.png"><link rel="stylesheet" href="atlas-marca.css?v=20261216j"><link rel="stylesheet" href="atlas-visual.css?v=20261216j"><link rel="stylesheet" href="./institucional-a.css?v=20261214d">
+<link rel="icon" type="image/png" href="atlas-favicon.png"><link rel="stylesheet" href="atlas-marca.css?v=20261217a"><link rel="stylesheet" href="atlas-visual.css?v=20261217a"><link rel="stylesheet" href="./institucional-a.css?v=20261214d">
 </head>
 <body class="vn vn-adm">
 <header><div class="brand"><img class="marca-simbolo" src="simbolo-a.png" alt=""><b class="marca-nome">ATLAS</b><span class="area-marca">Banco de questões</span></div><div class="role"><a class="back-link" href="adm/">← Voltar ao painel</a><span id="user-box" class="user" hidden><span id="user-email"></span><button type="button" class="secondary" id="logout">Sair</button></span><span id="role-label">Área do Administrador</span></div><img class="ideal-dir" src="ideal-50-a.png" alt="Ideal 50 anos"></header>
@@ -163,9 +163,9 @@ dialog .modal-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:1
 </main></div>
 <dialog id="equation-dialog" aria-labelledby="eq-title"><h2 id="eq-title">Inserir equação</h2><label for="equation-input">Escreva a expressão em LaTeX</label><input id="equation-input" placeholder="Ex.: \tan(\frac{\alpha+\beta}{2})"><p class="hint">Para um expoente solto (cm², H₂O) não precisa de equação: use <strong>Ctrl + .</strong> para sobrescrito e <strong>Ctrl + ,</strong> para subscrito, direto no texto. Aceita LaTeX matemático, incluindo frações, raízes, funções trigonométricas e símbolos gregos. Use \sen para seno em português. Dê dois cliques na equação para editar.</p><div id="equation-preview" aria-label="Prévia da equação"></div><p id="equation-error" class="field-error" role="alert" hidden>Revise a expressão: há um comando ou agrupamento inválido.</p><div class="modal-actions"><button type="button" class="secondary" onclick="this.closest('dialog').close()">Cancelar</button><button type="button" class="primary" id="equation-insert">Inserir</button></div></dialog>
 <script src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js" integrity="sha384-a1WQdjRj162i159OYq041X6I4K8NenkrI09LlPmiHg0YOb7CR+wJOraXwK9abpnE" crossorigin="anonymous"></script>
-<script src="atlas-editor.js?v=20261216j"></script>
-<script src="atlas-tags.js?v=20261216j"></script>
-<script src="atlas-classificacao.js?v=20261216j"></script>
+<script src="atlas-editor.js?v=20261217a"></script>
+<script src="atlas-tags.js?v=20261217a"></script>
+<script src="atlas-classificacao.js?v=20261217a"></script>
 <script>
 const API='https://atlas-api.marinhomalcher.workers.dev',GOOGLE_CLIENT_ID='432003570373-cscu1nvoldack2luihm9lnlsi9q2p115.apps.googleusercontent.com',TOKEN_KEY='atlas_adm_token';
 const $=s=>document.querySelector(s);
@@ -352,7 +352,7 @@ async function abrir(codigo){
   if(minha!==vez)return;abrindo('');current=item;esconderForms();$('#item-content').hidden=false;
   const d=item.dados||{};const body=v=>AtlasRich.clean(v||'');
   $('#det-title').innerHTML='Questão '+escapeHTML(item.codigo)+' <span class="sit '+escapeHTML(item.situacao)+'">'+escapeHTML(sitLabel[item.situacao]||item.situacao)+'</span>';
-  const meta=[['Código',item.codigo+(item.versao_atual>1?' (versão '+item.versao_atual+')':'')],['Professor',item.autor],['Disciplina',item.disciplina],['Etapa',d.etapa==='ef2'?'Ensino Fundamental II':'Ensino Médio'],['Origem',originLabel[d.origem]||d.origem],['Fonte',d.fonte],...(item.medida?[['Dificuldade',medidaTexto(item.medida).dif]]:[['Dificuldade prevista',d.dificuldade]]),['Assunto principal',d.assunto],['Subtema',d.subtema],['Detalhamento',d.nivel4],['Detalhamento adicional',d.nivel5],['Bloom',d.bloom]].filter(([,v])=>v);
+  const meta=[['Código',item.codigo+(item.versao_atual>1?' (versão '+item.versao_atual+')':'')],['Professor',item.autor],['Disciplina',item.disciplina],['Etapa',d.etapa==='ef2'?'Ensino Fundamental II':'Ensino Médio'],['Origem',originLabel[d.origem]||d.origem],['Fonte',d.fonte],...(item.medida?[['Dificuldade',medidaTexto(item.medida).dif]]:[]),['Assunto principal',d.assunto],['Subtema',d.subtema],['Detalhamento',d.nivel4],['Detalhamento adicional',d.nivel5],['Bloom',d.bloom]].filter(([,v])=>v);
   let html0='';if(item.grupo)html0+='<div class="fix-box"><p><strong>Grupo '+escapeHTML(item.grupo.codigo)+'</strong> — texto-base compartilhado: '+item.grupo.membros.map(m=>escapeHTML(m.codigo+(m.codigo===item.codigo?' (esta)':'')+' — '+(sitNomeG[m.situacao]||m.situacao))).join('; ')+'.</p><p class="hint">Se corrigir o texto-base aqui, a correção vale para todas as questões do grupo.</p></div>';let lado='<div class="meta">'+meta.map(([n,v])=>'<p><strong>'+escapeHTML(n)+'</strong>'+escapeHTML(v)+'</p>').join('')+(d.tags&&d.tags.length?'<p><strong>Tags</strong>'+AtlasTags.html(d.tags,escapeHTML)+'</p>':'')+'</div>';const base=AtlasRich.textosHTML(d);let html='<div class="q-duas'+(base?' com-base':'')+'">'+(base?'<div class="question q-base">'+base+'</div>':'')+'<div class="q-resp"><div class="question">';
   const command=body(d.comando);html+='<div class="stem">'+command+'</div>';
   for(const l of 'abcde')html+='<div class="choice'+(String(d.gabarito||'').toLowerCase()===l?' certa':'')+'"><span class="letra">'+l.toUpperCase()+'<i>)</i></span> '+body(d['alt-'+l])+'</div>'+AtlasRich.altRefHTML(d,l);
@@ -403,7 +403,7 @@ $('#refuse-form').addEventListener('submit',async e=>{e.preventDefault();const r
   catch(e){if(e.message!=='__sessao__')msg(e.message,true)}finally{b.disabled=false}});
 function medidaTexto(m){if(!m)return null;const r=Number(m.discriminacao);if(m.escala==='inep')return{dif:m.dificuldade+' 🔒 medida pelo INEP (≈ '+Math.round(Number(m.pontos)||0)+' pontos no ENEM)',acerto:'questão do ENEM',disc:'',origem:m.origem||''};return{dif:m.dificuldade+' 🔒 medida pelos alunos',acerto:Math.round(100*(Number(m.acerto)||0))+'% ('+m.alunos+(m.alunos===1?' aluno':' alunos')+')',disc:Number.isFinite(r)&&m.discriminacao!==null?(r<0?'negativa — rever gabarito':r<0.2?'fraca':r<0.3?'razoável':'boa'):'',origem:m.origem||''}}
 let classifEdit=null;
-$('#fix-item').addEventListener('click',async()=>{if(!current)return;esconderForms();classifEdit=null;try{classifEdit=await AtlasClassificacao.montar($('#ed-classif'),{disciplina:current.disciplina,dados:current.dados||{},prefixo:'ed',comDificuldade:true,medida:current.medida||null})}catch(e){$('#ed-classif').textContent='Não foi possível carregar os assuntos. A classificação fica como está.'}const d=current.dados||{};for(const id of AtlasRich.ids)rich.write(id,d[id]||'');$('#referencia').value=d.referencia||'';extrasCampo.escrever(d);$('#gabarito').value=d.gabarito||'';tagsEdit.set(d.tags||[]);$('#edit-error').hidden=true;$('#item-content').hidden=true;const f=$('#edit-form');f.hidden=false;$('#details').scrollIntoView({behavior:'smooth',block:'start'})});
+$('#fix-item').addEventListener('click',async()=>{if(!current)return;esconderForms();classifEdit=null;try{classifEdit=await AtlasClassificacao.montar($('#ed-classif'),{disciplina:current.disciplina,dados:current.dados||{},prefixo:'ed',medida:current.medida||null})}catch(e){$('#ed-classif').textContent='Não foi possível carregar os assuntos. A classificação fica como está.'}const d=current.dados||{};for(const id of AtlasRich.ids)rich.write(id,d[id]||'');$('#referencia').value=d.referencia||'';extrasCampo.escrever(d);$('#gabarito').value=d.gabarito||'';tagsEdit.set(d.tags||[]);$('#edit-error').hidden=true;$('#item-content').hidden=true;const f=$('#edit-form');f.hidden=false;$('#details').scrollIntoView({behavior:'smooth',block:'start'})});
 $('#cancel-edit').addEventListener('click',()=>{limparAvisoEdicao();$('#edit-form').hidden=true;$('#item-content').hidden=false});
 /* Dois jeitos de salvar (28/11/2026): sem mudar a situação, ou aprovar (a questão volta ao banco como aprovada). */
 let aprovarAoSalvar=false;
@@ -415,7 +415,7 @@ $('#edit-form').addEventListener('submit',async e=>{e.preventDefault();const apr
      O Bloom e a dificuldade sozinhos não contam: o Bloom já chega marcado (15/12/2026) e a dificuldade pode ter vindo da
      medida dos alunos. Contando a dificuldade, 2.094 questões em análise não salvavam nem sem mudar a situação (16/12/2026). */
   const jaClassificada=!!(current.dados&&current.dados.assunto);
-  if(classifEdit&&(aprovar||jaClassificada)){const falta=classifEdit.faltando();if(falta){err.textContent=falta;err.hidden=false;return}}
+  if(classifEdit&&(aprovar||jaClassificada)){const falta=classifEdit.faltando({semExigirSubtema:!aprovar});if(falta){err.textContent=falta;err.hidden=false;return}}
   const dados={...(current.dados||{})};for(const id of AtlasRich.ids)dados[id]=rich.valid(id)?rich.read(id):'';dados.referencia=$('#referencia').value.trim();dados.gabarito=$('#gabarito').value;dados.tags=tagsEdit.get();Object.assign(dados,extrasCampo.ler());if(classifEdit)Object.assign(dados,classifEdit.ler());
   btn.disabled=true;err.hidden=true;
   try{const r=await api('/api/adm/itens/'+encodeURIComponent(current.codigo),{method:'PUT',body:{dados,versao:current.versao_atual,aprovar,conserto_id:current.pendente?current.pendente.id:null}});

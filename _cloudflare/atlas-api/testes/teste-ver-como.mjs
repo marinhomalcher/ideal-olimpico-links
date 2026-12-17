@@ -232,8 +232,8 @@ await page.goto(ORIGEM + '/supervisor-selecoes.html?id=' + rasc); await page.wai
 const q0 = await page.textContent('#qtd');
 l = await trava(['#add', '#enviar', '#excluir', '#sel-serie']); await page.evaluate(() => document.activeElement.blur()); await page.keyboard.press('a'); await page.waitForTimeout(100);
 ok('Montar prova: adicionar, finalizar, excluir e o atalho A travados', l.length === 0 && (await page.textContent('#qtd')) === q0 && await page.isHidden('#excluir-confirm'), l);
-await page.click('#nav-prox'); await page.selectOption('#f-dificuldade', 'Média'); await page.waitForTimeout(400);
-ok('Montar prova: navegar e filtrar funcionam', (await page.inputValue('#f-dificuldade')) === 'Média' && (await page.inputValue('#nav-num')) !== '');
+await page.click('#nav-prox'); await page.selectOption('#f-bloom', 'Aplicar'); await page.waitForTimeout(400);
+ok('Montar prova: navegar e filtrar funcionam', (await page.inputValue('#f-bloom')) === 'Aplicar' && (await page.inputValue('#nav-num')) !== '');
 await page.screenshot({ path: S + 'vc-5-prova.png' });
 
 // Redação
