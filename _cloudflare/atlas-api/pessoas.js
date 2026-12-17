@@ -44,7 +44,7 @@ export async function listarPessoas(env) {
 export function limparCargaHoraria(v) {
   if (v === null || v === undefined || String(v).trim() === '') return null;
   const n = Number(String(v).trim().replace(',', '.'));
-  if (!Number.isInteger(n) || n < 1 || n > 80) erro(400, 'CH: informe o número de aulas por semana (inteiro de 1 a 80) ou deixe em branco.');
+  if (!Number.isInteger(n) || n < 0 || n > 80) erro(400, 'CH: informe o número de aulas por semana (inteiro de 0 a 80) ou deixe em branco.');
   return n;
 }
 

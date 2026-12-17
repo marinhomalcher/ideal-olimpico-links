@@ -59,7 +59,7 @@ function lerLinha(l, n, h, atual) {
   if (l.ch !== undefined && l.ch !== null) {
     const t = String(l.ch).trim();
     const n = t === '' ? null : Number(t.replace(',', '.'));
-    if (n !== null && (!Number.isInteger(n) || n < 1 || n > 80)) falha('CH: informe o número de aulas por semana (inteiro de 1 a 80) ou deixe em branco.');
+    if (n !== null && (!Number.isInteger(n) || n < 0 || n > 80)) falha('CH: informe o número de aulas por semana (inteiro de 0 a 80) ou deixe em branco.');
     else p.ch = n;
   }
   return { p, problemas };
