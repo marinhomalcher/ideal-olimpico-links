@@ -2338,10 +2338,21 @@ async function rotasAdmItens(request, env, path, sessao) {
     const disciplina = limparDisciplina(body.disciplina);
     if (item.disciplina !== SEM_DISCIPLINA || item.situacao !== 'analise') throw new HttpError(409, 'Esta questão já tem disciplina.');
     if ((await disciplinasRecusadas(env, item.id)).includes(disciplina)) throw new HttpError(409, disciplina + ' já devolveu esta questão (não é da disciplina). Escolha outra.');
+    // 17/12/2026: a questão devolvida vai para a disciplina nova sem o assunto da antiga (e o que depende dele).
+    const atual = JSON.parse((await env.DB.prepare('SELECT dados FROM item_versoes WHERE item_id = ? AND versao = ?').bind(item.id, item.versao_atual).first()).dados);
+    const daDisciplina = ['assunto', 'subtema', 'nivel4', 'nivel5', 'competencia', 'habilidade'].filter(k => atual[k]);
+    const nova = item.versao_atual + (daDisciplina.length ? 1 : 0);
     const alterado = await env.DB.prepare(
-      "UPDATE itens SET disciplina = ?, assinatura = NULL, suspeita_id = NULL, suspeita = NULL, atualizado_em = strftime('%Y-%m-%dT%H:%M:%SZ','now') WHERE id = ? AND disciplina = ? AND situacao = 'analise' RETURNING id"
-    ).bind(disciplina, item.id, SEM_DISCIPLINA).first();
+      "UPDATE itens SET disciplina = ?, assinatura = NULL, suspeita_id = NULL, suspeita = NULL, atualizado_em = strftime('%Y-%m-%dT%H:%M:%SZ','now') WHERE id = ? AND disciplina = ? AND situacao = 'analise' AND versao_atual = ? RETURNING id"
+    ).bind(disciplina, item.id, SEM_DISCIPLINA, item.versao_atual).first();
     if (!alterado) throw new HttpError(409, 'Esta questão acabou de ser alterada.');
+    if (daDisciplina.length) {
+      for (const k of daDisciplina) atual[k] = '';
+      await env.DB.batch([   // primeiro a versão, depois o ponteiro: nunca fica apontando para versão que não existe
+        env.DB.prepare('INSERT INTO item_versoes (item_id, versao, dados, autor_id) VALUES (?, ?, ?, ?)').bind(item.id, nova, JSON.stringify(atual), await admUsuarioId(env)),
+        env.DB.prepare('UPDATE itens SET versao_atual = ? WHERE id = ? AND versao_atual = ?').bind(nova, item.id, item.versao_atual)
+      ]);
+    }
     await env.DB.prepare("INSERT INTO eventos (usuario_id, acao, item_id, detalhe) VALUES (?, 'disciplina_definida', ?, ?)")
       .bind(await admUsuarioId(env), item.id, JSON.stringify({ adm: sessao.email, codigo: item.codigo, disciplina })).run();
     return { ok: true, item: { codigo: item.codigo, disciplina } };
