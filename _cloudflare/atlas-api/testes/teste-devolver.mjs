@@ -90,8 +90,15 @@ const linha = (r.data.itens || []).find(i => i.codigo === cod[0]) || {};
 ok('ADM vê quem devolveu, a disciplina recusada e a sugestão', linha.devolvida_de === 'Geografia' && linha.devolvida_papel === 'professor' && linha.sugestao === 'Química' && JSON.stringify(linha.recusadas) === '["Geografia"]', JSON.stringify(linha));
 r = await call('/api/adm/itens/' + cod[0] + '/disciplina', { method: 'POST', token: tAdm, body: { disciplina: 'Geografia' } });
 ok('ADM não consegue mandar de volta para a disciplina que devolveu', r.status === 409 && /devolveu/.test(r.data.error || ''), r.status + ' ' + JSON.stringify(r.data));
+const vAtual = c => { const l = db.prepare('SELECT i.id, i.versao_atual v, v.dados FROM itens i JOIN item_versoes v ON v.item_id=i.id AND v.versao=i.versao_atual WHERE i.codigo=?').get(c); return { ...l, d: JSON.parse(l.dados) }; };
+// 17/12/2026: a questão chegou com assunto sugerido da disciplina antiga; ao mudar de disciplina ele sai, o resto fica
+const antes = vAtual(cod[0]);
+db.prepare("UPDATE item_versoes SET dados=json_set(dados,'$.assunto','Relevo','$.subtema','Serra','$.nivel4','X','$.bloom','Aplicar') WHERE item_id=? AND versao=?").run(antes.id, antes.v);
 r = await call('/api/adm/itens/' + cod[0] + '/disciplina', { method: 'POST', token: tAdm, body: { disciplina: 'Química' } });
 ok('ADM manda para outra disciplina', r.status === 200 && r.data.item.disciplina === 'Química', JSON.stringify(r.data));
+const depois = vAtual(cod[0]);
+ok('Na disciplina nova a questão chega sem assunto, com o Bloom e o texto guardados', depois.v === antes.v + 1 && !depois.d.assunto && !depois.d.subtema && !depois.d.nivel4 && depois.d.bloom === 'Aplicar' && depois.d.comando === antes.d.comando && depois.d.gabarito === 'B', JSON.stringify(depois.d).slice(0, 200));
+ok('A versão antiga continua no histórico', JSON.parse(db.prepare('SELECT dados FROM item_versoes WHERE item_id=? AND versao=?').get(antes.id, antes.v).dados).assunto === 'Relevo');
 
 // supervisor de Química devolve também: as duas ficam recusadas
 r = await call('/api/supervisor/itens/' + cod[0] + '/devolver-adm', { method: 'POST', token: tSupQ, body: { versao: db.prepare('SELECT versao_atual v FROM itens WHERE codigo=?').get(cod[0]).v, sugestao: 'Biologia' } });
