@@ -30,7 +30,8 @@ const { gerarCadernoDocx } = await import(pathToFileURL(REPO + '_cloudflare/atla
 const { inflateRawSync } = require('node:zlib');
 const bloco = (tipo, dados) => { const b = Buffer.alloc(12 + dados.length); b.writeUInt32BE(dados.length, 0); b.write(tipo, 4, 'latin1'); dados.copy(b, 8); return b; };
 const ihdr = Buffer.alloc(13); ihdr.writeUInt32BE(1500, 0); ihdr.writeUInt32BE(750, 4);
-const larguraNoWord = async extra => {
+const larguraNoWord = async (extra, lados = [1500, 750]) => {
+  ihdr.writeUInt32BE(lados[0], 0); ihdr.writeUInt32BE(lados[1], 4);
   const png = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 13, 10, 26, 10]), bloco('IHDR', ihdr), ...extra, bloco('IDAT', Buffer.alloc(4))]);
   const z = Buffer.from(await gerarCadernoDocx({ serie: 1, tipo: 'REG', bimestre: 1, modalidade: 'PART', ano: 2026, aplicacao: '2026-12-16' },
     [{ disciplina: 'Física', itens: [{ codigo: 'X1', dados: { 'texto-base': '<img src="atlas:img/' + 'a'.repeat(32) + '">', comando: 'c' } }] }], async () => new Uint8Array(png)));
@@ -42,6 +43,8 @@ const larguraNoWord = async extra => {
   }
 };
 const marcada = await larguraNoWord([bloco('tEXt', Buffer.from('atlas-largura\0' + '300', 'latin1'))]), comum = await larguraNoWord([]);
+const emPe = await larguraNoWord([], [1600, 2400]), emPeAntiga = await larguraNoWord([], [800, 1200]);
+ok('Word: imagem em pé de 2400 px sai do mesmo tamanho da de 1200 px (cabe na página)', Math.abs(emPe - emPeAntiga) < 0.05 && emPe * 1.5 < 21, emPe + ' / ' + emPeAntiga);
 ok('Word: imagem redesenhada sai do tamanho da antiga', Math.abs(marcada - 5.08) < 0.05 && Math.abs(comum - 17) < 0.05, marcada + ' / ' + comum);
 
 // tela: página mínima com o editor do ATLAS
