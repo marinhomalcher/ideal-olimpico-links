@@ -1,5 +1,5 @@
 // Formulário de envio sem classificação (ADM e digitador): só disciplina + conteúdo.
-// A classificação (assunto, subtema, Bloom, dificuldade) fica com o Supervisor da disciplina.
+// A classificação (assunto, subtema, Bloom) fica com o Supervisor da disciplina.
 window.AtlasEnvioSimples = (function () {
   const DISCIPLINAS = ['Artes', 'Biologia', 'Educação Física', 'Filosofia', 'Física', 'Geografia', 'História', 'Inglês', 'Literatura', 'Matemática', 'Português', 'Química', 'Sociologia'];
   const CSS = `
@@ -35,7 +35,7 @@ window.AtlasEnvioSimples = (function () {
   const HTML = `
 <div id="es-ok" class="ok-box" role="status" hidden></div>
 <form id="es-form" novalidate>
-<section class="panel"><h2>1. Disciplina</h2><p class="description">Escolha só a disciplina. Assunto, subtema, nível cognitivo, dificuldade e tags são definidos depois pelo Supervisor da disciplina. A questão entra no banco como <strong>Acervo Ideal</strong> (prova antiga da escola).</p><div class="grid">
+<section class="panel"><h2>1. Disciplina</h2><p class="description">Escolha só a disciplina. Assunto, subtema, nível cognitivo e tags são definidos depois pelo Supervisor da disciplina. A questão entra no banco como <strong>Acervo Ideal</strong> (prova antiga da escola).</p><div class="grid">
 <div><label for="es-disciplina">Disciplina</label><select id="es-disciplina"><option value="">Selecione a disciplina</option>${DISCIPLINAS.map(d => `<option>${d}</option>`).join('')}</select></div>
 <div><label for="es-etapa">Etapa</label><select id="es-etapa"><option value="em">Ensino Médio</option><option value="ef2">Ensino Fundamental II</option></select></div>
 <div id="es-ano-row" hidden><label for="es-ano">Ano de referência</label><select id="es-ano"><option value="">Selecione</option><option>6º ano</option><option>7º ano</option><option>8º ano</option><option>9º ano</option></select></div>

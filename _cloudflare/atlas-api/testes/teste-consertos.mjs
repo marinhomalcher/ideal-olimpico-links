@@ -141,11 +141,11 @@ ok('ADM busca qualquer questão pelo código', r.status===200 && r.data.item.cod
 r=await call('/api/adm/itens/'+cV,{method:'PUT',token:tAdm,body:{dados:{...dados,comando:'Comando ajustado pelo ADM'},versao:1}});
 ok('ADM edita questão aguardando ajuste sem mudar a situação', r.status===200 && r.data.item.situacao==='ajustes' && r.data.item.versao===2 && db.prepare('SELECT situacao s FROM itens WHERE codigo=?').get(cV).s==='ajustes', JSON.stringify(r.data));
 const cX=await novo();
-r=await call('/api/adm/itens/'+cX,{method:'PUT',token:tAdm,body:{dados:{...dados,tags:[]},versao:1,aprovar:true}});
-ok('Salvar e aprovar exige 1 tag', r.status===409 && /1 tag/.test(r.data.error) && db.prepare('SELECT situacao s FROM itens WHERE codigo=?').get(cX).s==='analise', r.data.error);
+r=await call('/api/adm/itens/'+cX,{method:'PUT',token:tAdm,body:{dados:{...dados,assunto:''},versao:1,aprovar:true}});
+ok('Salvar e aprovar exige o assunto', r.status>=400 && /assunto/.test(r.data.error) && db.prepare('SELECT situacao s FROM itens WHERE codigo=?').get(cX).s==='analise', r.data.error);
 r=await call('/api/adm/itens/'+cX,{method:'PUT',token:tAdm,body:{dados:{...dados,bloom:''},versao:1,aprovar:true}});
 ok('Sem a classificação completa não salva nem aprova', r.status>=400 && db.prepare('SELECT situacao s FROM itens WHERE codigo=?').get(cX).s==='analise', r.data.error);
-n0=mails.length; r=await call('/api/adm/itens/'+cX,{method:'PUT',token:tAdm,body:{dados:{...dados,tags:['romantismo','poesia']},versao:1,aprovar:true}}); await espera();
+n0=mails.length; r=await call('/api/adm/itens/'+cX,{method:'PUT',token:tAdm,body:{dados:{...dados,tags:[]},versao:1,aprovar:true}}); await espera();
 const xFinal=r.data?.item?.codigo;
 ok('Salvar e aprovar: questão em análise fica aprovada, com código definitivo', r.status===200 && r.data.item.situacao==='aprovado' && db.prepare('SELECT situacao s FROM itens WHERE codigo=?').get(xFinal)?.s==='aprovado' && xFinal[0]!=='X', JSON.stringify(r.data));
 ok('A aprovação do ADM fica no histórico e o professor é avisado', db.prepare("SELECT COUNT(*) n FROM revisoes r JOIN itens i ON i.id=r.item_id WHERE i.codigo=? AND r.decisao='aprovar' AND r.motivo='Aprovada pela Administração'").get(xFinal).n===1 && mails.length===n0+1 && /aprovada/.test(mails.at(-1).assunto||mails.at(-1).subject||JSON.stringify(mails.at(-1))));
@@ -225,12 +225,12 @@ ok('Tela ADM: pedido pendente listado', (await page.textContent('#fix-list')).in
 await page.waitForFunction(()=>document.querySelector('#pend-n').textContent==='1'&&!document.querySelector('#pend-n').hidden);ok('Tela ADM: aba Pendências mostra a contagem', true);
 await page.click('#tab-pend');await page.locator('#fix-list tr',{hasText:cA}).locator('button').click();await page.waitForFunction(c=>(document.querySelector('#details:not([aria-busy]) #det-title')||{textContent:''}).textContent.includes(c)&&!document.querySelector('#fix-pending').hidden,cA).catch(()=>{});
 ok('Tela ADM: abre a questão com o pedido em destaque', await page.isVisible('#fix-pending') && (await page.textContent('#fix-item'))==='Fazer o conserto');
-await page.click('#fix-item');await page.waitForSelector('#edit-form:not([hidden])');await page.waitForSelector('#ed-dificuldade option:nth-child(3)',{state:'attached'});await page.selectOption('#ed-dificuldade','Difícil');
+await page.click('#fix-item');await page.waitForSelector('#edit-form:not([hidden])');await page.waitForSelector('#ed-bloom option:nth-child(3)',{state:'attached'});
 await page.evaluate(()=>document.querySelector('#comando').replaceChildren());await paste('#comando','Comando, com vírgula');
 await page.click('#save-edit');await page.waitForFunction(()=>document.querySelector('#app-status').textContent.includes('versão 4'));
 ok('Tela ADM: conserto salvo, pedido feito, lista vazia', (await page.textContent('#fix-list')).includes('Nenhum pedido') && db.prepare("SELECT COUNT(*) n FROM consertos WHERE situacao='pendente'").get().n===0);
 const d4=JSON.parse(db.prepare('SELECT v.dados FROM item_versoes v JOIN itens i ON i.id=v.item_id WHERE i.codigo=? AND v.versao=4').get(cA).dados);
-ok('ADM pode mudar a dificuldade no conserto', d4.dificuldade==='Difícil', d4.dificuldade);
+ok('Conserto: sem medida, a dificuldade fica vazia (16/12/2026)', d4.dificuldade==='', d4.dificuldade);
 ok('Conserto gravado preservando o resto', d4.comando.includes('vírgula') && d4['alt-c']==='C consertada' && d4.assunto==='Romantismo');
 // busca + desfazer descarte
 await page.fill('#f-q',cVelha.toLowerCase());await page.waitForFunction(c=>(document.querySelector('#details:not([aria-busy]) #det-title')||{textContent:''}).textContent.includes(c),cVelha);

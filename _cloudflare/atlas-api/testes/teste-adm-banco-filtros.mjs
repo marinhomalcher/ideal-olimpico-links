@@ -116,7 +116,7 @@ ok('A tela tem "Escolha a disciplina" e o filtro de subtema', html.includes('<op
 ok('Assunto e subtema nascem desligados e dependem do anterior', html.includes('id="f-assunto" aria-label="Assunto" disabled') && html.includes('id="f-subtema" aria-label="Subtema" disabled') && html.includes("DEPENDENTES={disciplina:['#f-professor','#f-assunto','#f-subtema'],assunto:['#f-subtema']}"));
 // Questão do acervo sem classificação: o ADM corrige e salva sem classificar; para aprovar continua exigindo (02/12/2026)
 ok('Editar: a classificação só é exigida para aprovar ou quando a questão já era classificada',
-  html.includes("if(classifEdit&&(aprovar||jaClassificada)){const falta=classifEdit.faltando()") &&
+  html.includes("if(classifEdit&&(aprovar||jaClassificada)){const falta=classifEdit.faltando({semExigirSubtema:!aprovar})") &&
   html.includes('const jaClassificada=!!(current.dados&&current.dados.assunto);'));
 
 for (const x of results) console.log(x.join(' | '));

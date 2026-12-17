@@ -1,4 +1,4 @@
-// Campos de classificação (assunto, subtema, detalhamentos, Bloom e, opcionalmente, dificuldade)
+// Campos de classificação (assunto, subtema, detalhamentos e Bloom; a dificuldade só aparece depois de medida)
 // para as telas de edição do Supervisor e da Administração. Usa o mesmo catálogo da tela do Professor.
 (function () {
   let catalogoPromessa = null;
@@ -68,7 +68,6 @@
     for (const s of caixa.querySelectorAll('select[data-obrig]')) { s.classList.toggle('atlas-vazio', !s.value && !s.disabled); s.classList.toggle('atlas-ok', !!s.value); }
   }
   const BLOOM = ['Lembrar', 'Compreender', 'Aplicar', 'Analisar', 'Avaliar'];
-  const DIFICULDADE = ['Fácil', 'Média', 'Difícil'];
   const filhos = n => (n && typeof n === 'object' ? Object.keys(n) : []);
   function estilo() {
     if (document.getElementById('atlas-classif-css')) return;
@@ -91,7 +90,7 @@
       '.atlas-medida .am-barra i{position:absolute;top:-6px;width:5px;height:24px;margin-left:-2.5px;background:#30282b;border-radius:3px;box-shadow:0 0 0 2px #fff}' +
       '.atlas-medida .am-escala{position:relative;height:18px;font-size:12px;color:#5b5053;font-weight:600}.atlas-medida .am-escala span{position:absolute;transform:translateX(-50%)}' +
       '.atlas-medida p{margin:6px 0 0;font-size:13.5px;color:#30443a}' +
-      '.atlas-medida .am-nota{font-size:12.5px;color:#6b5f62}.atlas-palpite{grid-column:1/-1;font-size:12.5px;color:#70676b;margin:4px 0 0}';
+      '.atlas-medida .am-nota{font-size:12.5px;color:#6b5f62}';
     document.head.append(css);
   }
   // Monta os campos dentro de "caixa". Devolve { ler(), faltando() }.
@@ -134,7 +133,7 @@
     box.append(el('p', 'am-nota', inep ? 'Não pode ser mudada aqui: vem dos parâmetros oficiais do INEP.' : 'Não pode ser mudada aqui: vem das respostas dos alunos e é refeita a cada nova aplicação.'));
     return box;
   }
-  async function montar(caixa, { disciplina, dados = {}, comDificuldade = false, prefixo = 'cl', medida = null }) {
+  async function montar(caixa, { disciplina, dados = {}, prefixo = 'cl', medida = null }) {
     estilo();
     const catalogo = await carregar();
     const arvore = catalogo[disciplina] || {};
@@ -149,9 +148,8 @@
       '<div data-linha="habilidade"><label for="' + id('habilidade') + '">Habilidade (Matriz do ENEM)' + OP + '</label><select class="atlas-opc" id="' + id('habilidade') + '"></select></div>' +
       '<div data-linha="nivel4"><label for="' + id('nivel4') + '">Detalhamento do subtema</label><select id="' + id('nivel4') + '"></select></div>' +
       '<div data-linha="nivel5"><label for="' + id('nivel5') + '">Detalhamento adicional</label><select id="' + id('nivel5') + '"></select></div>' +
-      '<div class="atlas-col1"><label for="' + id('bloom') + '">Nível cognitivo (Bloom)' + OB + '</label><select data-obrig id="' + id('bloom') + '"></select></div>' +
-      (comDificuldade && !medida ? '<div><label for="' + id('dificuldade') + '">Dificuldade prevista' + OB + '</label><select data-obrig id="' + id('dificuldade') + '"></select></div>' +
-        '<p class="atlas-palpite">É um palpite. Depois que a questão cair em prova, o ATLAS troca pela dificuldade medida pelos alunos.</p>' : '');
+      '<div class="atlas-col1"><label for="' + id('bloom') + '">Nível cognitivo (Bloom)' + OB + '</label><select data-obrig id="' + id('bloom') + '"></select></div>';
+    // 16/12/2026: ninguém escolhe a dificuldade. A régua só aparece quando a questão já foi medida (alunos ou INEP).
     if (medida) caixa.append(quadroMedida(medida));
     const sel = n => caixa.querySelector('#' + id(n));
     // Mantém um valor antigo que não está mais no catálogo, para não apagar a classificação sem querer.
@@ -179,7 +177,6 @@
     preencher(sel('assunto'), filhos(arvore), 'Selecione o assunto', dados.assunto || '');
     niveis(dados.subtema || '', dados.nivel4 || '', dados.nivel5 || '');
     preencher(sel('bloom'), BLOOM, 'Selecione', dados.bloom || '');
-    if (comDificuldade && !medida) preencher(sel('dificuldade'), DIFICULDADE, 'Selecione', dados.dificuldade || '');
     ligarMatriz(sel('competencia'), sel('habilidade'), info, dados);
     // Sem matriz (disciplina sem área): os dois campos somem.
     if (!info && !dados.competencia && !dados.habilidade) for (const n of ['competencia', 'habilidade']) caixa.querySelector('[data-linha="' + n + '"]').hidden = true;
@@ -192,16 +189,16 @@
       ler() {
         const r = { assunto: sel('assunto').value, subtema: sel('subtema').value, nivel4: sel('nivel4').value, nivel5: sel('nivel5').value, bloom: sel('bloom').value,
           competencia: sel('competencia').value, habilidade: sel('habilidade').value };
-        if (medida) r.dificuldade = medida.dificuldade;          // o servidor também trava
-        else if (comDificuldade) r.dificuldade = sel('dificuldade').value;
+        r.dificuldade = medida ? medida.dificuldade : '';          // o servidor também trava
         return r;
       },
-      faltando() {
+      // semExigirSubtema: correção de texto ou imagem em questão antiga não obriga a completar o subtema que já faltava.
+      faltando({ semExigirSubtema = false } = {}) {
         if (!sel('assunto').value) return 'Escolha o assunto principal.';
-        // Subtema obrigatório quando o assunto mudou ou a questão já tinha subtema (questões antigas sem subtema não travam).
-        if (!sel('subtema').disabled && !sel('subtema').value && (sel('assunto').value !== (dados.assunto || '') || dados.subtema)) return 'Escolha o subtema.';
+        // Subtema sempre obrigatório quando o assunto tem subtemas (16/12/2026: o assunto pode chegar sugerido, sem subtema).
+        const mexeu = sel('assunto').value !== (dados.assunto || '') || dados.subtema;
+        if (!sel('subtema').disabled && !sel('subtema').value && (!semExigirSubtema || mexeu)) return 'Escolha o subtema.';
         if (!sel('bloom').value) return 'Escolha o nível cognitivo (Bloom).';
-        if (comDificuldade && !medida && !sel('dificuldade').value) return 'Escolha a dificuldade prevista.';
         return null;
       }
     };

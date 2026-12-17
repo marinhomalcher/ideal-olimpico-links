@@ -230,7 +230,7 @@ const tags=()=>page.evaluate(()=>{try{if(typeof tagsCampo!=='undefined'&&tagsCam
 const base2=(await call('/api/itens',{method:'POST',token:tEdi,body:{dados:Q({'texto-base':'<p>O soneto de Gregório de Matos trata da fugacidade da vida e do arrependimento do pecador diante de Deus.</p>',comando:'<p>A característica barroca mais evidente no poema é o</p>','alt-a':'cultismo exagerado','alt-b':'conflito entre fé e pecado','alt-c':'nacionalismo ufanista','alt-d':'bucolismo árcade','alt-e':'objetividade realista'})}})).data.item.codigo;
 await login('Professor','telma.paes');await page.waitForURL(/professor\.html/);await page.waitForFunction(()=>!document.querySelector('#questao-form').hidden);
 await page.selectOption('#assunto','Romantismo');{const subs=await page.$$eval('#subtema option',o=>o.map(x=>x.value).filter(Boolean));if(subs.length)await page.selectOption('#subtema',subs[0]);}
-await page.selectOption('#origem','autoral');await page.selectOption('#dificuldade','Fácil');await page.selectOption('#bloom','Lembrar');
+await page.selectOption('#origem','autoral');await page.selectOption('#bloom','Lembrar');
 await paste('#texto-base','O soneto de Gregório de Matos trata da fugacidade da vida e do arrependimento do pecador perante Deus.');
 await paste('#comando','A característica barroca mais evidente no poema é o');
 for(const [l,t] of [['a','cultismo exagerado'],['b','conflito entre fé e pecado'],['c','nacionalismo ufanista'],['d','bucolismo árcade'],['e','objetividade realista']])await paste('#alt-'+l,t);

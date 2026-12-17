@@ -103,7 +103,7 @@ const rp = await call('/api/adm/itens/' + x1, { method: 'PUT', token: tAdm, body
 ok('ADM salva a correção de uma questão do acervo sem classificação', rp.status === 200 && rp.data.item.versao === it1.versao_atual + 1, JSON.stringify(rp.data));
 ok('A referência nova ficou na versão nova e a situação não mudou', /^Disponível em: https:\/\/exemplo\.test\.\s*Acesso em: 2 set\. 2025\.$/.test(JSON.parse(linha(x1).dados).referencia) && linha(x1).situacao === 'analise', JSON.parse(linha(x1).dados).referencia);
 const rq2 = await call('/api/adm/itens/' + x1, { method: 'PUT', token: tAdm, body: { dados: JSON.parse(linha(x1).dados), versao: it1.versao_atual + 1, aprovar: true } });
-ok('Aprovar sem classificação continua recusado', rq2.status === 400 && /dificuldade/i.test((rq2.data && rq2.data.error) || ''), JSON.stringify(rq2.data));
+ok('Aprovar sem classificação continua recusado', rq2.status === 400 && /cognitivo|assunto/i.test((rq2.data && rq2.data.error) || ''), JSON.stringify(rq2.data));
 ok('A recusa não criou versão nova', (await call('/api/adm/itens/' + x1, { token: tAdm })).data.item.versao_atual === it1.versao_atual + 1);}
 // a tela sobe a imagem antes (POST /api/adm/imagens) e manda o link assinado, como o editor do professor
 async function raw(path,{token,type='image/png',bytes}={}){const headers={Origin:ORIGIN,'Content-Type':type};if(token)headers.Authorization='Bearer '+token;

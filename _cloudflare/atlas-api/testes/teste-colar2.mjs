@@ -126,7 +126,7 @@ await page.evaluate(()=>{document.getElementById('comando').textContent='Na cons
 ok('Professor: a referência do texto/imagem começa fechada, com o botão para abrir', await page.isHidden('#referencia')&&await page.isVisible('[data-ref-para="referencia"]'));
 // prévia
 await page.selectOption('#assunto','Romantismo');const subs=await page.$$eval('#subtema option',o=>o.map(x=>x.value).filter(Boolean));if(subs.length)await page.selectOption('#subtema',subs[0]);
-await page.selectOption('#origem','outros');await page.selectOption('#dificuldade','Fácil');await page.selectOption('#bloom','Analisar');await page.selectOption('#gabarito','D');
+await page.selectOption('#origem','outros');await page.selectOption('#bloom','Analisar');await page.selectOption('#gabarito','D');
 await paste('#texto-base','Uma boa ética não se baseia em regras e normas.');await page.evaluate(()=>tagsCampo.set(['argumentação','ética']));
 for(const l of 'bcde')await page.evaluate(id=>{if(!document.getElementById(id).textContent.trim())document.getElementById(id).textContent='x '+id},'alt-'+l);
 await page.click('#enviar');await page.waitForSelector('#previsao:not([hidden])');

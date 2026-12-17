@@ -1,11 +1,11 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
-<script src="atlas-endereco.js?v=20261216i"></script><script src="atlas-ver-como.js?v=20261216i"></script>
-<meta name="atlas-versao" content="20261216i"><script src="atlas-versao.js?v=20261216i" defer></script><script src="atlas-botoes.js?v=20261216i"></script>
+<script src="atlas-endereco.js?v=20261216j"></script><script src="atlas-ver-como.js?v=20261216j"></script>
+<meta name="atlas-versao" content="20261216j"><script src="atlas-versao.js?v=20261216j" defer></script><script src="atlas-botoes.js?v=20261216j"></script>
 <meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ATLAS | Minhas provas</title>
-<script src="atlas-ferias.js?v=20261216i"></script><script src="auth.js?v=20261216i"></script>
+<script src="atlas-ferias.js?v=20261216j"></script><script src="auth.js?v=20261216j"></script>
 <style>
 .question img{display:block;max-width:100%;max-height:380px;height:auto;margin:10px 0}.question table{border-collapse:collapse;margin:12px 0;max-width:100%;width:auto}.question td,.question th{border:1px solid #a99498;padding:7px 10px;min-width:64px}.question .atlas-equation{display:inline-block;vertical-align:middle;max-width:100%;overflow-x:auto}
 
@@ -118,7 +118,7 @@ body.modo-editor header{position:sticky;top:0;z-index:7}body.modo-editor main{pa
 @media(max-width:1100px){.tres{grid-template-columns:1fr}.col{position:static;max-height:none}.col-centro{order:-1}.navq .atalhos{display:none}}
 </style>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css" integrity="sha384-WwGtaC6ywCHxA5cstpj/3+xIZvTez8dq2IcBQaXRkenHZ7FVVq1ZROtURwfbtTlG" crossorigin="anonymous">
-<link rel="icon" type="image/png" href="atlas-favicon.png"><link rel="stylesheet" href="atlas-marca.css?v=20261216i"><link rel="stylesheet" href="atlas-visual.css?v=20261216i"><link rel="stylesheet" href="./institucional-a.css?v=20261214d">
+<link rel="icon" type="image/png" href="atlas-favicon.png"><link rel="stylesheet" href="atlas-marca.css?v=20261216j"><link rel="stylesheet" href="atlas-visual.css?v=20261216j"><link rel="stylesheet" href="./institucional-a.css?v=20261214d">
 </head>
 <body class="vn vn-supervisor">
 <header><div class="brand"><img class="marca-simbolo" src="simbolo-a.png" alt=""><b class="marca-nome">ATLAS</b><span class="area-marca">Banco de questões</span></div><div class="role"><a class="back-link" href="index.html">← Voltar ao início</a>Área do Supervisor <button type="button" onclick="ATLAS_SAIR()" style="margin-left:12px;border:1px solid #cbaeb2;background:#fff;color:#98151d;border-radius:8px;padding:6px 10px;cursor:pointer">Sair</button></div><img class="ideal-dir" src="ideal-50-a.png" alt="Ideal 50 anos"></header>
@@ -190,8 +190,8 @@ body.modo-editor header{position:sticky;top:0;z-index:7}body.modo-editor main{pa
 <dialog id="escolhidas-dialog" class="preview-dialog" aria-labelledby="esc-titulo"><h2 id="esc-titulo">Questões escolhidas (<span id="qtd-d">0</span>)</h2><p class="hint">Use ↑ ↓ para mudar a ordem da prova.</p><div id="escolhidas"></div><div class="modal-actions"><button type="button" class="secondary" onclick="this.closest('dialog').close()">Fechar</button></div></dialog>
 <dialog id="preview" class="preview-dialog" aria-labelledby="preview-titulo"><h2 id="preview-titulo">Questão</h2><div id="preview-corpo"></div><div class="modal-actions"><button type="button" class="secondary" onclick="this.closest('dialog').close()">Fechar</button></div></dialog>
 <script src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js" integrity="sha384-a1WQdjRj162i159OYq041X6I4K8NenkrI09LlPmiHg0YOb7CR+wJOraXwK9abpnE" crossorigin="anonymous"></script>
-<script src="atlas-editor.js?v=20261216i"></script>
-<script src="atlas-tags.js?v=20261216i"></script>
+<script src="atlas-editor.js?v=20261216j"></script>
+<script src="atlas-tags.js?v=20261216j"></script>
 <script>
 
 const originLabel={autoral:'Autoral',enem:'ENEM',outros:'Outros',adaptada:'Adaptada',acervo:'Acervo Ideal'};
@@ -293,8 +293,8 @@ function desenharResumo(){const its=escolhidas.map(c=>cacheBanco.get(c)||{});con
   if(!n){for(const id of ['#r-dif','#r-gab','#r-assuntos','#r-bloom'])$(id).innerHTML='<p class="vazio">Aparece conforme você escolhe as questões.</p>';return}
   // Dificuldade: barra com a composição + termômetro pela média (Fácil 1, Média 2, Difícil 3).
   const cont={'Fácil':0,'Média':0,'Difícil':0};let sem=0;for(const i of its){if(i.dificuldade in cont)cont[i.dificuldade]++;else sem++}
-  const com=n-sem;let h='<div class="barra-dif">'+DIFS.map(([nome,cl])=>cont[nome]?'<span class="'+cl+'" style="width:'+(cont[nome]/n*100)+'%" title="'+nome+': '+cont[nome]+'"></span>':'').join('')+(sem?'<span class="sem" style="width:'+(sem/n*100)+'%" title="Sem dificuldade: '+sem+'"></span>':'')+'</div>';
-  h+='<div class="leg">'+DIFS.map(([nome,cl])=>'<span><i class="'+cl+'"></i>'+nome+' <b>'+cont[nome]+'</b></span>').join('')+(sem?'<span><i class="sem"></i>Sem dificuldade <b>'+sem+'</b></span>':'')+'</div>';
+  const com=n-sem;let h='<div class="barra-dif">'+DIFS.map(([nome,cl])=>cont[nome]?'<span class="'+cl+'" style="width:'+(cont[nome]/n*100)+'%" title="'+nome+': '+cont[nome]+'"></span>':'').join('')+(sem?'<span class="sem" style="width:'+(sem/n*100)+'%" title="Dificuldade ainda não medida: '+sem+'"></span>':'')+'</div>';
+  h+='<div class="leg">'+DIFS.map(([nome,cl])=>'<span><i class="'+cl+'"></i>'+nome+' <b>'+cont[nome]+'</b></span>').join('')+(sem?'<span><i class="sem"></i>Ainda não medida <b>'+sem+'</b></span>':'')+'</div>';
   if(com){const m=(cont['Fácil']+cont['Média']*2+cont['Difícil']*3)/com;const txt=m<5/3?'Prova fácil':m<=7/3?'Prova equilibrada':'Prova difícil';
     h+='<div class="termo" aria-hidden="true"><b style="left:'+((m-1)/2*100).toFixed(1)+'%"></b></div><div class="termo-leg"><span>Fácil</span><span>Equilibrada</span><span>Difícil</span></div><p class="termo-txt" id="termo-txt">'+txt+'</p>'}
   $('#r-dif').innerHTML=h;
@@ -325,7 +325,7 @@ function atualizarAcao(){const add=$('#add'),st=$('#q-status');const c=nav[pos],
   add.textContent=na?(i.grupo?'Remover o grupo da prova':'Remover da prova'):(i.grupo?'+ Adicionar o grupo ('+nG+' questões)':'+ Adicionar questão');
   st.className=na?'na-prova':'';st.textContent=na?'✓ Esta questão já está na prova (nº '+(escolhidas.indexOf(c)+1)+').':''}
 function medidaTexto(m){if(!m)return null;const r=Number(m.discriminacao);if(m.escala==='inep')return{dif:m.dificuldade+' 🔒 medida pelo INEP (≈ '+Math.round(Number(m.pontos)||0)+' pontos no ENEM)',acerto:'questão do ENEM',disc:'',origem:m.origem||''};return{dif:m.dificuldade+' 🔒 medida pelos alunos',acerto:Math.round(100*(Number(m.acerto)||0))+'% ('+m.alunos+(m.alunos===1?' aluno':' alunos')+')',disc:Number.isFinite(r)&&m.discriminacao!==null?(r<0?'negativa — rever gabarito':r<0.2?'fraca':r<0.3?'razoável':'boa'):'',origem:m.origem||''}}
-function dadosHTML(i,medida){const mt=medidaTexto(medida);const linhasD=[['Assunto',i.assunto],['Subtema',i.subtema],['Dificuldade',mt?mt.dif:(i.dificuldade?i.dificuldade+' (prevista)':'')],['Bloom',i.bloom],['Origem',originLabel[i.origem]||i.origem],['Fonte',i.fonte]].filter(([,v])=>v);
+function dadosHTML(i,medida){const mt=medidaTexto(medida);const linhasD=[['Assunto',i.assunto],['Subtema',i.subtema],['Dificuldade',mt?mt.dif:''],['Bloom',i.bloom],['Origem',originLabel[i.origem]||i.origem],['Fonte',i.fonte]].filter(([,v])=>v);
   linhasD.push(['Acertos (%)', mt?mt.acerto:(medida===undefined?'…':'ainda não medido')]);if(mt&&mt.disc)linhasD.push(['Discriminação',mt.disc]);
   let h='<dl class="dados">'+linhasD.map(([n,v])=>'<dt>'+escapeHTML(n)+'</dt><dd>'+escapeHTML(v)+'</dd>').join('')+'</dl>';
   if(i.tags&&i.tags.length)h+='<div class="qtags" style="margin-top:8px">'+AtlasTags.html(i.tags,escapeHTML)+'</div>';
@@ -339,7 +339,7 @@ async function mostrar(){const corpo=$('#q-corpo'),dados=$('#q-dados');const n=n
   const c=nav[pos],i=cacheBanco.get(c)||{codigo:c};const minha=++vez;
   const pintarDados=medida=>{dados.innerHTML=dadosHTML(i,medida);dados.querySelectorAll('.atlas-tag-view').forEach(t=>{t.style.cursor='pointer';t.title='Buscar questões com esta tag';t.addEventListener('click',()=>{$('#f-q').value=t.textContent.replace(/^#/,'');buscar()})})};
   pintarDados(undefined);
-  const cab='<div class="q-cab"><span class="cod">'+escapeHTML(c)+'</span><span class="dif '+difClasse(i.dificuldade)+'">'+escapeHTML(i.dificuldade||'Sem dificuldade')+'</span>'+(i.bloom?'<span class="tag">'+escapeHTML(i.bloom)+'</span>':'')+((i.origem==='outros'&&i.fonte)||originLabel[i.origem]?'<span class="tag">'+escapeHTML(i.origem==='outros'&&i.fonte?i.fonte:originLabel[i.origem])+'</span>':'')+'</div>'+
+  const cab='<div class="q-cab"><span class="cod">'+escapeHTML(c)+'</span><span class="dif '+difClasse(i.dificuldade)+'">'+escapeHTML(i.dificuldade||'Dificuldade ainda não medida')+'</span>'+(i.bloom?'<span class="tag">'+escapeHTML(i.bloom)+'</span>':'')+((i.origem==='outros'&&i.fonte)||originLabel[i.origem]?'<span class="tag">'+escapeHTML(i.origem==='outros'&&i.fonte?i.fonte:originLabel[i.origem])+'</span>':'')+'</div>'+
     '<div class="q-assunto">'+escapeHTML(i.assunto||'')+(i.subtema?' › '+escapeHTML(i.subtema):'')+'</div>'+
     (i.grupo?'<div class="q-grupo">Grupo '+escapeHTML(i.grupo.codigo)+' — questão '+(membrosDoGrupo(i).indexOf(c)+1)+' de '+membrosDoGrupo(i).length+'. As questões do grupo usam o mesmo texto-base e entram juntas na prova.</div>':'');
   corpo.innerHTML=cab+'<div class="empty">Carregando a questão…</div>';
@@ -386,7 +386,7 @@ for(const id of ['#f-dificuldade','#f-bloom'])$(id).addEventListener('change',bu
 let tq;$('#f-q').addEventListener('input',()=>{clearTimeout(tq);tq=setTimeout(buscar,400)});
 async function verQuestao(codigo){let item;try{item=await carregarCompleto(codigo)}catch(e){msg(e.message,true);return}
   const d=item.dados||{};$('#preview-titulo').textContent='Questão '+item.codigo;
-  const meta=[['Autor (código)',item.autor],['Assunto',d.assunto],['Subtema',d.subtema],['Dificuldade prevista',d.dificuldade],['Origem',originLabel[d.origem]||d.origem],['Fonte',d.fonte],['Bloom',d.bloom]].filter(([,v])=>v);
+  const meta=[['Autor (código)',item.autor],['Assunto',d.assunto],['Subtema',d.subtema],['Origem',originLabel[d.origem]||d.origem],['Fonte',d.fonte],['Bloom',d.bloom]].filter(([,v])=>v);
   $('#preview-corpo').innerHTML='<div class="meta">'+meta.map(([n,v])=>'<p><strong>'+escapeHTML(n)+'</strong>'+escapeHTML(v)+'</p>').join('')+'</div>'+questaoHTML(d);$('#preview').showModal()}
 function desenharLeitura(){const box=$('#leitura');box.replaceChildren();if(!atual.itens.length){box.innerHTML='<div class="empty">Seleção vazia.</div>';return}
   atual.itens.forEach((i,k)=>box.append(cartao(i,{ordem:k+1,botoes:[]})))}

@@ -264,7 +264,7 @@ await irPara(q4);await page.click('#add');await page.waitForFunction(()=>documen
 ok('Tela Sup: adicionada aparece como já na prova', (await page.textContent('#q-status')).includes('já está na prova') && (await page.textContent('#add'))==='Remover da prova');
 await irPara(q3);await page.click('#q-corpo');await page.keyboard.press('a');await page.waitForFunction(()=>document.querySelector('#qtd').textContent==='2'&&document.querySelector('#savestate').textContent==='Salvo');
 ok('Tela Sup: tecla A adiciona', true);
-ok('Tela Sup: resumo com termômetro, gabarito e assuntos', !!(await page.$('#termo-txt')) && (await page.$$('#gab-bars > div')).length===5 && (await page.textContent('#r-assuntos')).length>3);
+ok('Tela Sup: sem medida, o resumo mostra "Ainda não medida" no lugar do termômetro; gabarito e assuntos', !(await page.$('#termo-txt')) && (await page.textContent('#r-dif')).includes('Ainda não medida') && (await page.$$('#gab-bars > div')).length===5 && (await page.textContent('#r-assuntos')).length>3);
 ok('Tela Sup: resposta e resolução abaixo da questão', (await page.textContent('#q-corpo .resolucao')).includes('Gabarito:'));
 await page.click('#ver-escolhidas');await page.waitForSelector('#escolhidas-dialog[open]');
 await page.locator('#escolhidas .qcard',{hasText:q3}).getByText('↑').click();
