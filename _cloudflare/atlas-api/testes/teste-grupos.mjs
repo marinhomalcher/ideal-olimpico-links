@@ -191,7 +191,7 @@ await page.check('input[name="modo"][value="grupo"]');
 await page.waitForTimeout(500);await page.locator('.modo-cadastro').screenshot({path:S+'modo.png'});
 ok('Tela: modo grupo mostra o painel e muda os textos', await page.isVisible('#grupo-painel') && (await page.textContent('#enviar'))==='Enviar grupo');
 async function preencherQ(cmd,gab){await page.selectOption('#assunto','Romantismo');const subs=await page.$$eval('#subtema option',o=>o.map(x=>x.value).filter(Boolean));if(subs.length)await page.selectOption('#subtema',subs[0]);
-  await page.selectOption('#origem','autoral');await page.selectOption('#dificuldade','Fácil');await page.selectOption('#bloom','Lembrar');await paste('#comando',cmd);for(const l of 'abcde')await paste('#alt-'+l,cmd+' opção '+l);await page.selectOption('#gabarito',gab)}
+  await page.selectOption('#origem','autoral');await page.selectOption('#bloom','Lembrar');await paste('#comando',cmd);for(const l of 'abcde')await paste('#alt-'+l,cmd+' opção '+l);await page.selectOption('#gabarito',gab)}
 await preencherQ('Pergunta um do poema','A');
 await page.evaluate(()=>{try{if(typeof tagsCampo!=='undefined'&&tagsCampo.get().length<2)tagsCampo.set(['teste','ui'])}catch{}});await page.click('#grupo-adicionar');
 ok('Tela: sem texto-base, não adiciona ao grupo', (await page.textContent('#status')).includes('texto-base é obrigatório') && (await page.textContent('#grupo-qtd'))==='(0)');

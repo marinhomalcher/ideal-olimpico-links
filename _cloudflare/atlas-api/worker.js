@@ -880,7 +880,8 @@ function validarDados(input, opcoes = {}) {
   if (!['autoral', 'enem', 'outros', 'acervo'].includes(d.origem)) throw new HttpError(400, 'Escolha a origem da questão.');
   // Questões enviadas pelo ADM ou pelo digitador chegam sem classificação: o Supervisor classifica.
   const semClassificacao = opcoes.importacao === true;
-  if (!(semClassificacao && !d.dificuldade) && !['Fácil', 'Média', 'Difícil'].includes(d.dificuldade)) throw new HttpError(400, 'Escolha a dificuldade prevista.');
+  // 16/12/2026 (Marinho): ninguém escolhe mais a dificuldade. Ela só existe depois de medida (alunos ou INEP); até lá fica vazia.
+  if (d.dificuldade && !['Fácil', 'Média', 'Difícil'].includes(d.dificuldade)) throw new HttpError(400, 'Dificuldade inválida.');
   if (!(semClassificacao && !d.bloom) && !['Lembrar', 'Compreender', 'Aplicar', 'Analisar', 'Avaliar'].includes(d.bloom)) throw new HttpError(400, 'Escolha o nível cognitivo.');
   if (!semClassificacao && !d.assunto) throw new HttpError(400, 'Escolha o assunto principal.');
   // Competência e habilidade da Matriz do ENEM (12/12/2026): opcionais; quando vêm, no formato C1..C9 e H1..H30.
@@ -957,7 +958,7 @@ async function validarDadosComImagens(env, input, opcoes = {}) {
   return validarDados(input, opcoes);
 }
 function classificacaoCompleta(d) {
-  return !!(d && d.assunto && d.bloom && d.dificuldade);
+  return !!(d && d.assunto && d.bloom);   // dificuldade e tags deixaram de ser exigidas em 16/12/2026
 }
 function idImagemNovo() {
   const b = new Uint8Array(16); crypto.getRandomValues(b);
@@ -1054,11 +1055,19 @@ async function usuarioDaSessao(request, env) {
 // Suspeita de repetida que ainda vale: a outra questão não foi descartada e a dupla não foi marcada como "não é repetida".
 const SQL_SUSPEITA_VALE = "(i.suspeita_id IS NOT NULL AND EXISTS (SELECT 1 FROM itens rr WHERE rr.id = i.suspeita_id AND rr.situacao <> 'descartado') " +
   "AND NOT EXISTS (SELECT 1 FROM repetidas_ignoradas ig WHERE ig.a_id = min(i.id, i.suspeita_id) AND ig.b_id = max(i.id, i.suspeita_id)))";
+/* 16/12/2026: assunto sugerido automaticamente (evento 'assunto_sugerido'). O detalhe do evento traz a versão gravada com a
+   sugestão. Enquanto nenhum professor ou supervisor salvar uma versão depois dela, a questão ainda vai ao professor e conta
+   como "classificar". Correção do ADM (imagem, texto) não confirma nem desfaz a confirmação. */
+const SQL_SUGESTAO_PENDENTE = "EXISTS (SELECT 1 FROM eventos es WHERE es.item_id = i.id AND es.acao = 'assunto_sugerido' " +
+  "AND NOT EXISTS (SELECT 1 FROM item_versoes vs JOIN usuarios us ON us.id = vs.autor_id WHERE vs.item_id = i.id " +
+  "AND vs.versao > COALESCE(json_extract(es.detalhe, '$.versao'), 0) AND us.papel IN ('professor', 'supervisor') AND COALESCE(us.digitador, 0) = 0))";
+/* A dificuldade só aparece quando foi medida; palpite antigo de professor, ainda guardado na questão, não é mostrado. */
+const SQL_DIFICULDADE_MEDIDA = "(SELECT mm.dificuldade FROM item_medidas mm WHERE mm.item_id = i.id AND mm.dificuldade = json_extract(v.dados, '$.dificuldade'))";
 const SQL_RESUMO_ITEM =
   'SELECT i.id, i.codigo, i.disciplina, i.situacao, i.versao_atual, i.criado_em, i.atualizado_em, i.grupo_id, i.ordem_grupo, (SELECT gg.codigo FROM grupos gg WHERE gg.id = i.grupo_id) AS grupo_codigo, ' +
   'u.nome AS autor, json_extract(v.dados, \'$.assunto\') AS assunto, json_extract(v.dados, \'$.tags\') AS tags, (v.autor_id <> i.autor_id AND ue.papel = \'supervisor\') AS editada_supervisor, (v.autor_id <> i.autor_id AND ue.papel = \'adm\') AS corrigida_adm, ' +
   '(SELECT r.motivo FROM revisoes r WHERE r.item_id = i.id ORDER BY r.id DESC LIMIT 1) AS ultimo_motivo, ' +
-  '(COALESCE(json_extract(v.dados, \'$.assunto\'), \'\') = \'\' OR COALESCE(json_extract(v.dados, \'$.bloom\'), \'\') = \'\' OR COALESCE(json_extract(v.dados, \'$.dificuldade\'), \'\') = \'\' OR ((u.papel = \'adm\' OR u.digitador = 1) AND json_array_length(COALESCE(json_extract(v.dados, \'$.tags\'), \'[]\')) < 1)) AS classificar, ' +
+  '(COALESCE(json_extract(v.dados, \'$.assunto\'), \'\') = \'\' OR COALESCE(json_extract(v.dados, \'$.bloom\'), \'\') = \'\' OR ' + SQL_SUGESTAO_PENDENTE + ') AS classificar, ' +
   '(CASE WHEN u.papel = \'adm\' THEN \'adm\' WHEN u.digitador = 1 THEN \'digitador\' ELSE \'professor\' END) AS autor_tipo, ' +
   SQL_SUSPEITA_VALE + ' AS tem_repetida, (CASE WHEN ' + SQL_SUSPEITA_VALE + ' THEN i.suspeita END) AS suspeita, ' +
   '(SELECT rr.codigo FROM itens rr WHERE rr.id = i.suspeita_id) AS suspeita_codigo, (SELECT rd.codigo FROM itens rd WHERE rd.id = i.repetida_de_id) AS repetida_de, ' +
@@ -1314,12 +1323,6 @@ async function enviarSemClassificacao(env, request, autorId, origemEnvio) {
 // Cada questão do grupo continua com código, versões e análise próprios; no banco, o texto-base dela fica vazio
 // e o servidor injeta o texto do grupo ao devolver a questão. Ao salvar, o texto volta para o grupo.
 const MIN_ITENS_GRUPO = 2, MAX_ITENS_GRUPO = 10;
-const MIN_TAGS = 1;  // reduzido de 2 para 1 em 09/12/2026 (decisão do Marinho)
-function exigirTags(dadosJson, prefixo = '') {
-  const d = JSON.parse(dadosJson);
-  if (!Array.isArray(d.tags) || d.tags.length < MIN_TAGS) throw new HttpError(400, prefixo + 'Coloque pelo menos 1 tag (palavra-chave) na questão.');
-}
-
 function gerarCodigoGrupo(disciplina) {
   const letra = LETRA_DISCIPLINA[disciplina];
   if (!letra) throw new HttpError(400, 'Disciplina sem código definido.');
@@ -1506,8 +1509,7 @@ async function criarGrupo(request, env, user) {
   const textoGrupo = JSON.parse(textoJson);
   for (let k = 0; k < lista.length; k++) {
     try {
-      const dj = await validarDadosComImagens(env, { ...(lista[k] || {}), 'texto-base': '', referencia: '', textos_extras: [], layout: textoGrupo.layout });
-      exigirTags(dj);
+      const dj = await validarDadosComImagens(env, { ...(lista[k] || {}), dificuldade: '', 'texto-base': '', referencia: '', textos_extras: [], layout: textoGrupo.layout });
       const d = JSON.parse(dj);
       dadosItens.push(JSON.stringify(d));
       assinaturas.push(await assinaturaDe({ ...d, 'texto-base': textoGrupo['texto-base'], textos_extras: textoGrupo.textos_extras }));
@@ -1577,8 +1579,7 @@ async function rotasItens(request, env, path) {
   // Enviar questão nova
   if (path === '/api/itens' && request.method === 'POST') {
     const body = await readJson(request, MAX_ITEM_BYTES + 64 * 1024);
-    const dados = await validarDadosComImagens(env, body.dados);
-    exigirTags(dados);
+    const dados = await validarDadosComImagens(env, body.dados && typeof body.dados === 'object' ? { ...body.dados, dificuldade: '' } : body.dados);
     const dadosObj = JSON.parse(dados);
     const assinatura = await assinaturaDe(dadosObj);
     const achadas = await repetidasDe(env, user.disciplina, dadosObj, null, { comDados: body.confirmar_repetida !== true });
@@ -1668,7 +1669,6 @@ async function rotasItens(request, env, path) {
     if (body.versao !== item.versao_atual) throw new HttpError(409, 'A questão mudou desde que você a abriu. Recarregue a página.');
     await travarDificuldade(env, item.id, body.dados);
     const dadosProf = await validarDadosComImagens(env, body.dados);
-    exigirTags(dadosProf);
     const grp = await gravacaoDoGrupo(env, item, dadosProf, user.id, 'professor');
     const dados = grp.dados;
     const nova = item.versao_atual + 1;
@@ -1726,11 +1726,10 @@ async function rotasSupervisor(request, env, path, url) {
     const body = await readJson(request, MAX_ITEM_BYTES + 64 * 1024);
     if (body.versao !== item.versao_atual) throw new HttpError(409, 'A questão mudou desde que você a abriu. Volte à fila e abra de novo.');
     // O Supervisor ajusta conteúdo, tags e classificação (assunto, subtema, detalhamentos, Bloom);
-    // etapa, origem, fonte e dificuldade prevista continuam como o professor informou.
+    // etapa, origem e fonte continuam como o professor informou; a dificuldade só vem da medida.
     const atualSup = JSON.parse((await env.DB.prepare('SELECT dados FROM item_versoes WHERE item_id = ? AND versao = ?').bind(item.id, item.versao_atual).first()).dados);
     if (body.dados && typeof body.dados === 'object') {
       for (const k of ['etapa', 'ano', 'origem', 'fonte']) body.dados[k] = atualSup[k] ?? '';
-      if (atualSup.dificuldade) body.dados.dificuldade = atualSup.dificuldade;   // só define quando a questão chegou sem dificuldade
       await travarDificuldade(env, item.id, body.dados);
     }
     const grp = await gravacaoDoGrupo(env, item, await validarDadosComImagens(env, body.dados, { importacao: !classificacaoCompleta(atualSup), semGabarito: true }), user.id, 'supervisor');
@@ -1826,9 +1825,9 @@ async function rotasSupervisor(request, env, path, url) {
     if (body.versao !== item.versao_atual) throw new HttpError(409, 'A questão mudou desde que você a abriu. Volte à fila e abra de novo.');
     if (decisao === 'aprovar') {
       const dv = JSON.parse((await env.DB.prepare('SELECT dados FROM item_versoes WHERE item_id = ? AND versao = ?').bind(item.id, item.versao_atual).first()).dados);
-      if (!classificacaoCompleta(dv)) throw new HttpError(409, 'Classifique a questão antes de aprovar: assunto, nível cognitivo (Bloom) e dificuldade. Use "Editar item".');
+      // Assunto só sugerido (16/12/2026) também não basta: o supervisor confirma salvando em "Editar item".
+      if (!classificacaoCompleta(dv) || item.classificar) throw new HttpError(409, 'Classifique a questão antes de aprovar: assunto e nível cognitivo (Bloom). Use "Editar item".');
       if (!['A', 'B', 'C', 'D', 'E'].includes(dv.gabarito)) throw new HttpError(409, 'A questão está sem gabarito. Marque o gabarito em "Editar item" antes de aprovar.');
-      if (item.autor_tipo !== 'professor' && !(Array.isArray(dv.tags) && dv.tags.length >= MIN_TAGS)) throw new HttpError(409, 'Coloque pelo menos 1 tag antes de aprovar. Use "Editar item".');
     }
     if (decisao === 'ajuste' && item.autor_tipo !== 'professor') {
       throw new HttpError(409, 'Esta questão foi enviada pela Administração/digitação: não há professor para corrigir. Use "Editar item" para ajustar você mesmo.');
@@ -1905,8 +1904,8 @@ const RESERVA_SEGUNDOS = 2 * 3600;
 const SQL_PARA_CLASSIFICAR =
   "FROM itens i JOIN usuarios u ON u.id = i.autor_id JOIN item_versoes v ON v.item_id = i.id AND v.versao = i.versao_atual " +
   "WHERE i.disciplina = ? AND i.situacao = 'analise' AND (u.papel = 'adm' OR u.digitador = 1) AND (" +
-  "COALESCE(json_extract(v.dados, '$.assunto'), '') = '' OR COALESCE(json_extract(v.dados, '$.bloom'), '') = '' OR COALESCE(json_extract(v.dados, '$.dificuldade'), '') = '' " +
-  "OR json_array_length(COALESCE(json_extract(v.dados, '$.tags'), '[]')) < 2) " +
+  "COALESCE(json_extract(v.dados, '$.assunto'), '') = '' OR COALESCE(json_extract(v.dados, '$.bloom'), '') = '' " +
+  "OR " + SQL_SUGESTAO_PENDENTE + ") " +
   "AND NOT EXISTS (SELECT 1 FROM reservas r WHERE r.item_id = i.id AND r.expira_em > ? AND r.usuario_id <> ?) ";
 const CAMPOS_CONFERIR = [['texto-base', 'Texto-base'], ['referencia', 'Referência'], ['comando', 'Comando'], ['alt-a', 'Alternativa A'], ['alt-b', 'Alternativa B'],
   ['alt-c', 'Alternativa C'], ['alt-d', 'Alternativa D'], ['alt-e', 'Alternativa E'], ['gabarito', 'Gabarito'], ['resolucao', 'Resolução']];
@@ -1965,14 +1964,12 @@ async function rotasClassificar(request, env, path) {
   if (body.versao !== item.versao_atual) throw new HttpError(409, 'A questão mudou desde que você a abriu. Clique em "Próxima questão".');
   const atual = JSON.parse((await env.DB.prepare('SELECT dados FROM item_versoes WHERE item_id = ? AND versao = ?').bind(item.id, item.versao_atual).first()).dados);
   if (!body.dados || typeof body.dados !== 'object') throw new HttpError(400, 'Dados da questão inválidos.');
-  // Como o supervisor: etapa, origem e fonte ficam; a dificuldade só é preenchida quando veio vazia.
+  // Como o supervisor: etapa, origem e fonte ficam; a dificuldade só vem da medida.
   for (const k of ['etapa', 'ano', 'origem', 'fonte']) body.dados[k] = atual[k] ?? '';
-  if (atual.dificuldade) body.dados.dificuldade = atual.dificuldade;
   await travarDificuldade(env, item.id, body.dados);
   const dados = await validarDadosComImagens(env, body.dados, { importacao: true });
   const novo = JSON.parse(dados);
-  if (!classificacaoCompleta(novo)) throw new HttpError(400, 'Preencha assunto, nível cognitivo (Bloom) e dificuldade.');
-  if (!Array.isArray(novo.tags) || novo.tags.length < MIN_TAGS) throw new HttpError(400, 'Coloque pelo menos 1 tag (palavra-chave).');
+  if (!classificacaoCompleta(novo)) throw new HttpError(400, 'Preencha assunto e nível cognitivo (Bloom).');
   const nova = item.versao_atual + 1;
   const mudou = camposMudados(atual, novo);
   try {
@@ -2065,7 +2062,7 @@ async function classificacaoDe(env, itemId) {
 /* Dificuldade medida pelos alunos (07/12/2026): vem da calibragem que o ADM grava (POST /api/adm/medidas).
    Enquanto a questão tem medida, ninguém muda a dificuldade pela tela: ao salvar, o servidor troca pelo valor medido.
    A medida vale para a questão como foi aplicada: se o gabarito ou as alternativas mudarem, ela deixa de valer
-   (a questão virou outra) e a dificuldade volta a ser "prevista". Correção de texto não mexe na medida. */
+   (a questão virou outra) e a dificuldade fica vazia até a próxima medida. Correção de texto não mexe na medida. */
 const DIFICULDADES = ['Fácil', 'Média', 'Difícil'];
 // A medida só vale enquanto o gabarito e as alternativas forem os que os alunos responderam ("chave").
 async function medidaDe(env, itemId, dados) {
@@ -2084,11 +2081,11 @@ function textoDaMedida(html) {
     .normalize('NFC').replace(/\s+/g, '').toLowerCase();
 }
 // Antes de gravar uma nova versão: se a questão continua a mesma (gabarito e alternativas), a dificuldade é a medida.
-// Se mudou, não trava: a medida deixa de valer sozinha (medidaDe compara com a versão atual).
+// Se mudou, a medida deixa de valer sozinha e a dificuldade fica vazia (medidaDe compara com a versão atual).
 async function travarDificuldade(env, itemId, dados) {
   if (!dados || typeof dados !== 'object') return null;
   const m = await medidaDe(env, itemId, dados);
-  if (m) dados.dificuldade = m.dificuldade;
+  dados.dificuldade = m ? m.dificuldade : '';   // sem medida, fica vazia (16/12/2026)
   return m;
 }
 async function gravarMedidas(env, request, sessao) {
@@ -2219,7 +2216,7 @@ async function rotasAdmItens(request, env, path, sessao) {
     if (etapa === 'em' || etapa === 'ef2') { filtros.push("json_extract(v.dados, '$.etapa') = ?"); args.push(etapa); }
     for (const campo of ['assunto', 'subtema', 'dificuldade', 'origem', 'bloom']) {
       const v = (sp.get(campo) || '').trim();
-      if (v) { filtros.push("json_extract(v.dados, '$." + campo + "') = ?"); args.push(v.slice(0, 200)); }
+      if (v) { filtros.push((campo === 'dificuldade' ? SQL_DIFICULDADE_MEDIDA : "json_extract(v.dados, '$." + campo + "')") + ' = ?'); args.push(v.slice(0, 200)); }
     }
     const q = (sp.get('q') || '').trim().slice(0, 100);
     if (q) {
@@ -2237,7 +2234,7 @@ async function rotasAdmItens(request, env, path, sessao) {
     const pagina = Math.min(paginas, Math.max(1, Math.trunc(Number(sp.get('pagina'))) || 1));
     const { results } = await env.DB.prepare(
       "SELECT i.id, i.codigo, i.situacao, i.disciplina, i.versao_atual, u.nome AS autor, " +
-      "json_extract(v.dados, '$.assunto') AS assunto, json_extract(v.dados, '$.subtema') AS subtema, json_extract(v.dados, '$.dificuldade') AS dificuldade, " +
+      "json_extract(v.dados, '$.assunto') AS assunto, json_extract(v.dados, '$.subtema') AS subtema, " + SQL_DIFICULDADE_MEDIDA + " AS dificuldade, " +
       "json_extract(v.dados, '$.bloom') AS bloom, json_extract(v.dados, '$.origem') AS origem, json_extract(v.dados, '$.fonte') AS fonte, json_extract(v.dados, '$.etapa') AS etapa, " +
       "(SELECT g.codigo FROM grupos g WHERE g.id = i.grupo_id) AS grupo, " +
       // 16/12/2026: o começo do comando aparece na lista da tela larga (só 300 letras, para não pesar).
@@ -2253,9 +2250,7 @@ async function rotasAdmItens(request, env, path, sessao) {
     const soPagina = sp.get('so_pagina') === '1';
     const resumo = total && !soPagina ? {
       situacao: await contar('i.situacao'),
-      // 07/12/2026: a dificuldade medida pelos alunos conta separada do palpite ("Média · medida" / "Média · prevista").
-      dificuldade: await contar("CASE WHEN COALESCE(json_extract(v.dados, '$.dificuldade'), '') = '' THEN '' WHEN md.item_id IS NOT NULL AND md.dificuldade = json_extract(v.dados, '$.dificuldade') " +
-        "THEN json_extract(v.dados, '$.dificuldade') || ' · medida' ELSE json_extract(v.dados, '$.dificuldade') || ' · prevista' END"),
+      dificuldade: await contar('COALESCE(' + SQL_DIFICULDADE_MEDIDA + ", 'Ainda não medida')"),   // só a medida (16/12/2026)
       assunto: await contar("json_extract(v.dados, '$.assunto')", 8)
     } : { situacao: [], dificuldade: [], assunto: [] };
     // Histórico de uso só das questões desta página.
@@ -2475,8 +2470,7 @@ async function rotasAdmItens(request, env, path, sessao) {
     if (aprovar) {
       if (item.disciplina === SEM_DISCIPLINA) throw new HttpError(409, 'Defina a disciplina da questão antes de aprovar.');
       const dv = JSON.parse(dados);
-      if (!classificacaoCompleta(dv)) throw new HttpError(409, 'Para aprovar, complete a classificação: assunto, nível cognitivo (Bloom) e dificuldade.');
-      if (!(Array.isArray(dv.tags) && dv.tags.length >= MIN_TAGS)) throw new HttpError(409, 'Para aprovar, coloque pelo menos 1 tag.');
+      if (!classificacaoCompleta(dv)) throw new HttpError(409, 'Para aprovar, complete a classificação: assunto e nível cognitivo (Bloom).');
       if (!['A', 'B', 'C', 'D', 'E'].includes(dv.gabarito)) throw new HttpError(409, 'Para aprovar, marque o gabarito.');
     }
     const consertoId = body.conserto_id === undefined || body.conserto_id === null ? null : Number(body.conserto_id);
@@ -2554,7 +2548,7 @@ const SQL_GRUPO_DISPONIVEL =
 const SQL_ITEM_BANCO =
   "SELECT i.id, i.codigo, i.versao_atual, u.nome AS autor, " +
   "json_extract(v.dados, '$.assunto') AS assunto, json_extract(v.dados, '$.subtema') AS subtema, " +
-  "json_extract(v.dados, '$.dificuldade') AS dificuldade, json_extract(v.dados, '$.origem') AS origem, " +
+  "" + SQL_DIFICULDADE_MEDIDA + " AS dificuldade, json_extract(v.dados, '$.origem') AS origem, " +
   "json_extract(v.dados, '$.fonte') AS fonte, json_extract(v.dados, '$.bloom') AS bloom, " +
   "json_extract(v.dados, '$.gabarito') AS gabarito, json_extract(v.dados, '$.tags') AS tags, substr(json_extract(v.dados, '$.comando'), 1, 800) AS comando, " +
   "i.grupo_id, i.ordem_grupo, (SELECT gg.codigo FROM grupos gg WHERE gg.id = i.grupo_id) AS grupo_codigo " +
@@ -2600,7 +2594,7 @@ async function itensDaSelecao(env, sel, comDados) {
   const { results } = await env.DB.prepare(
     "SELECT i.id, i.codigo, i.versao_atual, i.situacao AS situacao_item, si.ordem, si.versao, si.grupo_versao, i.grupo_id, u.nome AS autor, " +
     "json_extract(v.dados, '$.assunto') AS assunto, json_extract(v.dados, '$.subtema') AS subtema, " +
-    "json_extract(v.dados, '$.dificuldade') AS dificuldade, json_extract(v.dados, '$.origem') AS origem, " +
+    "" + SQL_DIFICULDADE_MEDIDA + " AS dificuldade, json_extract(v.dados, '$.origem') AS origem, " +
     "json_extract(v.dados, '$.bloom') AS bloom, json_extract(v.dados, '$.gabarito') AS gabarito, " +
     (comDados ? "v.dados AS dados, " : "substr(json_extract(v.dados, '$.comando'), 1, 800) AS comando, ") +
     "(" + SQL_ITEM_BLOQUEADO + " AND NOT EXISTS (SELECT 1 FROM selecao_itens pi WHERE pi.selecao_id = ? AND pi.item_id = i.id AND ? = 'aplicada')) AS bloqueado " +
@@ -2626,7 +2620,7 @@ async function rotasSelecoesSupervisor(request, env, path, url, user) {
   if (path === '/api/supervisor/banco' && request.method === 'GET') {
     const sel = await selecaoDaDisciplina(env, url.searchParams.get('selecao'), user.disciplina);
     const filtros = []; const args = [user.disciplina, sel.tipo, ano, sel.serie, ano, sel.tipo, ano, sel.serie, ano];
-    const f = (campo, nome) => { const v = (url.searchParams.get(nome) || '').trim(); if (v) { filtros.push("json_extract(v.dados, '$." + campo + "') = ?"); args.push(v.slice(0, 200)); } };
+    const f = (campo, nome) => { const v = (url.searchParams.get(nome) || '').trim(); if (v) { filtros.push((campo === 'dificuldade' ? SQL_DIFICULDADE_MEDIDA : "json_extract(v.dados, '$." + campo + "')") + ' = ?'); args.push(v.slice(0, 200)); } };
     f('assunto', 'assunto'); f('subtema', 'subtema'); f('nivel4', 'nivel4'); f('nivel5', 'nivel5'); f('dificuldade', 'dificuldade'); f('origem', 'origem'); f('bloom', 'bloom');
     const q = (url.searchParams.get('q') || '').trim().slice(0, 100);
     if (q) {
@@ -3159,13 +3153,13 @@ const SQL_CONFERENCIA_VALIDA =
   "SELECT c.item_id FROM conferencias c JOIN usuarios u2 ON u2.id = c.professor_id " +
   "WHERE c.estado <> 'esperando' OR (" + SQL_PROFESSOR_COM_ACESSO + ")";
 
-/* Só entra na conferência a questão em análise, sem classificação, que ainda não foi distribuída. */
+/* Só entra na conferência a questão em análise, sem classificação (ou só com o assunto sugerido, 16/12/2026), que ainda não foi distribuída. */
 const SQL_A_DISTRIBUIR =
   "SELECT i.id, i.disciplina, i.autor_id FROM itens i " +
   "JOIN item_versoes v ON v.item_id = i.id AND v.versao = i.versao_atual " +
   "JOIN usuarios u ON u.id = i.autor_id " +
   "WHERE i.situacao = 'analise' AND (u.papel = 'adm' OR u.digitador = 1) " +
-  "AND COALESCE(json_extract(v.dados, '$.assunto'), '') = '' " +
+  "AND (COALESCE(json_extract(v.dados, '$.assunto'), '') = '' OR " + SQL_SUGESTAO_PENDENTE + ") " +
   "AND i.id NOT IN (" + SQL_CONFERENCIA_VALIDA + ") ";
 
 async function professoresDe(env, disciplina) {
@@ -3412,16 +3406,15 @@ async function rotasConferenciaProfessor(request, env, path, user) {
     if (item.situacao !== 'analise') { await limparConferenciasVencidas(env); throw new HttpError(409, 'A questão saiu da análise (foi descartada ou aprovada) e já não está na sua fila.'); }
     const ops = [];
     const atual = JSON.parse((await env.DB.prepare('SELECT dados FROM item_versoes WHERE item_id = ? AND versao = ?').bind(item.id, item.versao_atual).first()).dados);
-    // Quem confere cataloga a questão (decisão de 30/11/2026): assunto, subtema, Bloom, dificuldade e tags
-    // vêm dele; etapa, origem e fonte continuam como foram enviadas. Obrigatório para mandar ao supervisor.
+    // Quem confere cataloga a questão (decisão de 30/11/2026): assunto, subtema e Bloom
+    // vêm dele (tags são opcionais e a dificuldade só vem da medida, 16/12/2026); etapa, origem e fonte continuam como foram enviadas. Obrigatório para mandar ao supervisor.
     // O que vier em body.dados cai por cima da versão atual: dá para mandar só a catalogação.
     const entrada = body.dados && typeof body.dados === 'object' ? { ...atual, ...body.dados } : null;
     if (entrada) for (const campo of ['etapa', 'ano', 'origem', 'fonte']) entrada[campo] = atual[campo] ?? '';
     if (entrada) await travarDificuldade(env, item.id, entrada);
     const finais = entrada || atual;
     if (estado === 'conferida') {
-      if (!classificacaoCompleta(finais)) throw new HttpError(400, 'Catalogue a questão (assunto, nível cognitivo e dificuldade) antes de mandar ao supervisor.');
-      if (!Array.isArray(finais.tags) || finais.tags.length < MIN_TAGS) throw new HttpError(400, 'Coloque pelo menos 1 tag (palavra-chave) na questão.');
+      if (!classificacaoCompleta(finais) || (!entrada && item.classificar)) throw new HttpError(400, 'Catalogue a questão (assunto e nível cognitivo) antes de mandar ao supervisor.');
       if (!['A', 'B', 'C', 'D', 'E'].includes(finais.gabarito)) throw new HttpError(400, 'A questão está sem gabarito. Use "Corrigir e mandar" e marque o gabarito.');
     }
     if (entrada) {          // "está certa" com catalogação ou "corrigir e mandar": nova versão

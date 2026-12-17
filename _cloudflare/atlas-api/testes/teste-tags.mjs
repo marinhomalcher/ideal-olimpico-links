@@ -97,7 +97,7 @@ ok('Tag com mais de 40 caracteres recusada', r.status===400);
 r=await call('/api/itens',{method:'POST',token:tEdi,body:{dados:{...base,tags:['<b>']}}});
 ok('Tag com < > recusada', r.status===400);
 r=await call('/api/itens',{method:'POST',token:tEdi,body:{dados:{...base,tags:[]}}});
-ok('Questão sem tags é recusada (mínimo de 1)', r.status===400 && /pelo menos 1 tag/.test(r.data.error), r.data?.error);
+ok('Questão sem tags é aceita (opcional desde 16/12/2026)', r.status===200, r.data?.error);
 r=await call('/api/itens',{method:'POST',token:tEdi,body:{dados:{...base,tags:['só uma']}}});
 ok('Questão com 1 tag é aceita (mínimo reduzido em 09/12/2026)', r.status===200, r.data?.error);
 r=await call('/api/itens',{method:'POST',token:tEdi,body:{dados:{...base,comando:'Outro comando',tags:['duas','tags']}}});
@@ -109,7 +109,7 @@ ok('Fila do Supervisor traz as tags', r.data.itens.find(i=>i.codigo===c1).tags.i
 {const atual=(await call('/api/itens/'+c1,{token:tMarcio})).data.item;
  const rr=await call('/api/supervisor/itens/'+c1,{method:'PUT',token:tMarcio,body:{dados:{...atual.dados,dificuldade:'Difícil',origem:'enem',etapa:'ef2',bloom:'Avaliar'},versao:atual.versao_atual}});
  const dv=JSON.parse(db.prepare('SELECT v.dados FROM item_versoes v JOIN itens i ON i.id=v.item_id WHERE i.codigo=? AND v.versao=i.versao_atual').get(c1).dados);
- ok('Supervisor não muda dificuldade, origem nem etapa (só Bloom muda)', rr.status===200 && dv.dificuldade==='Média' && dv.origem==='autoral' && dv.etapa==='em' && dv.bloom==='Avaliar', JSON.stringify(dv).slice(0,160));}
+ ok('Supervisor não muda origem nem etapa; dificuldade sem medida fica vazia', rr.status===200 && dv.dificuldade==='' && dv.origem==='autoral' && dv.etapa==='em' && dv.bloom==='Avaliar', JSON.stringify(dv).slice(0,160));}
 for(const c of [c1,c2]){const v=(await call('/api/itens/'+c,{token:tMarcio})).data.item.versao_atual;await call('/api/supervisor/itens/'+c+'/decisao',{method:'POST',token:tMarcio,body:{decisao:'aprovar',motivo:'',versao:v}})}
 const sel=(await call('/api/supervisor/selecoes',{method:'POST',token:tMarcio,body:{serie:1,tipo:'REG'}})).data.selecao.id;
 r=await call('/api/supervisor/banco?selecao='+sel+'&q=grafico',{token:tMarcio});
@@ -128,14 +128,14 @@ const paste=(sel,text)=>page.evaluate(([sel,text])=>{const el=document.querySele
 async function login(card,user){db.exec('DELETE FROM login_rate_limits');await page.goto('https://atlas.provasideal.com.br/atlas/');await page.evaluate(()=>{sessionStorage.clear();localStorage.removeItem('atlas_user_auth')});await page.goto('https://atlas.provasideal.com.br/atlas/');await page.click(`[data-role="${card}"]`);await page.fill('#email',user);await page.click('#loginButton');await page.waitForSelector('#code-step:not([hidden])');await page.fill('#code',lastCode());await page.click('#verifyButton');}
 await login('Professor','edi.franco');await page.waitForURL(/professor\.html/);await page.waitForFunction(()=>!document.querySelector('#questao-form').hidden);
 await page.locator('#enviar').click();await page.waitForTimeout(200);
-ok('Tela Prof: sem tags, a lista de pendências pede as tags', (await page.textContent('#validation-summary')).includes('Tags') && !!(await page.$('#tags-caixa .is-invalid')));
+ok('Tela Prof: as pendências não pedem tags nem dificuldade', !/Tags|Dificuldade/.test(await page.textContent('#validation-summary')) && !(await page.$('#dificuldade')));
 await page.click('#tags-caixa');await page.keyboard.type('Ecologia');await page.keyboard.press('Enter');await page.keyboard.type('mapa,');await page.keyboard.type('ENEM');
 const chips=await page.$$eval('#tags-caixa .atlas-tag',c=>c.map(x=>x.firstChild.textContent));
 await page.waitForTimeout(200);
 ok('Tela Prof: ao criar as tags, a pendência some', !(await page.textContent('#validation-summary')).includes('Tags'));
 ok('Tela Prof: Enter e vírgula criam tags', JSON.stringify(chips)===JSON.stringify(['ecologia','mapa']), JSON.stringify(chips));
 await page.selectOption('#assunto','Romantismo');const subs=await page.$$eval('#subtema option',o=>o.map(x=>x.value).filter(Boolean));if(subs.length)await page.selectOption('#subtema',subs[0]);
-await page.selectOption('#origem','autoral');await page.selectOption('#dificuldade','Fácil');await page.selectOption('#bloom','Lembrar');
+await page.selectOption('#origem','autoral');await page.selectOption('#bloom','Lembrar');
 await paste('#comando','Qual bioma?\n\n\n');for(const l of 'abcde')await paste('#alt-'+l,'Opção '+l);await page.selectOption('#gabarito','B');
 await page.evaluate(()=>{try{if(typeof tagsCampo!=='undefined'&&tagsCampo.get().length<2)tagsCampo.set(['teste','ui'])}catch{}});await page.click('#enviar');await page.waitForSelector('#previsao:not([hidden])');
 ok('Tela Prof: prévia mostra as tags (inclusive a digitada sem Enter)', (await page.textContent('#previsao')).includes('#ecologia') && (await page.textContent('#previsao')).includes('#enem'));
@@ -173,7 +173,7 @@ await page.click('#tags-edit-caixa .atlas-tag button');await page.click('#tags-e
 await page.click('#save-edit');await page.waitForFunction(()=>document.querySelector('#notice').textContent.includes('versão 2'));
 const t2=JSON.parse(db.prepare('SELECT v.dados FROM item_versoes v JOIN itens i ON i.id=v.item_id WHERE i.codigo=? AND v.versao=2').get(cT).dados).tags;
 const d2v=JSON.parse(db.prepare('SELECT v.dados FROM item_versoes v JOIN itens i ON i.id=v.item_id WHERE i.codigo=? AND v.versao=2').get(cT).dados);
-ok('Tela Sup: Supervisor muda assunto, subtema e Bloom', d2v.assunto===outro && d2v.bloom==='Analisar' && (subOk.length?d2v.subtema===subOk[0]:true) && d2v.dificuldade==='Fácil', JSON.stringify({a:d2v.assunto,s:d2v.subtema,b:d2v.bloom,d:d2v.dificuldade}));
+ok('Tela Sup: Supervisor muda assunto, subtema e Bloom', d2v.assunto===outro && d2v.bloom==='Analisar' && (subOk.length?d2v.subtema===subOk[0]:true) && d2v.dificuldade==='', JSON.stringify({a:d2v.assunto,s:d2v.subtema,b:d2v.bloom,d:d2v.dificuldade}));
 ok('Tela Sup: Supervisor ajusta as tags na edição', JSON.stringify(t2)==='["mapa","enem","bioma"]', JSON.stringify(t2));
 await page.screenshot({path:S+'tags-sup.png'});
 ok('Sem erros de JavaScript nem caixas do navegador', errors.length===0 && dialogs.length===0, errors.join(' | '));

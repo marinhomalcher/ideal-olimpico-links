@@ -103,7 +103,7 @@ ok('A questão aberta pelo ADM traz a medida', r.data.item?.medida?.dificuldade 
 r = await call('/api/adm/itens/' + cod[1], { token: tAdm });
 ok('Questão sem medida vem com medida nula', r.data.item && r.data.item.medida === null);
 r = await call('/api/adm/banco?situacao=todas&disciplina=Geografia', { token: tAdm });
-ok('Resumo separa medida de prevista', (r.data.resumo?.dificuldade || []).some(([v, n]) => v === 'Difícil · medida' && n === 1), JSON.stringify(r.data.resumo?.dificuldade));
+ok('Resumo conta só a medida; o resto é "Ainda não medida"', (r.data.resumo?.dificuldade || []).some(([v, n]) => v === 'Difícil' && n === 1) && r.data.resumo.dificuldade.some(([v, n]) => v === 'Ainda não medida' && n === 2), JSON.stringify(r.data.resumo?.dificuldade));
 
 // ---- trava na conferência do professor ----
 await call('/api/adm/conferencia/distribuir', { method: 'POST', token: tAdm, body: { disciplina: 'Geografia' } });
@@ -124,7 +124,7 @@ ok('ADM: com a mesma questão, a dificuldade continua a medida', r.status === 20
 r = await call('/api/adm/itens/' + cod[0], { token: tAdm });
 ok('Regravar o HTML (maiúscula, espaço) não derruba a medida', r.data.item?.medida?.dificuldade === 'Difícil');
 r = await call('/api/adm/itens/' + cod[0], { method: 'PUT', token: tAdm, body: { versao: versaoDe(cod[0]), dados: { ...dadosDe(cod[0]), gabarito: 'C', dificuldade: 'Fácil' } } });
-ok('Gabarito trocado: a medida deixa de valer e a dificuldade fica livre', r.status === 200 && dadosDe(cod[0]).dificuldade === 'Fácil', r.status + ' ' + dadosDe(cod[0]).dificuldade);
+ok('Gabarito trocado: a medida deixa de valer e a dificuldade fica vazia', r.status === 200 && dadosDe(cod[0]).dificuldade === '', r.status + ' ' + dadosDe(cod[0]).dificuldade);
 r = await call('/api/adm/itens/' + cod[0], { token: tAdm });
 ok('Gabarito trocado: a questão não mostra mais a medida', r.data.item && r.data.item.medida === null);
 

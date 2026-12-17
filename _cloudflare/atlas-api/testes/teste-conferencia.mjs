@@ -95,6 +95,31 @@ ok('Antes de distribuir, a questão do lote não aparece na fila do supervisor (
 { const tSoc = await tok('sup.soc@grupoideal.com.br'); const rs = await call('/api/supervisor/fila?situacao=analise', { token: tSoc });
   ok('Disciplina sem professor (Sociologia): a questão do lote vai direto ao supervisor', rs.status === 200 && rs.data.itens.length === 1, JSON.stringify(rs.data).slice(0, 160)); }
 
+// 16/12/2026: assunto sugerido automaticamente continua indo ao professor e conta como "classificar" até alguém confirmar
+{
+  const it = db.prepare('SELECT id, versao_atual, autor_id FROM itens WHERE codigo=?').get(codigos[0]);
+  const original = db.prepare('SELECT dados FROM item_versoes WHERE item_id=? AND versao=?').get(it.id, it.versao_atual).dados;
+  const quantas = async () => (await call('/api/adm/conferencia', { token: tAdm })).data.disciplinas.Geografia.a_distribuir;
+  db.prepare("UPDATE item_versoes SET dados=json_set(dados,'$.assunto','Relevo','$.bloom','Aplicar') WHERE item_id=? AND versao=?").run(it.id, it.versao_atual);
+  ok('Assunto preenchido por gente sai da distribuição (como antes)', await quantas() === 6);
+  db.prepare("INSERT INTO eventos (usuario_id, acao, item_id, detalhe) VALUES (?, 'assunto_sugerido', ?, json_object('versao', ?))").run(it.autor_id, it.id, it.versao_atual);
+  ok('Assunto só sugerido continua na distribuição', await quantas() === 7);
+  const sup = await call('/api/supervisor/itens/' + codigos[0] + '/decisao', { method: 'POST', token: tSup, body: { decisao: 'aprovar', motivo: '', versao: it.versao_atual } });
+  ok('Supervisor não aprova assunto só sugerido', sup.status === 409 && /Classifique/.test(sup.data.error || ''), sup.status + ' ' + sup.data.error);
+  const ana = db.prepare("SELECT id FROM usuarios WHERE email='ana.geo@grupoideal.com.br'").get().id;
+  const novaVersao = autor => {
+    db.prepare('INSERT INTO item_versoes (item_id, versao, dados, autor_id) SELECT item_id, versao+1, dados, ? FROM item_versoes WHERE item_id=? ORDER BY versao DESC LIMIT 1').run(autor, it.id);
+    db.prepare('UPDATE itens SET versao_atual=versao_atual+1 WHERE id=?').run(it.id);
+  };
+  novaVersao(it.autor_id); ok('Correção do ADM não confirma a sugestão', await quantas() === 7);
+  novaVersao(ana); ok('O professor salvou: a sugestão está confirmada', await quantas() === 6);
+  novaVersao(it.autor_id); ok('Correção do ADM depois disso não desfaz a confirmação', await quantas() === 6);
+  db.prepare('DELETE FROM item_versoes WHERE item_id=? AND versao>?').run(it.id, it.versao_atual);
+  db.prepare("DELETE FROM eventos WHERE item_id=? AND acao='assunto_sugerido'").run(it.id);
+  db.prepare('UPDATE item_versoes SET dados=? WHERE item_id=? AND versao=?').run(original, it.id, it.versao_atual);
+  db.prepare('UPDATE itens SET versao_atual=? WHERE id=?').run(it.versao_atual, it.id);
+}
+
 r = await call('/api/adm/conferencia/previa', { method: 'POST', token: tAdm, body: { disciplina: 'Geografia' } });
 ok('Prévia divide em roda, o mais parelho possível', r.status === 200 && r.data.divisao.map(p => p.questoes).sort().join(',') === '2,2,3', JSON.stringify(r.data.divisao));
 
@@ -137,13 +162,13 @@ ok('Outro professor não abre essa questão', r.status === 404, r.status);
 
 r = await call('/api/itens/conferir/' + daAna[0], { method: 'POST', token: tAna, body: { estado: 'conferida' } });
 ok('"Está certa" sem catalogar é recusado', r.status === 400 && /[Cc]atalogue/.test(r.data.error || ''), r.status + ' ' + (r.data.error || ''));
-r = await call('/api/itens/conferir/' + daAna[0], { method: 'POST', token: tAna, body: { estado: 'conferida', dados: { ...CAT, tags: [] } } });
-ok('"Está certa" sem tag é recusado', r.status === 400 && /1 tag/.test(r.data.error || ''), r.status + ' ' + (r.data.error || ''));
+r = await call('/api/itens/conferir/' + daAna[0], { method: 'POST', token: tAna, body: { estado: 'conferida', dados: { ...CAT, assunto: '', tags: [] } } });
+ok('"Está certa" sem assunto é recusado', r.status === 400 && /[Cc]atalogue/.test(r.data.error || ''), r.status + ' ' + (r.data.error || ''));
 r = await call('/api/itens/conferir/' + daAna[0], { method: 'POST', token: tAna, body: { estado: 'conferida', dados: CAT } });
 ok('"Está certa" com a catalogação marca a conferência', r.status === 200 && r.data.item.estado === 'conferida', JSON.stringify(r.data));
 {
   const d = JSON.parse(db.prepare('SELECT v.dados FROM itens i JOIN item_versoes v ON v.item_id=i.id AND v.versao=i.versao_atual WHERE i.codigo=?').get(daAna[0]).dados);
-  ok('A catalogação do professor fica gravada na questão', d.assunto === 'Relevo' && d.bloom === 'Aplicar' && d.dificuldade === 'Média' && (d.tags || []).length === 2, JSON.stringify([d.assunto, d.bloom, d.dificuldade, d.tags]));
+  ok('A catalogação do professor fica gravada na questão', d.assunto === 'Relevo' && d.bloom === 'Aplicar' && d.dificuldade === '' && (d.tags || []).length === 2, JSON.stringify([d.assunto, d.bloom, d.dificuldade, d.tags]));
 }
 r = await call('/api/itens/conferir/' + daAna[0], { method: 'POST', token: tAna, body: { estado: 'conferida', dados: CAT } });
 ok('Não dá para conferir duas vezes', r.status === 409, r.status);
@@ -353,7 +378,6 @@ for (const id of ['#cl-subtema', '#cl-nivel4', '#cl-nivel5']) {
   if (n && await page.isVisible(id) && (await page.locator(id + ' option').count()) > 1) { await page.selectOption(id, { index: 1 }); await page.waitForTimeout(200); }
 }
 await page.selectOption('#cl-bloom', { index: 1 });
-await page.selectOption('#cl-dificuldade', { index: 1 });
 await page.fill('#tags-conf', 'litoral');
 await page.keyboard.press('Enter');
 await page.fill('#tags-conf', 'mapa');
@@ -365,7 +389,7 @@ ok('Tela: com a catalogação preenchida a questão vai ao supervisor', /enviada
 {
   const d = db.prepare("SELECT v.dados FROM conferencias c JOIN itens i ON i.id=c.item_id JOIN item_versoes v ON v.item_id=i.id AND v.versao=i.versao_atual WHERE c.estado='conferida' ORDER BY c.respondido_em DESC LIMIT 1").get();
   const j = JSON.parse(d.dados);
-  ok('Tela: a catalogação escolhida foi gravada', !!(j.assunto && j.bloom && j.dificuldade && (j.tags || []).length >= 2), JSON.stringify([j.assunto, j.bloom, j.dificuldade, j.tags]));
+  ok('Tela: a catalogação escolhida foi gravada', !!(j.assunto && j.bloom && !j.dificuldade && (j.tags || []).length >= 2), JSON.stringify([j.assunto, j.bloom, j.dificuldade, j.tags]));
 }
 // 16/12/2026: questão descartada depois de distribuída não fica na fila do professor; o erro do envio aparece ao lado dos botões.
 {
@@ -393,7 +417,7 @@ ok('Tela: com a catalogação preenchida a questão vai ao supervisor', /enviada
       await page.waitForSelector('#cl-assunto', { timeout: 15000 });
       await page.selectOption('#cl-assunto', { index: 1 }); await page.waitForTimeout(300);
       if (await page.isVisible('#cl-subtema') && (await page.locator('#cl-subtema option').count()) > 1) await page.selectOption('#cl-subtema', { index: 1 });
-      await page.selectOption('#cl-bloom', { index: 1 }); await page.selectOption('#cl-dificuldade', { index: 1 });
+      await page.selectOption('#cl-bloom', { index: 1 });
       await page.fill('#tags-conf', 'teste'); await page.keyboard.press('Enter');
       db.prepare("UPDATE itens SET situacao='descartado' WHERE codigo=?").run(cMudo);
       await page.click('#b-certa');
