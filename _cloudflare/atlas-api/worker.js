@@ -6,7 +6,7 @@ import { rotaCorrecao } from './redacao-correcao.js';
 import { encerrarAnoAutomatico } from './redacao-encerrar.js';
 import { rotaDesempenhoAdm, rotaDesempenhoPortal } from './desempenho.js';
 import { rotaCertificadosPortal } from './certificados.js';
-import { listarPessoas, salvarPessoa } from './pessoas.js';
+import { listarPessoas, salvarPessoa, excluirPessoa } from './pessoas.js';
 import { tabelaDeCodigos, codificarNomes, origemDoSegredo } from './codigo-supervisor.js';
 import { rotaPessoasPlanilha } from './pessoas-planilha.js';
 import { rotaAlunosAdm, rotaAlunosPortal } from './alunos.js';
@@ -2224,7 +2224,9 @@ async function rotasAdmItens(request, env, path, sessao) {
       "SELECT i.id, i.codigo, i.situacao, i.disciplina, i.versao_atual, u.nome AS autor, " +
       "json_extract(v.dados, '$.assunto') AS assunto, json_extract(v.dados, '$.subtema') AS subtema, json_extract(v.dados, '$.dificuldade') AS dificuldade, " +
       "json_extract(v.dados, '$.bloom') AS bloom, json_extract(v.dados, '$.origem') AS origem, json_extract(v.dados, '$.fonte') AS fonte, json_extract(v.dados, '$.etapa') AS etapa, " +
-      "(SELECT g.codigo FROM grupos g WHERE g.id = i.grupo_id) AS grupo " +
+      "(SELECT g.codigo FROM grupos g WHERE g.id = i.grupo_id) AS grupo, " +
+      // 16/12/2026: o começo do comando aparece na lista da tela larga (só 300 letras, para não pesar).
+      "substr(json_extract(v.dados, '$.comando'), 1, 300) AS inicio " +
       "FROM itens i JOIN usuarios u ON u.id = i.autor_id JOIN item_versoes v ON v.item_id = i.id AND v.versao = i.versao_atual " +
       onde + "ORDER BY i.disciplina COLLATE NOCASE, assunto COLLATE NOCASE, i.codigo LIMIT " + POR_PAGINA + " OFFSET " + ((pagina - 1) * POR_PAGINA)
     ).bind(...args).all();
@@ -3998,6 +4000,10 @@ async function rotasAdm(request, env, path) {
     return await rotaPessoasPlanilha(env, path, body, { limparNome, limparEmail, limparAcessoAte, emailEmUso, DISCIPLINAS, registrar, sessao, hojeSP });
   }
   const pessoaMatch = path.match(/^\/api\/adm\/pessoas(?:\/(\d+))?$/);
+  if (pessoaMatch && pessoaMatch[1] && request.method === 'DELETE') {
+    await excluirPessoa(env, Number(pessoaMatch[1]), { registrar, sessao });
+    return { ok: true, pessoas: await listarPessoas(env), professores: await listarProfessores(env) };
+  }
   if (pessoaMatch && ((request.method === 'POST' && !pessoaMatch[1]) || (request.method === 'PUT' && pessoaMatch[1]))) {
     const id = await salvarPessoa(env, pessoaMatch[1] ? Number(pessoaMatch[1]) : null, await readJson(request),
       { limparNome, limparEmail, limparAcessoAte, emailEmUso, DISCIPLINAS, registrar, sessao });

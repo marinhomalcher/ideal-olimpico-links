@@ -1,0 +1,163 @@
+// Tela larga de Questões (monitor de 49") e exclusão de pessoa sem histórico (16/12/2026). Dados fictícios.
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { DatabaseSync } from 'node:sqlite';
+import fs from 'node:fs';
+import { createRequire } from 'node:module';
+const { chromium } = createRequire(import.meta.url)('playwright');
+
+const REPO = fileURLToPath(new URL('../../../', import.meta.url));
+const worker = (await import(pathToFileURL(REPO + '_cloudflare/atlas-api/worker.js').href + '?' + Date.now())).default;
+const results = [];
+const ok = (name, cond, extra = '') => results.push([cond ? 'OK  ' : 'FALHOU', name, String(extra).slice(0, 160)]);
+
+// ---- D1 falso (SQLite real) ----
+const db = new DatabaseSync(':memory:');
+db.exec('PRAGMA foreign_keys = ON;');
+db.exec(fs.readFileSync(REPO + '_cloudflare/atlas-api/schema.sql', 'utf8'));
+function stmt(sql, args = []) {
+  return {
+    bind: (...a) => stmt(sql, a),
+    run: async () => { const r = db.prepare(sql).run(...args); return { meta: { last_row_id: Number(r.lastInsertRowid), changes: r.changes } }; },
+    first: async () => db.prepare(sql).get(...args) ?? null,
+    all: async () => ({ results: db.prepare(sql).all(...args) })
+  };
+}
+const DB = { prepare: sql => stmt(sql), batch: async list => { db.exec('BEGIN'); try { for (const s of list) await s.run(); db.exec('COMMIT'); } catch (e) { db.exec('ROLLBACK'); throw e; } } };
+const CLIENT = '432003570373-cscu1nvoldack2luihm9lnlsi9q2p115.apps.googleusercontent.com';
+const mails = [];
+const env = { ATLAS_HOJE_TESTE: '2026-11-13', DB, GOOGLE_CLIENT_ID: CLIENT, ADMIN_EMAIL: 'marinhomalcher@gmail.com', ATLAS_MAILER_URL: 'https://mailer.test/exec', ATLAS_MAILER_SECRET: 's' };
+const kp = await crypto.subtle.generateKey({ name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' }, true, ['sign', 'verify']);
+const jwk = await crypto.subtle.exportKey('jwk', kp.publicKey);
+const realFetch = globalThis.fetch;
+globalThis.fetch = async (url, opts) => {
+  if (String(url) === 'https://www.googleapis.com/oauth2/v3/certs') return new Response(JSON.stringify({ keys: [{ ...jwk, kid: 'teste1', alg: 'RS256', use: 'sig' }] }), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=3600' } });
+  if (String(url) === 'https://mailer.test/exec') { mails.push(JSON.parse(opts.body)); return new Response(JSON.stringify({ ok: true }), { headers: { 'Content-Type': 'application/json' } }); }
+  return realFetch(url, opts);
+};
+const b64u = b => Buffer.from(b).toString('base64url');
+async function jwt(claims) {
+  const now = Math.floor(Date.now() / 1000);
+  const payload = { iss: 'https://accounts.google.com', aud: CLIENT, sub: '123', email: 'marinhomalcher@gmail.com', email_verified: true, name: 'Marinho', iat: now, exp: now + 3600, ...claims };
+  const head = b64u(JSON.stringify({ alg: 'RS256', kid: 'teste1', typ: 'JWT' })) + '.' + b64u(JSON.stringify(payload));
+  const sig = await crypto.subtle.sign('RSASSA-PKCS1-v1_5', kp.privateKey, new TextEncoder().encode(head));
+  return head + '.' + b64u(new Uint8Array(sig));
+}
+const ORIGIN = 'https://atlas.provasideal.com.br';
+async function call(path, { method = 'GET', body, token } = {}) {
+  const headers = { Origin: ORIGIN };
+  if (token) headers.Authorization = 'Bearer ' + token;
+  if (body !== undefined) headers['Content-Type'] = 'application/json';
+  const res = await worker.fetch(new Request('https://atlas-api.test' + path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) }), env);
+  return { status: res.status, data: await res.json().catch(() => null) };
+}
+env.ATLAS_AVISOS_ATIVOS = '1';   // os avisos por e-mail ficam ligados neste teste
+const tAdm = (await call('/api/adm/login', { method: 'POST', body: { credential: await jwt({}) } })).data.token;
+
+db.exec(`INSERT INTO usuarios (nome,email,disciplina,papel,ativo) VALUES
+ ('Autora Ficticia','autora@grupoideal.com.br','Geografia','professor',1),
+ ('Saiu Sem Nada','saiu.nada@grupoideal.com.br','Biologia','professor',0),
+ ('Saiu Com Questao','saiu.questao@grupoideal.com.br','Biologia','professor',0),
+ ('Saiu Pela Tela','saiu.tela@grupoideal.com.br','Física','professor',0);`);
+const uid = e => db.prepare('SELECT id FROM usuarios WHERE email = ?').get(e + '@grupoideal.com.br')?.id;
+let n = 3000000;
+function item(autor, disc, situacao, dados) {
+  const codigo = 'F' + String(++n);
+  const id = Number(db.prepare('INSERT INTO itens (codigo, disciplina, autor_id, situacao) VALUES (?, ?, ?, ?)').run(codigo, disc, autor, situacao).lastInsertRowid);
+  db.prepare('INSERT INTO item_versoes (item_id, versao, dados, autor_id) VALUES (?, 1, ?, ?)').run(id, JSON.stringify({ etapa: 'em', origem: 'autoral', dificuldade: 'Média', assunto: 'Clima', ...dados }), autor);
+  return codigo;
+}
+const alts = { 'alt-a': '<p>um</p>', 'alt-b': 'dois', 'alt-c': '<p>três</p>', 'alt-d': '<p>quatro</p>', 'alt-e': '<p>cinco</p>', gabarito: 'C' };
+
+// ---- Excluir pessoa: servidor ----
+const exc = (id, token = tAdm) => call('/api/adm/pessoas/' + id, { method: 'DELETE', token });
+item(uid('saiu.questao'), 'Biologia', 'descartado', { comando: 'x' });
+let r = await exc(uid('saiu.nada'), '');
+ok('Sem login de ADM não exclui', r.status === 401 && !!uid('saiu.nada'), r.status);
+r = await exc(uid('autora'));
+ok('Pessoa ativa não é excluída', r.status === 409 && /Desative/.test(r.data.error) && !!uid('autora'), r.data.error);
+r = await exc(uid('saiu.questao'));
+ok('Quem tem questão não é excluído, e o aviso diz por quê', r.status === 409 && /questões: 1/.test(r.data.error) && !!uid('saiu.questao'), r.data.error);
+{ const id = uid('saiu.nada');
+  db.prepare('INSERT INTO professor_series (usuario_id, serie) VALUES (?, 1)').run(id);
+  db.prepare("INSERT INTO coordenadores (usuario_id, unidade, segmento, serie) VALUES (?, 'BC', 'EM', '1')").run(id);
+  db.prepare("INSERT INTO eventos (usuario_id, acao) VALUES (?, 'login')").run(id);
+  r = await exc(id);
+  ok('Quem não tem histórico é apagado junto com séries, coordenação e acessos', r.status === 200 && !uid('saiu.nada') && !r.data.pessoas.some(p => p.id === id) &&
+    !db.prepare('SELECT 1 FROM professor_series WHERE usuario_id = ?').get(id) && !db.prepare('SELECT 1 FROM coordenadores WHERE usuario_id = ?').get(id), JSON.stringify(r.data).slice(0, 150));
+  ok('A exclusão fica registrada com o nome de quem saiu', /Saiu Sem Nada/.test(db.prepare("SELECT detalhe FROM eventos WHERE acao = 'pessoa_excluida'").get()?.detalhe || ''));
+  r = await exc(id); ok('Excluir de novo: não encontrada', r.status === 404); }
+{ // toda tabela que aponta para usuarios precisa estar prevista na exclusão
+  const fonte = fs.readFileSync(REPO + '_cloudflare/atlas-api/pessoas.js', 'utf8');
+  const faltam = db.prepare("SELECT m.name t FROM sqlite_master m JOIN pragma_foreign_key_list(m.name) f WHERE m.type = 'table' AND f.\"table\" = 'usuarios'").all().map(x => x.t).filter(t => !new RegExp("'" + t + "'|" + t + ' SET').test(fonte));
+  ok('Todas as tabelas ligadas a pessoas estão previstas na exclusão', !faltam.length, faltam.join(', ')); }
+
+// ---- Lista com o começo do comando ----
+const autora = uid('autora');
+for (let i = 1; i <= 60; i++) item(autora, 'Geografia', i % 2 ? 'analise' : 'aprovado', { comando: '<p>Pergunta fictícia número ' + i + ' sobre o clima?</p>', ...alts,
+  ...(i === 5 ? {} : { 'texto-base': '<p>' + 'Texto-base inventado para o teste. '.repeat(i === 2 ? 220 : 12) + '</p>', referencia: 'Fonte fictícia.' }) });
+r = await call('/api/adm/banco?disciplina=Geografia&situacao=todas', { token: tAdm });
+ok('A lista traz o começo do comando, curto', /Pergunta fictícia número 1 /.test(r.data.itens[0].inicio) && r.data.itens.every(i => i.inicio.length <= 300), r.data.itens[0].inicio);
+
+// ---- Telas ----
+const browser = await chromium.launch(); const ctx = await browser.newContext({ viewport: { width: 4096, height: 1040 } });
+const tipos = { html: 'text/html', js: 'application/javascript', json: 'application/json', css: 'text/css', svg: 'image/svg+xml', png: 'image/png' };
+await ctx.route('https://atlas.provasideal.com.br/**', route => { const f = new URL(route.request().url()).pathname.slice(1), p = REPO + 'atlas/' + f;
+  if (!f || !fs.existsSync(p)) return route.fulfill({ status: 404, body: 'nf' });
+  route.fulfill({ status: 200, contentType: tipos[f.split('.').pop()] || 'text/plain', body: fs.readFileSync(p) }); });
+await ctx.route('https://atlas-api.marinhomalcher.workers.dev/**', async route => { const q = route.request();
+  const res = await worker.fetch(new Request(q.url(), { method: q.method(), headers: { ...q.headers(), origin: ORIGIN }, body: ['GET', 'HEAD', 'OPTIONS'].includes(q.method()) ? undefined : q.postData() }), env);
+  route.fulfill({ status: res.status, headers: Object.fromEntries(res.headers), body: Buffer.from(await res.arrayBuffer()) }); });
+await ctx.addInitScript(t => sessionStorage.setItem('atlas_adm_token', t), tAdm);
+const page = await ctx.newPage(); const errosJs = []; page.on('pageerror', e => errosJs.push(e.message));
+const foto = nome => process.env.ATLAS_PRINTS ? page.screenshot({ path: process.env.ATLAS_PRINTS + '/' + nome + '.png' }) : null;
+const naTela = cod => page.waitForFunction(c => document.querySelector('#det-title').textContent.includes(c), cod);
+const caixa = s => page.locator(s).boundingBox();
+const semRolagemLateral = () => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1);
+await page.goto('https://atlas.provasideal.com.br/admin-questoes.html'); await page.waitForSelector('#lista-q button');
+await page.selectOption('#f-disciplina', 'Geografia'); await page.waitForFunction(() => /^61|^60/.test(document.querySelector('#nav-total').textContent));
+const cods = (await call('/api/adm/banco?disciplina=Geografia&situacao=todas', { token: tAdm })).data.itens.map(i => i.codigo);
+await naTela(cods[0]); await foto('larga-4096');
+{ const R = await caixa('.col-resumo'), L = await caixa('.col-lista'), C = await caixa('.col-centro'), D = await caixa('.col-dados'), F = await caixa('.col-filtros>.caixa:first-child');
+  ok('4096: cinco colunas, na ordem resumo, lista, questão, dados e filtros', R && L && C && D && F && R.x < L.x && L.x < C.x && C.x < D.x && D.x < F.x && Math.abs(D.y - F.y) < 3, JSON.stringify([R?.x, L?.x, C?.x, D?.x, F?.x]));
+  ok('4096: a página usa a largura toda', R.x < 60 && F.x + F.width > 4036 && await semRolagemLateral(), JSON.stringify([R.x, F.x + F.width])); }
+{ const b = await caixa('.q-base'), a = await caixa('.q-resp'); ok('4096: texto-base à esquerda, comando e alternativas à direita', b.x + b.width <= a.x + 1 && Math.abs(a.y - b.y) < 3, JSON.stringify([b, a])); }
+ok('A alternativa do gabarito fica marcada (só ela)', await page.$$eval('.choice', els => els.map(e => e.classList.contains('certa')).join()) === 'false,false,true,false,false');
+await page.locator('#lista-q button').nth(3).click(); await naTela(cods[3]);
+ok('Clicar na lista abre a questão e marca a linha', await page.inputValue('#nav-num') === '4' && await page.locator('#lista-q button').nth(3).getAttribute('aria-current') === 'true' && await page.locator('#lista-q [aria-current]').count() === 1);
+await page.keyboard.press('ArrowRight'); await naTela(cods[4]);
+ok('A seta do teclado anda também na lista', await page.locator('#lista-q button').nth(4).getAttribute('aria-current') === 'true');
+ok('Questão sem texto-base fica em uma coluna só', await page.locator('.q-base').count() === 0 && (await caixa('.q-duas')).width <= 1401); await foto('larga-sem-base');
+await page.click('#fix-item'); await page.locator('#lista-q button').nth(0).click(); await page.waitForTimeout(150);
+ok('Editando, a lista não troca de questão (não perde o que foi digitado)', await page.locator('#edit-form').isVisible() && (await page.textContent('#det-title')).includes(cods[4]) && /Salve ou cancele/.test(await page.textContent('#app-status'))); await foto('larga-editar');
+ok('O aviso aparece na própria lista, dentro da tela', await page.locator('#lista-aviso').isVisible() && (await caixa('#lista-aviso')).y < 1040);
+await page.click('#cancel-edit'); ok('Cancelar a edição tira o aviso', await page.isHidden('#lista-aviso') && (await page.textContent('#app-status')) === '');
+await page.click('#lista-prox'); await page.waitForFunction(() => document.querySelector('#lista-info').textContent === '51 a 60');
+ok('Próximas: mostra o resto da lista e desliga o botão', await page.locator('#lista-q button').count() === 10 && await page.isDisabled('#lista-prox') && await page.inputValue('#nav-num') === '51');
+await page.click('#lista-ant'); await page.waitForFunction(() => document.querySelector('#lista-info').textContent === '1 a 50');
+await page.fill('#nav-num', '50'); await page.keyboard.press('Enter'); await naTela(cods[49]);
+ok('Ir para a 50ª rola a lista até ela', await page.evaluate(() => { const b = document.querySelector('#lista-q [aria-current]').getBoundingClientRect(), R = document.querySelector('#lista-q').getBoundingClientRect(); return b.top >= R.top - 1 && b.bottom <= R.bottom + 1; }));
+for (const [w, h, lista, separada] of [[3350, 1040, true, true], [2900, 1040, true, true], [2560, 1300, false, true], [1920, 950, false, false], [1366, 680, false, false]]) {
+  await page.setViewportSize({ width: w, height: h }); await page.fill('#nav-num', '1'); await page.keyboard.press('Enter'); await naTela(cods[0]);
+  const D = await caixa('.col-dados'), F = await caixa('.col-filtros>.caixa:first-child');
+  ok(w + ' de largura: ' + (lista ? 'com' : 'sem') + ' lista e dados ' + (separada ? 'em coluna própria' : 'embaixo dos filtros, como antes'),
+    await page.locator('.col-lista').isVisible() === lista && (separada ? D.x < F.x : D.y > F.y && Math.abs(D.x - F.x) < 2) && await semRolagemLateral() && (await caixa('.col-centro')).width >= 500, JSON.stringify([D, F]));
+  await foto('larga-' + w); }
+ok('No notebook as alternativas continuam com "A) "', (await page.locator('.choice').first().innerText()).replace(/\s+/g, ' ').startsWith('A) um'), await page.locator('.choice').first().innerText());
+await page.setViewportSize({ width: 4096, height: 1040 }); await page.click('#tab-pend'); ok('Pendências abre na tela larga', await page.isVisible('#sem-disc-panel') && await semRolagemLateral()); await foto('larga-pendencias');
+
+await page.setViewportSize({ width: 1920, height: 950 });
+await page.goto('https://atlas.provasideal.com.br/admin.html?secao=pessoas'); await page.waitForSelector('#list table');
+const linha = t => page.locator('#list tr', { hasText: t });
+ok('Botão Excluir só em quem está inativo', await linha('Autora Ficticia').locator('.excluir').count() === 0 && await linha('Saiu Pela Tela').locator('.excluir').count() === 1);
+await linha('Saiu Com Questao').locator('.excluir').click(); await page.click('#exc-ok'); await page.waitForSelector('#exc-erro:not([hidden])');
+ok('Tela: quem tem questão mostra o motivo e não some', /questões: 1/.test(await page.textContent('#exc-erro')) && !!uid('saiu.questao') && await page.isHidden('#exc-ok')); await foto('excluir-recusado');
+await page.click('#exc-cancelar');
+await linha('Saiu Pela Tela').locator('.excluir').click(); await page.waitForSelector('#exc-dialog[open]'); await foto('excluir-confirmar');
+await page.click('#exc-cancelar'); ok('Cancelar não exclui', !!uid('saiu.tela'));
+await linha('Saiu Pela Tela').locator('.excluir').click(); await page.click('#exc-ok'); await page.waitForFunction(() => /foi excluído/.test(document.querySelector('#app-status').textContent));
+ok('Tela: confirma, apaga e a linha some', !uid('saiu.tela') && await linha('Saiu Pela Tela').count() === 0);
+ok('Nenhum erro de JavaScript', !errosJs.length, errosJs.join(' | '));
+await browser.close();
+
+for (const x of results) console.log(x.join(' | '));
+const bad = results.filter(x => x[0] !== 'OK  ').length; console.log(bad ? `\n${bad} FALHA(S)` : `\nTODOS OS TESTES PASSARAM (${results.length})`); process.exit(bad ? 1 : 0);
