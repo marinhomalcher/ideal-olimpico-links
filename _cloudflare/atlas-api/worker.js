@@ -1375,13 +1375,18 @@ async function injetarGrupo(env, grupoId, dados, versao = null) {
 }
 // Ao salvar uma questão de grupo: separa o texto compartilhado. Se ele mudou, cria nova versão do grupo
 // (Professor/Supervisor só enquanto nenhuma questão do grupo estiver aprovada; o ADM sempre).
-async function gravacaoDoGrupo(env, item, dadosJson, autorId, papel) {
+// versaoAberta = versão do texto do grupo que a tela tinha quando abriu a questão. Se outra aba já mudou o texto por outra questão
+// do mesmo grupo, gravar traria de volta o texto e as imagens antigas: barra e avisa (17/12/2026). Sem o número, vale a regra de antes.
+async function gravacaoDoGrupo(env, item, dadosJson, autorId, papel, versaoAberta = null) {
   if (!item.grupo_id) return { dados: dadosJson, ops: [] };
   const d = JSON.parse(dadosJson);
   const canon = x => JSON.stringify({ t: x['texto-base'] || '', r: x.referencia || '', e: Array.isArray(x.textos_extras) ? x.textos_extras : [] });
   const textoNovo = { 'texto-base': d['texto-base'] || '', referencia: d.referencia || '', textos_extras: d.textos_extras || [], layout: d.layout === 'pagina' ? 'pagina' : 'coluna' };
   d['texto-base'] = ''; d.referencia = ''; d.textos_extras = [];
   const g = await dadosDoGrupo(env, item.grupo_id);
+  if (g && Number.isInteger(versaoAberta) && versaoAberta !== g.versao_atual) {
+    throw new HttpError(409, 'Nada foi salvo. O texto-base do grupo ' + g.codigo + ' foi alterado em outra aba ou por outra pessoa depois que você abriu esta questão. Abra a questão de novo e refaça a mudança.');
+  }
   const ops = [];
   const textoMudou = g && canon(textoNovo) !== canon(g.dados);
   const layoutMudou = g && textoNovo.layout !== (g.dados.layout === 'pagina' ? 'pagina' : 'coluna');
@@ -2460,7 +2465,7 @@ async function rotasAdmItens(request, env, path, sessao) {
     // classificação, como o Supervisor já pode (30/11/2026: normalizar referências). Para APROVAR, a classificação continua exigida.
     const atualAdm = JSON.parse((await env.DB.prepare('SELECT dados FROM item_versoes WHERE item_id = ? AND versao = ?').bind(item.id, item.versao_atual).first()).dados);
     await travarDificuldade(env, item.id, body.dados);   // nem o ADM muda pela tela: só a calibragem
-    const grp = await gravacaoDoGrupo(env, item, await validarDadosComImagens(env, body.dados, { importacao: !aprovar && !classificacaoCompleta(atualAdm), semGabarito: !aprovar }), await admUsuarioId(env), 'adm');
+    const grp = await gravacaoDoGrupo(env, item, await validarDadosComImagens(env, body.dados, { importacao: !aprovar && !classificacaoCompleta(atualAdm), semGabarito: !aprovar }), await admUsuarioId(env), 'adm', body.grupo_versao);
     const dados = grp.dados;
     if (aprovar) {
       if (item.disciplina === SEM_DISCIPLINA) throw new HttpError(409, 'Defina a disciplina da questão antes de aprovar.');

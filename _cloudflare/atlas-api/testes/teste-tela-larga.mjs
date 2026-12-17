@@ -213,6 +213,23 @@ ok('Depois da última da página não há o que adiantar, e nada quebra', await 
   ok('Sem assunto, "Salvar sem mudar a situação" grava e a questão continua em análise', g.v === 2 && g.s === 'analise' && /Trocado/.test(g.d), g.v + ' ' + g.s + ' ' + await page.textContent('#edit-error')); await foto('salvar-sem-assunto');
   await page.click('#f-limpar'); await page.waitForTimeout(600); }
 
+// Duas questões do mesmo grupo abertas em duas abas: a segunda a salvar não pode trazer o texto-base antigo de volta.
+{ const g = Number(db.prepare("INSERT INTO grupos (codigo, disciplina, autor_id) VALUES ('GG000009', 'Geografia', ?)").run(autora).lastInsertRowid);
+  db.prepare('INSERT INTO grupo_versoes (grupo_id, versao, dados, autor_id) VALUES (?, 1, ?, ?)').run(g, JSON.stringify({ 'texto-base': '<p>Base antiga fictícia</p>', referencia: 'Fonte fictícia.', textos_extras: [], layout: 'coluna' }), autora);
+  const [a, b] = [1, 2].map(k => { const c = item(autora, 'Geografia', 'analise', { comando: '<p>Pergunta ' + k + ' do grupo fictício?</p>', ...alts, assunto: '', origem: 'acervo', tags: [] }); db.prepare('UPDATE itens SET grupo_id = ?, ordem_grupo = ? WHERE codigo = ?').run(g, k, c); return c; });
+  const aba2 = await ctx.newPage(); aba2.on('pageerror', e => errosJs.push(e.message)); await aba2.goto('https://atlas.provasideal.com.br/admin-questoes.html'); await aba2.waitForSelector('#lista-q', { state: 'attached' }); await aba2.waitForFunction(() => document.querySelector('#nav-total').textContent !== '0');
+  const abre = async (pg, c) => { await pg.evaluate(x => abrirCodigo(x), c); await pg.waitForFunction(x => !document.querySelector('#details').hasAttribute('aria-busy') && document.querySelector('#det-title').textContent.includes(x), c); await pg.click('#fix-item'); await pg.waitForSelector('#edit-form:not([hidden])'); await pg.waitForTimeout(300); };
+  const digita = async (pg, campo, t) => { await pg.evaluate(c => document.querySelector('#edit-form .rich-editor#' + c + ', #edit-form #' + c).focus(), campo); await pg.keyboard.press('Control+End'); await pg.keyboard.type(t); };
+  const base = () => JSON.parse(db.prepare('SELECT v.dados d FROM grupos g JOIN grupo_versoes v ON v.grupo_id = g.id AND v.versao = g.versao_atual WHERE g.id = ?').get(g).d)['texto-base'], ver = c => db.prepare('SELECT versao_atual v FROM itens WHERE codigo = ?').get(c).v;
+  await abre(page, a); await abre(aba2, b); await digita(page, 'texto-base', ' NOVA'); await page.click('#save-edit'); await page.waitForFunction(() => /Edição salva/.test(document.querySelector('#app-status').textContent));
+  ok('Grupo: a primeira aba salva o texto-base novo', /NOVA/.test(base()) && ver(a) === 2, base());
+  await digita(aba2, 'comando', ' Mudou'); await aba2.click('#save-edit'); await aba2.waitForSelector('#edit-error:not([hidden])');
+  ok('Grupo: a segunda aba é barrada com aviso, e o texto-base novo continua', /Nada foi salvo.*GG000009/.test(await aba2.textContent('#edit-error')) && /NOVA/.test(base()) && ver(b) === 1, await aba2.textContent('#edit-error'));
+  if (process.env.ATLAS_PRINTS) { await aba2.locator('#edit-error').scrollIntoViewIfNeeded(); await aba2.screenshot({ path: process.env.ATLAS_PRINTS + '/grupo-barrado.png' }); }
+  await aba2.click('#cancel-edit'); await abre(aba2, b); await digita(aba2, 'comando', ' Mudou'); await aba2.click('#save-edit'); await aba2.waitForFunction(() => /Edição salva/.test(document.querySelector('#app-status').textContent));
+  ok('Grupo: abrindo de novo, salva e mantém o texto-base novo', ver(b) === 2 && /NOVA/.test(base())); await aba2.close();
+  await page.click('#f-limpar'); await page.waitForTimeout(600); }
+
 // Depois do login, o quadro do Google (outra origem) ficava com o foco e as setas não chegavam ao ATLAS.
 await ctx.route('https://quadro-google.test/**', r => r.fulfill({ contentType: 'text/html', body: '<button id="g" onclick="window.open(\'https://quadro-google.test/janela\')">Entrar</button>' }));
 await page.goto('https://atlas.provasideal.com.br/admin-questoes.html'); await page.waitForSelector('#lista-q button'); await naTela(await page.evaluate(() => nav[0]));
