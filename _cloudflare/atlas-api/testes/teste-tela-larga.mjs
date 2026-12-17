@@ -191,6 +191,18 @@ await page.fill('#nav-num', '20'); await page.keyboard.press('Enter'); await naT
   ok('Depois de gravar, a questão guardada é descartada e vem a versão nova', (await page.textContent('#item-content')).includes('Comando trocado')); }
 ok('Depois da última da página não há o que adiantar, e nada quebra', await page.evaluate(() => { pos = nav.length - 1; adiantar(); return true; })); await page.waitForTimeout(200);
 
+// Questão do acervo com Bloom e dificuldade medida, mas sem assunto: salva sem mudar a situação; para aprovar, pede o assunto.
+{ const c = item(autora, 'Artes', 'analise', { comando: '<p>Comando antigo fictício?</p>', ...alts, assunto: '', bloom: 'Compreender', dificuldade: 'Média', origem: 'acervo', tags: [] });
+  const id = db.prepare('SELECT id FROM itens WHERE codigo = ?').get(c).id; db.prepare("INSERT INTO item_medidas (item_id, dificuldade, acerto, alunos, origem, chave) VALUES (?, 'Média', 50, 100, 'teste', 'x')").run(id);
+  await page.evaluate(x => abrirCodigo(x), c); await naTela(c); await page.click('#fix-item'); await page.waitForSelector('#edit-form:not([hidden])'); await page.waitForTimeout(300);
+  await page.evaluate(() => { const e = document.querySelector('#edit-form .rich-editor#comando, #edit-form #comando'); e.focus(); }); await page.keyboard.press('Control+End'); await page.keyboard.type(' Trocado');
+  await page.click('#save-aprovar'); await page.waitForSelector('#edit-error:not([hidden])');
+  ok('Sem assunto, "Salvar e aprovar" pede o assunto', /assunto/.test(await page.textContent('#edit-error')) && db.prepare('SELECT versao_atual v FROM itens WHERE id = ?').get(id).v === 1);
+  await page.click('#save-edit'); await page.waitForFunction(() => /Edição salva/.test(document.querySelector('#app-status').textContent), null, { timeout: 8000 }).catch(() => {});
+  const g = db.prepare('SELECT i.versao_atual v, i.situacao s, x.dados d FROM itens i JOIN item_versoes x ON x.item_id = i.id AND x.versao = i.versao_atual WHERE i.id = ?').get(id);
+  ok('Sem assunto, "Salvar sem mudar a situação" grava e a questão continua em análise', g.v === 2 && g.s === 'analise' && /Trocado/.test(g.d), g.v + ' ' + g.s + ' ' + await page.textContent('#edit-error')); await foto('salvar-sem-assunto');
+  await page.click('#f-limpar'); await page.waitForTimeout(600); }
+
 // Depois do login, o quadro do Google (outra origem) ficava com o foco e as setas não chegavam ao ATLAS.
 await ctx.route('https://quadro-google.test/**', r => r.fulfill({ contentType: 'text/html', body: '<button id="g" onclick="window.open(\'https://quadro-google.test/janela\')">Entrar</button>' }));
 await page.goto('https://atlas.provasideal.com.br/admin-questoes.html'); await page.waitForSelector('#lista-q button'); await naTela(await page.evaluate(() => nav[0]));
