@@ -144,8 +144,18 @@ await page.fill('#nav-num', '3'); await page.keyboard.press('ArrowLeft'); await 
 ok('Número digitado e ainda não confirmado: a seta só move o cursor', (await page.textContent('#det-title')).includes(cods[6]) && await page.inputValue('#nav-num') === '3'); await page.keyboard.press('Enter'); await naTela(cods[2]);
 await page.focus('#f-situacao'); const sit = await page.inputValue('#f-situacao'); await seta('ArrowRight', cods[3]); await seta('ArrowLeft', cods[2]);
 ok('Setas navegam com um filtro selecionado, sem mudar o filtro', await page.inputValue('#f-situacao') === sit);
-await page.focus('#f-q'); await page.keyboard.press('ArrowRight'); await page.waitForTimeout(150);
-ok('No campo de busca a seta não troca de questão', (await page.textContent('#det-title')).includes(cods[2]));
+await page.focus('#f-situacao'); await page.keyboard.press('ArrowDown'); await page.keyboard.press('ArrowUp'); await page.waitForTimeout(400);
+ok('No filtro, ↑ ↓ continuam escolhendo a opção', await page.inputValue('#f-situacao') === sit); await page.fill('#nav-num', '3'); await page.keyboard.press('Enter'); await naTela(cods[2]);
+await page.locator('#lista-q button').nth(1).click(); await naTela(cods[1]); await seta('ArrowDown', cods[2]); await seta('ArrowDown', cods[3]); await seta('ArrowUp', cods[2]);
+ok('Depois de clicar na lista, ↑ ↓ navegam e o foco acompanha a linha marcada', await page.evaluate(() => document.activeElement.getAttribute('aria-current')) === 'true');
+await page.click('.q-base'); await seta('ArrowDown', cods[3]); ok('↓ navega também depois de clicar no texto da questão', true);
+await page.click('#nav-num'); await seta('ArrowDown', cods[4]); await seta('ArrowUp', cods[3]); ok('Na caixa do número, ↓ é a próxima e ↑ a anterior', await page.inputValue('#nav-num') === '4');
+await page.fill('#nav-num', '50'); await page.keyboard.press('Enter'); await naTela(cods[49]); await page.locator('#lista-q button').nth(49).click(); await page.keyboard.press('ArrowDown'); await page.waitForFunction(() => document.querySelector('#nav-num').value === '51' && document.querySelector('#lista-info').textContent === '51 a 60'); await page.waitForTimeout(200); await seta('ArrowUp', cods[49]);
+ok('↓ na última da página abre a página seguinte, e ↑ volta', await page.inputValue('#nav-num') === '50');
+await page.fill('#f-q', 'Pergunta'); await page.waitForTimeout(900); const antesBusca = await page.inputValue('#nav-num'); await page.keyboard.press('ArrowLeft'); await page.keyboard.press('ArrowRight'); await page.waitForTimeout(200);
+ok('Com texto na busca, ← → só movem o cursor', await page.inputValue('#nav-num') === antesBusca); await page.fill('#f-q', ''); await page.waitForTimeout(900);
+await page.setViewportSize({ width: 1366, height: 680 }); await page.evaluate(() => document.activeElement.blur()); const n1366 = await page.inputValue('#nav-num'); await page.keyboard.press('ArrowDown'); await page.waitForTimeout(300);
+ok('No notebook (sem a lista), ↓ continua rolando a página', await page.inputValue('#nav-num') === n1366 && await page.evaluate(() => scrollY) > 0);
 for (const [w, h, lista, separada] of [[3350, 1040, true, true], [2900, 1040, true, true], [2560, 1300, false, true], [1920, 950, false, false], [1366, 680, false, false]]) {
   await page.setViewportSize({ width: w, height: h }); await page.fill('#nav-num', '1'); await page.keyboard.press('Enter'); await naTela(cods[0]);
   const D = await caixa('.col-dados'), F = await caixa('.col-filtros>.caixa:first-child');
@@ -155,6 +165,14 @@ for (const [w, h, lista, separada] of [[3350, 1040, true, true], [2900, 1040, tr
 ok('No notebook as alternativas continuam com "A) "', (await page.locator('.choice').first().innerText()).replace(/\s+/g, ' ').startsWith('A) um'), await page.locator('.choice').first().innerText());
 await page.setViewportSize({ width: 4096, height: 1040 }); await page.click('#tab-pend'); ok('Pendências abre na tela larga', await page.isVisible('#sem-disc-panel') && await semRolagemLateral()); await foto('larga-pendencias');
 
+// Depois do login, o quadro do Google (outra origem) ficava com o foco e as setas não chegavam ao ATLAS.
+await ctx.route('https://quadro-google.test/**', r => r.fulfill({ contentType: 'text/html', body: '<button id="g" onclick="window.open(\'https://quadro-google.test/janela\')">Entrar</button>' }));
+await page.goto('https://atlas.provasideal.com.br/admin-questoes.html'); await page.waitForSelector('#lista-q button'); await naTela(await page.evaluate(() => nav[0]));
+await page.evaluate(() => { document.querySelector('#app-view').hidden = true; document.querySelector('#login-view').hidden = false; const q = document.createElement('iframe'); q.src = 'https://quadro-google.test/'; q.id = 'q-teste'; document.querySelector('#google-button').append(q); });
+const abre = ctx.waitForEvent('page'); await page.frameLocator('#q-teste').locator('#g').click(); const janela = await abre; await page.waitForTimeout(300);
+const presoAntes = await page.evaluate(() => document.activeElement.tagName);
+await page.evaluate(() => showApp('adm@teste')); await page.waitForTimeout(300); await janela.close(); await page.waitForTimeout(700); await page.keyboard.press('ArrowRight'); await page.waitForTimeout(400);
+ok('Logo depois do login, sem clicar em nada, a seta já avança', presoAntes === 'IFRAME' && await page.inputValue('#nav-num') === '2', presoAntes + ' ' + await page.inputValue('#nav-num'));
 await page.setViewportSize({ width: 1920, height: 950 });
 await page.goto('https://atlas.provasideal.com.br/admin.html?secao=pessoas'); await page.waitForSelector('#list table');
 const linha = t => page.locator('#list tr', { hasText: t });
