@@ -98,19 +98,27 @@ for (let i = 1; i <= 60; i++) item(autora, 'Geografia', i % 2 ? 'analise' : 'apr
 r = await call('/api/adm/banco?disciplina=Geografia&situacao=todas', { token: tAdm });
 ok('A lista traz o começo do comando, curto', /Pergunta fictícia número 1 /.test(r.data.itens[0].inicio) && r.data.itens.every(i => i.inicio.length <= 300), r.data.itens[0].inicio);
 
+// ---- Abrir a questão sem esperar pelas repetidas ----
+{ const todas = r.data.itens.map(i => i.codigo), primeira = await call('/api/adm/itens/' + todas[0], { token: tAdm }), completo = await call('/api/adm/itens/' + todas[0], { token: tAdm }), rapido = await call('/api/adm/itens/' + todas[0] + '?repetidas=depois', { token: tAdm }), so = await call('/api/adm/itens/' + todas[0] + '/repetidas', { token: tAdm });
+  const semRep = x => JSON.stringify({ ...x.data.item, repetidas: 0 }), cods2 = l => l.map(x => x.codigo).join();
+  ok('A resposta rápida é igual à completa, só sem as repetidas', completo.data.item.repetidas.length > 0 && rapido.data.item.repetidas.length === 0 && semRep(completo) === semRep(rapido), completo.data.item.repetidas.length + ' / ' + rapido.data.item.repetidas.length + ' / ' + (semRep(completo) === semRep(rapido)));
+  ok('As repetidas, pedidas à parte, são as mesmas', so.status === 200 && cods2(so.data.repetidas) === cods2(completo.data.item.repetidas) && so.data.repetidas.every(x => !('id' in x) && !x.dados));
+  ok('Repetidas à parte também exige login de ADM', (await call('/api/adm/itens/' + todas[0] + '/repetidas')).status === 401 && (await call('/api/adm/itens/' + todas[0] + '/repetidas', { method: 'POST', body: {}, token: tAdm })).status === 404); }
+
 // ---- Telas ----
 const browser = await chromium.launch(); const ctx = await browser.newContext({ viewport: { width: 4096, height: 1040 } });
 const tipos = { html: 'text/html', js: 'application/javascript', json: 'application/json', css: 'text/css', svg: 'image/svg+xml', png: 'image/png' };
 await ctx.route('https://atlas.provasideal.com.br/**', route => { const f = new URL(route.request().url()).pathname.slice(1), p = REPO + 'atlas/' + f;
   if (!f || !fs.existsSync(p)) return route.fulfill({ status: 404, body: 'nf' });
   route.fulfill({ status: 200, contentType: tipos[f.split('.').pop()] || 'text/plain', body: fs.readFileSync(p) }); });
-await ctx.route('https://atlas-api.marinhomalcher.workers.dev/**', async route => { const q = route.request();
+let demora = 0; const pedidos = [];
+await ctx.route('https://atlas-api.marinhomalcher.workers.dev/**', async route => { const q = route.request(); if (/\/itens\//.test(q.url())) { pedidos.push(q.url()); if (demora) await new Promise(r => setTimeout(r, demora)); }
   const res = await worker.fetch(new Request(q.url(), { method: q.method(), headers: { ...q.headers(), origin: ORIGIN }, body: ['GET', 'HEAD', 'OPTIONS'].includes(q.method()) ? undefined : q.postData() }), env);
   route.fulfill({ status: res.status, headers: Object.fromEntries(res.headers), body: Buffer.from(await res.arrayBuffer()) }); });
 await ctx.addInitScript(t => sessionStorage.setItem('atlas_adm_token', t), tAdm);
 const page = await ctx.newPage(); const errosJs = []; page.on('pageerror', e => errosJs.push(e.message));
 const foto = nome => process.env.ATLAS_PRINTS ? page.screenshot({ path: process.env.ATLAS_PRINTS + '/' + nome + '.png' }) : null;
-const naTela = cod => page.waitForFunction(c => document.querySelector('#det-title').textContent.includes(c), cod);
+const naTela = cod => page.waitForFunction(c => !document.querySelector('#details').hasAttribute('aria-busy') && document.querySelector('#det-title').textContent.includes(c), cod);
 const caixa = s => page.locator(s).boundingBox();
 const semRolagemLateral = () => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1);
 await page.goto('https://atlas.provasideal.com.br/admin-questoes.html'); await page.waitForSelector('#lista-q button');
@@ -164,6 +172,24 @@ for (const [w, h, lista, separada] of [[3350, 1040, true, true], [2900, 1040, tr
   await foto('larga-' + w); }
 ok('No notebook as alternativas continuam com "A) "', (await page.locator('.choice').first().innerText()).replace(/\s+/g, ' ').startsWith('A) um'), await page.locator('.choice').first().innerText());
 await page.setViewportSize({ width: 4096, height: 1040 }); await page.click('#tab-pend'); ok('Pendências abre na tela larga', await page.isVisible('#sem-disc-panel') && await semRolagemLateral()); await foto('larga-pendencias');
+
+// Servidor lento: a tela avisa qual questão está abrindo, e o conteúdo acompanha a última seta.
+await page.setViewportSize({ width: 4096, height: 1040 }); await page.click('#tab-nav'); await page.fill('#nav-num', '1'); await page.keyboard.press('Enter'); await naTela(cods[0]);
+await page.waitForSelector('.alerta-repetida'); ok('O aviso de repetida aparece depois que a questão abriu', await page.locator('.cod-rep').count() > 0);
+await page.waitForTimeout(500); demora = 1500; pedidos.length = 0; await page.evaluate(() => document.activeElement.blur());
+await page.keyboard.press('ArrowRight'); await page.keyboard.press('ArrowRight'); await page.keyboard.press('ArrowRight'); await page.waitForTimeout(250);
+ok('Enquanto espera, a tela diz qual questão está abrindo e apaga a anterior', (await page.textContent('#det-title')).includes('Abrindo ' + cods[3]) && await page.$eval('#item-content', e => getComputedStyle(e).opacity) === '0.3'); await foto('larga-abrindo');
+await naTela(cods[3]); ok('A questão mostrada é a da última seta', (await page.textContent('#item-content')).includes('número 4 ') && await page.getAttribute('#details', 'aria-busy') === null);
+await page.waitForTimeout(2200); ok('As repetidas são procuradas só para a questão em que parou', pedidos.filter(u => u.endsWith('/repetidas')).length === 1 && pedidos.find(u => u.endsWith('/repetidas')).includes(cods[3]), pedidos.join(' ')); demora = 0;
+
+// A próxima já fica pronta: a seta mostra a questão na hora, mesmo com o servidor lento.
+await page.fill('#nav-num', '10'); await page.keyboard.press('Enter'); await naTela(cods[9]); await page.waitForTimeout(900); demora = 4000; await page.evaluate(() => document.activeElement.blur());
+let t0 = Date.now(); await page.keyboard.press('ArrowRight'); await naTela(cods[10]); ok('Próxima questão aparece na hora com o servidor lento', Date.now() - t0 < 1000 && (await page.textContent('#item-content')).includes('número 11 '), (Date.now() - t0) + ' ms'); demora = 0;
+await page.fill('#nav-num', '20'); await page.keyboard.press('Enter'); await naTela(cods[19]); await page.waitForTimeout(900);
+{ const id = db.prepare('SELECT id FROM itens WHERE codigo = ?').get(cods[20]).id; db.prepare("UPDATE item_versoes SET dados = json_set(dados, '$.comando', '<p>Comando trocado por outra gravação?</p>') WHERE item_id = ?").run(id);
+  await page.evaluate(() => api('/api/adm/nada', { method: 'POST', body: {} }).catch(() => {})); await page.keyboard.press('ArrowRight'); await naTela(cods[20]);
+  ok('Depois de gravar, a questão guardada é descartada e vem a versão nova', (await page.textContent('#item-content')).includes('Comando trocado')); }
+ok('Depois da última da página não há o que adiantar, e nada quebra', await page.evaluate(() => { pos = nav.length - 1; adiantar(); return true; })); await page.waitForTimeout(200);
 
 // Depois do login, o quadro do Google (outra origem) ficava com o foco e as setas não chegavam ao ATLAS.
 await ctx.route('https://quadro-google.test/**', r => r.fulfill({ contentType: 'text/html', body: '<button id="g" onclick="window.open(\'https://quadro-google.test/janela\')">Entrar</button>' }));
