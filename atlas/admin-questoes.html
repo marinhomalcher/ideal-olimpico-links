@@ -284,7 +284,10 @@ for(const [k,id] of FILTROS)if(k!=='q')$(id).addEventListener('change',()=>{for(
 let tq;$('#f-q').addEventListener('input',()=>{clearTimeout(tq);tq=setTimeout(()=>buscar(true),400)});
 $('#f-limpar').addEventListener('click',()=>{for(const [,id] of FILTROS)$(id).value='';$('#f-situacao').value='todas';buscar(true)});
 document.addEventListener('keydown',e=>{if($('#nav-view').hidden||!$('#edit-form').hidden||document.querySelector('dialog[open]'))return;
-  if(e.ctrlKey||e.metaKey||e.altKey)return;const t=e.target;if(t&&t.closest&&t.closest('input,select,textarea,[contenteditable="true"]'))return;
+  if(e.ctrlKey||e.metaKey||e.altKey)return;const t=e.target;
+  /* As setas valem também com o cursor na caixa do número (se nada foi digitado) e nos filtros já escolhidos; nos campos de texto, não. */
+  const livre=t&&((t.id==='nav-num'&&t.value===String(posGlobal()+1))||(t.matches&&t.matches('.col-filtros select')));
+  if(!livre&&t&&t.closest&&t.closest('input,select,textarea,[contenteditable="true"]'))return;
   if(e.key==='ArrowRight'){e.preventDefault();ir(posGlobal()+1)}else if(e.key==='ArrowLeft'){e.preventDefault();ir(posGlobal()-1)}});
 let disciplinasLista=[],SEM_DISC={};
 function textoPuro(html){return (new DOMParser().parseFromString(String(html||''),'text/html').body.textContent||'').replace(/\s+/g,' ').trim()}

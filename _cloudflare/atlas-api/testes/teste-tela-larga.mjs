@@ -136,6 +136,16 @@ ok('Próximas: mostra o resto da lista e desliga o botão', await page.locator('
 await page.click('#lista-ant'); await page.waitForFunction(() => document.querySelector('#lista-info').textContent === '1 a 50');
 await page.fill('#nav-num', '50'); await page.keyboard.press('Enter'); await naTela(cods[49]);
 ok('Ir para a 50ª rola a lista até ela', await page.evaluate(() => { const b = document.querySelector('#lista-q [aria-current]').getBoundingClientRect(), R = document.querySelector('#lista-q').getBoundingClientRect(); return b.top >= R.top - 1 && b.bottom <= R.bottom + 1; }));
+const seta = async (tecla, cod) => { await page.keyboard.press(tecla); await naTela(cod); };
+await page.fill('#nav-num', '6'); await page.keyboard.press('Enter'); await naTela(cods[5]);
+await seta('ArrowRight', cods[6]); await seta('ArrowRight', cods[7]); await seta('ArrowLeft', cods[6]);
+ok('Setas navegam com o cursor na caixa do número', await page.inputValue('#nav-num') === '7' && await page.evaluate(() => document.activeElement.id) === 'nav-num');
+await page.fill('#nav-num', '3'); await page.keyboard.press('ArrowLeft'); await page.waitForTimeout(150);
+ok('Número digitado e ainda não confirmado: a seta só move o cursor', (await page.textContent('#det-title')).includes(cods[6]) && await page.inputValue('#nav-num') === '3'); await page.keyboard.press('Enter'); await naTela(cods[2]);
+await page.focus('#f-situacao'); const sit = await page.inputValue('#f-situacao'); await seta('ArrowRight', cods[3]); await seta('ArrowLeft', cods[2]);
+ok('Setas navegam com um filtro selecionado, sem mudar o filtro', await page.inputValue('#f-situacao') === sit);
+await page.focus('#f-q'); await page.keyboard.press('ArrowRight'); await page.waitForTimeout(150);
+ok('No campo de busca a seta não troca de questão', (await page.textContent('#det-title')).includes(cods[2]));
 for (const [w, h, lista, separada] of [[3350, 1040, true, true], [2900, 1040, true, true], [2560, 1300, false, true], [1920, 950, false, false], [1366, 680, false, false]]) {
   await page.setViewportSize({ width: w, height: h }); await page.fill('#nav-num', '1'); await page.keyboard.press('Enter'); await naTela(cods[0]);
   const D = await caixa('.col-dados'), F = await caixa('.col-filtros>.caixa:first-child');
