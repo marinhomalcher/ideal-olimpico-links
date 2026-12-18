@@ -135,7 +135,10 @@ ok('Professor envia a original', r.status === 200 && /^L\d{7}$/.test(orig), JSON
 // professora corrige a original (referência sai do texto): continua sendo encontrada
 r = await call('/api/itens', { method: 'POST', token: tTelma, body: { dados: Q({ 'texto-base': TB.replace('muita', 'grande quantidade de') + '<p>Fonte: livro didático.</p>' }) } });
 ok('Envio da quase igual é parado com 409 e o tipo "repetida"', r.status === 409 && r.data.repetidas?.[0]?.codigo === orig && r.data.repetidas[0].tipo === 'repetida' && r.data.repetidas[0].alternativas === 5, JSON.stringify(r.data).slice(0, 200));
-ok('O 409 traz o texto da outra questão para comparar (sem classificação)', r.data.repetidas[0].dados && r.data.repetidas[0].dados.comando.includes('molécula') && r.data.repetidas[0].dados.assunto === undefined);
+// Segurança (17/12/2026): o texto da outra questão só vai para quem já poderia abri-la; a colega recebe código e percentuais.
+ok('O 409 não traz o texto da questão de uma colega', r.data.repetidas[0].dados === undefined && !JSON.stringify(r.data).includes('molécula'));
+{ const rr = await call('/api/itens', { method: 'POST', token: tEdi, body: { dados: Q({ 'texto-base': TB.replace('muita', 'grande quantidade de') + '<p>Fonte: livro didático.</p>' }) } });
+  ok('O 409 traz o texto para o próprio autor comparar (sem classificação)', rr.status === 409 && rr.data.repetidas[0].dados && rr.data.repetidas[0].dados.comando.includes('molécula') && rr.data.repetidas[0].dados.assunto === undefined, JSON.stringify(rr.data).slice(0, 160)); }
 r = await call('/api/itens', { method: 'POST', token: tTelma, body: { dados: Q({ 'texto-base': TB.replace('muita', 'grande quantidade de') }), confirmar_repetida: true } });
 const nova = r.data?.item?.codigo;
 ok('"Enviar assim mesmo": a questão entra', r.status === 200 && !!nova);
@@ -227,7 +230,8 @@ const paste=(sel,text)=>page.evaluate(([sel,text])=>{const el=document.querySele
 async function login(card,user){db.exec('DELETE FROM login_rate_limits');await page.goto('https://atlas.provasideal.com.br/atlas/');await page.evaluate(()=>{sessionStorage.clear();localStorage.removeItem('atlas_user_auth')});await page.goto('https://atlas.provasideal.com.br/atlas/');await page.click(`[data-role="${card}"]`);await page.fill('#email',user);await page.click('#loginButton');await page.waitForSelector('#code-step:not([hidden])');await page.fill('#code',lastCode());await page.click('#verifyButton');}
 const tags=()=>page.evaluate(()=>{try{if(typeof tagsCampo!=='undefined'&&tagsCampo.get().length<2)tagsCampo.set(['teste','ui'])}catch{}});
 // 1) professora envia uma questão quase igual a uma do banco
-const base2=(await call('/api/itens',{method:'POST',token:tEdi,body:{dados:Q({'texto-base':'<p>O soneto de Gregório de Matos trata da fugacidade da vida e do arrependimento do pecador diante de Deus.</p>',comando:'<p>A característica barroca mais evidente no poema é o</p>','alt-a':'cultismo exagerado','alt-b':'conflito entre fé e pecado','alt-c':'nacionalismo ufanista','alt-d':'bucolismo árcade','alt-e':'objetividade realista'})}})).data.item.codigo;
+// a original é da própria professora: só o autor vê as duas lado a lado (segurança, 17/12/2026)
+const base2=(await call('/api/itens',{method:'POST',token:tTelma,body:{dados:Q({'texto-base':'<p>O soneto de Gregório de Matos trata da fugacidade da vida e do arrependimento do pecador diante de Deus.</p>',comando:'<p>A característica barroca mais evidente no poema é o</p>','alt-a':'cultismo exagerado','alt-b':'conflito entre fé e pecado','alt-c':'nacionalismo ufanista','alt-d':'bucolismo árcade','alt-e':'objetividade realista'})}})).data.item.codigo;
 await login('Professor','telma.paes');await page.waitForURL(/professor\.html/);await page.waitForFunction(()=>!document.querySelector('#questao-form').hidden);
 await page.selectOption('#assunto','Romantismo');{const subs=await page.$$eval('#subtema option',o=>o.map(x=>x.value).filter(Boolean));if(subs.length)await page.selectOption('#subtema',subs[0]);}
 await page.selectOption('#origem','autoral');await page.selectOption('#bloom','Lembrar');

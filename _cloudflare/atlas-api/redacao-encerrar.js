@@ -98,6 +98,7 @@ function textoRelatorio(relatorio) {
     (relatorio.sharepoint === false ? 'ATENÇÃO: a pasta ' + relatorio.ano + ' do SharePoint dos resultados não pôde ser apagada; apague à mão no site Resultados IDEAL OLÍMPICO.\n\n' : '') +
     (relatorio.copia ? `Cópia de segurança nova (já sem redação): ${relatorio.copia}\n` : 'Cópia de segurança nova: não foi possível fazer (armazenamento indisponível).\n') +
     `Cópias anteriores apagadas: ${relatorio.copias_removidas}\n\n` +
+    (relatorio.copia_falhou ? 'ATENÇÃO: a cópia nova falhou, então as cópias anteriores foram mantidas e ainda guardam a redação do ano. Faça uma cópia manual em Administração e avise quem cuida do ATLAS para apagar as antigas.\n\n' : '') +
     'Professoras, digitalizadores e coordenadores continuam cadastrados. As turmas do ano novo entram pela planilha de alunos.\n\n' +
     'https://atlas.provasideal.com.br/adm/';
 }
@@ -114,16 +115,17 @@ export async function encerrarAnoAutomatico(env, { hojeSP, registrar, fazerBacku
   /* imagens do Meu desempenho: a pasta do ano no SharePoint (vai para a lixeira do site) */
   const sharepoint = antes.desempenho ? await apagarAnoSharePoint(env, ano) : null;
   /* cópia nova (já sem redação) e as anteriores saem, como decidido em 18/11/2026 */
-  let copia = null, copias_removidas = 0;
+  let copia = null, copias_removidas = 0, copia_falhou = false;
   if (env.IMAGENS) {
-    copia = await fazerBackup(env, 'encerramento-redacao-' + ano);
-    for (const antiga of await listarBackups(env)) {
+    /* 17/12/2026: se a cópia nova falhar, as anteriores ficam (melhor uma cópia antiga do que nenhuma) e o relatório avisa. */
+    try { copia = await fazerBackup(env, 'encerramento-redacao-' + ano); } catch (e) { console.error('ATLAS cópia do encerramento falhou:', e && e.message); copia_falhou = true; }
+    if (copia) for (const antiga of await listarBackups(env)) {
       if (antiga.nome === copia.nome) continue;
       await env.IMAGENS.delete(antiga.chave);
       copias_removidas++;
     }
   }
-  const relatorio = { ano, data: hoje, apagados, sharepoint, copia: copia?.nome || null, copias_removidas };
+  const relatorio = { ano, data: hoje, apagados, sharepoint, copia: copia?.nome || null, copias_removidas, ...(copia_falhou ? { copia_falhou: true } : {}) };
   await registrar(env, 'redacao_ano_encerrado', relatorio);
   if (avisoAdm) await avisoAdm(env, 'redacao', 'Ano ' + ano + ' da Redação encerrado', textoRelatorio(relatorio), 'redacao-admin.html');
   return relatorio;

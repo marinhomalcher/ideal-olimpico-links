@@ -1188,8 +1188,23 @@ async function preencherIndices(env, disciplina) {
   for (let k = 0; k < ops2.length; k += 50) await env.DB.batch(ops2.slice(k, k + 50));
 }
 
-// Texto da outra questão, para o professor e o Supervisor verem lado a lado (sem classificação nem autor).
-async function dadosParaComparar(env, itemId) {
+// Segurança (17/12/2026): o texto e o gabarito da outra questão só vão para quem já poderia abri-la: o ADM, o autor,
+// o professor que a está conferindo e o Supervisor da disciplina DELA. Antes iam para qualquer pessoa logada: como a
+// comparação é com o banco todo, bastava enviar uma frase comum de comando para receber questões de outras disciplinas
+// com o gabarito, sem deixar registro. Os outros recebem só o código, a situação e os percentuais.
+const VE_COMO_ADM = Object.freeze({ adm: true });
+async function podeComparar(env, quem, itemId) {
+  if (quem === VE_COMO_ADM) return true;
+  if (!quem || !quem.id) return false;
+  const it = await env.DB.prepare('SELECT autor_id, disciplina FROM itens WHERE id = ?').bind(itemId).first();
+  if (!it) return false;
+  const confere = quem.papel === 'professor' &&
+    !!(await env.DB.prepare('SELECT 1 AS x FROM conferencias WHERE item_id = ? AND professor_id = ?').bind(itemId, quem.id).first());
+  return podeVer(quem, it, it.autor_id, confere);
+}
+// Texto da outra questão, para ver lado a lado (sem classificação nem autor). null para quem não pode abri-la.
+async function dadosParaComparar(env, itemId, quem) {
+  if (!(await podeComparar(env, quem, itemId))) return null;
   const r = await env.DB.prepare('SELECT i.grupo_id, v.dados FROM itens i JOIN item_versoes v ON v.item_id = i.id AND v.versao = i.versao_atual WHERE i.id = ?').bind(itemId).first();
   if (!r) return null;
   const d = (await injetarGrupo(env, r.grupo_id, JSON.parse(r.dados))).dados;
@@ -1200,13 +1215,13 @@ async function dadosParaComparar(env, itemId) {
 }
 
 // Repetidas e parecidas de uma questão (dados já com o texto do grupo): [{id, codigo, situacao, tipo, enunciado, alternativas}],
-// a mais parecida primeiro. Com comDados, a primeira leva o texto para a comparação lado a lado.
-async function repetidasDe(env, disciplina, dados, excluirId = null, { comDados = false, cands = null } = {}) {
+// a mais parecida primeiro. Com comDados, a primeira leva o texto para a comparação lado a lado, se `quem` puder abri-la.
+async function repetidasDe(env, disciplina, dados, excluirId = null, { comDados = false, cands = null, quem = null } = {}) {
   const lista = cands || await candidatosDe(env, disciplina);
   const ign = excluirId ? ((await ignoradas(env, [excluirId])).get(excluirId) || new Set()) : new Set();
   const achadas = procurar(dados, lista, { excluirId, ignorar: ign });
   const prim = achadas.find(a => a.tipo === 'repetida') || achadas[0];
-  if (comDados && prim) prim.dados = await dadosParaComparar(env, prim.id);
+  if (comDados && prim) { const d = await dadosParaComparar(env, prim.id, quem); if (d) prim.dados = d; }
   return achadas;
 }
 const semId = lista => lista.map(({ id, ...r }) => r);
@@ -1229,6 +1244,11 @@ async function erroSeIdentica(env, listaDados) {
   const e = new HttpError(409, 'Esta questão já está no banco, igual: ' + r.results.map(x => x.codigo + ' (' + (nomes[x.situacao] || x.situacao) + ')').join(', ') + '. Ela não pode subir de novo.');
   e.extra = { repetidas: r.results.map(x => ({ codigo: x.codigo, situacao: x.situacao, tipo: 'repetida', enunciado: 100, alternativas: 5 })) };
   throw e;
+}
+// O aviso fica registrado (17/12/2026): quem testa muitas frases contra o banco aparece nos eventos.
+async function avisoDeRepetida(env, usuarioId, repetidas) {
+  await registrar(env, 'repetida_avisada', { codigos: repetidas.slice(0, 5).map(r => r.codigo) }, usuarioId);
+  return erroRepetida(repetidas);
 }
 function erroRepetida(repetidas) {
   const nomes = { analise: 'em análise', ajustes: 'aguardando ajuste', aprovado: 'aprovada', rascunho: 'rascunho' };
@@ -1302,8 +1322,9 @@ async function enviarSemClassificacao(env, request, autorId, origemEnvio) {
   if (!pendencia && body.lote && typeof body.lote === 'object') {
     try { doLote = { prova: provaDoLote(body.lote.prova), n: numeroDaQuestao(body.lote.n) }; } catch { doLote = null; }
   }
-  const achadas = await repetidasDe(env, disciplina, dadosObj, null, { comDados: body.confirmar_repetida !== true });
-  if (body.confirmar_repetida !== true && achadas.some(a => a.tipo === 'repetida')) throw erroRepetida(achadas.filter(a => a.tipo === 'repetida'));
+  const quem = origemEnvio === 'adm' ? VE_COMO_ADM : { id: autorId, papel: 'digitador', disciplina: null };
+  const achadas = await repetidasDe(env, disciplina, dadosObj, null, { comDados: body.confirmar_repetida !== true, quem });
+  if (body.confirmar_repetida !== true && achadas.some(a => a.tipo === 'repetida')) throw await avisoDeRepetida(env, autorId, achadas.filter(a => a.tipo === 'repetida'));
   await erroSeIdentica(env, [dadosObj]);
   for (let tentativa = 0; tentativa < 10; tentativa++) {
     const codigo = await sortearCodigoLivre(env, LETRA_PROVISORIA);
@@ -1423,7 +1444,7 @@ async function gravacaoDoGrupo(env, item, dadosJson, autorId, papel, versaoAbert
    A comparação é a mesma do envio (com margem, sem imagens nem equações), feita de uma vez para a prova inteira.
    Cada questão volta com a lista de repetidas/parecidas; a parecida leva o texto da outra para a comparação. */
 const MAX_LOTE_CONFERIR = 300;
-async function conferirRepetidasDoLote(env, request) {
+async function conferirRepetidasDoLote(env, request, quem) {
   const body = await readJson(request, MAX_ITEM_BYTES * 4);
   const lista = Array.isArray(body.itens) ? body.itens : [];
   if (lista.length > MAX_LOTE_CONFERIR) throw new HttpError(400, 'Mande no máximo ' + MAX_LOTE_CONFERIR + ' questões por vez.');
@@ -1436,7 +1457,7 @@ async function conferirRepetidasDoLote(env, request) {
     if (!it || !it.dados || it.n === undefined || !it.disciplina) continue;
     const achadas = await repetidasDe(env, null, it.dados, null, { cands: cands.get(limparDisciplina(it.disciplina)) || [] });
     if (!achadas.length) continue;
-    if (achadas[0].tipo === 'parecida') achadas[0].dados = await dadosParaComparar(env, achadas[0].id);
+    if (achadas[0].tipo === 'parecida') { const d = await dadosParaComparar(env, achadas[0].id, quem); if (d) achadas[0].dados = d; }
     repetidas[String(it.n)] = semId(achadas.slice(0, 3));
   }
   return { ok: true, repetidas };
@@ -1477,7 +1498,7 @@ async function criarGrupoSemClassificacao(env, request, autorId, origemEnvio) {
   if (body.confirmar_repetida !== true) {
     const todas = [];
     for (const lista of achadasG) for (const r of lista) if (r.tipo === 'repetida' && !todas.some(t => t.codigo === r.codigo)) todas.push(r);
-    if (todas.length) throw erroRepetida(todas);
+    if (todas.length) throw await avisoDeRepetida(env, autorId, todas);
   }
   for (let tentativa = 0; tentativa < 10; tentativa++) {
     const d = new Uint32Array(1); crypto.getRandomValues(d);
@@ -1536,8 +1557,8 @@ async function criarGrupo(request, env, user) {
     const todas = [];
     for (const lista of achadasG) for (const r of lista) if (r.tipo === 'repetida' && !todas.some(t => t.codigo === r.codigo)) todas.push(r);
     if (todas.length) {
-      todas[0].dados = await dadosParaComparar(env, todas[0].id);
-      throw erroRepetida(todas);
+      const d = await dadosParaComparar(env, todas[0].id, user); if (d) todas[0].dados = d;
+      throw await avisoDeRepetida(env, user.id, todas);
     }
   }
   for (let tentativa = 0; tentativa < 10; tentativa++) {
@@ -1573,7 +1594,7 @@ async function rotasItens(request, env, path) {
     if (path === '/api/itens/digitador' && request.method === 'POST') return await enviarSemClassificacao(env, request, user.id, 'digitador');
     // Lote de provas antigas (02/12/2026): o digitador confere e envia como o ADM. Eliminar e distribuir continuam só com o ADM.
     if (path === '/api/itens/digitador/grupo' && request.method === 'POST') return await criarGrupoSemClassificacao(env, request, user.id, 'digitador');
-    if (path === '/api/itens/digitador/repetidas' && request.method === 'POST') return await conferirRepetidasDoLote(env, request);
+    if (path === '/api/itens/digitador/repetidas' && request.method === 'POST') return await conferirRepetidasDoLote(env, request, user);
     if (path === '/api/itens/digitador/pendencias' && request.method === 'POST') return await sincronizarPendenciasDoLote(env, request, user.id);
     if (path === '/api/itens/digitador/consertar' && request.method === 'POST') return await mandarParaConsertar(env, request, user);
     // 10/12/2026: a manual que a rotina não completou sobe com o rascunho também quando é o digitador que abre o lote (o ADM abre direto nas Pendências)
@@ -1591,8 +1612,8 @@ async function rotasItens(request, env, path) {
     const dados = await validarDadosComImagens(env, body.dados && typeof body.dados === 'object' ? { ...body.dados, dificuldade: '' } : body.dados);
     const dadosObj = JSON.parse(dados);
     const assinatura = await assinaturaDe(dadosObj);
-    const achadas = await repetidasDe(env, user.disciplina, dadosObj, null, { comDados: body.confirmar_repetida !== true });
-    if (body.confirmar_repetida !== true && achadas.some(a => a.tipo === 'repetida')) throw erroRepetida(achadas.filter(a => a.tipo === 'repetida'));
+    const achadas = await repetidasDe(env, user.disciplina, dadosObj, null, { comDados: body.confirmar_repetida !== true, quem: user });
+    if (body.confirmar_repetida !== true && achadas.some(a => a.tipo === 'repetida')) throw await avisoDeRepetida(env, user.id, achadas.filter(a => a.tipo === 'repetida'));
     await erroSeIdentica(env, [dadosObj]);
     for (let tentativa = 0; tentativa < 10; tentativa++) {
       const codigo = await sortearCodigoLivre(env, user.disciplina);
@@ -1662,7 +1683,7 @@ async function rotasItens(request, env, path) {
     ).bind(item.id).all();
     const { id, grupo_id, ...resumo } = item;
     const inj = await injetarGrupo(env, grupo_id, JSON.parse(versao.dados));
-    const repetidas = item.situacao === 'descartado' ? [] : semId(await repetidasDe(env, item.disciplina, inj.dados, item.id, { comDados: user.papel === 'supervisor' }));
+    const repetidas = item.situacao === 'descartado' ? [] : semId(await repetidasDe(env, item.disciplina, inj.dados, item.id, { comDados: user.papel === 'supervisor', quem: user }));
     return { ok: true, item: { ...resumo, dados: inj.dados, grupo: inj.grupo, repetidas, revisoes, versoes, consertos, classificacao: await classificacaoDe(env, item.id), e_autor: autorId === user.id, medida: await medidaDe(env, item.id, inj.dados),
       // Os avisos da importação só aparecem enquanto a questão está em análise ou em ajuste; depois ficam só no histórico.
       avisos_importacao: ['analise', 'ajustes'].includes(item.situacao) ? await avisosImportacaoDe(env, item.id) : [], em_conferencia: confere } };
@@ -1951,7 +1972,7 @@ async function rotasClassificar(request, env, path) {
       if (!r.meta || !r.meta.changes) continue;   // outra pessoa pegou ao mesmo tempo: tenta a seguinte
       await env.DB.prepare('DELETE FROM reservas WHERE usuario_id = ? AND item_id <> ?').bind(user.id, alvo.id).run();
       const item = await itemPorCodigo(env, alvo.codigo);
-      return { ok: true, item: await detalheCompleto(env, item), reserva_ate: new Date((agora + RESERVA_SEGUNDOS) * 1000).toISOString(), ...(await contar()) };
+      return { ok: true, item: await detalheCompleto(env, item, { quem: user }), reserva_ate: new Date((agora + RESERVA_SEGUNDOS) * 1000).toISOString(), ...(await contar()) };
     }
     throw new HttpError(503, 'Muita gente pegando questões ao mesmo tempo. Tente de novo.');
   }
@@ -2156,7 +2177,7 @@ async function gravarMedidas(env, request, sessao) {
 }
 // As consultas que não dependem uma da outra vão juntas: em fila, cada questão aberta esperava por todas (16/12/2026).
 // comRepetidas = false: a tela do ADM abre a questão na hora e pergunta pelas repetidas depois (comparar com o banco todo demora).
-async function detalheCompleto(env, item, { comRepetidas = true } = {}) {
+async function detalheCompleto(env, item, { comRepetidas = true, quem = null } = {}) {
   const { id, grupo_id, ...resumo } = item;
   const [autor, versao] = await Promise.all([
     env.DB.prepare('SELECT autor_id FROM itens WHERE id = ?').bind(item.id).first(),
@@ -2176,7 +2197,7 @@ async function detalheCompleto(env, item, { comRepetidas = true } = {}) {
     injetarGrupo(env, grupo_id, JSON.parse(versao.dados))
   ]);
   const [repetidas, medida] = await Promise.all([
-    comRepetidas && item.situacao !== 'descartado' ? repetidasDe(env, item.disciplina, inj.dados, item.id, { comDados: true }).then(semId) : [],
+    comRepetidas && item.situacao !== 'descartado' ? repetidasDe(env, item.disciplina, inj.dados, item.id, { comDados: true, quem }).then(semId) : [],
     medidaDe(env, item.id, inj.dados)
   ]);
   return { ...resumo, dados: inj.dados, grupo: inj.grupo, repetidas, revisoes, versoes, consertos, classificacao, autor_id: autor.autor_id, medida };
@@ -2381,7 +2402,7 @@ async function rotasAdmItens(request, env, path, sessao) {
   if (!m[2] && request.method === 'GET') {
     const semRepetidas = new URL(request.url).searchParams.get('repetidas') === 'depois';
     const [det, descartadoEm, ret] = await Promise.all([
-      detalheCompleto(env, item, { comRepetidas: !semRepetidas }),
+      detalheCompleto(env, item, { comRepetidas: !semRepetidas, quem: VE_COMO_ADM }),
       item.situacao === 'descartado' ? dataDescarte(env, item.id) : null,
       env.DB.prepare('SELECT retirada_id FROM itens WHERE id = ?').bind(item.id).first()
     ]);
@@ -2966,30 +2987,69 @@ async function rotasSelecoesAdm(request, env, path, url, sessao) {
 // Automática todo dia de madrugada (cron no wrangler.toml) e manual pela Administração.
 // Guarda as tabelas de conteúdo e cadastro; não guarda sessões nem códigos de login.
 // As imagens já ficam no R2 e não são copiadas de novo.
+// 17/12/2026: entraram conferencias, item_medidas, adm_avisos, lote_pendencias e portal_pedidos, que estavam fora.
 const TABELAS_BACKUP = ['meta', 'usuarios', 'retiradas', 'grupos', 'grupo_versoes', 'itens', 'item_versoes', 'revisoes', 'consertos', 'reservas', 'selecoes', 'selecao_itens', 'eventos',
-  'redacao_turmas', 'redacao_alunos', 'redacao_equipe', 'redacao_professor_turmas', 'redacao_digitalizador_unidades', 'redacao_importacoes', 'redacao_lotes', 'redacao_paginas', 'redacao_correcoes', 'coordenadores', 'redacao_envios', 'desempenho_documentos', 'desempenho_gabaritos', 'alunos', 'provas', 'prova_disciplinas', 'professor_series', 'dias_nao_uteis', 'avaliacao_professores', 'avaliacao_visualizacoes', 'avaliacao_pedidos', 'avaliacao_mensagens', 'avaliacao_votos', 'repetidas_ignoradas', 'olimp_grupos', 'olimp_olimpiadas', 'olimp_competicoes', 'olimp_elegiveis', 'portal_solicitacoes', 'portal_config', 'conteudo_marcacoes'];
+  'redacao_turmas', 'redacao_alunos', 'redacao_equipe', 'redacao_professor_turmas', 'redacao_digitalizador_unidades', 'redacao_importacoes', 'redacao_lotes', 'redacao_paginas', 'redacao_correcoes', 'coordenadores', 'redacao_envios', 'desempenho_documentos', 'desempenho_gabaritos', 'alunos', 'provas', 'prova_disciplinas', 'professor_series', 'dias_nao_uteis', 'avaliacao_professores', 'avaliacao_visualizacoes', 'avaliacao_pedidos', 'avaliacao_mensagens', 'avaliacao_votos', 'repetidas_ignoradas', 'olimp_grupos', 'olimp_olimpiadas', 'olimp_competicoes', 'olimp_elegiveis', 'portal_solicitacoes', 'portal_config', 'conteudo_marcacoes', 'conferencias', 'item_medidas', 'adm_avisos', 'lote_pendencias', 'portal_pedidos'];
 const MANTER_BACKUPS = 60;
 
+// Em partes (17/12/2026): antes o banco inteiro era montado na memória, como objetos e depois como um texto só. Em
+// 17/12/2026 a cópia chegou a 53 MB (18 MB na véspera) e o limite do servidor é 128 MB: mais um lote grande e a cópia
+// diária pararia sem aviso. Agora o arquivo é escrito aos poucos e enviado ao R2 em partes de 8 MB: a memória usada
+// não cresce com o banco. O arquivo final é o mesmo JSON de antes.
+const PARTE_BACKUP = 8 * 1024 * 1024;   // R2: partes de tamanho igual (mínimo de 5 MiB), menos a última
 async function fazerBackup(env, origem) {
   if (!env.IMAGENS) throw new HttpError(503, 'Armazenamento indisponível para a cópia de segurança.');
-  const copia = { atlas_backup: 1, criado_em: agoraIso(), origem, tabelas: {} };
-  for (const tabela of TABELAS_BACKUP) {
-    const linhas = [];
-    for (let ultimo = -1; ;) {
-      const { results } = await env.DB.prepare('SELECT rowid AS _rowid, * FROM ' + tabela + ' WHERE rowid > ? ORDER BY rowid LIMIT 500').bind(ultimo).all();
-      for (const r of results) { ultimo = r._rowid; const { _rowid, ...resto } = r; linhas.push(resto); }
-      if (results.length < 500) break;
+  const criado = agoraIso();
+  const nome = 'backups/atlas-' + criado.replace(/[:]/g, '-') + '.json';
+  const opcoes = { httpMetadata: { contentType: 'application/json' }, customMetadata: { origem } };
+  const envio = typeof env.IMAGENS.createMultipartUpload === 'function' ? await env.IMAGENS.createMultipartUpload(nome, opcoes) : null;
+  const enc = new TextEncoder(), partes = [], inteiro = [];   // inteiro: só quando o armazenamento não aceita envio em partes
+  let fila = [], naFila = 0, bytes = 0, itens = 0;
+  const despejar = async final => {
+    while (naFila >= PARTE_BACKUP || (final && naFila > 0)) {
+      const tam = Math.min(PARTE_BACKUP, naFila), parte = new Uint8Array(tam);
+      for (let pos = 0; pos < tam;) {
+        const p = fila[0], cabe = Math.min(p.length, tam - pos);
+        parte.set(p.subarray(0, cabe), pos); pos += cabe;
+        if (cabe === p.length) fila.shift(); else fila[0] = p.subarray(cabe);
+      }
+      naFila -= tam;
+      if (envio) partes.push(await envio.uploadPart(partes.length + 1, parte)); else inteiro.push(parte);
     }
-    copia.tabelas[tabela] = linhas;
+  };
+  const escrever = async texto => { const b = enc.encode(texto); fila.push(b); naFila += b.length; bytes += b.length; if (naFila >= PARTE_BACKUP) await despejar(false); };
+  try {
+    await escrever('{"atlas_backup":1,"criado_em":' + JSON.stringify(criado) + ',"origem":' + JSON.stringify(origem) + ',"tabelas":{');
+    let primeiraTabela = true;
+    for (const tabela of TABELAS_BACKUP) {
+      await escrever((primeiraTabela ? '' : ',') + JSON.stringify(tabela) + ':['); primeiraTabela = false;
+      let primeiraLinha = true;
+      for (let ultimo = -1; ;) {
+        const { results } = await env.DB.prepare('SELECT rowid AS _rowid, * FROM ' + tabela + ' WHERE rowid > ? ORDER BY rowid LIMIT 500').bind(ultimo).all();
+        let bloco = '';
+        for (const r of results) {
+          ultimo = r._rowid; const { _rowid, ...resto } = r;
+          bloco += (primeiraLinha ? '' : ',') + JSON.stringify(resto); primeiraLinha = false;
+          if (tabela === 'itens') itens++;
+        }
+        if (bloco) await escrever(bloco);
+        if (results.length < 500) break;
+      }
+      await escrever(']');
+    }
+    await escrever('}}');
+    await despejar(true);
+    if (envio) await envio.complete(partes);
+    else await env.IMAGENS.put(nome, await new Blob(inteiro).arrayBuffer(), opcoes);
+  } catch (error) {
+    if (envio) { try { await envio.abort(); } catch { /* a parte enviada some sozinha no R2 */ } }
+    throw error;
   }
-  const nome = 'backups/atlas-' + copia.criado_em.replace(/[:]/g, '-') + '.json';
-  const texto = JSON.stringify(copia);
-  await env.IMAGENS.put(nome, texto, { httpMetadata: { contentType: 'application/json' }, customMetadata: { origem } });
   // Mantém só as mais recentes.
   const lista = await listarBackups(env);
   for (const velho of lista.slice(MANTER_BACKUPS)) await env.IMAGENS.delete(velho.chave);
-  await registrar(env, 'backup_feito', { origem, arquivo: nome, bytes: texto.length, itens: copia.tabelas.itens.length });
-  return { nome: nome.slice('backups/'.length), bytes: texto.length, itens: copia.tabelas.itens.length };
+  await registrar(env, 'backup_feito', { origem, arquivo: nome, bytes, itens });
+  return { nome: nome.slice('backups/'.length), bytes, itens };
 }
 async function listarBackups(env) {
   const todos = [];
@@ -3992,7 +4052,7 @@ async function rotasAdm(request, env, path) {
   if (path === '/api/adm/relatorio/conferencias' && request.method === 'GET') return await conferenciasDoProfessor(env, new URL(request.url));
   if (path === '/api/adm/itens/enviar' && request.method === 'POST') return await enviarSemClassificacao(env, request, await admUsuarioId(env), 'adm');
   if (path === '/api/adm/itens/grupo' && request.method === 'POST') return await criarGrupoSemClassificacao(env, request, await admUsuarioId(env), 'adm');
-  if (path === '/api/adm/itens/repetidas' && request.method === 'POST') return await conferirRepetidasDoLote(env, request);
+  if (path === '/api/adm/itens/repetidas' && request.method === 'POST') return await conferirRepetidasDoLote(env, request, VE_COMO_ADM);
   const pendenciasAdm = await rotasPendenciasAdm(request, env, path, sessao);
   if (pendenciasAdm) return pendenciasAdm;
   const retiradas = await rotasRetiradas(request, env, path, sessao);
@@ -4118,12 +4178,19 @@ export default {
   async scheduled(event, envOriginal, ctx) {
     const env = Object.assign(Object.create(envOriginal || {}), { __ctx: ctx });
     ctx.waitUntil((async () => {
-      try {
-        await fazerBackup(env, 'automatico');
-        /* 31/12: encerramento automático do ano da Redação (política de privacidade; apaga dados do ano e manda o relatório ao ADM) */
-        await encerrarAnoAutomatico(env, { hojeSP, registrar, fazerBackup, listarBackups, avisoAdm });
-        await limparAlunosVirada(env, hojeSP, registrar);
-      } catch (error) { console.error('ATLAS backup, encerramento ou virada da Redação falhou:', error && error.message); }
+      // Cada rotina por conta própria (17/12/2026): antes uma falha na cópia impedia o encerramento de 31/12, que só roda
+      // nesse dia, e o erro ficava só no registro interno. Agora cada falha vira um aviso ao ADM, dentro do ATLAS.
+      const rotina = async (nome, f) => {
+        try { await f(); } catch (error) {
+          console.error('ATLAS rotina diária falhou (' + nome + '):', error && error.message);
+          await avisoAdm(env, 'sistema', 'Falhou hoje: ' + nome, 'A rotina automática da madrugada não terminou. Erro: ' + String((error && error.message) || error).slice(0, 300) +
+            '\n\nAs outras rotinas do dia rodaram normalmente. Avise quem cuida do ATLAS.', 'admin.html');
+        }
+      };
+      await rotina('cópia de segurança diária', () => fazerBackup(env, 'automatico'));
+      /* 31/12: encerramento automático do ano da Redação (política de privacidade; apaga dados do ano e manda o relatório ao ADM) */
+      await rotina('encerramento do ano da Redação', () => encerrarAnoAutomatico(env, { hojeSP, registrar, fazerBackup, listarBackups, avisoAdm }));
+      await rotina('limpeza de alunos na virada do ano', () => limparAlunosVirada(env, hojeSP, registrar));
     })());
     ctx.waitUntil(lembrarRetiradas(env).catch(error => console.error('ATLAS lembrete de retiradas falhou:', error && error.message)));
     ctx.waitUntil(limparPdfCancelados(env).catch(error => console.error('ATLAS limpeza de PDFs cancelados falhou:', error && error.message)));

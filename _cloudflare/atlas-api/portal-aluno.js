@@ -76,12 +76,18 @@ async function solicitarCodigoAluno(ctx, [m]) {
   if (!intervalo.permitido) erro('Aguarde 1 minuto antes de pedir outro código.');
   const porRa = await ctx.limite('portal-ra:' + ra, 3600, 10);
   if (!porRa.permitido) erro('Muitos códigos pedidos para esta matrícula. Aguarde ' + porRa.aguardeMinutos + ' minutos.');
-  const porMinuto = await ctx.limite('portal-total-minuto', 60, 25), porHora = await ctx.limite('portal-total-hora', 3600, 1200);
-  if (!porMinuto.permitido || !porHora.permitido) erro('Muitos alunos entrando agora. Tente de novo em 1 minuto.');
-  // A consulta à lista e o envio correm depois da resposta: tempo e mensagem iguais para quem existe ou não.
-  // Falha no envio não aparece para quem pediu; o aluno simplesmente pede de novo depois de 1 minuto.
+  // Segurança (17/12/2026): o teto geral (a caixa envia no máximo 30 e-mails por minuto) só é gasto por matrícula que
+  // existe. Antes era gasto por qualquer pedido: 25 pedidos por minuto com matrículas inventadas faziam todo aluno de
+  // verdade receber "Muitos alunos entrando agora", sem sair nenhum e-mail e sem ninguém perceber.
+  // Matrícula inventada conta num contador à parte, com as mesmas consultas, e recebe a mesma resposta: o tempo e a
+  // mensagem continuam iguais para quem existe ou não.
+  const a = await buscarAluno(env, ra);
+  const livre = (await ctx.espiar('portal-total-minuto', 60, 25)) && (await ctx.espiar('portal-total-hora', 3600, 1200));
+  const qual = a ? '' : '-fora';
+  await ctx.limite('portal-total-minuto' + qual, 60, 25); await ctx.limite('portal-total-hora' + qual, 3600, 1200);
+  if (!livre) erro('Muitos alunos entrando agora. Tente de novo em 1 minuto.');
+  // O envio corre depois da resposta. Falha no envio não aparece para quem pediu; o aluno pede de novo depois de 1 minuto.
   ctx.emSegundoPlano((async () => {
-    const a = await buscarAluno(env, ra);
     if (!a) { await evento(ctx, 'codigo_matricula_fora', ra, ''); return; }
     const codigo = ctx.gerarCodigo(), h = await ctx.hash('codigo:' + ra + ':' + codigo);
     await env.DB.prepare('INSERT INTO portal_codigos (ra, codigo_hash, tentativas, expira_em) VALUES (?, ?, 0, ?) ON CONFLICT(ra) DO UPDATE SET codigo_hash = excluded.codigo_hash, tentativas = 0, expira_em = excluded.expira_em')
@@ -222,6 +228,11 @@ export async function rpcPortal(env, body, deps) {
     ano: () => Number(deps.hojeSP(env).slice(0, 4)), hojeSP: deps.hojeSP,
     hash: texto => deps.hmacHex(segredo, 'portal-aluno:' + texto), igual: deps.secureEqual, gerarCodigo: deps.gerarCodigoAcesso,
     limite: async (chave, janela, max) => deps.consultarLimiteLogin(env, await deps.hmacHex(segredo, chave), janela, max),
+    // Olha o contador sem gastar: true se ainda cabe mais um pedido na janela.
+    espiar: async (chave, janela, max) => {
+      const r = await env.DB.prepare('SELECT janela_inicio, quantidade FROM login_rate_limits WHERE chave = ?').bind(await deps.hmacHex(segredo, chave)).first();
+      return !(r && Number(r.janela_inicio) + janela > Math.floor(Date.now() / 1000) && Number(r.quantidade) >= max);
+    },
     enviarCodigo: (ra, codigo) => deps.enviarCodigo(env, ra, codigo),
     emSegundoPlano: p => (deps.waitUntil ? deps.waitUntil(p) : p),
     avisar: (ra, email, assunto, texto) => (deps.avisar ? deps.avisar(env, ra, email, assunto, texto) : Promise.resolve(false)) };
