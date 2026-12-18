@@ -26,8 +26,8 @@ cpu_ms = 30000
 [vars]
 # "1" = ATLAS fechado para revisão das questões (só a Administração entra; a Redação continua). "0" = aberto.
 ATLAS_MANUTENCAO = "1"
-# Fim automático da manutenção (hora de Belém). 17/12/2026: abre sozinho às 6h de 18/12 para o treinamento dos professores.
-ATLAS_MANUTENCAO_ATE = "2026-12-18T06:00"
+# Fim automático da manutenção (hora de Belém). 18/12/2026: fechado pelo recesso dos professores; abre sozinho em 05/01/2027 (fica fechado até 04/01).
+ATLAS_MANUTENCAO_ATE = "2027-01-05T00:00"
 # Links assinados (imagens e Word das provas): com o segredo ATLAS_LINK_SECRET no painel, os links antigos ainda valem até esta data.
 ATLAS_LINK_ANTIGO_ATE = "2027-01-20"
 # Códigos dos alunos saem por codigo@idealolimpico.com.br (Cloudflare Email Service), desde 13/12/2026.

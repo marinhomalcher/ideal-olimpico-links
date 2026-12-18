@@ -99,7 +99,7 @@ function emManutencao(env) { if (env && env.__verComo) return false;   // o ADM 
   return true; }
 function bloquearManutencao(env) {
   if (!emManutencao(env)) return;
-  const e = new HttpError(423, 'ATLAS EM MANUTENÇÃO. Estamos revisando as questões do banco. O acesso volta em breve.');
+  const e = new HttpError(423, 'O ATLAS está fechado em virtude do recesso dos professores.');
   e.extra = { ferias: true, manutencao: true, reabre: 'manutencao' };
   throw e;
 }
