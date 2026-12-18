@@ -211,6 +211,17 @@ const podeMexer = av => {
   if (av.fase !== 'avaliacao') erro(409, 'Esta avaliação já foi encerrada.');
   if (av.decisao !== 'pendente') erro(409, 'Você já finalizou esta avaliação.');
 };
+/* Segurança (17/12/2026): o professor dispensado pelo ADM não abre mais as questões (com gabarito e resolução); antes
+   continuava abrindo todas. Quem avaliou continua podendo rever a prova depois do envio, como decidido antes. */
+const podeLer = av => {
+  if (av.decisao === 'dispensado') erro(403, 'Você foi dispensado desta avaliação e não tem mais acesso às questões.');
+};
+/* Quantas questões da seleção (como está agora) o professor abriu de verdade. */
+async function questoesAbertas(env, av) {
+  return (await env.DB.prepare('SELECT COUNT(DISTINCT v.item_id) AS n FROM avaliacao_visualizacoes v WHERE v.selecao_id = ? AND v.professor_id = ? AND v.item_id IN (SELECT item_id FROM selecao_itens WHERE selecao_id = ?)')
+    .bind(av.selecao_id, av.professor_id, av.selecao_id).first()).n;
+}
+const abriu = async (env, av, itemId) => !!(await env.DB.prepare('SELECT 1 AS x FROM avaliacao_visualizacoes WHERE selecao_id = ? AND professor_id = ? AND item_id = ? LIMIT 1').bind(av.selecao_id, av.professor_id, itemId).first());
 /* Depois de um aceite ou de uma decisão do ADM: se o professor já respondeu a todas as questões e não tem pedido em aberto,
    a avaliação dele fecha como "aprovou" e a seleção pode ser liberada. */
 async function concluirSePronto(env, selecaoId, professorId, h) {
@@ -321,7 +332,9 @@ export async function rotaAvaliacoesProfessor(request, env, path, user, h) {
     podeMexer(av);
     const qs = await questoesDaAvaliacao(env, av.selecao_id, h, false);
     const { voto, pedido } = await situacaoDasQuestoes(env, av);
-    if (av.visto_ate < total) erro(409, 'Você ainda não passou por todas as questões: faltam ' + (total - av.visto_ate) + '.');
+    // 17/12/2026: conta as questões abertas de verdade; antes, abrir só a última valia como "viu todas".
+    const abertas = await questoesAbertas(env, av);
+    if (abertas < total) erro(409, 'Você ainda não passou por todas as questões: faltam ' + (total - abertas) + '.');
     const sem = qs.map((q, k) => (voto.has(q.id) || (pedido.has(q.id) && pedido.get(q.id).aberto)) ? null : k + 1).filter(Boolean);
     if (sem.length) erro(409, (sem.length === 1 ? 'A questão ' + sem[0] + ' ainda está sem resposta.' : 'Faltam ' + sem.length + ' questões sem resposta: ' + sem.join(', ') + '.') + ' Marque "Concordo" ou peça mudança em cada uma.');
     const decisao = [...pedido.values()].some(p => p.aberto) ? 'pediu_mudanca' : 'aprovou';
@@ -340,21 +353,24 @@ export async function rotaAvaliacoesProfessor(request, env, path, user, h) {
 
   // Abrir a questão: registra a visualização e devolve o conteúdo (versão congelada) para o navegador desenhar.
   if (!m[4] && request.method === 'GET') {
+    podeLer(av);
     const t = agora();
-    const ops = [
+    await env.DB.batch([
       env.DB.prepare('INSERT INTO avaliacao_visualizacoes (selecao_id, professor_id, item_id, em) VALUES (?, ?, ?, ?)').bind(av.selecao_id, user.id, q.id, t),
       env.DB.prepare('UPDATE avaliacao_professores SET visto_ate = MAX(visto_ate, ?) WHERE selecao_id = ? AND professor_id = ?').bind(n, av.selecao_id, user.id)
-    ];
-    if (n === total && !av.visto_completo_em) ops.push(env.DB.prepare('UPDATE avaliacao_professores SET visto_completo_em = ? WHERE selecao_id = ? AND professor_id = ? AND visto_completo_em IS NULL').bind(t, av.selecao_id, user.id));
-    await env.DB.batch(ops);
+    ]);
+    // "Viu todas" só quando cada questão foi aberta (17/12/2026); antes bastava abrir a última.
+    const completo = !av.visto_completo_em && (await questoesAbertas(env, av)) >= total;
+    if (completo) await env.DB.prepare('UPDATE avaliacao_professores SET visto_completo_em = ? WHERE selecao_id = ? AND professor_id = ? AND visto_completo_em IS NULL').bind(t, av.selecao_id, user.id).run();
     const { voto, pedido } = await situacaoDasQuestoes(env, av);
-    return { ok: true, codigo, n, total, visto_ate: Math.max(av.visto_ate, n), visto_completo_em: av.visto_completo_em || (n === total ? t : null),
+    return { ok: true, codigo, n, total, visto_ate: Math.max(av.visto_ate, n), visto_completo_em: av.visto_completo_em || (completo ? t : null),
       questao: { codigo: q.codigo, dados: dadosParaVer(q.dados), grupo: q.grupo },
       concordo: voto.has(q.id), pedido: pedido.get(q.id) || null, tipos_pedido: TIPOS_PEDIDO };
   }
 
   if (m[4] === 'voto' && request.method === 'POST') {
     podeMexer(av);
+    if (!(await abriu(env, av, q.id))) erro(409, 'Abra a questão ' + n + ' antes de responder.');
     const body = await h.readJson(request);
     if (body.voto !== 'concordo') erro(400, 'Voto inválido.');
     const t = agora();
@@ -376,6 +392,7 @@ export async function rotaAvaliacoesProfessor(request, env, path, user, h) {
 
   if (m[4] === 'pedido' && request.method === 'POST') {
     podeMexer(av);
+    if (!(await abriu(env, av, q.id))) erro(409, 'Abra a questão ' + n + ' antes de responder.');
     const body = await h.readJson(request);
     const tipo = String(body.tipo || '');
     if (!TIPOS_PEDIDO[tipo]) erro(400, 'Escolha o tipo do pedido: trocar a questão ou corrigir texto ou gabarito.');

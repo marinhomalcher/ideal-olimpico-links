@@ -225,7 +225,17 @@ ok('Lista de Edi: "Você aprovou", sem pendentes', r.data.pendentes === 0 && r.d
 
 // ---- Telma aprova tudo: liberada, supervisor avisado ----
 n0 = mails.length;
-await call('/api/avaliacoes/' + s1 + '/questao/1', { token: tTelma }); await call('/api/avaliacoes/' + s1 + '/questao/2', { token: tTelma });
+// Segurança (17/12/2026): abrir só a última não vale como "viu todas", e não se responde questão que não foi aberta.
+r = await call('/api/avaliacoes/' + s1 + '/questao/1/voto', { method: 'POST', token: tTelma, body: { voto: 'concordo' } });
+ok('Telma não responde uma questão que ainda não abriu', r.status === 409 && /Abra a questão 1/.test(r.data.error), r.status + ' ' + r.data.error);
+r = await call('/api/avaliacoes/' + s1 + '/questao/2', { token: tTelma });
+ok('Telma abre só a última: não conta como "viu a prova"', r.status === 200 && r.data.visto_completo_em === null && db.prepare('SELECT visto_completo_em v FROM avaliacao_professores WHERE selecao_id = ? AND professor_id = (SELECT id FROM usuarios WHERE email = ?)').get(s1, 'telma.paes@grupoideal.com.br').v === null, JSON.stringify(r.data).slice(0, 120));
+await call('/api/avaliacoes/' + s1 + '/questao/2/voto', { method: 'POST', token: tTelma, body: { voto: 'concordo' } });
+r = await call('/api/avaliacoes/' + s1 + '/finalizar', { method: 'POST', token: tTelma, body: {} });
+ok('Telma não finaliza tendo aberto só a última', r.status === 409 && /faltam 1/.test(r.data.error), r.status + ' ' + r.data.error);
+r = await call('/api/avaliacoes/' + s1 + '/questao/1', { token: tTelma });
+ok('Abrindo a que faltava, aí sim "viu a prova"', r.status === 200 && !!r.data.visto_completo_em);
+
 await call('/api/avaliacoes/' + s1 + '/questao/1/voto', { method: 'POST', token: tTelma, body: { voto: 'concordo' } });
 await call('/api/avaliacoes/' + s1 + '/questao/2/voto', { method: 'POST', token: tTelma, body: { voto: 'concordo' } });
 r = await call('/api/avaliacoes/' + s1 + '/finalizar', { method: 'POST', token: tTelma, body: {} }); await espera();

@@ -150,7 +150,7 @@ await voto(s1, tEdi, 2); r = await finalizar(s1, tEdi);
 ok('Edi vota na questão nova e finaliza: aprovou', r.data.decisao === 'aprovou' && r.data.fase === 'avaliacao');
 r = await call('/api/avaliacoes/' + s1, { token: tTelma });
 ok('Telma: questão 1 ainda com o concordo, questão 2 sem resposta', r.data.questoes[0].concordo === true && r.data.questoes[1].concordo === false && r.data.avaliacao.decisao === 'pendente');
-await voto(s1, tTelma, 2); r = await finalizar(s1, tTelma); await espera();
+await ver(s1, tTelma, 2); await voto(s1, tTelma, 2); r = await finalizar(s1, tTelma); await espera();   // 17/12/2026: a questão trocada precisa ser aberta antes de responder
 ok('Telma reaprova só a questão nova: seleção liberada', r.data.decisao === 'aprovou' && r.data.fase === 'liberada' && fase(s1) === 'liberada');
 r = await call('/api/supervisor/avaliacoes/' + s1, { token: tMarcio });
 ok('Painel depois: 2 aprovaram, pedido aceito com 3 mensagens (pedido, ajustei, aceite)', r.data.avaliacao.aprovaram === 2 && r.data.avaliacao.professores.flatMap(p => p.pedidos).find(p => p.id === ped1).mensagens.map(x => x.tipo).join() === 'pedido,ajustei,aceite');
@@ -186,7 +186,7 @@ ok('Depois da decisão de trocar, o supervisor não pode manter', r.status === 4
 await call('/api/supervisor/selecoes/' + s2, { method: 'PUT', token: tMarcio, body: { itens: [q1] } });
 r = await responder(s2, ped2, 'ajustei', 'Troquei conforme a decisão.'); await espera();
 ok('Troca decidida pelo ADM: pedido encerrado ("decidido_adm"); Edi e Telma voltam a avaliar a questão nova', r.status === 200 && r.data.pedido.estado === 'decidido_adm' && decisaoDe(s2, EDI) === 'pendente' && decisaoDe(s2, TELMA) === 'pendente', JSON.stringify(r.data).slice(0, 200));
-await voto(s2, tEdi, 1); await finalizar(s2, tEdi); await voto(s2, tTelma, 1); r = await finalizar(s2, tTelma); await espera();
+await ver(s2, tEdi, 1); await voto(s2, tEdi, 1); await finalizar(s2, tEdi); await ver(s2, tTelma, 1); await voto(s2, tTelma, 1); r = await finalizar(s2, tTelma); await espera();
 ok('Os dois aprovam a questão nova: liberada', r.data.fase === 'liberada');
 
 // ===== 3. ADM mantém a questão; dispensa um professor =====
@@ -206,6 +206,11 @@ ok('Não dispensa quem já aprovou', r.status === 409);
 n0 = mails.length;
 r = await call('/api/adm/avaliacoes/' + s3 + '/dispensar/' + TELMA, { method: 'POST', token: tAdm, body: { motivo: 'Em licença.' } }); await espera();
 ok('ADM dispensa Telma: registrado, avisada, seleção liberada', r.status === 200 && r.data.liberada === true && db.prepare('SELECT dispensado_por, dispensado_em FROM avaliacao_professores WHERE selecao_id = ? AND professor_id = ?').get(s3, TELMA).dispensado_em && fase(s3) === 'liberada' && mails.slice(n0).some(m => m.email === 'telma.paes@grupoideal.com.br' && /dispensado/.test(m.assunto)), JSON.stringify(r.data));
+// Segurança (17/12/2026): dispensada, a professora não abre mais as questões (com gabarito).
+r = await call('/api/avaliacoes/' + s3 + '/questao/1', { token: tTelma });
+ok('Dispensada não abre mais as questões da prova', r.status === 403 && !r.data.questao && /dispensad/.test(r.data.error), r.status + ' ' + JSON.stringify(r.data).slice(0, 120));
+r = await call('/api/avaliacoes/' + s3 + '/questao/1', { token: tEdi });
+ok('Quem avaliou continua podendo rever depois de liberada', r.status === 200 && !!r.data.questao, r.status);
 r = await call('/api/supervisor/selecoes', { token: tMarcio });
 ok('Lista do supervisor traz pedidos_abertos por seleção', r.data.selecoes.every(s => 'pedidos_abertos' in s));
 
