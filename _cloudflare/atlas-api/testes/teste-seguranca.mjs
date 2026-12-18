@@ -257,5 +257,46 @@ ok('Saúde, professor logado: só o básico', Object.keys(r.data).sort().join() 
 r = await call('/api/saude', { token: tAdm });
 ok('Saúde, ADM logado: detalhes da configuração', r.data.envio === 'apps-script' && r.data.portal_aluno === true && r.data.segredo_links === 'proprio' && 'codigo_supervisor' in r.data, JSON.stringify(r.data));
 
+// ---- Lote D (17/12/2026): o servidor só guarda o HTML que o editor produz (lista permitida) ----
+const literaria = (comando, extra = {}) => ({ etapa: 'em', origem: 'autoral', dificuldade: '', assunto: 'Barroco', bloom: 'Lembrar', 'texto-base': '',
+  comando, 'alt-a': 'Primeira alternativa fictícia do teste de filtro.', 'alt-b': 'Segunda alternativa fictícia do teste de filtro.', 'alt-c': 'Terceira alternativa fictícia do teste de filtro.',
+  'alt-d': 'Quarta alternativa fictícia do teste de filtro.', 'alt-e': 'Quinta alternativa fictícia do teste de filtro.', gabarito: 'B', ...extra });
+const ATAQUES = {
+  'desenho vetorial com link': '<p>Texto</p><svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em"><a href="https://exemplo.invalid/"><path d="M0 0h9v9H0z"></path></a></svg>',
+  'link comum': '<p>Veja <a href="https://exemplo.invalid/">aqui</a> a resposta.</p>',
+  'link com endereço disfarçado': '<p><a href="&#106;avascript&#58;alert(1)">clique</a></p>',
+  'estilo que cobre a tela': '<div style="position:fixed;top:0;left:0;width:100%;height:100%">Sessão expirada</div>',
+  'estilo com endereço': '<span style="background-image:url(https://exemplo.invalid/x.png)">a</span>',
+  'estilo com conta escondida': '<span style="width:calc(100% - 1em);height:expression(alert(1))">a</span>',
+  'campo de formulário': '<p>Senha: <input type="password" name="s"></p>',
+  'botão': '<button type="button">Entrar</button>',
+  'áudio com endereço': '<audio src="https://exemplo.invalid/a.mp3"></audio>',
+  'desenho com conteúdo de fora': '<svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em"><use href="https://exemplo.invalid/a.svg#x"></use></svg>',
+  'desenho com HTML dentro': '<svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em"><foreignObject><p>x</p></foreignObject></svg>',
+  'fórmula com ação': '<math xmlns="http://www.w3.org/1998/Math/MathML"><maction actiontype="statusline"><mi>x</mi></maction></math>',
+  'fórmula com link': '<math xmlns="http://www.w3.org/1998/Math/MathML"><mi href="https://exemplo.invalid/">x</mi></math>',
+  'atributo de arrastar': '<p draggable="true">texto</p>',
+  'identificador repetido de tela': '<p id="entrar">texto</p>',
+  'marca desconhecida': '<marquee>texto</marquee>',
+  'comentário condicional': '<!--[if IE]><p>x</p><![endif]-->',
+  'marca que não fecha': '<p>texto <span class="a',
+  'animação de desenho': '<svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em"><animate attributeName="d" values="M0 0"></animate></svg>'
+};
+const passaram = [];
+for (const [nome, html] of Object.entries(ATAQUES)) {
+  r = await call('/api/itens', { method: 'POST', token: tEdi, body: { dados: literaria('<p>Sobre o texto fictício do filtro, assinale a opção adequada.</p>' + html), confirmar_repetida: true } });
+  if (!(r.status === 400 && /não permitido/.test(r.data.error || ''))) passaram.push(nome + ' → ' + r.status);
+}
+ok('Servidor recusa os ' + Object.keys(ATAQUES).length + ' conteúdos fora do que o editor produz (link, estilo que cobre a tela, formulário, desenho com link…)', passaram.length === 0, passaram.join('; '));
+r = await call('/api/itens', { method: 'POST', token: tEdi, body: { dados: literaria('<p>Assinale a opção adequada sobre o poema fictício do filtro.</p>', { 'alt-c': 'Terceira <a href="https://exemplo.invalid/">alternativa</a> fictícia do teste de filtro.' }), confirmar_repetida: true } });
+ok('A recusa vale também nas alternativas', r.status === 400 && /alt-c/.test(r.data.error || ''), r.status + ' ' + r.data.error);
+const FORMULA = '<span class="atlas-equation" data-latex="\\frac{a}{b} &lt; 2" contenteditable="false" title="Fórmula"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mi>a</mi><mi>b</mi></mfrac><mo>&lt;</mo><mn>2</mn></mrow><annotation encoding="application/x-tex">\\frac{a}{b} &lt; 2</annotation></semantics></math></span>' +
+  '<span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.0404em;vertical-align:-0.345em;"></span><span class="mord"><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.6954em;"><span style="top:-2.655em;"><span class="pstrut" style="height:3em;"></span><span class="mord mathnormal mtight">b</span></span><span style="top:-3.23em;"><span class="frac-line" style="border-bottom-width:0.04em;"></span></span></span></span></span></span></span>' +
+  '<span class="svg-align" style="position:relative;width:calc(100% - 0.5em);min-width:1em;"><svg xmlns="http://www.w3.org/2000/svg" width="400em" height="1.08em" viewBox="0 0 400000 1080" preserveAspectRatio="xMinYMin slice"><path d="M95,702 c-2.7,0,-7.17,-2.7,-13.5,-8z"></path></svg></span></span></span></span></span>';
+const LEGITIMO = '<p class="al-just">Leia o poema <em>fictício</em> e a tabela, com x &lt; 3 e 2 > 1, e considere ' + FORMULA + '.</p><div class="versos centro">Verso um<br>Verso dois</div>' +
+  '<table><tbody><tr><th colspan="2">Dados</th></tr><tr><td>a</td><td><strong>b</strong><sup>2</sup><sub>i</sub></td></tr></tbody></table><ol class="atlas-linhas"><li>Linha um</li><li class="recuo">Linha dois</li></ol><p>Assinale a opção que interpreta o conjunto.</p>';
+r = await call('/api/itens', { method: 'POST', token: tEdi, body: { dados: literaria(LEGITIMO), confirmar_repetida: true } });
+ok('O que o editor produz continua entrando: fórmula desenhada, tabela, versos, linhas numeradas, sinal de menor no texto', r.status === 200 && !!r.data.item, r.status + ' ' + (r.data.error || ''));
+
 for (const x of results) console.log(x.join(' | '));
 const bad = results.filter(x => x[0] !== 'OK  ').length; console.log(bad ? `\n${bad} FALHA(S)` : `\nTODOS OS TESTES PASSARAM (${results.length})`); process.exit(0);
