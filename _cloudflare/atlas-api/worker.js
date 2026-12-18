@@ -17,6 +17,7 @@ import { rotaProvasAdm, provaDaSelecao, provasAbertasDaDisciplina, provaParaNova
 import { indiceDe, procurar } from './semelhanca.js';
 import { abrirAvaliacao, resumoAvaliacao, rotaAvaliacoesProfessor, rotaAvaliacoesSupervisor, rotaAvaliacoesAdm } from './avaliacoes.js';
 import { rotaConteudoProfessor, rotaConteudoAdm } from './conteudo.js';
+import { motivoHtmlRecusado } from './html-permitido.js';
 // Administração: login "Entrar com Google", liberado SOMENTE para o e-mail em ADMIN_EMAIL.
 // Professores e Supervisores: login por código no e-mail institucional.
 // Questões: enviadas pelo Professor e analisadas pelo Supervisor da disciplina (tabelas itens/item_versoes/revisoes).
@@ -761,7 +762,7 @@ function limparEspacos(html) {
 }
 function validarRico(nome, v) {
   if (typeof v !== 'string') throw new HttpError(400, 'Campo inválido: ' + nome + '.');
-  if (HTML_PROIBIDO.test(v)) throw new HttpError(400, 'O campo "' + nome + '" contém conteúdo não permitido.');
+  if (htmlRecusado(v)) throw new HttpError(400, 'O campo "' + nome + '" contém conteúdo não permitido.');
   for (const img of v.match(/<img\b[^>]*>/gi) || []) {
     const src = (img.match(/\ssrc\s*=\s*"([^"]*)"/i) || [])[1] || '';
     if (!/^data:image\/(png|jpeg|webp);base64,/i.test(src) && !/^atlas:img\/[0-9a-f]{32}$/.test(src)) {
@@ -790,6 +791,8 @@ function limparTextosExtras(lista) {
   return out;
 }
 const HTML_PROIBIDO = /<\s*\/?\s*(script|iframe|object|embed|style|link|meta|form|base)\b|\son[a-z]+\s*=|javascript\s*:|vbscript\s*:/i;
+// Segurança (17/12/2026): além da lista proibida, o texto só passa se usar apenas o que o editor do ATLAS produz (html-permitido.js).
+const htmlRecusado = v => HTML_PROIBIDO.test(v) || !!motivoHtmlRecusado(v);
 
 // Código da questão: letra + 7 dígitos. Questões do ADM e do digitador nascem com "X" (provisório) e,
 // na aprovação, o X vira a letra da disciplina mantendo os números. Por isso os números não se repetem
@@ -850,7 +853,7 @@ function validarDados(input, opcoes = {}) {
   for (const campo of CAMPOS_RICOS) {
     const v = input[campo] === undefined || input[campo] === null ? '' : input[campo];
     if (typeof v !== 'string') throw new HttpError(400, 'Campo inválido: ' + campo + '.');
-    if (HTML_PROIBIDO.test(v)) throw new HttpError(400, 'O campo "' + campo + '" contém conteúdo não permitido.');
+    if (htmlRecusado(v)) throw new HttpError(400, 'O campo "' + campo + '" contém conteúdo não permitido.');
     for (const img of v.match(/<img\b[^>]*>/gi) || []) {
       const src = (img.match(/\ssrc\s*=\s*"([^"]*)"/i) || [])[1] || '';
       if (!/^data:image\/(png|jpeg|webp);base64,/i.test(src) && !/^atlas:img\/[0-9a-f]{32}$/.test(src)) {
@@ -1385,7 +1388,7 @@ async function validarTextoGrupo(env, input) {
   if (typeof texto !== 'string' || typeof ref !== 'string') throw new HttpError(400, 'Texto-base do grupo inválido.');
   if (ref.length > 1000) throw new HttpError(400, 'Referência grande demais.');
   texto = await normalizarImagens(env, texto);
-  if (HTML_PROIBIDO.test(texto)) throw new HttpError(400, 'O texto-base contém conteúdo não permitido.');
+  if (htmlRecusado(texto)) throw new HttpError(400, 'O texto-base contém conteúdo não permitido.');
   for (const img of texto.match(/<img\b[^>]*>/gi) || []) {
     const src = (img.match(/\ssrc\s*=\s*"([^"]*)"/i) || [])[1] || '';
     if (!/^data:image\/(png|jpeg|webp);base64,/i.test(src) && !/^atlas:img\/[0-9a-f]{32}$/.test(src)) {
@@ -3866,7 +3869,7 @@ async function ricoParaConserto(env, nome, v) {
   if (v === undefined || v === null) return '';
   if (typeof v !== 'string') throw new HttpError(400, 'Campo inválido: ' + nome + '.');
   const texto = await normalizarImagens(env, v);
-  if (HTML_PROIBIDO.test(texto)) throw new HttpError(400, 'O campo "' + nome + '" contém conteúdo não permitido.');
+  if (htmlRecusado(texto)) throw new HttpError(400, 'O campo "' + nome + '" contém conteúdo não permitido.');
   for (const img of texto.match(/<img\b[^>]*>/gi) || []) {
     const src = (img.match(/\ssrc\s*=\s*"([^"]*)"/i) || [])[1] || '';
     if (!/^atlas:img\/[0-9a-f]{32}$/.test(src)) throw new HttpError(400, 'O campo "' + nome + '" tem uma imagem que não foi guardada no ATLAS. Tente de novo.');

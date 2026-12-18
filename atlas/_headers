@@ -1,0 +1,10 @@
+# Cabeçalhos de proteção do site do ATLAS (Cloudflare Pages lê este arquivo; ele não é servido como página).
+# Segunda barreira do navegador: se algum dia um conteúdo malicioso passar pelos filtros, o navegador ainda limita
+# de onde vêm os programas da página, para onde ela pode mandar dados e quem pode mostrá-la dentro de uma moldura.
+# Ao usar um endereço novo numa tela (outra biblioteca, outro servidor), acrescente-o aqui, senão o navegador bloqueia.
+/*
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: SAMEORIGIN
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob: https://cdn.jsdelivr.net https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://accounts.google.com/gsi/style; img-src 'self' data: blob: https://atlas-api.marinhomalcher.workers.dev; font-src 'self' data: https://cdn.jsdelivr.net; connect-src 'self' data: blob: https://atlas-api.marinhomalcher.workers.dev https://cdn.jsdelivr.net https://accounts.google.com/gsi/; frame-src 'self' blob: https://accounts.google.com/gsi/; worker-src 'self' blob:; object-src 'self' blob:; base-uri 'self'; form-action 'self'; frame-ancestors 'self'; upgrade-insecure-requests
