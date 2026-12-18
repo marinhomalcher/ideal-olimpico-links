@@ -1,0 +1,216 @@
+// Segurança (17/12/2026): repete os três ataques graves da inspeção e confere que as portas fecharam.
+// 1) aviso de repetida mostrava a questão alheia com gabarito; 2) matrícula inventada travava o login de todos os alunos;
+// 3) cópia de segurança montada na memória, sem aviso quando falha, e travando o encerramento de 31/12.
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { DatabaseSync } from 'node:sqlite';
+import fs from 'node:fs';
+
+const S = (process.env.ATLAS_TESTE_TMP || '/tmp/atlas-testes') + '/';   // dependências (katex, exceljs) e prints
+const REPO = fileURLToPath(new URL('../../../', import.meta.url));   // raiz do repositório
+const worker = (await import(pathToFileURL(REPO + '_cloudflare/atlas-api/worker.js').href + '?' + Date.now())).default;
+const results = [];
+const ok = (name, cond, extra = '') => results.push([cond ? 'OK  ' : 'FALHOU', name, String(extra).slice(0, 160)]);
+
+// ---- D1 falso (SQLite real) ----
+const db = new DatabaseSync(':memory:');
+db.exec('PRAGMA foreign_keys = ON;');
+db.exec(fs.readFileSync(REPO + '_cloudflare/atlas-api/schema.sql', 'utf8'));
+function stmt(sql, args = []) {
+  return {
+    bind: (...a) => { if (a.length > 100) throw new Error('D1_ERROR: too many SQL variables'); return stmt(sql, a); },   // limite real do D1
+    run: async () => { const r = db.prepare(sql).run(...args); return { meta: { last_row_id: Number(r.lastInsertRowid), changes: r.changes } }; },
+    first: async () => db.prepare(sql).get(...args) ?? null,
+    all: async () => ({ results: db.prepare(sql).all(...args) })
+  };
+}
+const DB = { prepare: sql => stmt(sql), batch: async list => { db.exec('BEGIN'); try { for (const s of list) await s.run(); db.exec('COMMIT'); } catch (e) { db.exec('ROLLBACK'); throw e; } } };
+const CLIENT = '432003570373-cscu1nvoldack2luihm9lnlsi9q2p115.apps.googleusercontent.com';
+const env = { ATLAS_HOJE_TESTE: '2026-11-13' /* data fixa (dia de aula): não depende do relógio real */, DB, GOOGLE_CLIENT_ID: CLIENT, ADMIN_EMAIL: 'marinhomalcher@gmail.com', ATLAS_MAILER_URL: 'https://mailer.test/exec', ATLAS_MAILER_SECRET: 'segredo-de-teste', ATLAS_AVISOS_ATIVOS: '1' };
+const mails=[];
+const r2store=new Map();env.IMAGENS={put:async(k,b,o={})=>{const bytes=typeof b==='string'?new TextEncoder().encode(b):new Uint8Array(b);r2store.set(k,{bytes,o,up:new Date()})},get:async k=>{const v=r2store.get(k);return v?{body:v.bytes,httpMetadata:v.o.httpMetadata}:null},delete:async k=>{r2store.delete(k)},list:async({prefix=''}={})=>({objects:[...r2store].filter(([k])=>k.startsWith(prefix)).map(([key,v])=>({key,size:v.bytes.length,uploaded:v.up})),truncated:false})};
+
+// professores de exemplo
+db.exec(`INSERT INTO usuarios (nome,email,disciplina,papel) VALUES
+ ('Edi Franco','edi.franco@grupoideal.com.br','Literatura','professor'),
+ ('Márcio Alex','marcio.alex@grupoideal.com.br','Literatura','professor'),
+ ('Felipe Augusto','felipe.costa@pleno.grupoideal.com.br','Química','professor'),
+ ('Andrey Uchôa','andrey.uchoa@grupoideal.com.br','Matemática','professor'),
+ ('Telma Paes','telma.paes@grupoideal.com.br','Literatura','professor');`);
+
+// ---- Google falso: chave RSA de teste + JWKS ----
+const kp = await crypto.subtle.generateKey({ name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' }, true, ['sign', 'verify']);
+const otherKp = await crypto.subtle.generateKey({ name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' }, true, ['sign', 'verify']);
+const jwk = await crypto.subtle.exportKey('jwk', kp.publicKey);
+const realFetch = globalThis.fetch;
+let certFetches = 0;
+globalThis.fetch = async (url, opts) => {
+  if (String(url) === 'https://www.googleapis.com/oauth2/v3/certs') {
+    certFetches++;
+    return new Response(JSON.stringify({ keys: [{ ...jwk, kid: 'teste1', alg: 'RS256', use: 'sig' }] }), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=3600' } });
+  }
+  if (String(url) === 'https://mailer.test/exec') { mails.push(JSON.parse(opts.body)); return new Response(JSON.stringify({ok:true}),{headers:{'Content-Type':'application/json'}}); }
+  return realFetch(url, opts);
+};
+const b64u = b => Buffer.from(b).toString('base64url');
+async function jwt(claims, { key = kp.privateKey, kid = 'teste1', alg = 'RS256' } = {}) {
+  const now = Math.floor(Date.now() / 1000);
+  const payload = { iss: 'https://accounts.google.com', aud: CLIENT, sub: '123', email: 'marinhomalcher@gmail.com', email_verified: true, name: 'Marinho', iat: now, exp: now + 3600, ...claims };
+  const head = b64u(JSON.stringify({ alg, kid, typ: 'JWT' })) + '.' + b64u(JSON.stringify(payload));
+  const sig = await crypto.subtle.sign('RSASSA-PKCS1-v1_5', key, new TextEncoder().encode(head));
+  return head + '.' + b64u(new Uint8Array(sig));
+}
+
+const ORIGIN = 'https://atlas.provasideal.com.br';
+async function call(path, { method = 'GET', body, token, origin = ORIGIN, ctype = 'application/json' } = {}) {
+  /*__tagsAuto*/ if (body&&body.dados&&typeof body.dados==='object'&&body.dados.tags===undefined&&/^\/api\/itens(\/[A-Z]\d{7})?$/.test(path)) body={...body,dados:{...body.dados,tags:['teste','automatico']}};
+  if (body&&Array.isArray(body.itens)&&path==='/api/itens/grupo') body={...body,itens:body.itens.map(d=>d&&d.tags===undefined?{...d,tags:['teste','grupo']}:d)};
+  const headers = { Origin: origin };
+  if (token) headers.Authorization = 'Bearer ' + token;
+  if (body !== undefined) headers['Content-Type'] = ctype;
+  const res = await worker.fetch(new Request('https://atlas-api.test' + path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) }), env);
+  return { status: res.status, data: await res.json().catch(() => null), headers: res.headers };
+}
+
+
+
+db.exec("UPDATE usuarios SET papel='supervisor' WHERE nome='Márcio Alex'");
+db.exec("INSERT INTO usuarios (nome,email,disciplina,papel) VALUES ('Sup Química','sup.quimica@grupoideal.com.br','Química','supervisor')");
+const lastCode=()=>mails.at(-1)?.codigo;
+async function entrar(email){ db.exec('DELETE FROM login_rate_limits'); await call('/api/login/codigo',{method:'POST',body:{email}}); const r=await call('/api/login/verificar',{method:'POST',body:{email,codigo:lastCode()}}); return r.data.token; }
+
+
+const tEdi=await (async()=>{db.exec('DELETE FROM login_rate_limits');await call('/api/login/codigo',{method:'POST',body:{email:'edi.franco@grupoideal.com.br'}});return (await call('/api/login/verificar',{method:'POST',body:{email:'edi.franco@grupoideal.com.br',codigo:lastCode()}})).data.token})();
+async function tok(email){db.exec('DELETE FROM login_rate_limits');await call('/api/login/codigo',{method:'POST',body:{email}});return (await call('/api/login/verificar',{method:'POST',body:{email,codigo:lastCode()}})).data.token}
+const tMarcio=await tok('marcio.alex@grupoideal.com.br'), tSupQ=await tok('sup.quimica@grupoideal.com.br');
+const L=(await import('node:assert')).default;
+const tAdm=(await call('/api/adm/login',{method:'POST',body:{credential:await jwt({})}})).data.token;
+
+const dadosDe=(c,v)=>JSON.parse(db.prepare('SELECT v.dados FROM item_versoes v JOIN itens i ON i.id=v.item_id WHERE i.codigo=?'+(v?' AND v.versao='+v:' AND v.versao=i.versao_atual')).get(c).dados);
+
+// ===== 1) aviso de questão repetida =====
+db.exec("INSERT INTO usuarios (nome,email,disciplina,papel) VALUES ('Prof Química','prof.quimica@grupoideal.com.br','Química','professor')");
+db.exec("INSERT INTO usuarios (nome,email,disciplina,papel,digitador) VALUES ('Digitadora Um','digitadora.um@grupoideal.com.br',NULL,'professor',1)");
+const tProfQ = await tok('prof.quimica@grupoideal.com.br');
+const alvo = { etapa: 'em', origem: 'autoral', dificuldade: '', assunto: 'Estequiometria', bloom: 'Aplicar',
+  'texto-base': '<p>Em um laboratório fictício, um técnico dissolveu 58,5 g de cloreto de sódio em água suficiente para completar 2 litros de solução. Considere a massa molar do sal igual a 58,5 g/mol.</p>',
+  comando: '<p>De acordo com o texto, assinale a alternativa correta sobre a concentração da solução obtida.</p>',
+  'alt-a': '2,0 mol/L, porque a massa foi dobrada.', 'alt-b': '1,0 mol/L, porque há um mol de sal.', 'alt-c': '0,25 mol/L, um quarto do valor.', 'alt-d': '0,5 mol/L, um mol em dois litros.', 'alt-e': '4,0 mol/L, o dobro do dobro.', gabarito: 'D', resolucao: 'n = 1 mol; 1/2 = 0,5 mol/L.' };
+let r = await call('/api/itens', { method: 'POST', token: tProfQ, body: { dados: alvo, confirmar_repetida: true } });
+const codAlvo = r.data.item.codigo;
+ok('Questão de Química gravada', r.status === 200 && /^Q\d{7}$/.test(codAlvo), codAlvo);
+
+const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
+const sobe = async t => (await (await worker.fetch(new Request('https://atlas-api.test/api/imagens', { method: 'POST', headers: { Origin: ORIGIN, Authorization: 'Bearer ' + t, 'Content-Type': 'image/png' }, body: png }), env)).json()).url;
+const img = async t => '<p><img src="' + await sobe(t) + '"></p>';
+const isca = async t => ({ etapa: 'em', origem: 'autoral', dificuldade: '', assunto: 'Barroco', bloom: 'Lembrar', 'texto-base': '',
+  comando: '<p>De acordo com o texto, assinale a alternativa correta sobre</p>',
+  'alt-a': await img(t), 'alt-b': await img(t), 'alt-c': await img(t), 'alt-d': await img(t), 'alt-e': await img(t), gabarito: 'A' });
+const vazou = x => /cloreto|mol\/L|58,5/.test(JSON.stringify(x || ''));
+
+r = await call('/api/itens', { method: 'POST', token: tEdi, body: { dados: await isca(tEdi) } });
+let rep = r.data.repetidas && r.data.repetidas[0];
+ok('Professor de outra disciplina: o aviso continua, com código e percentuais', r.status === 409 && rep && rep.codigo === codAlvo && rep.enunciado >= 60, JSON.stringify(r.data).slice(0, 150));
+ok('Professor de outra disciplina: não recebe texto, alternativas nem gabarito', rep && rep.dados === undefined && !vazou(r.data), JSON.stringify(r.data).slice(0, 150));
+ok('O aviso fica registrado nos eventos, no nome de quem tentou', db.prepare("SELECT e.detalhe FROM eventos e JOIN usuarios u ON u.id = e.usuario_id WHERE e.acao = 'repetida_avisada' AND u.nome = 'Edi Franco'").all().some(e => e.detalhe.includes(codAlvo)));
+
+const tDig = await tok('digitadora.um@grupoideal.com.br');
+r = await call('/api/itens/digitador', { method: 'POST', token: tDig, body: { disciplina: 'Literatura', dados: await isca(tDig) } });
+ok('Digitador: aviso sem o conteúdo', r.status === 409 && r.data.repetidas?.[0]?.codigo === codAlvo && !vazou(r.data), r.status + ' ' + JSON.stringify(r.data).slice(0, 150));
+r = await call('/api/itens/digitador/repetidas', { method: 'POST', token: tDig, body: { itens: [{ n: 1, disciplina: 'Química', dados: { ...alvo, 'texto-base': '<p>Outro enunciado, inventado para o teste, sobre uma solução salina preparada em sala de aula por estudantes.</p>', comando: '<p>Qual é a concentração obtida?</p>' } }] } });
+ok('Digitador, conferência do lote: parecida sem o conteúdo', r.status === 200 && r.data.repetidas?.['1']?.[0]?.tipo === 'parecida' && !vazou(r.data), JSON.stringify(r.data).slice(0, 200));
+r = await call('/api/adm/itens/repetidas', { method: 'POST', token: tAdm, body: { itens: [{ n: 1, disciplina: 'Química', dados: { ...alvo, 'texto-base': '<p>Outro enunciado, inventado para o teste, sobre uma solução salina preparada em sala de aula por estudantes.</p>', comando: '<p>Qual é a concentração obtida?</p>' } }] } });
+ok('ADM, conferência do lote: continua vendo lado a lado', r.status === 200 && r.data.repetidas?.['1']?.[0]?.dados?.gabarito === 'D', JSON.stringify(r.data).slice(0, 200));
+
+r = await call('/api/itens', { method: 'POST', token: tProfQ, body: { dados: { ...alvo, resolucao: 'outra' } } });
+ok('O próprio autor continua vendo a comparação lado a lado', r.status === 409 && r.data.repetidas?.[0]?.dados?.gabarito === 'D', JSON.stringify(r.data).slice(0, 150));
+
+// Supervisor: vê a comparação só quando a outra questão é da disciplina dele.
+r = await call('/api/itens', { method: 'POST', token: tEdi, body: { dados: await isca(tEdi), confirmar_repetida: true } });
+const codIsca = r.data.item.codigo;
+r = await call('/api/itens/' + codIsca, { token: tMarcio });
+ok('Supervisor de Literatura abre a isca: vê que parece a de Química, sem o conteúdo', r.status === 200 && r.data.item?.repetidas?.[0]?.codigo === codAlvo && !vazou(r.data.item.repetidas), JSON.stringify(r.data.item && r.data.item.repetidas).slice(0, 150));
+r = await call('/api/itens', { method: 'POST', token: tProfQ, body: { dados: { ...alvo, resolucao: 'mais uma' }, confirmar_repetida: true } });
+ok('Trava de reenvio continua: questão igual não sobe', r.status === 409 && !r.data.item, r.status);
+const quase = { ...alvo, comando: '<p>De acordo com o texto, assinale a alternativa correta sobre a concentração da solução que foi obtida pelo técnico.</p>' };
+r = await call('/api/itens', { method: 'POST', token: tProfQ, body: { dados: quase, confirmar_repetida: true } });
+const codQuase = r.data.item && r.data.item.codigo;
+r = await call('/api/adm/itens/' + codIsca, { token: tAdm });
+ok('ADM: continua vendo lado a lado', r.status === 200 && r.data.item?.repetidas?.[0]?.dados?.gabarito === 'D', JSON.stringify(r.data.item && r.data.item.repetidas).slice(0, 120));
+db.prepare("UPDATE itens SET situacao = 'descartado' WHERE codigo = ?").run(codIsca);   // a isca sai: sobra a repetida de Química
+r = await call('/api/itens/' + codQuase, { token: tSupQ });
+ok('Supervisor de Química: continua vendo lado a lado a repetida da disciplina dele', r.status === 200 && r.data.item?.repetidas?.[0]?.dados?.gabarito === 'D', JSON.stringify(r.data.item && r.data.item.repetidas).slice(0, 150));
+
+// ===== 2) login dos alunos: matrícula inventada não gasta o teto geral =====
+const SEGREDO = 'segredo-do-portal-para-os-testes-0123456789', emails = [];
+Object.assign(env, { PORTAL_ATLAS_SECRET: SEGREDO, EMAIL_ALUNOS_CLOUDFLARE: 'true', EMAIL: { send: async m => { emails.push(m); } }, ATLAS_HOJE_TESTE: '2027-02-10', ATLAS_AGORA_TESTE: '2027-02-10T15:00:00Z' });
+for (let k = 0; k < 40; k++) db.prepare("INSERT INTO alunos (ra, nome, unidade, serie, turma, segmento, nascimento, cpf, ano) VALUES (?, ?, 'BC','7º ANO','7EFA','EF2','10/05/2014','',2027)").run(String(90000 + k), 'Aluno Fictício ' + k);
+async function rpc(method, ...args) {
+  const fundo = [];
+  const res = await worker.fetch(new Request('https://atlas-api.test/api/portal/rpc', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + SEGREDO }, body: JSON.stringify({ method, args }) }), env, { waitUntil(p) { fundo.push(p); } });
+  const corpo = await res.json(); await Promise.all(fundo); return corpo;
+}
+db.exec('DELETE FROM login_rate_limits');
+let recusados = 0;
+for (let k = 0; k < 40; k++) { const x = await rpc('solicitarCodigoAluno', String(10000 + k)); if (!x.ok) recusados++; }
+ok('Ataque: 40 pedidos com matrículas inventadas em um minuto não enviam nada', emails.length === 0 && recusados === 0, emails.length + ' e-mails, ' + recusados + ' recusados');
+let x = await rpc('solicitarCodigoAluno', '90000');
+ok('Depois do ataque, o aluno de verdade pede o código e recebe', x.ok === true && emails.length === 1 && /\d{6}/.test(emails[0].text || ''), JSON.stringify(x).slice(0, 120) + ' ' + emails.length);
+const inventada = await rpc('solicitarCodigoAluno', '10999');
+const semRa = v => JSON.stringify(v).replace(/\d{5}/g, '#');
+ok('A resposta é igual para matrícula que existe e que não existe', x.ok === true && inventada.ok === true && semRa(x) === semRa(inventada), semRa(x).slice(0, 120));
+// O teto de verdade continua valendo: a caixa envia no máximo 30 e-mails por minuto.
+let enviados = emails.length, barrados = 0;
+for (let k = 1; k < 40; k++) { const y = await rpc('solicitarCodigoAluno', String(90000 + k)); if (!y.ok && /Muitos alunos/.test(y.error || '')) barrados++; }
+ok('Teto geral continua: no máximo 25 códigos por minuto para alunos de verdade', emails.length === 25 && barrados === 15, emails.length + ' enviados, ' + barrados + ' barrados');
+const fora = await rpc('solicitarCodigoAluno', '10777');
+ok('Com o teto cheio, matrícula inventada recebe a mesma recusa (não dá para descobrir quem existe)', fora.ok === false && /Muitos alunos/.test(fora.error || ''), JSON.stringify(fora));
+
+// ===== 3) cópia de segurança em partes, aviso quando falha e encerramento independente =====
+const MIN = 5 * 1024 * 1024; const envios = [];
+env.IMAGENS.createMultipartUpload = async (key, o) => {
+  const e = { key, partes: [], completo: false, abortado: false };
+  envios.push(e);
+  return { uploadPart: async (n, b) => { e.partes.push({ n, bytes: new Uint8Array(b).slice() }); return { partNumber: n, etag: 'e' + n }; },
+    complete: async lista => {
+      const tam = e.partes.map(p => p.bytes.length);
+      if (lista.length !== e.partes.length || tam.slice(0, -1).some(t => t !== tam[0] || t < MIN)) throw new Error('R2: partes de tamanho diferente ou menores que 5 MiB');
+      const tudo = new Uint8Array(tam.reduce((a, b) => a + b, 0)); let pos = 0; for (const p of e.partes) { tudo.set(p.bytes, pos); pos += p.bytes.length; }
+      r2store.set(key, { bytes: tudo, o, up: new Date() }); e.completo = true; },
+    abort: async () => { e.abortado = true; } };
+};
+// banco grande de mentira: 20 MB de eventos
+const grande = 'ç'.repeat(5000);
+db.exec('BEGIN'); const ins = db.prepare("INSERT INTO eventos (acao, detalhe) VALUES ('teste_volume', ?)"); for (let k = 0; k < 2000; k++) ins.run(grande + k); db.exec('COMMIT');
+r = await call('/api/adm/backups', { method: 'POST', token: tAdm, body: {} });
+const chave = [...r2store.keys()].find(k => k.startsWith('backups/'));
+const arq = r2store.get(chave);
+let copia = null; try { copia = JSON.parse(new TextDecoder().decode(arq.bytes)); } catch { /* fica null */ }
+ok('Cópia manual sai em partes iguais (mais de uma)', r.status === 200 && envios[0].completo && envios[0].partes.length >= 3 && r.data.backup.bytes === arq.bytes.length, r.status + ' partes ' + (envios[0] && envios[0].partes.length));
+ok('O arquivo final é um JSON inteiro, no formato de antes', copia && copia.atlas_backup === 1 && copia.origem.startsWith('manual:') && Array.isArray(copia.tabelas.itens) && copia.tabelas.itens.length === r.data.backup.itens);
+ok('Nenhuma linha se perde nem se repete', copia && copia.tabelas.eventos.filter(e => e.acao === 'teste_volume').length === 2000 && copia.tabelas.eventos.at(-1).detalhe.startsWith('ç') && copia.tabelas.usuarios.length === db.prepare('SELECT COUNT(*) n FROM usuarios').get().n);
+ok('Tabelas que ficavam de fora agora entram', copia && ['conferencias', 'item_medidas', 'adm_avisos', 'lote_pendencias', 'portal_pedidos'].every(t => Array.isArray(copia.tabelas[t])));
+ok('Sessões e códigos de login continuam fora da cópia', copia && !['sessoes', 'login_codigos', 'portal_codigos', 'portal_sessoes_aluno', 'login_rate_limits'].some(t => t in copia.tabelas));
+
+// falha na cópia diária: aviso ao ADM e as outras rotinas rodam
+const boa = env.IMAGENS.createMultipartUpload;
+env.IMAGENS.createMultipartUpload = async () => ({ uploadPart: async () => { throw new Error('armazenamento fora do ar (teste)'); }, complete: async () => {}, abort: async () => { envios.push({ abortado: true }); } });
+db.exec("INSERT INTO redacao_turmas (ano, unidade, segmento, serie, codigo) VALUES (2026, 'BC', 'EM', '3ª SÉRIE', '3EMA')");
+env.ATLAS_HOJE_TESTE = '2026-12-31';
+const antesAvisos = db.prepare('SELECT COUNT(*) n FROM adm_avisos').get().n;
+const cctx = { p: [], waitUntil(p) { this.p.push(p); } };
+const erroAntigo = console.error; console.error = () => {};
+await worker.scheduled({ cron: '17 6 * * *' }, env, cctx); await Promise.all(cctx.p);
+console.error = erroAntigo;
+const avisos = db.prepare('SELECT titulo, texto FROM adm_avisos ORDER BY id').all().slice(antesAvisos);
+ok('Cópia diária falhou: o ADM recebe um aviso dentro do ATLAS', avisos.some(a => /Falhou hoje: cópia de segurança diária/.test(a.titulo) && /fora do ar/.test(a.texto)), JSON.stringify(avisos.map(a => a.titulo)));
+ok('Envio pela metade é cancelado no armazenamento', envios.some(e => e.abortado === true));
+ok('Em 31/12, o encerramento da Redação roda mesmo com a cópia falhando', db.prepare('SELECT COUNT(*) n FROM redacao_turmas WHERE ano = 2026').get().n === 0 && db.prepare("SELECT COUNT(*) n FROM eventos WHERE acao = 'redacao_ano_encerrado'").get().n === 1);
+const rel = avisos.find(a => /Redação encerrado/.test(a.titulo));
+ok('O relatório do encerramento avisa que a cópia nova falhou e que as antigas ficaram', rel && /cópia nova falhou/.test(rel.texto) && r2store.has(chave), rel && rel.texto.slice(0, 80));
+env.IMAGENS.createMultipartUpload = boa; env.ATLAS_HOJE_TESTE = '2026-11-13';
+const c2 = { p: [], waitUntil(p) { this.p.push(p); } };
+await worker.scheduled({ cron: '17 6 * * *' }, env, c2); await Promise.all(c2.p);
+ok('Dia normal: cópia automática feita, sem aviso de falha', db.prepare("SELECT COUNT(*) n FROM eventos WHERE acao = 'backup_feito' AND detalhe LIKE '%automatico%'").get().n === 1 && db.prepare("SELECT COUNT(*) n FROM adm_avisos WHERE titulo LIKE 'Falhou hoje%'").get().n === 1);
+
+for (const x of results) console.log(x.join(' | '));
+const bad = results.filter(x => x[0] !== 'OK  ').length; console.log(bad ? `\n${bad} FALHA(S)` : `\nTODOS OS TESTES PASSARAM (${results.length})`); process.exit(0);
