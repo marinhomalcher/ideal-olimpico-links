@@ -2987,10 +2987,9 @@ async function rotasSelecoesAdm(request, env, path, url, sessao) {
 // Automática todo dia de madrugada (cron no wrangler.toml) e manual pela Administração.
 // Guarda as tabelas de conteúdo e cadastro; não guarda sessões nem códigos de login.
 // As imagens já ficam no R2 e não são copiadas de novo.
+// 17/12/2026: entraram conferencias, item_medidas, adm_avisos, lote_pendencias e portal_pedidos, que estavam fora.
 const TABELAS_BACKUP = ['meta', 'usuarios', 'retiradas', 'grupos', 'grupo_versoes', 'itens', 'item_versoes', 'revisoes', 'consertos', 'reservas', 'selecoes', 'selecao_itens', 'eventos',
-  'redacao_turmas', 'redacao_alunos', 'redacao_equipe', 'redacao_professor_turmas', 'redacao_digitalizador_unidades', 'redacao_importacoes', 'redacao_lotes', 'redacao_paginas', 'redacao_correcoes', 'coordenadores', 'redacao_envios', 'desempenho_documentos', 'desempenho_gabaritos', 'alunos', 'provas', 'prova_disciplinas', 'professor_series', 'dias_nao_uteis', 'avaliacao_professores', 'avaliacao_visualizacoes', 'avaliacao_pedidos', 'avaliacao_mensagens', 'avaliacao_votos', 'repetidas_ignoradas', 'olimp_grupos', 'olimp_olimpiadas', 'olimp_competicoes', 'olimp_elegiveis', 'portal_solicitacoes', 'portal_config', 'conteudo_marcacoes',
-  // 17/12/2026: estavam fora da cópia e não havia como refazê-las.
-  'conferencias', 'item_medidas', 'adm_avisos', 'lote_pendencias', 'portal_pedidos'];
+  'redacao_turmas', 'redacao_alunos', 'redacao_equipe', 'redacao_professor_turmas', 'redacao_digitalizador_unidades', 'redacao_importacoes', 'redacao_lotes', 'redacao_paginas', 'redacao_correcoes', 'coordenadores', 'redacao_envios', 'desempenho_documentos', 'desempenho_gabaritos', 'alunos', 'provas', 'prova_disciplinas', 'professor_series', 'dias_nao_uteis', 'avaliacao_professores', 'avaliacao_visualizacoes', 'avaliacao_pedidos', 'avaliacao_mensagens', 'avaliacao_votos', 'repetidas_ignoradas', 'olimp_grupos', 'olimp_olimpiadas', 'olimp_competicoes', 'olimp_elegiveis', 'portal_solicitacoes', 'portal_config', 'conteudo_marcacoes', 'conferencias', 'item_medidas', 'adm_avisos', 'lote_pendencias', 'portal_pedidos'];
 const MANTER_BACKUPS = 60;
 
 // Em partes (17/12/2026): antes o banco inteiro era montado na memória, como objetos e depois como um texto só. Em
