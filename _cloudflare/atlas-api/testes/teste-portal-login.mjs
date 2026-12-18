@@ -47,13 +47,13 @@ const liberar = () => db.exec('DELETE FROM login_rate_limits');
 const avancar = segundos => { envAtlas.ATLAS_AGORA_TESTE = new Date(Date.parse(envAtlas.ATLAS_AGORA_TESTE) + segundos * 1000).toISOString(); };
 
 /* ---------- migração ---------- */
-ok('Schema 35', db.prepare("SELECT valor FROM meta WHERE chave='schema_versao'").get().valor === '35');
+ok('Schema 36', db.prepare("SELECT valor FROM meta WHERE chave='schema_versao'").get().valor === '36');
 { const m = new DatabaseSync(':memory:');
   m.exec(sql.split('-- ---------- v34 ----------')[0]);
   m.exec(fs.readFileSync(repo + '_cloudflare/atlas-api/migrations/0034_portal_login_aluno.sql', 'utf8'));
   ok('Migração 0034 sobre o schema anterior: 4 tabelas portal_* e versão 34', m.prepare("SELECT COUNT(*) AS n FROM sqlite_master WHERE type='table' AND name IN ('portal_codigos','portal_sessoes_aluno','portal_solicitacoes','portal_config')").get().n === 4 &&
     m.prepare("SELECT valor FROM meta WHERE chave='schema_versao'").get().valor === '34'); }
-ok('Cópia de segurança inclui solicitações e configurações (não sessões nem códigos)', /'portal_solicitacoes', 'portal_config'\]/.test(fs.readFileSync(repo + '_cloudflare/atlas-api/worker.js', 'utf8')) && !/'portal_sessoes_aluno'|'portal_codigos'/.test(fs.readFileSync(repo + '_cloudflare/atlas-api/worker.js', 'utf8')));
+ok('Cópia de segurança inclui solicitações e configurações (não sessões nem códigos)', /'portal_solicitacoes', 'portal_config'/.test(fs.readFileSync(repo + '_cloudflare/atlas-api/worker.js', 'utf8')) && !/'portal_sessoes_aluno'|'portal_codigos'/.test(fs.readFileSync(repo + '_cloudflare/atlas-api/worker.js', 'utf8')));
 
 db.prepare("INSERT INTO alunos (ra, nome, unidade, serie, turma, segmento, nascimento, cpf, ano) VALUES ('99999','Aluno Fictício Sete','BC','7º ANO','7EFA','EF2','10/05/2014','',2027)").run();
 db.prepare("INSERT INTO alunos (ra, nome, unidade, serie, turma, segmento, nascimento, cpf, ano) VALUES ('99998','Aluna Fictícia Médio','BC','2ª SÉRIE','2EMA','EM','01/03/2010','52998224725',2027)").run();

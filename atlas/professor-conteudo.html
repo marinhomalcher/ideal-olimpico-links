@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<script src="atlas-endereco.js?v=20261217d"></script><script src="atlas-ver-como.js?v=20261217d"></script>
+<meta name="atlas-versao" content="20261217d"><script src="atlas-versao.js?v=20261217d" defer></script><script src="atlas-botoes.js?v=20261217d"></script>
+<meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ATLAS | Conteúdo da prova</title>
+<script src="atlas-ferias.js?v=20261217d"></script><script src="auth.js?v=20261217d"></script>
+<style>
+/* Conteúdo da prova (pedido do Marinho em 17/12/2026; mockups mockup-conteudo-da-prova.png e …-3serie.png aprovados no mesmo dia).
+   O professor marca até onde do livro do Poliedro vai cobrar na prova do bimestre (um ponto futuro). Vale o mais atrasado. */
+:root{--red:#98151d;--soft:#fbecef;--ink:#30282b;--muted:#70676b;--line:#e6dadd;--verde:#1f8a44;--verdeclaro:#e6f4ea}
+*{box-sizing:border-box}body{margin:0;background:#f7f5f5;color:var(--ink);font:15px/1.5 Arial,Helvetica,sans-serif}button{font:inherit;cursor:pointer}
+header{background:#fff;border-bottom:4px solid var(--red);padding:12px max(clamp(18px,4vw,52px),calc(50% - 946px));display:flex;justify-content:space-between;align-items:center;gap:16px}.brand{display:flex;align-items:center;gap:17px;color:var(--red);font-size:20px;font-weight:700;letter-spacing:.07em}.role{color:var(--muted);font-size:13px}.back-link{color:var(--red);font-weight:bold;text-decoration:none;margin-right:16px;white-space:nowrap}
+.shell{display:grid;grid-template-columns:210px minmax(0,1fr);max-width:1920px;margin:auto;min-height:80vh}aside{background:#fff;border-right:1px solid var(--line);padding:30px 14px}aside small{display:block;margin:0 12px 12px;color:#8b7b7f;letter-spacing:.13em;font-weight:bold}aside a{display:block;text-decoration:none;padding:11px 12px;border-radius:8px;color:var(--muted)}aside a.active{color:var(--red);background:var(--soft);font-weight:bold}
+main{min-width:0;padding:31px clamp(18px,3.5vw,42px) 70px}h1{font-size:29px;margin:8px 0 2px;line-height:1.1}main>p.lead{color:var(--muted);margin:0 0 18px;max-width:1100px}
+.notice{background:#fff8eb;border:1px solid #eed7ae;border-radius:10px;padding:12px 14px;color:#6a573b;margin:0 0 14px}.notice.erro{background:#fbecef;border-color:#e2a1a7;color:#8c2028}
+.empty{color:var(--muted);padding:40px;text-align:center;background:#fff;border-radius:14px;border:1px dashed var(--line)}
+.prova{display:flex;gap:14px;align-items:center;flex-wrap:wrap;background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 16px;margin-bottom:16px}.prova b{color:#6e2026}.prova select{border:1px solid #d8cdd0;border-radius:8px;padding:6px 10px;background:#fff;font:inherit}
+.filtros{display:flex;gap:22px;align-items:flex-end;flex-wrap:wrap;margin-bottom:16px}.filtros label{display:block;font-size:12px;font-weight:bold;color:#6e2026;margin-bottom:5px;letter-spacing:.03em}
+.chips{display:flex;gap:6px;flex-wrap:wrap}.chips button{border:1px solid #cbaeb2;background:#fff;color:var(--red);border-radius:8px;padding:8px 14px;font-weight:bold;min-width:96px}.chips button.on{background:var(--red);color:#fff;border-color:var(--red)}
+.chips button .ok{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--verde);margin-left:6px;vertical-align:1px}.chips button.on .ok{background:#9be3b4}
+.grade{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:18px;align-items:start}@media(max-width:1100px){.grade{grid-template-columns:1fr}}
+.caixa{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px 20px}.caixa h2{margin:0 0 4px;font-size:18px;color:#6e2026}.caixa .hint{font-size:12.5px;color:var(--muted);margin:0 0 12px}
+.vol{font-size:12px;font-weight:bold;color:#8b7b7f;letter-spacing:.08em;margin:14px 0 6px;text-transform:uppercase;scroll-margin-top:12px}
+.cap{border:1px solid var(--line);border-radius:10px;margin-bottom:8px;overflow:hidden}
+.cap .t{display:flex;align-items:center;gap:10px;padding:10px 12px;background:#fff;width:100%;border:0;text-align:left;color:inherit}
+.cap button.t:hover{outline:2px solid #e8cdd1;outline-offset:-2px}
+.cap .n{min-width:58px;font-size:12px;color:var(--muted);font-weight:bold}.cap .nome{font-weight:bold;flex:1}
+.cap .est{font-size:12px;font-weight:bold;border-radius:99px;padding:2px 10px;white-space:nowrap}
+.cap.dado .t{background:var(--verdeclaro)}.cap.dado .est{background:#c9ecd5;color:#17602f}
+.cap.parcial .t{background:#fff8eb}.cap.parcial .est{background:#ffe6b3;color:#7a5600}
+.cap.futuro .t{background:#faf8f8;color:#7d7276}.cap.futuro .nome{font-weight:normal}.cap.futuro .est{background:#efe9eb;color:#8b7b7f}
+.cap.aqui .t{background:var(--soft)}.cap.aqui .est{background:var(--red);color:#fff}
+.cap .naocai{font-size:11px;color:#8b7b7f;font-weight:normal;margin-left:6px}
+.subs{border-top:1px solid var(--line);padding:6px 12px 10px 80px;background:#fff}
+.sub{display:flex;align-items:center;gap:10px;padding:6px 10px;margin:0 -10px;font-size:14px;border:0;background:none;width:calc(100% + 20px);text-align:left;color:inherit;border-radius:8px}
+.sub:hover{background:#f7f0f2}
+.sub .bola{width:18px;height:18px;border-radius:50%;border:2px solid #cbaeb2;flex:0 0 auto;display:flex;align-items:center;justify-content:center;font-size:12px;color:#fff}
+.sub.v .bola{background:var(--verde);border-color:var(--verde)}.sub.f{color:#8f8488}
+.sub.aqui{background:var(--soft);font-weight:bold;color:#6e2026}.sub.aqui .bola{background:var(--red);border-color:var(--red)}
+.marca{margin-left:auto;font-size:12px;background:var(--red);color:#fff;border-radius:99px;padding:2px 10px;font-weight:bold}
+.rodape{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:14px;padding-top:14px;border-top:1px solid var(--line);position:sticky;bottom:0;background:#fff;padding-bottom:6px}
+.primary{border:1px solid var(--red);background:var(--red);color:#fff;border-radius:8px;padding:11px 18px;font-weight:bold;min-width:170px}.primary:disabled,.secondary:disabled{opacity:.45;cursor:not-allowed}
+.secondary{border:1px solid #cbaeb2;background:#fff;color:var(--red);border-radius:8px;padding:11px 18px;font-weight:bold;min-width:110px}
+.resumo{font-size:14px;flex:1;min-width:240px}.resumo b{color:#6e2026}.salvo{font-size:12px;color:var(--muted);display:block}
+.lado{position:sticky;top:12px}.lado .linha{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid #f0e8ea;font-size:14px}.lado .linha:last-of-type{border-bottom:0}
+.lado .linha span:last-child{text-align:right;color:var(--muted)}.lado .linha.eu span:first-child{font-weight:bold}.lado .pend{color:#a21923;font-weight:bold}
+.vale{background:var(--soft);border-radius:10px;padding:10px 12px;margin-top:10px;font-size:13.5px}.vale b{display:block;color:#6e2026;margin-bottom:2px}
+.cap.travado .t{background:var(--verdeclaro)}.cap.travado .est{background:#17602f;color:#fff}.sub.travado{cursor:default;color:#17602f}.sub.travado:hover{background:none}.sub.travado .bola{background:#17602f;border-color:#17602f}.cap button.t.travado:hover{outline:0}.travado-nota{font-size:13px;background:var(--verdeclaro);border:1px solid #b9dfc6;color:#17602f;border-radius:9px;padding:8px 12px;margin:0 0 10px}
+.aviso-lado{margin-top:12px;border:1px dashed #d8a0a6;border-radius:10px;padding:10px 12px;font-size:12.5px;color:#7a1219}
+[hidden]{display:none!important}
+#em-breve{margin:60px auto;max-width:560px;text-align:center;padding:44px 32px;border-radius:18px;background:#fff;border:1px solid #e6dcd5;box-shadow:0 10px 30px #6b0f2a14}#em-breve strong{display:block;font-size:34px;color:#7a1430;margin-bottom:12px}#em-breve span{font-size:17px;color:#5c4b50;line-height:1.5}</style>
+<link rel="icon" type="image/png" href="atlas-favicon.png"><link rel="stylesheet" href="atlas-marca.css?v=20261217d"><link rel="stylesheet" href="atlas-visual.css?v=20261217d"><link rel="stylesheet" href="./institucional-a.css?v=20261214d">
+</head>
+<body class="vn vn-professor">
+<script>
+if(matchMedia('(pointer:coarse)').matches&&Math.min(screen.width,screen.height)<600){const m=document.createElement('main');m.id='celular-bloqueado';m.style.cssText='position:fixed;inset:0;z-index:2147483647;background:#fff;padding:15vh 24px 24px;text-align:center;font-family:system-ui,sans-serif;color:#2a2326;overflow:auto';m.innerHTML='<h1 style="font-size:22px;margin:0 0 10px">Área do professor só no tablet ou no computador</h1><p style="margin:0 0 20px;color:#6a5f63">No celular, só o perfil de supervisor pode entrar. Abra o ATLAS no tablet ou no computador.</p><a href="index.html" style="display:inline-block;background:#98151d;color:#fff;text-decoration:none;border-radius:999px;padding:12px 26px;font-weight:700">← Voltar ao início</a>';document.body.prepend(m)}
+</script>
+<header><div class="brand"><img class="marca-simbolo" src="simbolo-a.png" alt=""><b class="marca-nome">ATLAS</b><span class="area-marca">Banco de questões</span></div><div class="role"><a class="back-link" href="index.html">← Voltar ao início</a>Área do Professor · <strong id="professor-nome">Carregando…</strong> <button type="button" onclick="ATLAS_SAIR()" style="margin-left:12px;border:1px solid #cbaeb2;background:#fff;color:#98151d;border-radius:8px;padding:6px 10px;cursor:pointer">Sair</button></div><img class="ideal-dir" src="ideal-50-a.png" alt="Ideal 50 anos"></header>
+<div class="shell">
+<aside class="menu-institucional"><small>ÁREA DO PROFESSOR</small><a id="aba-nova" href="professor.html#nova"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 32 32"><use href="icones-a.svg#lapis"/></svg>Inserir questão</a><a id="aba-avaliar" href="professor-avaliar.html"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 32 32"><use href="icones-a.svg#provas"/></svg>Avaliar provas</a><a href="professor-conferir.html"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 32 32"><use href="icones-a.svg#buscar"/></svg>Catalogar questões</a><a id="aba-conteudo" class="active" href="professor-conteudo.html"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 32 32"><use href="icones-a.svg#calendario"/></svg>Conteúdo da prova</a><a id="aba-resumo" href="professor.html#resumo"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 32 32"><use href="icones-a.svg#resultados"/></svg>Meu resumo</a></aside>
+<main>
+<h1>Conteúdo da prova</h1>
+<p class="lead">Marque até onde do livro você vai cobrar nesta prova: o que você terá dado até a data dela. Vale o professor mais atrasado: o supervisor só monta a prova com o que todas as turmas já viram.</p>
+<p id="notice" class="notice" role="status" hidden></p>
+<div id="app" hidden>
+  <div class="prova"><span>Prova do</span><select id="sel-bimestre" aria-label="Bimestre"><option value="1">1º bimestre</option><option value="2">2º bimestre</option><option value="3">3º bimestre</option><option value="4">4º bimestre</option></select><span>de</span><select id="sel-ano" aria-label="Ano"></select><span id="prova-disc"></span></div>
+  <div class="filtros">
+    <div><label>SÉRIE</label><div class="chips" id="ch-serie"></div></div>
+    <div><label>LIVRO</label><div class="chips" id="ch-livro"></div></div>
+    <div><label>FRENTE</label><div class="chips" id="ch-frente"></div></div>
+  </div>
+  <div class="grade">
+    <section class="caixa"><h2 id="tit-frente"></h2><p class="hint">Clique no último item que você terá dado até a prova. Tudo antes dele fica marcado como dado; os livros anteriores entram sozinhos. Depois clique em Salvar.</p>
+      <p class="travado-nota" id="nota-travado" hidden></p><div id="lista"></div>
+      <div class="rodape"><span class="resumo" id="resumo"></span><button type="button" class="secondary" id="b-limpar">Limpar</button><button type="button" class="primary" id="b-salvar" disabled>Salvar marcação</button></div>
+    </section>
+    <aside class="caixa lado" style="border-right:1px solid var(--line);padding:18px 20px"><h2 id="tit-lado"></h2><p class="hint">Quem já marcou esta frente para esta prova.</p><div id="lado"></div></aside>
+  </div>
+</div>
+</main></div>
+<script>
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let ARV=null,EU=null,dados=null,serie='1',frente=null,escolha=null;
+function aviso(t,erro=false){const n=$('#notice');n.textContent=t||'';n.hidden=!t;n.classList.toggle('erro',!!erro)}
+// Prova padrão: em dezembro já se prepara o 1º bimestre do ano seguinte; nos outros meses, o bimestre corrente.
+function periodoPadrao(){const d=new Date(Date.now()-3*3600e3),m=d.getUTCMonth()+1,a=d.getUTCFullYear();if(m===12)return{ano:a+1,bimestre:1};return{ano:a,bimestre:m<=4?1:m<=6?2:m<=9?3:4}}
+function folhas(fr){const out=[];for(const it of fr.itens){if(it.subs)for(const s of it.subs)out.push({...s,cap:it});else out.push({...it,cap:it})}return out}
+function rotulo(f){const c=f.cap;return 'Cap. '+c.cap+' · '+c.nome+(f.cap!==f&&f.id!==c.id?' › '+f.nome:'')}
+function minha(s,f){return (dados?.minhas||[]).find(m=>String(m.serie)===String(s)&&m.frente===f)}
+function serieObj(){return ARV.series[serie]}
+function frenteObj(){return serieObj().frentes.find(f=>f.id===frente)}
+function chips(){
+  $('#ch-serie').replaceChildren(...['1','2','3'].map(s=>{const b=document.createElement('button');b.type='button';b.innerHTML=s+'ª série'+(serieObj&&ARV.series[s].frentes.some(f=>minha(s,f.id))?'<span class="ok"></span>':'');b.className=s===serie?'on':'';b.addEventListener('click',()=>{serie=s;frente=serieObj().frentes[0].id;escolha=null;desenhar()});return b}));
+  $('#ch-livro').replaceChildren(...serieObj().livros.map(l=>{const b=document.createElement('button');b.type='button';b.textContent=l;b.addEventListener('click',()=>{const alvo=[...document.querySelectorAll('.vol')].find(v=>v.dataset.livros.split('|').includes(l));if(alvo)alvo.scrollIntoView({behavior:'smooth',block:'start'});document.querySelectorAll('#ch-livro button').forEach(x=>x.classList.toggle('on',x===b))});return b}));
+  $('#ch-frente').replaceChildren(...serieObj().frentes.map(f=>{const b=document.createElement('button');b.type='button';b.innerHTML=esc(f.nome)+(minha(serie,f.id)?'<span class="ok"></span>':'');b.className=f.id===frente?'on':'';b.addEventListener('click',()=>{frente=f.id;escolha=null;desenhar()});return b}));
+}
+function desenhar(){
+  chips();const fr=frenteObj();$('#tit-frente').textContent=serie+'ª série · '+fr.nome;$('#tit-lado').textContent=fr.nome+' · '+serie+'ª série';
+  const m=minha(serie,frente);const k=serie+'|'+frente;const ant=(dados?.anteriores||{})[k],piso=ant?ant.ordem:0,fechado=(dados?.travadas||{})[k];
+  const limite=escolha?escolha.ordem:(m?m.ordem:piso),alvo=escolha?escolha.id:(m?m.item:null);
+  const nt=$('#nota-travado');nt.hidden=!ant&&!fechado;nt.textContent=fechado?'Este bimestre já fechou: você já marcou o '+fechado+'º bimestre desta frente. O conteúdo dado não muda mais.':ant?'Até '+ant.rotulo+' já é conteúdo dado ('+ant.bimestre+'º bimestre) e fica travado. Marque só o que vem depois.':'';
+  const box=$('#lista');box.replaceChildren();let livroAtual=null;
+  for(const it of fr.itens){
+    if(it.livro!==livroAtual){livroAtual=it.livro;const v=document.createElement('div');v.className='vol';v.dataset.livros=livrosDe(it.livro).join('|');v.textContent=it.livro;box.append(v)}
+    const c=document.createElement('div');c.className='cap';
+    const ordens=it.subs?it.subs.map(s=>s.ordem):[it.ordem];const dados_=ordens.filter(o=>o<=limite).length;
+    const travCap=ordens.every(o=>o<=piso);
+    let est,cls;if(!it.subs&&alvo===it.id){cls='aqui';est='cheguei até aqui'}else if(travCap&&piso){cls='travado';est='✓ dado no '+ant.bimestre+'º bim.'}else if(dados_===ordens.length&&limite){cls='dado';est='✓ dado'}else if(dados_>0){cls='parcial';est='em andamento'}else{cls='futuro';est='ainda não'}
+    c.classList.add(cls);
+    const t=document.createElement(it.subs?'div':'button');t.className='t';if(!it.subs){t.type='button';if(fechado||it.ordem<=piso){t.disabled=true;t.classList.add('travado')}else{t.title='Marcar até este capítulo';t.addEventListener('click',()=>escolher(it))}}
+    t.innerHTML='<span class="n">Cap. '+it.cap+'</span><span class="nome">'+esc(it.nome)+(it.nao_cai?'<span class="naocai">(não cai em prova)</span>':'')+'</span><span class="est">'+est+'</span>';c.append(t);
+    if(it.subs){const sb=document.createElement('div');sb.className='subs';for(const s of it.subs){const b=document.createElement('button');b.type='button';b.className='sub '+(s.id===alvo?'aqui':s.ordem<=piso?'travado':s.ordem<=limite?'v':'f');b.innerHTML='<span class="bola">'+(s.ordem<=limite?'✓':'')+'</span>'+esc(s.nome)+(s.id===alvo?'<span class="marca">cheguei até aqui</span>':'');if(fechado||s.ordem<=piso)b.disabled=true;else b.addEventListener('click',()=>escolher({...s,cap:it}));sb.append(b)}c.append(sb)}
+    box.append(c)}
+  const atual=escolha?rotulo(escolha):m?m.rotulo:null;
+  $('#resumo').innerHTML=atual?'Sua marcação: <b>'+esc(atual)+'</b>'+(m&&!escolha?'<span class="salvo">Salva em '+new Date(m.atualizado_em).toLocaleString('pt-BR')+'</span>':escolha?'<span class="salvo">Ainda não salva: clique em Salvar marcação.</span>':''):'Você ainda não marcou esta frente.';
+  $('#b-salvar').disabled=!escolha||!!fechado;$('#b-limpar').disabled=(!m&&!escolha)||!!fechado;lado()}
+function livrosDe(rot){const m=rot.match(/^(Volume|Livro) (\d+)(?: a (\d+))?$/);if(!m)return[rot];const out=[];for(let v=+m[2];v<=+(m[3]||m[2]);v++)out.push(m[1]+' '+v);return out}
+function escolher(f){escolha={id:f.id,ordem:f.ordem,cap:f.cap||f,nome:f.nome};if(!escolha.cap.cap)escolha.cap=f;desenhar()}
+function lado(){const box=$('#lado');box.replaceChildren();const m=minha(serie,frente);
+  const outros=(dados?.outros||[]).filter(o=>String(o.serie)===serie&&o.frente===frente);
+  const linha=(a,b,cls)=>{const d=document.createElement('div');d.className='linha'+(cls?' '+cls:'');const x=document.createElement('span');x.textContent=a;const y=document.createElement('span');y.textContent=b;d.append(x,y);box.append(d)};
+  linha('Você',m?m.rotulo:'ainda não marcou','eu');if(!m)box.lastChild.lastChild.className='pend';
+  for(const o of outros)linha(o.nome,o.rotulo);
+  const todos=[...(m?[m]:[]),...outros];
+  const v=document.createElement('div');v.className='vale';
+  if(todos.length){const menor=todos.reduce((a,b)=>b.ordem<a.ordem?b:a);v.innerHTML='<b>Vale para a prova (o mais atrasado):</b>até '+esc(menor.rotulo)}else v.innerHTML='<b>Vale para a prova:</b>ninguém marcou esta frente ainda.';
+  box.append(v);const a=document.createElement('p');a.className='aviso-lado';a.textContent='Por série e frente, vale o professor mais atrasado: nenhum aluno é cobrado no que a turma dele ainda não viu.';box.append(a)}
+async function carregar(){const ano=$('#sel-ano').value,bim=$('#sel-bimestre').value;
+  try{dados=await ATLAS_API('/api/conteudo?ano='+ano+'&bimestre='+bim)}catch(e){aviso(e.message,true);return}
+  if(!dados.liberada){$('#app').hidden=true;aviso('');let eb=$('#em-breve');if(!eb){eb=document.createElement('section');eb.id='em-breve';eb.setAttribute('role','status');eb.innerHTML='<strong>Em breve</strong><span>Por enquanto, só Matemática marca o conteúdo da prova. As outras disciplinas entram assim que os livros forem liberados.</span>';$('#app').after(eb)}return}
+  aviso('');$('#app').hidden=false;$('#prova-disc').innerHTML='· <b>'+esc(dados.disciplina)+'</b>';
+  if(!frente){const s=(dados.series||[])[0];if(s)serie=String(s);frente=serieObj().frentes[0].id}escolha=null;desenhar()}
+$('#b-salvar').addEventListener('click',async()=>{if(!escolha)return;const b=$('#b-salvar');b.disabled=true;
+  try{await ATLAS_API('/api/conteudo',{method:'PUT',body:{ano:+$('#sel-ano').value,bimestre:+$('#sel-bimestre').value,serie:+serie,frente,item:escolha.id,ordem:escolha.ordem,rotulo:rotulo(escolha)}});await carregar();aviso('Marcação salva.')}
+  catch(e){aviso(e.message,true);b.disabled=false}});
+$('#b-limpar').addEventListener('click',async()=>{if(escolha&&!minha(serie,frente)){escolha=null;desenhar();return}const b=$('#b-limpar');b.disabled=true;
+  try{await ATLAS_API('/api/conteudo?ano='+$('#sel-ano').value+'&bimestre='+$('#sel-bimestre').value+'&serie='+serie+'&frente='+encodeURIComponent(frente),{method:'DELETE'});await carregar();aviso('Marcação apagada.')}
+  catch(e){aviso(e.message,true);b.disabled=false}});
+for(const id of ['#sel-ano','#sel-bimestre'])$(id).addEventListener('change',carregar);
+window.ATLAS_AUTH_READY.then(async u=>{EU=u;$('#professor-nome').textContent=u.nome;
+  try{ARV=await fetch('conteudo-poliedro.json?v=20261217b',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error();return r.json()})}catch{aviso('Não foi possível carregar o conteúdo do livro. Recarregue a página.',true);return}
+  const p=periodoPadrao(),sa=$('#sel-ano');for(const a of [p.ano-1,p.ano,p.ano+1])sa.append(new Option(String(a),String(a)));sa.value=String(p.ano);$('#sel-bimestre').value=String(p.bimestre);
+  await carregar()}).catch(()=>{});
+</script>
+</body></html>

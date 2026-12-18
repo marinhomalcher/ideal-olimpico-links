@@ -16,6 +16,7 @@ import { rotaCalendarioAdm } from './calendario.js';
 import { rotaProvasAdm, provaDaSelecao, provasAbertasDaDisciplina, provaParaNovaSelecao, ligarSelecao, desligarSelecao, fecharProvaSeCompleta, aoDevolverSelecao, entregarProva } from './provas.js';
 import { indiceDe, procurar } from './semelhanca.js';
 import { abrirAvaliacao, resumoAvaliacao, rotaAvaliacoesProfessor, rotaAvaliacoesSupervisor, rotaAvaliacoesAdm } from './avaliacoes.js';
+import { rotaConteudoProfessor, rotaConteudoAdm } from './conteudo.js';
 // Administração: login "Entrar com Google", liberado SOMENTE para o e-mail em ADMIN_EMAIL.
 // Professores e Supervisores: login por código no e-mail institucional.
 // Questões: enviadas pelo Professor e analisadas pelo Supervisor da disciplina (tabelas itens/item_versoes/revisoes).
@@ -85,8 +86,16 @@ function hojeSP(env) {
 }
 // Manutenção (15/12/2026, pedido do Marinho): fecha o ATLAS das questões para todos, menos a Administração,
 // enquanto ATLAS_MANUTENCAO = "1" no wrangler.toml. A Redação continua aberta. Para reabrir: "0" e novo deploy.
+// ATLAS_MANUTENCAO_ATE (17/12/2026, pedido do Marinho): data e hora de Belém ("AAAA-MM-DDTHH:MM") em que a manutenção
+// acaba sozinha, sem novo deploy. Vazio = só o "0"/"1" decide.
 function emManutencao(env) { if (env && env.__verComo) return false;   // o ADM em "Ver como" passeia com o ATLAS fechado
-  return String((env && env.ATLAS_MANUTENCAO) || '') === '1'; }
+  if (String((env && env.ATLAS_MANUTENCAO) || '') !== '1') return false;
+  const ate = String((env && env.ATLAS_MANUTENCAO_ATE) || '');
+  if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(ate)) {
+    const agoraBelem = (env && env.ATLAS_AGORA_TESTE) || new Date(Date.now() - 3 * 3600000).toISOString().slice(0, 16);   // Belém = UTC-3 o ano todo
+    if (agoraBelem >= ate) return false;
+  }
+  return true; }
 function bloquearManutencao(env) {
   if (!emManutencao(env)) return;
   const e = new HttpError(423, 'ATLAS EM MANUTENÇÃO. Estamos revisando as questões do banco. O acesso volta em breve.');
@@ -2958,7 +2967,7 @@ async function rotasSelecoesAdm(request, env, path, url, sessao) {
 // Guarda as tabelas de conteúdo e cadastro; não guarda sessões nem códigos de login.
 // As imagens já ficam no R2 e não são copiadas de novo.
 const TABELAS_BACKUP = ['meta', 'usuarios', 'retiradas', 'grupos', 'grupo_versoes', 'itens', 'item_versoes', 'revisoes', 'consertos', 'reservas', 'selecoes', 'selecao_itens', 'eventos',
-  'redacao_turmas', 'redacao_alunos', 'redacao_equipe', 'redacao_professor_turmas', 'redacao_digitalizador_unidades', 'redacao_importacoes', 'redacao_lotes', 'redacao_paginas', 'redacao_correcoes', 'coordenadores', 'redacao_envios', 'desempenho_documentos', 'desempenho_gabaritos', 'alunos', 'provas', 'prova_disciplinas', 'professor_series', 'dias_nao_uteis', 'avaliacao_professores', 'avaliacao_visualizacoes', 'avaliacao_pedidos', 'avaliacao_mensagens', 'avaliacao_votos', 'repetidas_ignoradas', 'olimp_grupos', 'olimp_olimpiadas', 'olimp_competicoes', 'olimp_elegiveis', 'portal_solicitacoes', 'portal_config'];
+  'redacao_turmas', 'redacao_alunos', 'redacao_equipe', 'redacao_professor_turmas', 'redacao_digitalizador_unidades', 'redacao_importacoes', 'redacao_lotes', 'redacao_paginas', 'redacao_correcoes', 'coordenadores', 'redacao_envios', 'desempenho_documentos', 'desempenho_gabaritos', 'alunos', 'provas', 'prova_disciplinas', 'professor_series', 'dias_nao_uteis', 'avaliacao_professores', 'avaliacao_visualizacoes', 'avaliacao_pedidos', 'avaliacao_mensagens', 'avaliacao_votos', 'repetidas_ignoradas', 'olimp_grupos', 'olimp_olimpiadas', 'olimp_competicoes', 'olimp_elegiveis', 'portal_solicitacoes', 'portal_config', 'conteudo_marcacoes'];
 const MANTER_BACKUPS = 60;
 
 async function fazerBackup(env, origem) {
@@ -3998,6 +4007,8 @@ async function rotasAdm(request, env, path) {
   if (armazenamentoAdm) return armazenamentoAdm;
   const backupAdm = await rotasBackupAdm(request, env, path, sessao);
   if (backupAdm) return backupAdm;
+  const conteudoAdm = await rotaConteudoAdm(request, env, path, { hojeSP: () => hojeSP(env) });
+  if (conteudoAdm) return conteudoAdm;
   const avaliacoesAdm = await rotaAvaliacoesAdm(request, env, path, { ...ajudantesAvaliacao(env), sessao });
   if (avaliacoesAdm) return avaliacoesAdm;
   const selecoesAdm = await rotasSelecoesAdm(request, env, path, new URL(request.url), sessao);
@@ -4247,6 +4258,12 @@ export default {
         // O detalhe da questão (/api/itens/:codigo) também é usado pelo Supervisor: nomes viram código para ele.
         if ((await usuarioDaSessao(request, env)).papel === 'supervisor') respItens = await codificarNomes(respItens, await tabelaDeCodigos(env));
         return await replyAssinado(env, respItens, 200, origin);
+      }
+      if (url.pathname === '/api/conteudo') {
+        // Conteúdo da prova (17/12/2026): o professor marca até onde do livro vai cobrar na prova do bimestre.
+        if (!ALLOWED_ORIGINS.includes(origin)) throw new HttpError(403, 'Origem não permitida.');
+        const user = await usuarioDaSessao(request, env);
+        return reply(await rotaConteudoProfessor(request, env, url.pathname, user, { readJson, registrar, hojeSP: () => hojeSP(env) }), 200, origin);
       }
       if (url.pathname === '/api/avaliacoes' || url.pathname.startsWith('/api/avaliacoes/')) {
         // Professor: avaliar as provas da sua disciplina e série (etapa B). As imagens das questões saem com link assinado.

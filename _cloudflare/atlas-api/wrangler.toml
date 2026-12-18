@@ -26,6 +26,8 @@ cpu_ms = 30000
 [vars]
 # "1" = ATLAS fechado para revisão das questões (só a Administração entra; a Redação continua). "0" = aberto.
 ATLAS_MANUTENCAO = "1"
+# Fim automático da manutenção (hora de Belém). 17/12/2026: abre sozinho às 6h de 18/12 para o treinamento dos professores.
+ATLAS_MANUTENCAO_ATE = "2026-12-18T06:00"
 # Códigos dos alunos saem por codigo@idealolimpico.com.br (Cloudflare Email Service), desde 13/12/2026.
 EMAIL_ALUNOS_CLOUDFLARE = "true"
 GOOGLE_CLIENT_ID = "432003570373-cscu1nvoldack2luihm9lnlsi9q2p115.apps.googleusercontent.com"
