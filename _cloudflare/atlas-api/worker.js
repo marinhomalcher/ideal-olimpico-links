@@ -434,7 +434,7 @@ async function enviarPelaMicrosoft(env, para, assunto, texto, anexos = [], html 
     headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' },
     body: JSON.stringify({
       message: { subject: assunto, body: html ? { contentType: 'HTML', content: html } : { contentType: 'Text', content: texto }, toRecipients: lista.map(a => ({ emailAddress: { address: a } })),
-        ...(anexos.length ? { attachments: anexos.map(a => ({ '@odata.type': '#microsoft.graph.fileAttachment', name: a.nome, contentType: a.tipo, contentBytes: base64DeBytes(a.bytes) })) } : {}) },
+        ...(anexos.length ? { attachments: anexos.map(a => ({ '@odata.type': '#microsoft.graph.fileAttachment', name: a.nome, contentType: a.tipo, contentBytes: base64DeBytes(a.bytes), ...(a.cid ? { isInline: true, contentId: a.cid } : {}) })) } : {}) },
       saveToSentItems: true
     })
   });
@@ -442,6 +442,41 @@ async function enviarPelaMicrosoft(env, para, assunto, texto, anexos = [], html 
     const erro = await resp.json().catch(() => ({}));
     if (resp.status === 401) tokenMicrosoft = null;
     throw new Error('envio Microsoft recusado (' + resp.status + ' ' + (erro?.error?.code || '') + ')');
+  }
+}
+// Envios programados (18/12/2026): e-mails com hora marcada, conferidos todo dia às 8h de Belém (cron "0 11 * * *").
+// Cada envio é um JSON no R2 em programados/<id>.json: { quando: "2026-12-21T08:00" (hora de Belém), para: [...], assunto,
+// html, texto, anexos: [{ nome, tipo, chave (no R2), cid (imagem dentro do texto) }] }. Destinatários e texto ficam no R2,
+// fora do repositório público. Envio feito fica marcado em meta "programado_<id>" e não se repete. Se o dia passou há mais
+// de 3 dias (o ATLAS ficou parado), não manda atrasado: avisa o ADM.
+async function enviarProgramados(env, agora = new Date()) {
+  if (!env.IMAGENS || typeof env.IMAGENS.list !== 'function') return;
+  const lista = await env.IMAGENS.list({ prefix: 'programados/' });
+  const belem = d => new Date(d.getTime() - 3 * 3600e3).toISOString().slice(0, 16);
+  const agoraBelem = belem(agora), limite = belem(new Date(agora.getTime() - 3 * 86400e3));
+  for (const o of (lista.objects || [])) {
+    if (!o.key.endsWith('.json')) continue;
+    const id = o.key.slice('programados/'.length, -'.json'.length);
+    const chave = 'programado_' + id;
+    if (await env.DB.prepare('SELECT valor FROM meta WHERE chave = ?').bind(chave).first()) continue;
+    const obj = await env.IMAGENS.get(o.key);
+    const p = JSON.parse(await new Response(obj.body).text());
+    if (!p.quando || p.quando > agoraBelem) continue;
+    const marcar = valor => env.DB.prepare('INSERT OR REPLACE INTO meta (chave, valor) VALUES (?, ?)').bind(chave, JSON.stringify(valor)).run();
+    if (p.quando < limite) {
+      await marcar({ perdido_em: agora.toISOString() });
+      await avisoAdm(env, 'sistema', 'E-mail programado não saiu: ' + p.assunto, 'Estava marcado para ' + p.quando.replace('T', ' às ') + ' e o ATLAS não enviou no dia. Ele não foi mandado atrasado.', 'admin.html');
+      continue;
+    }
+    if (!microsoftConfigurado(env)) throw new Error('envio pela Microsoft não configurado');
+    const anexos = [];
+    for (const a of (p.anexos || [])) {
+      const f = await env.IMAGENS.get(a.chave);
+      if (!f) throw new Error('anexo não encontrado: ' + a.chave);
+      anexos.push({ nome: a.nome, tipo: a.tipo, cid: a.cid || null, bytes: new Uint8Array(await new Response(f.body).arrayBuffer()) });
+    }
+    await enviarPelaMicrosoft(env, p.para, p.assunto, p.texto || '', anexos, p.html || null);
+    await marcar({ enviado_em: agora.toISOString(), destinatarios: (p.para || []).length });
   }
 }
 // E-mail com anexos (caderno da prova ao Diagramador). Pela Microsoft vai com o arquivo; pelo enviador reserva
@@ -4213,6 +4248,15 @@ async function rotasAdm(request, env, path) {
 export default {
   async scheduled(event, envOriginal, ctx) {
     const env = Object.assign(Object.create(envOriginal || {}), { __ctx: ctx });
+    // 8h de Belém (18/12/2026): só os e-mails programados; o resto continua na madrugada.
+    if (event && event.cron === '0 11 * * *') {
+      ctx.waitUntil(enviarProgramados(env).catch(async error => {
+        console.error('ATLAS envio programado falhou:', error && error.message);
+        await avisoAdm(env, 'sistema', 'Falhou hoje: e-mail programado das 8h', 'O envio não terminou. Erro: ' + String((error && error.message) || error).slice(0, 300) +
+          '\n\nEle será tentado de novo amanhã às 8h. Avise quem cuida do ATLAS.', 'admin.html').catch(() => {});
+      }));
+      return;
+    }
     ctx.waitUntil((async () => {
       // Cada rotina por conta própria (17/12/2026): antes uma falha na cópia impedia o encerramento de 31/12, que só roda
       // nesse dia, e o erro ficava só no registro interno. Agora cada falha vira um aviso ao ADM, dentro do ATLAS.

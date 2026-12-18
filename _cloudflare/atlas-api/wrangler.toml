@@ -63,4 +63,5 @@ bucket_name = "atlas-imagens"
 name = "EMAIL"
 
 [triggers]
-crons = ["17 6 * * *"]
+# 8h de Belém (11h UTC): e-mails programados (apresentação de 21/12/2026 e, depois, o relatório mensal da catalogação).
+crons = ["17 6 * * *", "0 11 * * *"]
