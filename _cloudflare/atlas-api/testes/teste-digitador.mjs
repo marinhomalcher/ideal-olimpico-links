@@ -120,7 +120,7 @@ r=await call('/api/itens/meus',{token:tHel});
 ok('Digitador vê Minhas questões', r.status===200&&r.data.itens.some(i=>i.codigo===cH));
 // ----- envio do ADM -----
 const mailsAntes=mails.length;
-r=await call('/api/adm/itens/enviar',{method:'POST',token:tAdm,body:{disciplina:'Literatura',dados:{...conteudo,comando:'Questão antiga de Literatura'}}});
+r=await call('/api/adm/itens/enviar',{method:'POST',token:tAdm,body:{disciplina:'Literatura',dados:{...conteudo,assunto:'',comando:'Questão antiga de Literatura'}}});
 ok('ADM envia questão sem classificação', r.status===200, JSON.stringify(r.data).slice(0,150));
 const cA=r.data.item.codigo;
 r=await call('/api/adm/itens/enviar',{method:'POST',body:{disciplina:'Literatura',dados:conteudo}});

@@ -132,7 +132,16 @@ ok('Lote: reenviar a mesma questão é recusado como repetida (409)', r.status =
 for (const [bloom, espera] of [['Analisar', 'Analisar'], ['Nível inventado', '']]) {
   const rb = await call('/api/adm/itens/enviar', { method: 'POST', token: tAdm, body: { disciplina: 'Física', dados: { ...Q('Questão fictícia com nível ' + bloom), bloom, assunto: 'Não vale', dificuldade: 'Fácil' }, avisos: [], confirmar_repetida: true } });
   const g = rb.status === 200 ? JSON.parse(db.prepare('SELECT v.dados FROM itens i JOIN item_versoes v ON v.item_id=i.id AND v.versao=i.versao_atual WHERE i.codigo=?').get(rb.data.item.codigo).dados) : {};
-  ok('Lote: nível de Bloom "' + bloom + '" entra como "' + espera + '"', rb.status === 200 && g.bloom === espera && !g.assunto && !g.dificuldade, JSON.stringify([rb.status, rb.data, g.bloom]));
+  ok('Lote: nível de Bloom "' + bloom + '" entra como "' + espera + '"', rb.status === 200 && g.bloom === espera && g.assunto === 'Não vale' && !g.dificuldade, JSON.stringify([rb.status, rb.data, g.bloom]));
+}
+// 18/12/2026: o lote do ADM já chega com tema, subtema, competência e habilidade; o tema fica como sugestão
+{
+  const rc = await call('/api/adm/itens/enviar', { method: 'POST', token: tAdm, body: { disciplina: 'Física', dados: { ...Q('Questão fictícia já classificada no lote'), bloom: 'Aplicar', assunto: 'Mecânica', subtema: 'Cinemática', nivel4: 'Movimento Uniforme', competencia: 'C6', habilidade: 'H20' }, avisos: [] } });
+  const it = rc.status === 200 ? db.prepare('SELECT i.id, v.dados FROM itens i JOIN item_versoes v ON v.item_id=i.id AND v.versao=i.versao_atual WHERE i.codigo=?').get(rc.data.item.codigo) : null;
+  const g = it ? JSON.parse(it.dados) : {};
+  const ev = it ? db.prepare("SELECT detalhe FROM eventos WHERE acao = 'assunto_sugerido' AND item_id = ?").get(it.id) : null;
+  ok('Lote: tema, subtema, competência e habilidade ficam na questão', g.assunto === 'Mecânica' && g.subtema === 'Cinemática' && g.nivel4 === 'Movimento Uniforme' && g.competencia === 'C6' && g.habilidade === 'H20', JSON.stringify([rc.status, g.assunto, g.subtema, g.nivel4, g.competencia, g.habilidade]));
+  ok('Lote: o tema do lote fica como sugestão (continua indo ao professor)', !!ev && JSON.parse(ev.detalhe).versao === 1, JSON.stringify(ev));
 }
 // proteções
 r = await call('/api/adm/itens/enviar', { method: 'POST', body: { disciplina: 'Física', dados: Q('Sem login') } });
