@@ -197,6 +197,11 @@ ok('Tela: Salvar grava no banco com o rótulo do capítulo e do subtópico', gra
 await page.click('#ch-serie button:nth-child(3)');await page.waitForFunction(()=>document.querySelector('#tit-frente').textContent.includes('3ª série'));
 ok('Tela: 3ª série mostra Livro 1 a 6 e Frentes 1 a 4', (await page.textContent('#ch-livro')).includes('Livro 6') && (await page.textContent('#ch-frente')).includes('Frente 4'));
 await page.screenshot({path:S+'conteudo-prof.png',fullPage:true});
+// Outra disciplina: "Em breve" no meio da tela (17/12/2026)
+{const p2=await ctx.newPage();await p2.addInitScript(t=>{try{sessionStorage.setItem('atlas_user_auth',JSON.stringify({token:t,expira_em:'2099-01-01T00:00:00Z'}))}catch{}},tEdi);
+await p2.goto('https://atlas.provasideal.com.br/professor-conteudo.html');await p2.waitForSelector('#em-breve',{timeout:8000}).catch(()=>{});
+ok('Tela: outra disciplina vê "Em breve" no meio da tela, sem a lista', await p2.isVisible('#em-breve') && (await p2.textContent('#em-breve')).includes('Em breve') && await p2.isHidden('#app'));
+await p2.close();}
 // ADM: Excel
 await page.evaluate(()=>sessionStorage.clear());await page.addInitScript(t=>{try{sessionStorage.setItem('atlas_adm_token',t)}catch{}},tAdm);
 await page.goto('https://atlas.provasideal.com.br/admin-avaliacoes.html');await page.waitForSelector('#b-conteudo');

@@ -1,14 +1,37 @@
 // Confere no servidor a sessão institucional antes de abrir uma área do ATLAS.
 document.documentElement.style.visibility = 'hidden';
-// 11/12/2026, pedido do Marinho: o "Inserir questão" da área do Professor fica oculto até ele pedir o contrário
+// 11/12/2026, pedido do Marinho: o "Inserir questão" da área do Professor fica fechado até ele pedir o contrário
 // (os professores devem catalogar as questões das provas antigas). Para voltar a mostrar, trocar o false por true.
 // (nos testes automáticos, que usam o formulário, ele continua aparecendo; o teste de login desliga com window.ATLAS_INSERIR_PROFESSOR = false)
 const ATLAS_INSERIR_PROFESSOR = false || (navigator.webdriver === true && window.ATLAS_INSERIR_PROFESSOR !== false);
-if (!ATLAS_INSERIR_PROFESSOR) { const st = document.createElement('style'); st.textContent = 'a#aba-nova{display:none!important}'; document.head.appendChild(st); }
+// 17/12/2026, pedido do Marinho: o item volta ao menu com cadeado e a página abre só para olhar
+// (o professor vê o formulário, mas não preenche nem envia; ele vai inserir questões no futuro).
+if (!ATLAS_INSERIR_PROFESSOR) {
+  const st = document.createElement('style');
+  st.textContent = 'a#aba-nova::after{content:" \\1F512";font-size:13px}#questao-form.atlas-so-olhar{pointer-events:none;user-select:none;opacity:.62;filter:grayscale(.35)}#atlas-so-olhar-aviso{margin:0 0 18px;padding:14px 18px;border-radius:12px;background:#fff4dc;border:1px solid #f2c46a;color:#5a3b00;font-weight:700}';
+  document.head.appendChild(st);
+  if (/\/professor(\.html)?$/.test(location.pathname)) {
+    const travar = () => {
+      const f = document.getElementById('questao-form'); if (!f) return;
+      // só mexe no que ainda não está certo: senão o observador abaixo se chamaria sem parar
+      if (!f.classList.contains('atlas-so-olhar')) f.classList.add('atlas-so-olhar');
+      if (!f.hasAttribute('inert')) { f.setAttribute('aria-disabled', 'true'); f.setAttribute('inert', ''); }
+      if (!document.getElementById('atlas-so-olhar-aviso')) {
+        const av = document.createElement('p'); av.id = 'atlas-so-olhar-aviso'; av.setAttribute('role', 'note');
+        av.textContent = '🔒 Inserir questão está fechado por enquanto: dá para ver como vai ser, mas ainda não dá para preencher nem enviar.';
+        f.parentNode.insertBefore(av, f);
+      }
+      const av = document.getElementById('atlas-so-olhar-aviso'); const esconder = f.hidden || document.body.classList.contains('aba-resumo');
+      if (av && av.hidden !== esconder) av.hidden = esconder;
+    };
+    document.addEventListener('submit', e => { if (e.target && e.target.id === 'questao-form') { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+    document.addEventListener('DOMContentLoaded', () => { travar(); new MutationObserver(travar).observe(document.body, { attributes: true, subtree: true, attributeFilter: ['hidden', 'class'] }); });
+  }
+}
 window.ATLAS_AUTH_READY = (async () => {
-  // quem abre professor.html (o formulário de nova questão) vai para "Catalogar questões"; "Meu resumo" continua abrindo.
+  // quem abre professor.html sem marca (o login) vai para "Catalogar questões"; "Meu resumo" e o "Inserir questão" do menu (#nova, só olhar) continuam abrindo.
   // 16/12/2026: no atlas.provasideal.com.br a página é servida sem ".html" (/professor), por isso o sufixo é opcional aqui e abaixo.
-  if (!ATLAS_INSERIR_PROFESSOR && /\/professor(\.html)?$/.test(location.pathname) && location.hash !== '#resumo') { location.replace('professor-conferir.html'); return new Promise(() => {}); }
+  if (!ATLAS_INSERIR_PROFESSOR && /\/professor(\.html)?$/.test(location.pathname) && location.hash !== '#resumo' && location.hash !== '#nova') { location.replace('professor-conferir.html'); return new Promise(() => {}); }
   const perfil = /\/supervisor[\w-]*(\.html)?$/.test(location.pathname) ? 'Supervisor' : 'Professor';
   const fail = () => {
     sessionStorage.removeItem('atlas_user_auth');

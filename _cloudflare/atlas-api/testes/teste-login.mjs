@@ -204,8 +204,12 @@ const page = await ctx.newPage();
 async function loginVia(card, user){ await page.goto('https://atlas.provasideal.com.br/atlas/'); await page.click(`[data-role="${card}"]`); await page.fill('#email', user); await page.click('#loginButton'); await page.waitForSelector('#code-step:not([hidden])'); await page.fill('#code', lastCode()); await page.click('#verifyButton'); }
 await loginVia('Supervisor','telma.paes');
 await page.waitForURL(/professor(-conferir)?\.html/, {timeout:6000}).catch(()=>{});
-ok('Tela: professor cai em "Catalogar questões", sem "Inserir questão" no menu (11/12/2026)', page.url().endsWith('professor-conferir.html') && await page.isHidden('#aba-nova') && (await page.textContent('aside')).includes('Catalogar questões'), page.url());
-ok('Tela: professor no card Supervisor vai para a área do Professor', /\/professor(-conferir)?\.html$/.test(page.url()), page.url());
+ok('Tela: professor cai em "Catalogar questões"; "Inserir questão" aparece no menu com cadeado (17/12/2026)', page.url().endsWith('professor-conferir.html') && await page.isVisible('#aba-nova') && (await page.getAttribute('#aba-nova','href'))==='professor.html#nova' && (await page.evaluate(()=>getComputedStyle(document.querySelector('#aba-nova'),'::after').content)).includes('\u{1F512}') && (await page.textContent('aside')).includes('Catalogar questões'), page.url());
+await page.click('#aba-nova'); await page.waitForURL(/professor\.html#nova$/, {timeout:6000}).catch(()=>{}); await page.waitForSelector('#atlas-so-olhar-aviso', {timeout:6000}).catch(()=>{});
+ok('Tela: "Inserir questão" abre só para olhar (formulário à vista, travado, com aviso)', /professor\.html#nova$/.test(page.url()) && await page.isVisible('#questao-form') && await page.evaluate(()=>{const f=document.querySelector('#questao-form');return f.hasAttribute('inert')&&f.classList.contains('atlas-so-olhar')&&getComputedStyle(f).pointerEvents==='none'}) && await page.isVisible('#atlas-so-olhar-aviso'), page.url());
+const enviou = await page.evaluate(()=>{let foi=false;const f=document.querySelector('#questao-form');f.addEventListener('submit',()=>{foi=true});f.requestSubmit();return foi});
+ok('Tela: o formulário travado não envia', enviou===false);
+ok('Tela: professor no card Supervisor vai para a área do Professor', /\/professor(-conferir)?\.html(#nova)?$/.test(page.url()), page.url());
 await page.goto('https://atlas.provasideal.com.br/atlas/supervisor.html');
 await page.waitForURL(/professor(-conferir)?\.html/, {timeout:6000}).catch(()=>{});
 ok('Tela: professor que digita supervisor.html é levado à sua área', /\/professor(-conferir)?\.html$/.test(page.url()), page.url());
