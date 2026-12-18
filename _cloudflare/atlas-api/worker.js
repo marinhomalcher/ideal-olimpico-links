@@ -923,11 +923,30 @@ const MAX_IMAGEM_BYTES = 3 * 1024 * 1024;
 const TIPOS_IMAGEM = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
 const API_PUBLICA = 'https://atlas-api.marinhomalcher.workers.dev';
 const RE_IMG_CANONICA = /atlas:img\/([0-9a-f]{32})/g;
+const RE_LINK_IMG_INTEIRO = /^https:\/\/[a-z0-9.-]+(?::\d+)?\/img\/([0-9a-f]{32})\?e=(\d{1,12})(?:&amp;|&)s=([0-9a-f]{64})$/;
+const RENOVAR_IMG_ATE_SEG = 8 * 24 * 3600;   // link vencido há mais que isso não é renovado
 const RE_IMG_ASSINADA = /https:\/\/[a-z0-9.-]+(?::\d+)?\/img\/([0-9a-f]{32})\?e=(\d{1,12})(?:&amp;|&)s=([0-9a-f]{64})/g;
 
+// Segredo dos links assinados (imagens e Word das provas). Segurança (17/12/2026): passa a ser um segredo só para isso
+// (ATLAS_LINK_SECRET). Antes era o mesmo segredo que viaja até o enviador de e-mails: quem o visse fabricava links.
+// Enquanto o segredo novo não existir no painel, vale o antigo, para o servidor não parar.
 function segredoImagens(env) {
-  if (!env.ATLAS_MAILER_SECRET) throw new HttpError(503, 'Imagens indisponíveis: configuração ausente.');
-  return env.ATLAS_MAILER_SECRET;
+  const s = env.ATLAS_LINK_SECRET || env.ATLAS_MAILER_SECRET;
+  if (!s) throw new HttpError(503, 'Imagens indisponíveis: configuração ausente.');
+  return s;
+}
+// Transição: link assinado com o segredo antigo continua aceito até ATLAS_LINK_ANTIGO_ATE (AAAA-MM-DD, em [vars]),
+// para não quebrar os links de prova já enviados por e-mail (valem 30 dias) nem os rascunhos guardados no navegador.
+function segredoAntigoDosLinks(env) {
+  if (!env.ATLAS_LINK_SECRET || !env.ATLAS_MAILER_SECRET || env.ATLAS_LINK_SECRET === env.ATLAS_MAILER_SECRET) return null;
+  const ate = String(env.ATLAS_LINK_ANTIGO_ATE || '');
+  return /^\d{4}-\d{2}-\d{2}$/.test(ate) && hojeSP(env) <= ate ? env.ATLAS_MAILER_SECRET : null;
+}
+// Confere a assinatura de um link (texto = 'img:<id>:<exp>' ou 'prova:<id>:<exp>'), em tempo constante.
+async function assinaturaDeLinkConfere(env, texto, sig) {
+  if (secureEqual(await hmacHex(segredoImagens(env), texto), sig)) return true;
+  const antigo = segredoAntigoDosLinks(env);
+  return !!antigo && secureEqual(await hmacHex(antigo, texto), sig);
 }
 async function assinaturaImagem(env, id, exp) {
   return hmacHex(segredoImagens(env), 'img:' + id + ':' + exp);
@@ -952,7 +971,7 @@ async function normalizarImagens(env, texto) {
   const trocas = new Map();
   for (const [link, id, exp, sig] of achados) {
     if (trocas.has(link)) continue;
-    if (await assinaturaImagem(env, id, exp) !== sig) throw new HttpError(400, 'Imagem com endereço inválido. Cole a imagem de novo.');
+    if (!(await assinaturaDeLinkConfere(env, 'img:' + id + ':' + exp, sig))) throw new HttpError(400, 'Imagem com endereço inválido. Cole a imagem de novo.');
     trocas.set(link, 'atlas:img/' + id);
   }
   return String(texto).replace(RE_IMG_ASSINADA, link => trocas.get(link));
@@ -997,7 +1016,7 @@ async function entregarImagem(request, env, url) {
   const sig = url.searchParams.get('s') || '';
   if (!m || !/^\d{1,12}$/.test(exp) || !/^[0-9a-f]{64}$/.test(sig)) return new Response('Não encontrada', { status: 404 });
   if (Number(exp) < Date.now() / 1000) return new Response('Link vencido. Recarregue a página.', { status: 403 });
-  if (await assinaturaImagem(env, m[1], exp) !== sig) return new Response('Não encontrada', { status: 404 });
+  if (!(await assinaturaDeLinkConfere(env, 'img:' + m[1] + ':' + exp, sig))) return new Response('Não encontrada', { status: 404 });
   if (!env.IMAGENS) return new Response('Indisponível', { status: 503 });
   const obj = await env.IMAGENS.get('img/' + m[1]);
   if (!obj) return new Response('Não encontrada', { status: 404 });
@@ -2923,7 +2942,7 @@ function ajudantesAvaliacao(env) {
 }
 function ajudantesProvas(env, sessao = null) {
   return { readJson, registrar, sessao, hojeSP: () => hojeSP(env), DISCIPLINAS, itensDaSelecao, aplicarSelecao, avisar, avisoAdm, enviarEmailComAnexos,
-    hmacHex, segredo: () => segredoImagens(env) };
+    hmacHex, segredo: () => segredoImagens(env), confere: (texto, sig) => assinaturaDeLinkConfere(env, texto, sig) };
 }
 async function rotasSelecoesAdm(request, env, path, url, sessao) {
   if (!path.startsWith('/api/adm/selecoes')) return null;
@@ -4213,7 +4232,13 @@ export default {
       }
       if (url.pathname === '/api/saude' && request.method === 'GET') {
         const row = await env.DB.prepare("SELECT valor FROM meta WHERE chave = 'schema_versao'").first();
-        return reply({ ok: true, modo: 'teste', banco: 'conectado', schema: row ? row.valor : null, avisos_ativos: env.ATLAS_AVISOS_ATIVOS === '1', codigo_supervisor: origemDoSegredo(env), envio: microsoftConfigurado(env) ? 'microsoft' : 'apps-script', portal_aluno: portalConfigurado(env) }, 200, origin);
+        const saude = { ok: true, banco: 'conectado', schema: row ? row.valor : null };
+        // Segurança (17/12/2026): os detalhes da configuração só aparecem para o ADM logado; antes eram públicos.
+        let adm = false;
+        if (request.headers.get('Authorization')) { try { await sessaoAtual(request, env, 'adm'); adm = true; } catch { /* sem sessão de ADM: só o básico */ } }
+        if (adm) Object.assign(saude, { modo: 'teste', avisos_ativos: env.ATLAS_AVISOS_ATIVOS === '1', codigo_supervisor: origemDoSegredo(env), envio: microsoftConfigurado(env) ? 'microsoft' : 'apps-script',
+          portal_aluno: portalConfigurado(env), segredo_links: env.ATLAS_LINK_SECRET ? 'proprio' : 'reserva' });
+        return reply(saude, 200, origin);
       }
       if (url.pathname === '/api/portal/codigo-aluno' && request.method === 'POST') {
         // Só servidor a servidor: navegador (com Origin) é recusado.
@@ -4307,10 +4332,14 @@ export default {
         const body = await readJson(request);
         const links = Array.isArray(body.links) ? body.links.slice(0, 100).map(String) : [];
         const novos = {};
+        // Segurança (17/12/2026): só renova link que o servidor assinou e que venceu há pouco (o rascunho fica 7 dias no
+        // navegador). Antes bastava mandar o código cru da imagem ("atlas:img/<id>") para receber um link novo, para sempre.
+        const agoraSeg = Math.floor(Date.now() / 1000);
         for (const link of links) {
-          const canon = await normalizarImagens(env, link);
-          const m = canon.match(/^atlas:img\/([0-9a-f]{32})$/);
-          if (m) novos[link] = await linkImagem(env, m[1]);
+          const m = link.match(RE_LINK_IMG_INTEIRO);
+          if (!m || Number(m[2]) < agoraSeg - RENOVAR_IMG_ATE_SEG) continue;
+          if (!(await assinaturaDeLinkConfere(env, 'img:' + m[1] + ':' + m[2], m[3]))) continue;
+          novos[link] = await linkImagem(env, m[1]);
         }
         return reply({ ok: true, links: novos }, 200, origin);
       }

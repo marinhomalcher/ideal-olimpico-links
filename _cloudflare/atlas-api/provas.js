@@ -89,10 +89,12 @@ export async function entregarProva(env, url, h) {
   if (!m) return null;
   const exp = Number(url.searchParams.get('e')), sig = String(url.searchParams.get('s') || '');
   if (!exp || !/^[0-9a-f]{64}$/.test(sig)) erro(404, 'Link inválido.');
-  if (await assinaturaProva(h, m[1], exp) !== sig) erro(404, 'Link inválido.');
+  if (!(await h.confere('prova:' + m[1] + ':' + exp, sig))) erro(404, 'Link inválido.');
   if (exp < Math.floor(Date.now() / 1000)) erro(410, 'Este link venceu. Peça ao administrador para reenviar o e-mail.');
   const p = await env.DB.prepare('SELECT * FROM provas WHERE id = ?').bind(Number(m[1])).first();
   if (!p || !p.arquivo || !env.IMAGENS) erro(404, 'Arquivo não encontrado.');
+  /* Segurança (17/12/2026): prova reaberta (uma disciplina foi devolvida) não é mais entregue pelo link antigo. */
+  if (p.situacao === 'aberta') erro(410, 'Esta prova foi reaberta. Um link novo será enviado quando ela for fechada de novo.');
   const obj = await env.IMAGENS.get(p.arquivo);
   if (!obj) erro(404, 'Arquivo não encontrado.');
   return { nome: nomeArquivoProva(p), corpo: obj.body };

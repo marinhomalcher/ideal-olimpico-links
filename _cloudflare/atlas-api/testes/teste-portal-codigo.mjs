@@ -128,13 +128,13 @@ env.PORTAL_ATLAS_SECRET = 'curto-demais';
 r = await call({ ra: '12345', codigo: '111111' }, { segredo: 'curto-demais' });
 ok('Segredo do portal com menos de 32 caracteres: rota desligada (503)', r.status === 503, r.status);
 let s = await worker.fetch(new Request('https://atlas-api.test/api/saude'), env);
-ok('Saúde mostra portal_aluno = false sem segredo válido', (await s.json()).portal_aluno === false);
+ok('Saúde pública não diz mais se o portal está configurado (17/12/2026)', (await s.json()).portal_aluno === undefined);
 delete env.PORTAL_ATLAS_SECRET;
 r = await call({ ra: '12345', codigo: '111111' }, { segredo: '' });
 ok('Sem segredo configurado: 503 (nunca aceita segredo vazio)', r.status === 503, r.status);
 env.PORTAL_ATLAS_SECRET = SEGREDO;
 s = await worker.fetch(new Request('https://atlas-api.test/api/saude'), env);
-ok('Saúde mostra portal_aluno = true com o segredo', (await s.json()).portal_aluno === true);
+ok('Saúde pública continua sem esse detalhe com o segredo', (await s.json()).portal_aluno === undefined);
 
 // ---- RA de teste (PORTAL_TESTE_ALUNO) ----
 const destino = async ra => { limpar(); const r = await call({ ra, codigo: '111111' }); return [r.status, ms.envios.at(-1).message.toRecipients[0].emailAddress.address]; };

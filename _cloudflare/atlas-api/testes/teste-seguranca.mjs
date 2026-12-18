@@ -212,5 +212,50 @@ const c2 = { p: [], waitUntil(p) { this.p.push(p); } };
 await worker.scheduled({ cron: '17 6 * * *' }, env, c2); await Promise.all(c2.p);
 ok('Dia normal: cópia automática feita, sem aviso de falha', db.prepare("SELECT COUNT(*) n FROM eventos WHERE acao = 'backup_feito' AND detalhe LIKE '%automatico%'").get().n === 1 && db.prepare("SELECT COUNT(*) n FROM adm_avisos WHERE titulo LIKE 'Falhou hoje%'").get().n === 1);
 
+// ===== 4) lote B: segredo próprio dos links, renovação de imagem e rota de saúde =====
+const { createHmac } = await import('node:crypto');
+const assina = (segredo, texto) => createHmac('sha256', segredo).update(texto).digest('hex');
+const status = async url => (await worker.fetch(new Request(url), env)).status;
+const corpo = async url => { const x = await worker.fetch(new Request(url), env); return x.status + ' ' + (await x.text()).slice(0, 80); };
+const idImg = [...r2store.keys()].find(k => k.startsWith('img/')).slice(4);
+const daqui = seg => Math.floor(Date.now() / 1000) + seg;
+const linkImg = (segredo, exp) => 'https://atlas-api.marinhomalcher.workers.dev/img/' + idImg + '?e=' + exp + '&s=' + assina(segredo, 'img:' + idImg + ':' + exp);
+env.ATLAS_HOJE_TESTE = '2026-12-20';
+// sem o segredo novo, tudo continua como antes
+ok('Sem ATLAS_LINK_SECRET: link assinado com o segredo antigo continua valendo', await status(linkImg('segredo-de-teste', daqui(3600))) === 200);
+// com o segredo novo
+env.ATLAS_LINK_SECRET = 'segredo-novo-so-dos-links-0123456789'; env.ATLAS_LINK_ANTIGO_ATE = '2027-01-20';
+const novoLink = await sobe(tEdi);
+ok('Com ATLAS_LINK_SECRET: os links novos saem assinados com ele', novoLink.endsWith(assina(env.ATLAS_LINK_SECRET, 'img:' + novoLink.match(/img\/([0-9a-f]{32})\?e=(\d+)/).slice(1).join(':'))) && await status(novoLink) === 200);
+ok('Transição: link antigo ainda abre até a data marcada', await status(linkImg('segredo-de-teste', daqui(3600))) === 200);
+env.ATLAS_HOJE_TESTE = '2027-01-21';
+ok('Depois da data: link fabricado com o segredo do enviador de e-mails é recusado (imagem)', await status(linkImg('segredo-de-teste', daqui(3600))) === 404);
+const linkProvaCom = (segredo, exp) => 'https://atlas-api.test/provas/1/prova.docx?e=' + exp + '&s=' + assina(segredo, 'prova:1:' + exp);
+const pAntigo = await corpo(linkProvaCom('segredo-de-teste', daqui(3600))), pNovo = await corpo(linkProvaCom(env.ATLAS_LINK_SECRET, daqui(3600)));
+ok('Depois da data: link de prova fabricado com o segredo antigo é recusado', /^404 .*Link inválido/.test(pAntigo) && !/Link inválido/.test(pNovo), pAntigo + ' / ' + pNovo);
+ok('Sem a data de transição nas variáveis, o segredo antigo não vale', await (async () => { env.ATLAS_HOJE_TESTE = '2026-12-20'; delete env.ATLAS_LINK_ANTIGO_ATE; const st = await status(linkImg('segredo-de-teste', daqui(3600))); env.ATLAS_LINK_ANTIGO_ATE = '2027-01-20'; return st === 404; })());
+
+// renovação de link de imagem
+const renova = async links => (await call('/api/imagens/links', { method: 'POST', token: tEdi, body: { links } })).data.links || {};
+let rv = await renova(['atlas:img/' + idImg]);
+ok('Ataque: código cru da imagem não ganha mais link novo', Object.keys(rv).length === 0, JSON.stringify(rv).slice(0, 100));
+const vencidoOntem = linkImg(env.ATLAS_LINK_SECRET, daqui(-86400)), vencidoVelho = linkImg(env.ATLAS_LINK_SECRET, daqui(-9 * 86400));
+rv = await renova([vencidoOntem, vencidoVelho, vencidoOntem.slice(0, -1) + (vencidoOntem.endsWith('0') ? '1' : '0'), 'x' + vencidoOntem, vencidoOntem + '&a=1']);
+ok('Link assinado e vencido ontem é renovado (rascunho guardado no navegador)', !!rv[vencidoOntem] && await status(rv[vencidoOntem]) === 200);
+ok('Link vencido há mais de 8 dias, adulterado ou com sobra não é renovado', Object.keys(rv).length === 1, Object.keys(rv).length);
+rv = await renova([linkImg('segredo-de-teste', daqui(-3600))]);
+ok('Na transição, link antigo vencido ainda é renovado, já com o segredo novo', Object.values(rv).length === 1 && Object.values(rv)[0].endsWith(assina(env.ATLAS_LINK_SECRET, 'img:' + idImg + ':' + Object.values(rv)[0].match(/e=(\d+)/)[1])));
+// questão salva com link antigo continua sendo aceita na transição
+r = await call('/api/itens', { method: 'POST', token: tEdi, body: { dados: { etapa: 'em', origem: 'autoral', dificuldade: '', assunto: 'Barroco', bloom: 'Lembrar', 'texto-base': '<p>Texto fictício com figura, inventado só para o teste dos links assinados de imagem.</p><p><img src="' + linkImg('segredo-de-teste', daqui(3600)) + '"></p>', comando: '<p>A figura acima representa principalmente o</p>', 'alt-a': 'primeiro caso.', 'alt-b': 'segundo caso.', 'alt-c': 'terceiro caso.', 'alt-d': 'quarto caso.', 'alt-e': 'quinto caso.', gabarito: 'A' }, confirmar_repetida: true } });
+ok('Na transição, questão com link antigo de imagem é salva normalmente', r.status === 200, r.status + ' ' + (r.data.error || ''));
+
+// rota de saúde
+r = await call('/api/saude');
+ok('Saúde, sem login: só o básico', r.status === 200 && r.data.ok === true && r.data.schema && Object.keys(r.data).sort().join() === 'banco,ok,schema', Object.keys(r.data).join());
+r = await call('/api/saude', { token: tEdi });
+ok('Saúde, professor logado: só o básico', Object.keys(r.data).sort().join() === 'banco,ok,schema', Object.keys(r.data).join());
+r = await call('/api/saude', { token: tAdm });
+ok('Saúde, ADM logado: detalhes da configuração', r.data.envio === 'apps-script' && r.data.portal_aluno === true && r.data.segredo_links === 'proprio' && 'codigo_supervisor' in r.data, JSON.stringify(r.data));
+
 for (const x of results) console.log(x.join(' | '));
 const bad = results.filter(x => x[0] !== 'OK  ').length; console.log(bad ? `\n${bad} FALHA(S)` : `\nTODOS OS TESTES PASSARAM (${results.length})`); process.exit(0);
