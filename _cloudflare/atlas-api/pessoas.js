@@ -162,7 +162,7 @@ const HISTORICO = [
   ['seleções de prova', 'selecoes', 'supervisor_id'], ['avaliações de prova', 'avaliacao_professores', 'professor_id'], ['leituras de prova', 'avaliacao_visualizacoes', 'professor_id'],
   ['pedidos sobre provas', 'avaliacao_pedidos', 'professor_id'], ['votos em provas', 'avaliacao_votos', 'professor_id'], ['retiradas de questões', 'retiradas', 'usuario_id'],
   ['questões de lote pendentes', 'lote_pendencias', 'autor_id'], ['lotes de redação', 'redacao_lotes', 'digitalizador_id'], ['envios de redação', 'redacao_envios', 'digitalizador_id'],
-  ['redações corrigidas', 'redacao_correcoes', 'professor_id'], ['registros em questões', 'eventos', 'usuario_id', ' AND x.item_id IS NOT NULL']
+  ['redações corrigidas', 'redacao_correcoes', 'professor_id'], ['marcações de conteúdo da prova', 'conteudo_marcacoes', 'usuario_id'], ['registros em questões', 'eventos', 'usuario_id', ' AND x.item_id IS NOT NULL']
 ];
 export async function excluirPessoa(env, id, h) {
   const p = await env.DB.prepare("SELECT id, nome, email, disciplina, ativo FROM usuarios WHERE id = ? AND papel IN ('professor','supervisor')").bind(id).first();
