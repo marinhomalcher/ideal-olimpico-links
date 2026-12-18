@@ -1320,13 +1320,26 @@ async function avisosImportacaoDe(env, itemId) {
 function bloomDoLote(bloom, origemEnvio) {
   return origemEnvio === 'adm' && ['Lembrar', 'Compreender', 'Aplicar', 'Analisar', 'Avaliar'].includes(bloom) ? bloom : '';
 }
+// 18/12/2026 (Marinho): o lote do ADM já chega com tema e subtema marcados. Ficam na questão como sugestão
+// (evento 'assunto_sugerido'): ela continua indo ao professor, que confirma ou troca. Do digitador, entram em branco.
+const CAMPOS_ASSUNTO = ['assunto', 'subtema', 'nivel4', 'nivel5'];
+function limparClassificacaoDoLote(entrada, origemEnvio) {
+  const manter = origemEnvio === 'adm' && typeof entrada.assunto === 'string' && entrada.assunto.trim() !== '';
+  for (const k of CAMPOS_ASSUNTO) entrada[k] = manter && typeof entrada[k] === 'string' ? entrada[k].trim() : '';
+  entrada.dificuldade = ''; entrada.fonte = '';
+  entrada.bloom = bloomDoLote(entrada.bloom, origemEnvio);
+  return manter;
+}
+function opSugestaoDoLote(env, autorId, codigo, sugerido) {
+  return sugerido ? [env.DB.prepare("INSERT INTO eventos (usuario_id, acao, item_id, detalhe) SELECT ?, 'assunto_sugerido', id, ? FROM itens WHERE codigo = ?")
+    .bind(autorId, JSON.stringify({ versao: 1, por: 'lote' }), codigo)] : [];
+}
 async function enviarSemClassificacao(env, request, autorId, origemEnvio) {
   const body = await readJson(request, MAX_ITEM_BYTES + 64 * 1024);
   // "Não sei a disciplina": só o digitador; a questão vai para o ADM definir.
   const disciplina = (origemEnvio === 'digitador' && body.disciplina === SEM_DISCIPLINA) ? SEM_DISCIPLINA : limparDisciplina(body.disciplina);
   const entrada = { ...(body.dados || {}) };
-  for (const k of ['assunto', 'subtema', 'nivel4', 'nivel5', 'dificuldade', 'fonte']) entrada[k] = '';
-  entrada.bloom = bloomDoLote(entrada.bloom, origemEnvio);
+  const sugerido = limparClassificacaoDoLote(entrada, origemEnvio);
   // Prova antiga da escola: origem fixa "Acervo Ideal"; as tags ficam com o Supervisor.
   // Exceção (12/12/2026): lote do ADM tirado do PDF original do ENEM continua com origem "enem".
   entrada.origem = origemEnvio === 'adm' && body.dados && body.dados.origem === 'enem' ? 'enem' : 'acervo'; entrada.tags = [];
@@ -1357,6 +1370,7 @@ async function enviarSemClassificacao(env, request, autorId, origemEnvio) {
         env.DB.prepare('INSERT INTO item_versoes (item_id, versao, dados, autor_id) SELECT id, 1, ?, ? FROM itens WHERE codigo = ?').bind(dados, autorId, codigo),
         env.DB.prepare("INSERT INTO eventos (usuario_id, acao, item_id, detalhe) SELECT ?, 'item_enviado', id, ? FROM itens WHERE codigo = ?")
           .bind(autorId, JSON.stringify({ codigo, versao: 1, sem_classificacao: true, por: origemEnvio, ...(avisos.length ? { avisos } : {}) }), codigo),
+        ...opSugestaoDoLote(env, autorId, codigo, sugerido),
         ...opsSuspeita(env, codigo, achadas),
         ...(pendencia ? [env.DB.prepare("UPDATE lote_pendencias SET resolvida_em = strftime('%Y-%m-%dT%H:%M:%SZ','now'), item_codigo = ? WHERE id = ? AND tipo IN ('manual','reprovada') AND resolvida_em IS NULL").bind(codigo, pendencia)] : []),
         ...(doLote ? [env.DB.prepare("UPDATE lote_pendencias SET resolvida_em = strftime('%Y-%m-%dT%H:%M:%SZ','now'), item_codigo = ? WHERE prova = ? AND n = ? AND tipo = 'manual' AND resolvida_em IS NULL AND (? OR autor_id = ?)")
@@ -1494,11 +1508,10 @@ async function criarGrupoSemClassificacao(env, request, autorId, origemEnvio) {
   if (lista.length < MIN_ITENS_GRUPO || lista.length > MAX_ITENS_GRUPO) {
     throw new HttpError(400, 'Um grupo precisa ter de ' + MIN_ITENS_GRUPO + ' a ' + MAX_ITENS_GRUPO + ' questões.');
   }
-  const dadosItens = [], assinaturas = [], avisosItens = [], completos = [];
+  const dadosItens = [], assinaturas = [], avisosItens = [], completos = [], sugeridos = [];
   for (let k = 0; k < lista.length; k++) {
     const entrada = { ...((lista[k] || {}).dados || {}), 'texto-base': '', referencia: '', textos_extras: [], layout: textoGrupo.layout };
-    for (const campo of ['assunto', 'subtema', 'nivel4', 'nivel5', 'dificuldade', 'fonte']) entrada[campo] = '';
-    entrada.bloom = bloomDoLote(entrada.bloom, origemEnvio);
+    sugeridos.push(limparClassificacaoDoLote(entrada, origemEnvio));
     entrada.origem = 'acervo'; entrada.tags = [];
     if (!entrada.etapa) entrada.etapa = 'em';
     try {
@@ -1538,7 +1551,8 @@ async function criarGrupoSemClassificacao(env, request, autorId, origemEnvio) {
       ...opsSuspeita(env, codigo, achadasG[k]),
       env.DB.prepare('INSERT INTO item_versoes (item_id, versao, dados, autor_id) SELECT id, 1, ?, ? FROM itens WHERE codigo = ?').bind(dadosItens[k], autorId, codigo),
       env.DB.prepare("INSERT INTO eventos (usuario_id, acao, item_id, detalhe) SELECT ?, 'item_enviado', id, ? FROM itens WHERE codigo = ?")
-        .bind(autorId, JSON.stringify({ codigo, versao: 1, sem_classificacao: true, por: origemEnvio, grupo: codigoGrupo, ...(avisosItens[k].length ? { avisos: avisosItens[k] } : {}) }), codigo)
+        .bind(autorId, JSON.stringify({ codigo, versao: 1, sem_classificacao: true, por: origemEnvio, grupo: codigoGrupo, ...(avisosItens[k].length ? { avisos: avisosItens[k] } : {}) }), codigo),
+      ...opSugestaoDoLote(env, autorId, codigo, sugeridos[k])
     ));
     try {
       await env.DB.batch(ops);
