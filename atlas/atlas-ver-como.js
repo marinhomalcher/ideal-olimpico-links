@@ -41,7 +41,7 @@
     const gf = el('div', 'vc-campo'), ops = el('div', 'vc-ops'); gf.append(el('span', 'vc-rot', 'Função'), ops);
     const campo = (rotulo, id) => { const c = el('div', 'vc-campo'), l = el('label', 'vc-rot', rotulo), s = el('select'); s.id = id; l.htmlFor = id; c.append(l, s); return [c, s]; };
     const [cd, disc] = campo('Disciplina', 'vc-disciplina'), [cp, pes] = campo('Pessoa', 'vc-pessoa');
-    const ir = el('button', 'vc-abrir', 'Abrir só leitura'); ir.type = 'button'; ir.id = 'vc-abrir'; ir.disabled = true;
+    const ir = el('button', 'vc-abrir', 'Entrar como ghost'); ir.type = 'button'; ir.id = 'vc-abrir'; ir.disabled = true;
     const st = el('p', 'vc-status'); st.setAttribute('role', 'status');
     const linha = el('div', 'vc-linha'); linha.append(gf, cd, cp, ir); caixa.append(linha, st);
     let pessoas = [], funcao = (inicial && inicial.funcao) || 'professor';
@@ -69,19 +69,20 @@
 
   const CSS = `
 .vc-linha{display:grid;grid-template-columns:minmax(300px,1.4fr) minmax(150px,.8fr) minmax(200px,1.3fr) auto;gap:14px;align-items:end}
-.vc-campo[hidden]{display:none}.vc-rot{display:block;font-size:12px;font-weight:bold;color:#5d5054;margin:0 0 5px}
+.vc-campo[hidden]{display:none}.vc-rot{display:block;font-size:12px;font-weight:bold;color:#6b4e12;margin:0 0 5px}
 .vc-ops{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
-.vc-sel .vc-op{min-height:42px;border:1px solid #d9ced2;border-radius:10px;background:#fff;color:#2a2326;font:bold 14px Arial;padding:8px;cursor:pointer}
-.vc-sel .vc-op[aria-pressed="true"]{background:#98151d;border-color:#98151d;color:#fff}
-.vc-sel select{width:100%;min-height:42px;border:1px solid #d9ced2;border-radius:10px;padding:8px 10px;font:14px Arial;background:#fff;color:#2a2326}
-.vc-sel .vc-abrir{min-height:42px;border:0;border-radius:10px;background:#98151d;color:#fff;font:bold 14px Arial;padding:8px 22px;cursor:pointer}.vc-sel .vc-abrir:disabled{opacity:.5}
+.vc-sel .vc-op{min-height:42px;border:1px solid #e3cf9c;border-radius:10px;background:#fff;color:#2a2326;font:bold 14px Arial;padding:8px;cursor:pointer}
+.vc-sel .vc-op[aria-pressed="true"]{background:#3d2700;border-color:#3d2700;color:#fff}
+.vc-sel select{width:100%;min-height:42px;border:1px solid #e3cf9c;border-radius:10px;padding:8px 10px;font:14px Arial;background:#fff;color:#2a2326}
+.vc-sel .vc-abrir{min-height:42px;border:0;border-radius:10px;background:#3d2700;color:#fff;font:bold 14px Arial;padding:8px 22px;cursor:pointer}.vc-sel .vc-abrir:disabled{opacity:.5}
 .vc-status{margin:8px 0 0;font-size:13px;color:#6f6468;min-height:16px}
 @media(max-width:900px){.vc-linha{grid-template-columns:1fr}}
 .vc-faixa{background:#f2b01e;color:#3d2700;font:bold 14px Arial;flex:none;width:100%;grid-column:1/-1;box-sizing:border-box}
 .vc-topo{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:9px 22px}.vc-topo>span{flex:1 1 320px}
 .vc-faixa .vc-b,.vc-pilula .vc-b{border:0;border-radius:999px;padding:8px 16px;font:bold 13px Arial;cursor:pointer;background:#3d2700;color:#fff}.vc-faixa .vc-b.claro{background:#fff;color:#3d2700}
-.vc-troca{background:#fff;padding:14px 22px;border-bottom:1px solid #e4dcdf}.vc-troca[hidden]{display:none}
+.vc-troca{background:#fff6dc;padding:14px 22px;border-bottom:1px solid #e4dcdf}.vc-troca[hidden]{display:none}
 .vc-pilula{position:fixed;right:14px;bottom:14px;z-index:2147483000;background:#f2b01e;color:#3d2700;font:bold 13px Arial;border-radius:999px;padding:7px 8px 7px 16px;display:flex;gap:12px;align-items:center;box-shadow:0 4px 16px #0005}.vc-pilula[hidden]{display:none}.vc-pilula.aviso{pointer-events:none;padding-right:16px}.vc-pilula.aviso .vc-b{display:none}
+body:has(>.vc-pilula){padding-bottom:72px}   /* o fim da página não fica escondido atrás do botão */
 @media print{.vc-faixa,.vc-pilula{display:none!important}}`;
   const estilo = txt => { const s = el('style'); s.textContent = txt; (document.head || document.documentElement).append(s); };
   estilo(CSS);
@@ -95,7 +96,7 @@
 
   // ===== daqui para baixo: só quando a aba está em "Ver como" =====
   window.AtlasVerComo.ativo = true;
-  const MSG = 'Ver como: só leitura. Nada foi gravado.';
+  const MSG = 'Modo ghost: só leitura. Nada foi gravado.';   // "modo ghost": nome dado pelo Marinho em 17/12/2026
   const PODE = ['/api/imagens/links', '/api/login/sair'];
   window.fetch = async function (alvo, op) {
     const url = new URL(String((alvo && alvo.url) || alvo), location.href), metodo = String((op && op.method) || (alvo && alvo.method) || 'GET').toUpperCase();
@@ -139,22 +140,21 @@
   let faixaTxt, some;
   function avisar() { if (!faixaTxt) return; const p = document.querySelector('.vc-pilula'), t = p.querySelector('span'); p.hidden = false; p.classList.add('aviso'); t.textContent = '🔒 ' + MSG;   // o aviso não recebe clique: não pode cobrir um botão e levar ao ADM sem querer
      clearTimeout(some); some = setTimeout(() => { t.textContent = faixaTxt; p.classList.remove('aviso'); pilula(); }, 2500); }
-  let visivel = true;
-  const pilula = () => { const p = document.querySelector('.vc-pilula'); if (p) p.hidden = visivel; };
+  // O botão de sair fica sempre à vista, embaixo à direita, acompanhando a tela (17/12/2026; antes só aparecia ao rolar).
+  const pilula = () => { const p = document.querySelector('.vc-pilula'); if (p) p.hidden = false; };
   function marcar() { for (const b of document.querySelectorAll(TRAVADOS)) if (b.getAttribute('aria-disabled') !== 'true') b.setAttribute('aria-disabled', 'true'); }
   function montarFaixa() {
     const v = sessao.ver_como, f = el('div', 'vc-faixa'), topo = el('div', 'vc-topo'); f.dataset.b3d = 'nao';
-    faixaTxt = '👁 ' + v.pessoa.nome + ' · só leitura';
+    faixaTxt = '👻 ' + v.pessoa.nome + ' · só leitura';
     const troca = el('div', 'vc-troca'); troca.hidden = true;
     const bt = el('button', 'vc-b claro', 'Trocar pessoa ▾'), bv = el('button', 'vc-b', 'Voltar ao ADM'); bt.type = bv.type = 'button'; bt.id = 'vc-trocar'; bv.id = 'vc-voltar';
     bt.setAttribute('aria-expanded', 'false');
     bt.addEventListener('click', () => { troca.hidden = !troca.hidden; bt.setAttribute('aria-expanded', String(!troca.hidden)); if (!troca.childElementCount) seletor(troca, { api: chamarAdm, base: '', inicial: v }); });
     bv.addEventListener('click', voltar);
-    topo.append(el('span', '', '👁 Você está vendo como ' + v.pessoa.nome + ' · ' + descricao(v) + '. Só leitura: nada é gravado.'), bt, bv);
+    topo.append(el('span', '', '👻 Modo ghost: você está vendo como ' + v.pessoa.nome + ' · ' + descricao(v) + '. Só leitura: nada é gravado.'), bt, bv);
     f.append(topo, troca); document.body.prepend(f);
-    const p = el('div', 'vc-pilula'); p.dataset.b3d = 'nao'; p.hidden = true; const b2 = el('button', 'vc-b', 'Voltar ao ADM'); b2.type = 'button'; b2.addEventListener('click', voltar);
+    const p = el('div', 'vc-pilula'); p.dataset.b3d = 'nao'; p.hidden = false; const b2 = el('button', 'vc-b', 'Sair do modo ghost'); b2.type = 'button'; b2.id = 'vc-sair'; b2.addEventListener('click', voltar);
     p.append(el('span', '', faixaTxt), b2); document.body.append(p);
-    new IntersectionObserver(es => { visivel = es[0].isIntersecting; pilula(); }).observe(topo);
     marcar(); new MutationObserver(marcar).observe(document.body, { childList: true, subtree: true });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', montarFaixa); else montarFaixa();

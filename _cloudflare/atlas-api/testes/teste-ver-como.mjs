@@ -184,9 +184,16 @@ ok('Pelo servidor: nenhuma tabela mudou, nenhum arquivo novo, nenhum e-mail', d.
 // ---------- as telas ----------
 await page.goto(ORIGEM + '/adm/index.html'); await page.evaluate(() => sessionStorage.setItem('atlas_adm_token', 'adm'));
 await page.goto(ORIGEM + '/adm/index.html?a=1#pessoas'); await page.waitForSelector('#vc-abrir:not([disabled])');
+ok('Painel do ADM se chama Modo ghost, em amarelo', /Modo ghost/.test(await page.textContent('.ver-como h3')) && (await page.textContent('#vc-abrir')) === 'Entrar como ghost' && await page.$eval('.ver-como', e => getComputedStyle(e).backgroundColor) === 'rgb(255, 246, 220)');
 await page.screenshot({ path: S + 'vc-1-adm.png' });
 await page.selectOption('#vc-pessoa', { label: 'Paulo Exemplo' }); await page.click('#vc-abrir'); await page.waitForURL(/professor-conferir/);
 await page.waitForSelector('#b-proxima');
+{ const p = await page.evaluate(() => { const x = document.querySelector('.vc-pilula'), r = x.getBoundingClientRect(); return { oculto: x.hidden, fixo: getComputedStyle(x).position, baixo: Math.round(innerHeight - r.bottom), txt: x.textContent }; });
+  ok('Botão "Sair do modo ghost" já aparece embaixo, sem rolar', !p.oculto && p.fixo === 'fixed' && p.baixo >= 0 && p.baixo < 40 && /Sair do modo ghost/.test(p.txt), JSON.stringify(p));
+  await page.evaluate(() => window.scrollTo(0, document.scrollingElement.scrollHeight)); await page.waitForTimeout(150);
+  const q = await page.evaluate(() => { const x = document.querySelector('.vc-pilula'), r = x.getBoundingClientRect(); return { oculto: x.hidden, baixo: Math.round(innerHeight - r.bottom) }; });
+  ok('E continua no mesmo lugar ao rolar', !q.oculto && q.baixo === p.baixo, JSON.stringify(q)); await page.evaluate(() => window.scrollTo(0, 0)); }
+
 ok('Faixa amarela diz quem é e que é só leitura', /vendo como Paulo Exemplo · Professor de Química\. Só leitura/.test(await page.textContent('.vc-faixa')));
 await page.click('#b-proxima'); await page.waitForFunction(() => document.querySelectorAll('#cl-classif select option').length > 5);
 await page.screenshot({ path: S + 'vc-2-professor.png', fullPage: true });
