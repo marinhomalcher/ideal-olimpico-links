@@ -15,7 +15,7 @@ export function pedidoVerComo(request) {
   return a.startsWith('Bearer ') && a.slice(7).trim().startsWith(PREFIXO_VER);
 }
 
-const LEITURA = /^\/api\/(login\/sessao$|itens(\/|$)|avaliacoes(\/|$)|classificar\/|supervisor\/|redacao\/)/;
+const LEITURA = /^\/api\/(login\/sessao$|conteudo$|itens(\/|$)|avaliacoes(\/|$)|classificar\/|supervisor\/|redacao\/)/;
 /* 'ler' = segue com o banco travado; 'sair' = segue normal (apaga só a própria sessão); null = recusado. */
 export function acessoVerComo(metodo, caminho) {
   if (metodo === 'GET' && LEITURA.test(caminho)) return 'ler';

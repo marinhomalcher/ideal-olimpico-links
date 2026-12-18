@@ -1,9 +1,9 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
-<script src="atlas-sair-adm.js?v=20261217b"></script>
-<script src="atlas-endereco.js?v=20261217b"></script>
-<meta name="atlas-versao" content="20261217b"><script src="atlas-versao.js?v=20261217b" defer></script><script src="atlas-botoes.js?v=20261217b"></script>
+<script src="atlas-sair-adm.js?v=20261217c"></script>
+<script src="atlas-endereco.js?v=20261217c"></script>
+<meta name="atlas-versao" content="20261217c"><script src="atlas-versao.js?v=20261217c" defer></script><script src="atlas-botoes.js?v=20261217c"></script>
 <meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ATLAS | Avaliações</title>
 <style>
@@ -22,7 +22,7 @@
 .decisao{background:var(--soft);border-radius:12px;padding:12px 14px}.decisao .tabs2{display:flex;gap:8px;margin:8px 0}.decisao .tabs2 button{border:1.5px solid #e4d9dc;background:#fff;border-radius:999px;padding:7px 14px;font-weight:bold;font-size:13px;cursor:pointer}.decisao .tabs2 button.on{background:var(--red);color:#fff;border-color:var(--red)}.decisao textarea{width:100%;min-height:80px;border:1px solid #d8cdd0;border-radius:10px;padding:9px 11px;font:inherit;resize:vertical}
 .painel-aval{margin-top:10px;border:1px dashed #cbaeb2;border-radius:10px;padding:10px 12px;background:#fffafa}.painel-aval table{min-width:0;width:100%}.painel-aval .disp{border:1px solid #cbaeb2;background:#fff;color:var(--red);border-radius:8px;padding:4px 9px;font-size:12px;font-weight:bold;cursor:pointer}
 </style>
-<link rel="icon" type="image/png" href="atlas-favicon.png"><link rel="stylesheet" href="atlas-marca.css?v=20261217b"><link rel="stylesheet" href="atlas-visual.css?v=20261217b"><link rel="stylesheet" href="./institucional-a.css?v=20261214d">
+<link rel="icon" type="image/png" href="atlas-favicon.png"><link rel="stylesheet" href="atlas-marca.css?v=20261217c"><link rel="stylesheet" href="atlas-visual.css?v=20261217c"><link rel="stylesheet" href="./institucional-a.css?v=20261214d">
 </head>
 <body class="vn vn-adm">
 <header><div class="brand"><img class="marca-simbolo" src="simbolo-a.png" alt=""><b class="marca-nome">ATLAS</b><span class="area-marca">Banco de questões</span></div><div class="role"><a class="back-link" href="adm/">← Voltar ao painel</a><span id="user-box" class="user" hidden><span id="user-email"></span><button type="button" class="secondary" id="logout">Sair</button></span><span id="role-label">Área do Administrador</span></div><img class="ideal-dir" src="ideal-50-a.png" alt="Ideal 50 anos"></header>
@@ -49,6 +49,7 @@
   </form>
   <div id="lista"><div class="empty">Carregando…</div></div>
 </section>
+<section class="panel" id="sec-conteudo"><h2>Conteúdo marcado pelos professores</h2><p class="hint">Até onde do livro cada professor vai cobrar na prova do bimestre escolhido acima (por enquanto só Matemática). O Excel traz o consolidado (por série e frente vale o professor mais atrasado), todas as marcações e uma aba por professor.</p><div class="topo"><button type="button" class="primary" id="b-conteudo">Baixar Excel do conteúdo</button><span class="status" id="conteudo-status" role="status"></span></div></section>
 </main></div>
 <script>
 const API='https://atlas-api.marinhomalcher.workers.dev',GOOGLE_CLIENT_ID='432003570373-cscu1nvoldack2luihm9lnlsi9q2p115.apps.googleusercontent.com',TOKEN_KEY='atlas_adm_token';
@@ -180,5 +181,37 @@ async function baixarWord(p){msg('Preparando o Word…');try{const r=await fetch
 $('#logout').addEventListener('click',async()=>{if(!await window.atlasSairAdm()){$('#logout').textContent='Não saiu — tente de novo';return}setToken('');try{google.accounts.id.disableAutoSelect()}catch{}showLogin('Você saiu da Administração.',false)});
 montarDiscs();
 (async()=>{if(!getToken())return showLogin();try{const s=await api('/api/adm/sessao');await showApp(s.email)}catch(e){if(e.message!=='__sessao__')showLogin(e.message)}})();
+
+/* ---------- Conteúdo da prova (17/12/2026): Excel com o que cada professor marcou ---------- */
+function carregarExcelJS(){return new Promise((resolve,reject)=>{if(window.ExcelJS)return resolve();const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js';s.integrity='sha384-Pqp51FUN2/qzfxZxBCtF0stpc9ONI6MYZpVqmo8m20SoaQCzf+arZvACkLkirlPz';s.crossOrigin='anonymous';s.onload=resolve;s.onerror=()=>reject(Error('Não foi possível carregar o gerador de Excel.'));document.head.append(s)})}
+const dataHoraBR=v=>{const d=new Date(v);return Number.isNaN(d.getTime())?'':d.toLocaleString('pt-BR',{timeZone:'America/Belem',day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'})};
+async function baixarConteudo(){const st=$('#conteudo-status'),b=$('#b-conteudo');b.disabled=true;st.textContent='Montando o Excel…';st.classList.remove('error');
+  try{const [d,arv]=await Promise.all([api('/api/adm/conteudo?ano='+ano+'&bimestre='+bim),fetch('conteudo-poliedro.json?v=20261217b',{cache:'no-store'}).then(r=>r.json()),carregarExcelJS()]).then(x=>[x[0],x[1]]);
+    const wb=new ExcelJS.Workbook();wb.creator='ATLAS';
+    const CAB={type:'pattern',pattern:'solid',fgColor:{argb:'FFFBECEF'}},VERDE={type:'pattern',pattern:'solid',fgColor:{argb:'FFE6F4EA'}},AMAR={type:'pattern',pattern:'solid',fgColor:{argb:'FFFFF4DC'}},VERM={type:'pattern',pattern:'solid',fgColor:{argb:'FFFBE3E5'}};
+    const borda={top:{style:'thin',color:{argb:'FFE0D2D5'}},bottom:{style:'thin',color:{argb:'FFE0D2D5'}},left:{style:'thin',color:{argb:'FFE0D2D5'}},right:{style:'thin',color:{argb:'FFE0D2D5'}}};
+    const titulo=bim+'º bimestre de '+ano;
+    function aba(nome,t,sub,cols,larg){const ws=wb.addWorksheet(nome.slice(0,31));ws.getCell('A1').value=t;ws.getCell('A1').font={bold:true,size:14,color:{argb:'FF98151D'}};ws.getCell('A2').value=sub;ws.getCell('A2').font={italic:true,color:{argb:'FF70676B'}};
+      const r=ws.getRow(4);cols.forEach((c,i)=>{const x=r.getCell(i+1);x.value=c;x.font={bold:true,color:{argb:'FF6E2026'}};x.fill=CAB;x.border=borda;x.alignment={horizontal:'center',vertical:'middle',wrapText:true};ws.getColumn(i+1).width=larg[i]});r.height=30;ws.views=[{state:'frozen',ySplit:4}];return ws}
+    function linha(ws,n,vals,centro,fill){const r=ws.getRow(n);vals.forEach((v,i)=>{const x=r.getCell(i+1);x.value=v;x.border=borda;x.alignment={horizontal:centro.includes(i+1)?'center':'left',vertical:'middle',wrapText:true};if(fill)x.fill=fill})}
+    const M=d.marcacoes;
+    // Consolidado: todas as frentes do livro, por série; vale a menor posição (o professor mais atrasado)
+    const ws1=aba('Consolidado','Conteúdo da prova — consolidado (vale o professor mais atrasado)','Matemática · '+titulo+' · gerado em '+dataHoraBR(new Date()),['Série','Frente','Professores da série','Já marcaram','Situação','Vale para a prova (até)','Professor mais atrasado','Quem marcou'],[10,11,14,12,14,62,26,46]);
+    let n=5;for(const s of ['1','2','3'])for(const f of arv.series[s].frentes){const ms=M.filter(m=>String(m.serie)===s&&m.frente===f.id);const daSerie=d.professores.filter(p=>p.series.includes(+s)).length;
+      const menor=ms.length?ms.reduce((a,b)=>b.ordem<a.ordem?b:a):null;const sit=!ms.length?'Ninguém marcou':(daSerie&&ms.length<daSerie?'Faltam professores':'Marcada');
+      linha(ws1,n++,[s+'ª série',f.nome,daSerie||'—',ms.length,sit,menor?menor.rotulo:'—',menor?menor.nome:'—',ms.map(m=>m.nome).join(', ')],[1,2,3,4,5],!ms.length?VERM:sit==='Marcada'?VERDE:AMAR)}
+    // Todas as marcações
+    const ws2=aba('Todas as marcações','Todas as marcações','Uma linha por professor, série e frente · '+titulo,['Professor','E-mail','Série','Frente','Marcou até','Posição no livro','Marcado em'],[24,34,10,11,62,14,18]);
+    n=5;for(const m of M)linha(ws2,n++,[m.nome,m.email,m.serie+'ª série',(arv.series[m.serie].frentes.find(f=>f.id===m.frente)||{nome:m.frente}).nome,m.rotulo,m.ordem,dataHoraBR(m.atualizado_em)],[3,4,6,7]);
+    // Uma aba por professor (todos os professores de Matemática ativos, mesmo os que ainda não marcaram)
+    for(const p of d.professores){const ms=M.filter(m=>m.usuario_id===p.id);
+      const ws=aba(p.nome,p.nome,p.email+(p.series.length?' · séries '+p.series.map(x=>x+'ª').join(', '):'')+' · '+titulo,['Série','Frente','Marcou até','Vale para a prova (o mais atrasado)','Situação','Marcado em'],[10,11,56,56,22,18]);
+      if(!ms.length){linha(ws,5,['—','—','ainda não marcou nada neste bimestre','—','—','—'],[1,2,5,6],VERM);continue}
+      n=5;for(const m of ms){const todos=M.filter(x=>x.serie===m.serie&&x.frente===m.frente);const menor=todos.reduce((a,b)=>b.ordem<a.ordem?b:a);const ele=menor.usuario_id===p.id;
+        linha(ws,n++,[m.serie+'ª série',(arv.series[m.serie].frentes.find(f=>f.id===m.frente)||{nome:m.frente}).nome,m.rotulo,menor.rotulo,ele?'É o mais atrasado':'Em dia com a frente',dataHoraBR(m.atualizado_em)],[1,2,5,6],ele?AMAR:null)}}
+    const buf=await wb.xlsx.writeBuffer();const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));a.download='Conteudo_da_prova_MAT_'+bim+'BIM_'+ano+'.xlsx';document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);
+    st.textContent='Excel baixado: '+M.length+' marcação(ões) de '+new Set(M.map(m=>m.usuario_id)).size+' professor(es).'}
+  catch(e){if(e.message!=='__sessao__'){st.textContent=e.message;st.classList.add('error')}}finally{b.disabled=false}}
+$('#b-conteudo').addEventListener('click',baixarConteudo);
 </script>
 </body></html>

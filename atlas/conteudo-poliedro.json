@@ -1,0 +1,3651 @@
+{
+ "disciplina": "Matemática",
+ "fonte": "Livros do Poliedro (Lumen na 1ª e 2ª série; ENEM na 3ª série)",
+ "gerado_em": "2026-12-17",
+ "series": {
+  "1": {
+   "livros": [
+    "Volume 1",
+    "Volume 2",
+    "Volume 3"
+   ],
+   "frentes": [
+    {
+     "id": "A",
+     "nome": "Frente A",
+     "itens": [
+      {
+       "cap": 1,
+       "nome": "Conjuntos e conjuntos numéricos",
+       "atlas": [
+        "Conjuntos › Definições, Pertinência e Inclusão",
+        "Conjuntos › Operações entre Conjuntos",
+        "Conjuntos › Diagramas de Venn",
+        "Conjuntos Numéricos › Números Naturais",
+        "Conjuntos Numéricos › Números Inteiros",
+        "Conjuntos Numéricos › Números Racionais",
+        "Conjuntos Numéricos › Números Irracionais",
+        "Conjuntos Numéricos › Números Reais e Intervalos"
+       ],
+       "subs": [
+        {
+         "nome": "Definições, Pertinência e Inclusão",
+         "atlas": [
+          "Conjuntos › Definições, Pertinência e Inclusão"
+         ],
+         "id": "1A-01-1",
+         "ordem": 1
+        },
+        {
+         "nome": "Operações entre Conjuntos",
+         "atlas": [
+          "Conjuntos › Operações entre Conjuntos"
+         ],
+         "id": "1A-01-2",
+         "ordem": 2
+        },
+        {
+         "nome": "Diagramas de Venn",
+         "atlas": [
+          "Conjuntos › Diagramas de Venn"
+         ],
+         "id": "1A-01-3",
+         "ordem": 3
+        },
+        {
+         "nome": "Números Naturais",
+         "atlas": [
+          "Conjuntos Numéricos › Números Naturais"
+         ],
+         "id": "1A-01-4",
+         "ordem": 4
+        },
+        {
+         "nome": "Números Inteiros",
+         "atlas": [
+          "Conjuntos Numéricos › Números Inteiros"
+         ],
+         "id": "1A-01-5",
+         "ordem": 5
+        },
+        {
+         "nome": "Números Racionais",
+         "atlas": [
+          "Conjuntos Numéricos › Números Racionais"
+         ],
+         "id": "1A-01-6",
+         "ordem": 6
+        },
+        {
+         "nome": "Números Irracionais",
+         "atlas": [
+          "Conjuntos Numéricos › Números Irracionais"
+         ],
+         "id": "1A-01-7",
+         "ordem": 7
+        },
+        {
+         "nome": "Números Reais e Intervalos",
+         "atlas": [
+          "Conjuntos Numéricos › Números Reais e Intervalos"
+         ],
+         "id": "1A-01-8",
+         "ordem": 8
+        }
+       ],
+       "id": "1A-01",
+       "livro": "Volume 1"
+      },
+      {
+       "cap": 2,
+       "nome": "Relações e funções",
+       "atlas": [
+        "Funções › Definição e Representações",
+        "Funções › Gráficos de Funções",
+        "Funções › Classificação de Funções"
+       ],
+       "subs": [
+        {
+         "nome": "Definição e Representações",
+         "atlas": [
+          "Funções › Definição e Representações"
+         ],
+         "id": "1A-02-1",
+         "ordem": 9
+        },
+        {
+         "nome": "Gráficos de Funções",
+         "atlas": [
+          "Funções › Gráficos de Funções"
+         ],
+         "id": "1A-02-2",
+         "ordem": 10
+        },
+        {
+         "nome": "Classificação de Funções",
+         "atlas": [
+          "Funções › Classificação de Funções"
+         ],
+         "id": "1A-02-3",
+         "ordem": 11
+        }
+       ],
+       "id": "1A-02",
+       "livro": "Volume 1"
+      },
+      {
+       "cap": 3,
+       "nome": "Função constante e função afim",
+       "atlas": [
+        "Funções › Função Afim"
+       ],
+       "id": "1A-03",
+       "livro": "Volume 1",
+       "ordem": 12
+      },
+      {
+       "cap": 1,
+       "nome": "Função quadrática",
+       "atlas": [
+        "Funções › Função Quadrática"
+       ],
+       "id": "1A-04",
+       "livro": "Volume 2",
+       "ordem": 13
+      },
+      {
+       "cap": 2,
+       "nome": "Complemento de funções",
+       "atlas": [
+        "Funções › Classificação de Funções",
+        "Funções › Função Composta",
+        "Funções › Função Inversa",
+        "Funções › Funções Definidas por Várias Sentenças"
+       ],
+       "subs": [
+        {
+         "nome": "Função par e função ímpar",
+         "atlas": [
+          "Funções › Classificação de Funções"
+         ],
+         "id": "1A-05-1",
+         "ordem": 14
+        },
+        {
+         "nome": "Função crescente e decrescente",
+         "atlas": [
+          "Funções › Classificação de Funções"
+         ],
+         "id": "1A-05-2",
+         "ordem": 15
+        },
+        {
+         "nome": "Função definida por mais de uma sentença",
+         "atlas": [
+          "Funções › Funções Definidas por Várias Sentenças"
+         ],
+         "id": "1A-05-3",
+         "ordem": 16
+        },
+        {
+         "nome": "Função injetora, sobrejetora e bijetora",
+         "atlas": [
+          "Funções › Classificação de Funções"
+         ],
+         "id": "1A-05-4",
+         "ordem": 17
+        },
+        {
+         "nome": "Função composta",
+         "atlas": [
+          "Funções › Função Composta"
+         ],
+         "id": "1A-05-5",
+         "ordem": 18
+        },
+        {
+         "nome": "Função inversa",
+         "atlas": [
+          "Funções › Função Inversa"
+         ],
+         "id": "1A-05-6",
+         "ordem": 19
+        }
+       ],
+       "id": "1A-05",
+       "livro": "Volume 2"
+      },
+      {
+       "cap": 3,
+       "nome": "Função modular",
+       "atlas": [
+        "Funções › Função Modular",
+        "Equações › Equações Modulares",
+        "Inequações › Inequações Modulares"
+       ],
+       "subs": [
+        {
+         "nome": "Função Modular",
+         "atlas": [
+          "Funções › Função Modular"
+         ],
+         "id": "1A-06-1",
+         "ordem": 20
+        },
+        {
+         "nome": "Equações Modulares",
+         "atlas": [
+          "Equações › Equações Modulares"
+         ],
+         "id": "1A-06-2",
+         "ordem": 21
+        },
+        {
+         "nome": "Inequações Modulares",
+         "atlas": [
+          "Inequações › Inequações Modulares"
+         ],
+         "id": "1A-06-3",
+         "ordem": 22
+        }
+       ],
+       "id": "1A-06",
+       "livro": "Volume 2"
+      },
+      {
+       "cap": 1,
+       "nome": "Função exponencial",
+       "atlas": [
+        "Funções › Função Exponencial",
+        "Equações › Equações Exponenciais",
+        "Inequações › Inequações Exponenciais"
+       ],
+       "subs": [
+        {
+         "nome": "Função Exponencial",
+         "atlas": [
+          "Funções › Função Exponencial"
+         ],
+         "id": "1A-07-1",
+         "ordem": 23
+        },
+        {
+         "nome": "Equações Exponenciais",
+         "atlas": [
+          "Equações › Equações Exponenciais"
+         ],
+         "id": "1A-07-2",
+         "ordem": 24
+        },
+        {
+         "nome": "Inequações Exponenciais",
+         "atlas": [
+          "Inequações › Inequações Exponenciais"
+         ],
+         "id": "1A-07-3",
+         "ordem": 25
+        }
+       ],
+       "id": "1A-07",
+       "livro": "Volume 3"
+      },
+      {
+       "cap": 2,
+       "nome": "Logaritmo",
+       "atlas": [
+        "Logaritmos › Definição e Propriedades",
+        "Logaritmos › Mudança de Base",
+        "Logaritmos › Logaritmos Decimais"
+       ],
+       "subs": [
+        {
+         "nome": "Definição e Propriedades",
+         "atlas": [
+          "Logaritmos › Definição e Propriedades"
+         ],
+         "id": "1A-08-1",
+         "ordem": 26
+        },
+        {
+         "nome": "Mudança de Base",
+         "atlas": [
+          "Logaritmos › Mudança de Base"
+         ],
+         "id": "1A-08-2",
+         "ordem": 27
+        },
+        {
+         "nome": "Logaritmos Decimais",
+         "atlas": [
+          "Logaritmos › Logaritmos Decimais"
+         ],
+         "id": "1A-08-3",
+         "ordem": 28
+        }
+       ],
+       "id": "1A-08",
+       "livro": "Volume 3"
+      },
+      {
+       "cap": 3,
+       "nome": "Função logarítmica",
+       "atlas": [
+        "Funções › Função Logarítmica",
+        "Equações › Equações Logarítmicas",
+        "Inequações › Inequações Logarítmicas"
+       ],
+       "subs": [
+        {
+         "nome": "Função Logarítmica",
+         "atlas": [
+          "Funções › Função Logarítmica"
+         ],
+         "id": "1A-09-1",
+         "ordem": 29
+        },
+        {
+         "nome": "Equações Logarítmicas",
+         "atlas": [
+          "Equações › Equações Logarítmicas"
+         ],
+         "id": "1A-09-2",
+         "ordem": 30
+        },
+        {
+         "nome": "Inequações Logarítmicas",
+         "atlas": [
+          "Inequações › Inequações Logarítmicas"
+         ],
+         "id": "1A-09-3",
+         "ordem": 31
+        }
+       ],
+       "id": "1A-09",
+       "livro": "Volume 3"
+      }
+     ]
+    },
+    {
+     "id": "B",
+     "nome": "Frente B",
+     "itens": [
+      {
+       "cap": 1,
+       "nome": "Razões, proporções e grandezas",
+       "atlas": [
+        "Grandezas Proporcionais › Razões e Proporções › Proporção Direta",
+        "Grandezas Proporcionais › Razões e Proporções › Proporção Inversa",
+        "Grandezas Proporcionais › Razões e Proporções › Regra de Três Composta",
+        "Grandezas Proporcionais › Escalas",
+        "Grandezas Proporcionais › Divisão Proporcional"
+       ],
+       "subs": [
+        {
+         "nome": "Proporção Direta",
+         "atlas": [
+          "Grandezas Proporcionais › Razões e Proporções › Proporção Direta"
+         ],
+         "id": "1B-01-1",
+         "ordem": 1
+        },
+        {
+         "nome": "Proporção Inversa",
+         "atlas": [
+          "Grandezas Proporcionais › Razões e Proporções › Proporção Inversa"
+         ],
+         "id": "1B-01-2",
+         "ordem": 2
+        },
+        {
+         "nome": "Regra de Três Composta",
+         "atlas": [
+          "Grandezas Proporcionais › Razões e Proporções › Regra de Três Composta"
+         ],
+         "id": "1B-01-3",
+         "ordem": 3
+        },
+        {
+         "nome": "Escalas",
+         "atlas": [
+          "Grandezas Proporcionais › Escalas"
+         ],
+         "id": "1B-01-4",
+         "ordem": 4
+        },
+        {
+         "nome": "Divisão Proporcional",
+         "atlas": [
+          "Grandezas Proporcionais › Divisão Proporcional"
+         ],
+         "id": "1B-01-5",
+         "ordem": 5
+        }
+       ],
+       "id": "1B-01",
+       "livro": "Volume 1"
+      },
+      {
+       "cap": 2,
+       "nome": "Triângulos retângulos",
+       "atlas": [
+        "Geometria Plana › Triângulos › Relações Métricas no Triângulo Retângulo"
+       ],
+       "id": "1B-02",
+       "livro": "Volume 1",
+       "ordem": 6
+      },
+      {
+       "cap": 3,
+       "nome": "Relações trigonométricas nos triângulos",
+       "atlas": [
+        "Trigonometria › Razões Trigonométricas no Triângulo Retângulo",
+        "Trigonometria › Trigonometria em Triângulos Quaisquer"
+       ],
+       "subs": [
+        {
+         "nome": "Razões Trigonométricas no Triângulo Retângulo",
+         "atlas": [
+          "Trigonometria › Razões Trigonométricas no Triângulo Retângulo"
+         ],
+         "id": "1B-03-1",
+         "ordem": 7
+        },
+        {
+         "nome": "Trigonometria em Triângulos Quaisquer",
+         "atlas": [
+          "Trigonometria › Trigonometria em Triângulos Quaisquer"
+         ],
+         "id": "1B-03-2",
+         "ordem": 8
+        }
+       ],
+       "id": "1B-03",
+       "livro": "Volume 1"
+      },
+      {
+       "cap": 4,
+       "nome": "Quadriláteros notáveis",
+       "atlas": [
+        "Geometria Plana › Quadriláteros"
+       ],
+       "id": "1B-04",
+       "livro": "Volume 1",
+       "ordem": 9
+      },
+      {
+       "cap": 1,
+       "nome": "Circunferência e polígono",
+       "atlas": [
+        "Geometria Plana › Circunferência e Círculo",
+        "Geometria Plana › Polígonos"
+       ],
+       "subs": [
+        {
+         "nome": "Circunferência e Círculo",
+         "atlas": [
+          "Geometria Plana › Circunferência e Círculo"
+         ],
+         "id": "1B-05-1",
+         "ordem": 10
+        },
+        {
+         "nome": "Polígonos",
+         "atlas": [
+          "Geometria Plana › Polígonos"
+         ],
+         "id": "1B-05-2",
+         "ordem": 11
+        }
+       ],
+       "id": "1B-05",
+       "livro": "Volume 2"
+      },
+      {
+       "cap": 2,
+       "nome": "Área das principais figuras planas",
+       "atlas": [
+        "Geometria Plana › Área das Figuras Planas"
+       ],
+       "id": "1B-06",
+       "livro": "Volume 2",
+       "ordem": 12
+      },
+      {
+       "cap": 3,
+       "nome": "Transformações geométricas e ladrilhamento",
+       "atlas": [
+        "Geometria Plana › Transformações Geométricas"
+       ],
+       "id": "1B-07",
+       "livro": "Volume 2",
+       "ordem": 13
+      },
+      {
+       "cap": 1,
+       "nome": "Sequências e progressão aritmética",
+       "atlas": [
+        "Sequências › Padrões e Regularidades",
+        "Sequências › Sequências Numéricas e Recorrências",
+        "Sequências › Progressão Aritmética"
+       ],
+       "subs": [
+        {
+         "nome": "Padrões e Regularidades",
+         "atlas": [
+          "Sequências › Padrões e Regularidades"
+         ],
+         "id": "1B-08-1",
+         "ordem": 14
+        },
+        {
+         "nome": "Sequências Numéricas e Recorrências",
+         "atlas": [
+          "Sequências › Sequências Numéricas e Recorrências"
+         ],
+         "id": "1B-08-2",
+         "ordem": 15
+        },
+        {
+         "nome": "Progressão Aritmética",
+         "atlas": [
+          "Sequências › Progressão Aritmética"
+         ],
+         "id": "1B-08-3",
+         "ordem": 16
+        }
+       ],
+       "id": "1B-08",
+       "livro": "Volume 3"
+      },
+      {
+       "cap": 2,
+       "nome": "Progressão geométrica",
+       "atlas": [
+        "Sequências › Progressão Geométrica"
+       ],
+       "id": "1B-09",
+       "livro": "Volume 3",
+       "ordem": 17
+      },
+      {
+       "cap": 3,
+       "nome": "Matemática Financeira",
+       "atlas": [
+        "Matemática Financeira › Porcentagem",
+        "Matemática Financeira › Acréscimos e Descontos",
+        "Matemática Financeira › Juros Simples",
+        "Matemática Financeira › Juros Compostos"
+       ],
+       "subs": [
+        {
+         "nome": "Porcentagem",
+         "atlas": [
+          "Matemática Financeira › Porcentagem"
+         ],
+         "id": "1B-10-1",
+         "ordem": 18
+        },
+        {
+         "nome": "Acréscimos e Descontos",
+         "atlas": [
+          "Matemática Financeira › Acréscimos e Descontos"
+         ],
+         "id": "1B-10-2",
+         "ordem": 19
+        },
+        {
+         "nome": "Juros Simples",
+         "atlas": [
+          "Matemática Financeira › Juros Simples"
+         ],
+         "id": "1B-10-3",
+         "ordem": 20
+        },
+        {
+         "nome": "Juros Compostos",
+         "atlas": [
+          "Matemática Financeira › Juros Compostos"
+         ],
+         "id": "1B-10-4",
+         "ordem": 21
+        }
+       ],
+       "id": "1B-10",
+       "livro": "Volume 3"
+      }
+     ]
+    },
+    {
+     "id": "C",
+     "nome": "Frente C",
+     "itens": [
+      {
+       "cap": 1,
+       "nome": "Potenciação e radiciação",
+       "atlas": [
+        "Potenciação › Propriedades e Operações",
+        "Potenciação › Notação Científica",
+        "Radiciação › Propriedades e Operações",
+        "Radiciação › Racionalização de Denominadores"
+       ],
+       "subs": [
+        {
+         "nome": "Propriedades e Operações",
+         "atlas": [
+          "Potenciação › Propriedades e Operações"
+         ],
+         "id": "1C-01-1",
+         "ordem": 1
+        },
+        {
+         "nome": "Notação Científica",
+         "atlas": [
+          "Potenciação › Notação Científica"
+         ],
+         "id": "1C-01-2",
+         "ordem": 2
+        },
+        {
+         "nome": "Racionalização de Denominadores",
+         "atlas": [
+          "Radiciação › Racionalização de Denominadores"
+         ],
+         "id": "1C-01-3",
+         "ordem": 3
+        }
+       ],
+       "id": "1C-01",
+       "livro": "Volume 1"
+      },
+      {
+       "cap": 2,
+       "nome": "Produtos notáveis e fatoração",
+       "atlas": [
+        "Expressões Algébricas › Produtos Notáveis",
+        "Expressões Algébricas › Fatoração"
+       ],
+       "subs": [
+        {
+         "nome": "Produtos Notáveis",
+         "atlas": [
+          "Expressões Algébricas › Produtos Notáveis"
+         ],
+         "id": "1C-02-1",
+         "ordem": 4
+        },
+        {
+         "nome": "Fatoração",
+         "atlas": [
+          "Expressões Algébricas › Fatoração"
+         ],
+         "id": "1C-02-2",
+         "ordem": 5
+        }
+       ],
+       "id": "1C-02",
+       "livro": "Volume 1"
+      },
+      {
+       "cap": 1,
+       "nome": "Introdução à Estatística",
+       "atlas": [
+        "Estatística › Análise de Gráficos e Tabelas"
+       ],
+       "id": "1C-03",
+       "livro": "Volume 2",
+       "ordem": 6
+      },
+      {
+       "cap": 1,
+       "nome": "Estatística",
+       "atlas": [
+        "Estatística › Análise de Gráficos e Tabelas",
+        "Estatística › Medidas de Tendência Central",
+        "Estatística › Medidas de Dispersão"
+       ],
+       "subs": [
+        {
+         "nome": "Análise de Gráficos e Tabelas",
+         "atlas": [
+          "Estatística › Análise de Gráficos e Tabelas"
+         ],
+         "id": "1C-04-1",
+         "ordem": 7
+        },
+        {
+         "nome": "Medidas de Tendência Central",
+         "atlas": [
+          "Estatística › Medidas de Tendência Central"
+         ],
+         "id": "1C-04-2",
+         "ordem": 8
+        },
+        {
+         "nome": "Medidas de Dispersão",
+         "atlas": [
+          "Estatística › Medidas de Dispersão"
+         ],
+         "id": "1C-04-3",
+         "ordem": 9
+        }
+       ],
+       "id": "1C-04",
+       "livro": "Volume 3"
+      }
+     ]
+    },
+    {
+     "id": "D",
+     "nome": "Frente D",
+     "itens": [
+      {
+       "cap": 1,
+       "nome": "Conceitos fundamentais: retas e ângulos",
+       "atlas": [
+        "Geometria Plana › Fundamentos",
+        "Geometria Plana › Ângulos"
+       ],
+       "subs": [
+        {
+         "nome": "Fundamentos",
+         "atlas": [
+          "Geometria Plana › Fundamentos"
+         ],
+         "id": "1D-01-1",
+         "ordem": 1
+        },
+        {
+         "nome": "Ângulos",
+         "atlas": [
+          "Geometria Plana › Ângulos"
+         ],
+         "id": "1D-01-2",
+         "ordem": 2
+        }
+       ],
+       "id": "1D-01",
+       "livro": "Volume 1 a 3"
+      },
+      {
+       "cap": 2,
+       "nome": "Elementos fundamentais dos triângulos",
+       "atlas": [
+        "Geometria Plana › Triângulos › Definição e Classificação",
+        "Geometria Plana › Triângulos › Condição de Existência",
+        "Geometria Plana › Triângulos › Soma dos Ângulos Internos"
+       ],
+       "subs": [
+        {
+         "nome": "Definição e Classificação",
+         "atlas": [
+          "Geometria Plana › Triângulos › Definição e Classificação"
+         ],
+         "id": "1D-02-1",
+         "ordem": 3
+        },
+        {
+         "nome": "Condição de Existência",
+         "atlas": [
+          "Geometria Plana › Triângulos › Condição de Existência"
+         ],
+         "id": "1D-02-2",
+         "ordem": 4
+        },
+        {
+         "nome": "Soma dos Ângulos Internos",
+         "atlas": [
+          "Geometria Plana › Triângulos › Soma dos Ângulos Internos"
+         ],
+         "id": "1D-02-3",
+         "ordem": 5
+        }
+       ],
+       "id": "1D-02",
+       "livro": "Volume 1 a 3"
+      },
+      {
+       "cap": 3,
+       "nome": "Cevianas e pontos notáveis do triângulo",
+       "atlas": [
+        "Geometria Plana › Triângulos › Pontos Notáveis"
+       ],
+       "id": "1D-03",
+       "livro": "Volume 1 a 3",
+       "ordem": 6
+      },
+      {
+       "cap": 4,
+       "nome": "Potência de ponto",
+       "atlas": [
+        "Geometria Plana › Circunferência e Círculo"
+       ],
+       "id": "1D-04",
+       "livro": "Volume 1 a 3",
+       "ordem": 7
+      },
+      {
+       "cap": 5,
+       "nome": "Lógica",
+       "atlas": [
+        "Lógica › Problemas de Raciocínio Lógico",
+        "Lógica › Proposições e Conectivos"
+       ],
+       "subs": [
+        {
+         "nome": "Problemas de Raciocínio Lógico",
+         "atlas": [
+          "Lógica › Problemas de Raciocínio Lógico"
+         ],
+         "id": "1D-05-1",
+         "ordem": 8
+        },
+        {
+         "nome": "Proposições e Conectivos",
+         "atlas": [
+          "Lógica › Proposições e Conectivos"
+         ],
+         "id": "1D-05-2",
+         "ordem": 9
+        }
+       ],
+       "id": "1D-05",
+       "livro": "Volume 1 a 3"
+      }
+     ]
+    }
+   ]
+  },
+  "2": {
+   "livros": [
+    "Volume 4",
+    "Volume 5",
+    "Volume 6"
+   ],
+   "frentes": [
+    {
+     "id": "A",
+     "nome": "Frente A",
+     "itens": [
+      {
+       "cap": 1,
+       "nome": "Princípios de análise combinatória",
+       "atlas": [
+        "Análise Combinatória › Princípio Fundamental da Contagem",
+        "Análise Combinatória › Princípio Aditivo",
+        "Análise Combinatória › Fatorial de um Número Natural"
+       ],
+       "subs": [
+        {
+         "nome": "Princípio Fundamental da Contagem",
+         "atlas": [
+          "Análise Combinatória › Princípio Fundamental da Contagem"
+         ],
+         "id": "2A-01-1",
+         "ordem": 1
+        },
+        {
+         "nome": "Princípio Aditivo",
+         "atlas": [
+          "Análise Combinatória › Princípio Aditivo"
+         ],
+         "id": "2A-01-2",
+         "ordem": 2
+        },
+        {
+         "nome": "Fatorial de um Número Natural",
+         "atlas": [
+          "Análise Combinatória › Fatorial de um Número Natural"
+         ],
+         "id": "2A-01-3",
+         "ordem": 3
+        }
+       ],
+       "id": "2A-01",
+       "livro": "Volume 4"
+      },
+      {
+       "cap": 2,
+       "nome": "Formas de contagem",
+       "atlas": [
+        "Análise Combinatória › Arranjos Simples",
+        "Análise Combinatória › Permutações Simples",
+        "Análise Combinatória › Permutações com Repetição",
+        "Análise Combinatória › Permutação Circular",
+        "Análise Combinatória › Permutação Caótica",
+        "Análise Combinatória › Combinações Simples",
+        "Análise Combinatória › Combinações Completas",
+        "Análise Combinatória › Princípio das Gavetas"
+       ],
+       "subs": [
+        {
+         "nome": "Arranjos Simples",
+         "atlas": [
+          "Análise Combinatória › Arranjos Simples"
+         ],
+         "id": "2A-02-1",
+         "ordem": 4
+        },
+        {
+         "nome": "Permutações Simples",
+         "atlas": [
+          "Análise Combinatória › Permutações Simples"
+         ],
+         "id": "2A-02-2",
+         "ordem": 5
+        },
+        {
+         "nome": "Permutações com Repetição",
+         "atlas": [
+          "Análise Combinatória › Permutações com Repetição"
+         ],
+         "id": "2A-02-3",
+         "ordem": 6
+        },
+        {
+         "nome": "Permutação Circular",
+         "atlas": [
+          "Análise Combinatória › Permutação Circular"
+         ],
+         "id": "2A-02-4",
+         "ordem": 7
+        },
+        {
+         "nome": "Permutação Caótica",
+         "atlas": [
+          "Análise Combinatória › Permutação Caótica"
+         ],
+         "id": "2A-02-5",
+         "ordem": 8
+        },
+        {
+         "nome": "Combinações Simples",
+         "atlas": [
+          "Análise Combinatória › Combinações Simples"
+         ],
+         "id": "2A-02-6",
+         "ordem": 9
+        },
+        {
+         "nome": "Combinações Completas",
+         "atlas": [
+          "Análise Combinatória › Combinações Completas"
+         ],
+         "id": "2A-02-7",
+         "ordem": 10
+        },
+        {
+         "nome": "Princípio das Gavetas",
+         "atlas": [
+          "Análise Combinatória › Princípio das Gavetas"
+         ],
+         "id": "2A-02-8",
+         "ordem": 11
+        }
+       ],
+       "id": "2A-02",
+       "livro": "Volume 4"
+      },
+      {
+       "cap": 3,
+       "nome": "Binômio de Newton e triângulo de Pascal",
+       "atlas": [
+        "Binômio de Newton › Números Binomiais e Triângulo de Pascal",
+        "Binômio de Newton › Desenvolvimento e Termo Geral"
+       ],
+       "subs": [
+        {
+         "nome": "Números Binomiais e Triângulo de Pascal",
+         "atlas": [
+          "Binômio de Newton › Números Binomiais e Triângulo de Pascal"
+         ],
+         "id": "2A-03-1",
+         "ordem": 12
+        },
+        {
+         "nome": "Desenvolvimento e Termo Geral",
+         "atlas": [
+          "Binômio de Newton › Desenvolvimento e Termo Geral"
+         ],
+         "id": "2A-03-2",
+         "ordem": 13
+        }
+       ],
+       "id": "2A-03",
+       "livro": "Volume 4"
+      },
+      {
+       "cap": 1,
+       "nome": "Probabilidade",
+       "atlas": [
+        "Probabilidades › Eventos e Espaço Amostral",
+        "Probabilidades › Probabilidade de um Evento",
+        "Probabilidades › Evento Complementar",
+        "Probabilidades › União de Eventos",
+        "Probabilidades › Eventos Independentes",
+        "Probabilidades › Probabilidade Condicional"
+       ],
+       "subs": [
+        {
+         "nome": "Eventos e Espaço Amostral",
+         "atlas": [
+          "Probabilidades › Eventos e Espaço Amostral"
+         ],
+         "id": "2A-04-1",
+         "ordem": 14
+        },
+        {
+         "nome": "Probabilidade de um Evento",
+         "atlas": [
+          "Probabilidades › Probabilidade de um Evento"
+         ],
+         "id": "2A-04-2",
+         "ordem": 15
+        },
+        {
+         "nome": "Evento Complementar",
+         "atlas": [
+          "Probabilidades › Evento Complementar"
+         ],
+         "id": "2A-04-3",
+         "ordem": 16
+        },
+        {
+         "nome": "União de Eventos",
+         "atlas": [
+          "Probabilidades › União de Eventos"
+         ],
+         "id": "2A-04-4",
+         "ordem": 17
+        },
+        {
+         "nome": "Eventos Independentes",
+         "atlas": [
+          "Probabilidades › Eventos Independentes"
+         ],
+         "id": "2A-04-5",
+         "ordem": 18
+        },
+        {
+         "nome": "Probabilidade Condicional",
+         "atlas": [
+          "Probabilidades › Probabilidade Condicional"
+         ],
+         "id": "2A-04-6",
+         "ordem": 19
+        }
+       ],
+       "id": "2A-04",
+       "livro": "Volume 5"
+      },
+      {
+       "cap": 2,
+       "nome": "Conceitos elementares de Geometria Analítica",
+       "atlas": [
+        "Geometria Analítica › Plano Cartesiano",
+        "Geometria Analítica › Ponto › Distância entre Dois Pontos",
+        "Geometria Analítica › Ponto › Ponto Médio",
+        "Geometria Analítica › Ponto › Baricentro do Triângulo",
+        "Geometria Analítica › Ponto › Condição de Alinhamento",
+        "Geometria Analítica › Ponto › Área do Triângulo e de Polígonos"
+       ],
+       "subs": [
+        {
+         "nome": "Plano Cartesiano",
+         "atlas": [
+          "Geometria Analítica › Plano Cartesiano"
+         ],
+         "id": "2A-05-1",
+         "ordem": 20
+        },
+        {
+         "nome": "Distância entre Dois Pontos",
+         "atlas": [
+          "Geometria Analítica › Ponto › Distância entre Dois Pontos"
+         ],
+         "id": "2A-05-2",
+         "ordem": 21
+        },
+        {
+         "nome": "Ponto Médio",
+         "atlas": [
+          "Geometria Analítica › Ponto › Ponto Médio"
+         ],
+         "id": "2A-05-3",
+         "ordem": 22
+        },
+        {
+         "nome": "Baricentro do Triângulo",
+         "atlas": [
+          "Geometria Analítica › Ponto › Baricentro do Triângulo"
+         ],
+         "id": "2A-05-4",
+         "ordem": 23
+        },
+        {
+         "nome": "Condição de Alinhamento",
+         "atlas": [
+          "Geometria Analítica › Ponto › Condição de Alinhamento"
+         ],
+         "id": "2A-05-5",
+         "ordem": 24
+        },
+        {
+         "nome": "Área do Triângulo e de Polígonos",
+         "atlas": [
+          "Geometria Analítica › Ponto › Área do Triângulo e de Polígonos"
+         ],
+         "id": "2A-05-6",
+         "ordem": 25
+        }
+       ],
+       "id": "2A-05",
+       "livro": "Volume 5"
+      },
+      {
+       "cap": 3,
+       "nome": "A reta no plano cartesiano",
+       "atlas": [
+        "Geometria Analítica › Reta › Equação Geral",
+        "Geometria Analítica › Reta › Equação Reduzida e Coeficientes"
+       ],
+       "subs": [
+        {
+         "nome": "Equação Geral",
+         "atlas": [
+          "Geometria Analítica › Reta › Equação Geral"
+         ],
+         "id": "2A-06-1",
+         "ordem": 26
+        },
+        {
+         "nome": "Equação Reduzida e Coeficientes",
+         "atlas": [
+          "Geometria Analítica › Reta › Equação Reduzida e Coeficientes"
+         ],
+         "id": "2A-06-2",
+         "ordem": 27
+        }
+       ],
+       "id": "2A-06",
+       "livro": "Volume 5"
+      },
+      {
+       "cap": 1,
+       "nome": "Posição relativa entre retas e distância de ponto à reta",
+       "atlas": [
+        "Geometria Analítica › Reta › Posições Relativas",
+        "Geometria Analítica › Reta › Distância de Ponto a Reta",
+        "Geometria Analítica › Reta › Ângulo entre Retas"
+       ],
+       "subs": [
+        {
+         "nome": "Posições Relativas",
+         "atlas": [
+          "Geometria Analítica › Reta › Posições Relativas"
+         ],
+         "id": "2A-07-1",
+         "ordem": 28
+        },
+        {
+         "nome": "Distância de Ponto a Reta",
+         "atlas": [
+          "Geometria Analítica › Reta › Distância de Ponto a Reta"
+         ],
+         "id": "2A-07-2",
+         "ordem": 29
+        },
+        {
+         "nome": "Ângulo entre Retas",
+         "atlas": [
+          "Geometria Analítica › Reta › Ângulo entre Retas"
+         ],
+         "id": "2A-07-3",
+         "ordem": 30
+        }
+       ],
+       "id": "2A-07",
+       "livro": "Volume 6"
+      },
+      {
+       "cap": 2,
+       "nome": "A circunferência no plano cartesiano",
+       "atlas": [
+        "Geometria Analítica › Circunferência"
+       ],
+       "id": "2A-08",
+       "livro": "Volume 6",
+       "ordem": 31
+      }
+     ]
+    },
+    {
+     "id": "B",
+     "nome": "Frente B",
+     "itens": [
+      {
+       "cap": 1,
+       "nome": "A circunferência trigonométrica",
+       "atlas": [
+        "Trigonometria › Arcos e Ângulos",
+        "Trigonometria › Ciclo Trigonométrico"
+       ],
+       "subs": [
+        {
+         "nome": "Arcos e Ângulos",
+         "atlas": [
+          "Trigonometria › Arcos e Ângulos"
+         ],
+         "id": "2B-01-1",
+         "ordem": 1
+        },
+        {
+         "nome": "Ciclo Trigonométrico",
+         "atlas": [
+          "Trigonometria › Ciclo Trigonométrico"
+         ],
+         "id": "2B-01-2",
+         "ordem": 2
+        }
+       ],
+       "id": "2B-01",
+       "livro": "Volume 4"
+      },
+      {
+       "cap": 2,
+       "nome": "Soma e diferença de arcos",
+       "atlas": [
+        "Trigonometria › Soma de Arcos e Arco Duplo"
+       ],
+       "id": "2B-02",
+       "livro": "Volume 4",
+       "ordem": 3
+      },
+      {
+       "cap": 3,
+       "nome": "Equações e inequações trigonométricas",
+       "atlas": [
+        "Trigonometria › Equações Trigonométricas",
+        "Trigonometria › Inequações Trigonométricas"
+       ],
+       "subs": [
+        {
+         "nome": "Equações Trigonométricas",
+         "atlas": [
+          "Trigonometria › Equações Trigonométricas"
+         ],
+         "id": "2B-03-1",
+         "ordem": 4
+        },
+        {
+         "nome": "Inequações Trigonométricas",
+         "atlas": [
+          "Trigonometria › Inequações Trigonométricas"
+         ],
+         "id": "2B-03-2",
+         "ordem": 5
+        }
+       ],
+       "id": "2B-03",
+       "livro": "Volume 4"
+      },
+      {
+       "cap": 4,
+       "nome": "Funções trigonométricas",
+       "atlas": [
+        "Trigonometria › Funções Trigonométricas"
+       ],
+       "id": "2B-04",
+       "livro": "Volume 4",
+       "ordem": 6
+      },
+      {
+       "cap": 1,
+       "nome": "Conceitos elementares de Geometria Espacial",
+       "atlas": [
+        "Geometria Espacial › Retas e Planos"
+       ],
+       "id": "2B-05",
+       "livro": "Volume 5",
+       "ordem": 7
+      },
+      {
+       "cap": 2,
+       "nome": "Poliedros",
+       "atlas": [
+        "Geometria Espacial › Poliedros"
+       ],
+       "id": "2B-06",
+       "livro": "Volume 5",
+       "ordem": 8
+      },
+      {
+       "cap": 3,
+       "nome": "Prismas",
+       "atlas": [
+        "Geometria Espacial › Prismas"
+       ],
+       "id": "2B-07",
+       "livro": "Volume 5",
+       "ordem": 9
+      },
+      {
+       "cap": 1,
+       "nome": "Pirâmide",
+       "atlas": [
+        "Geometria Espacial › Pirâmides"
+       ],
+       "id": "2B-08",
+       "livro": "Volume 6",
+       "ordem": 10
+      },
+      {
+       "cap": 2,
+       "nome": "Cilindro e cone",
+       "atlas": [
+        "Geometria Espacial › Cilindros",
+        "Geometria Espacial › Cones"
+       ],
+       "subs": [
+        {
+         "nome": "Cilindros",
+         "atlas": [
+          "Geometria Espacial › Cilindros"
+         ],
+         "id": "2B-09-1",
+         "ordem": 11
+        },
+        {
+         "nome": "Cones",
+         "atlas": [
+          "Geometria Espacial › Cones"
+         ],
+         "id": "2B-09-2",
+         "ordem": 12
+        }
+       ],
+       "id": "2B-09",
+       "livro": "Volume 6"
+      },
+      {
+       "cap": 3,
+       "nome": "Esfera",
+       "atlas": [
+        "Geometria Espacial › Esfera"
+       ],
+       "id": "2B-10",
+       "livro": "Volume 6",
+       "ordem": 13
+      }
+     ]
+    },
+    {
+     "id": "C",
+     "nome": "Frente C",
+     "itens": [
+      {
+       "cap": 1,
+       "nome": "Matrizes",
+       "atlas": [
+        "Matrizes › Definição e Tipos de Matrizes",
+        "Matrizes › Operações com Matrizes",
+        "Matrizes › Matriz Inversa",
+        "Matrizes › Equações Matriciais"
+       ],
+       "subs": [
+        {
+         "nome": "Definição e Tipos de Matrizes",
+         "atlas": [
+          "Matrizes › Definição e Tipos de Matrizes"
+         ],
+         "id": "2C-01-1",
+         "ordem": 1
+        },
+        {
+         "nome": "Operações com Matrizes",
+         "atlas": [
+          "Matrizes › Operações com Matrizes"
+         ],
+         "id": "2C-01-2",
+         "ordem": 2
+        },
+        {
+         "nome": "Matriz Inversa",
+         "atlas": [
+          "Matrizes › Matriz Inversa"
+         ],
+         "id": "2C-01-3",
+         "ordem": 3
+        },
+        {
+         "nome": "Equações Matriciais",
+         "atlas": [
+          "Matrizes › Equações Matriciais"
+         ],
+         "id": "2C-01-4",
+         "ordem": 4
+        }
+       ],
+       "id": "2C-01",
+       "livro": "Volume 4"
+      },
+      {
+       "cap": 2,
+       "nome": "Determinantes",
+       "atlas": [
+        "Determinantes › Cálculo de Determinantes",
+        "Determinantes › Propriedades dos Determinantes",
+        "Determinantes › Menor Complementar e Teorema de Laplace"
+       ],
+       "subs": [
+        {
+         "nome": "Cálculo de Determinantes",
+         "atlas": [
+          "Determinantes › Cálculo de Determinantes"
+         ],
+         "id": "2C-02-1",
+         "ordem": 5
+        },
+        {
+         "nome": "Propriedades dos Determinantes",
+         "atlas": [
+          "Determinantes › Propriedades dos Determinantes"
+         ],
+         "id": "2C-02-2",
+         "ordem": 6
+        },
+        {
+         "nome": "Menor Complementar e Teorema de Laplace",
+         "atlas": [
+          "Determinantes › Menor Complementar e Teorema de Laplace"
+         ],
+         "id": "2C-02-3",
+         "ordem": 7
+        }
+       ],
+       "id": "2C-02",
+       "livro": "Volume 4"
+      },
+      {
+       "cap": 3,
+       "nome": "Sistemas lineares",
+       "atlas": [
+        "Sistemas Lineares › Equações Lineares",
+        "Sistemas Lineares › Resolução de Sistemas",
+        "Sistemas Lineares › Classificação e Discussão de Sistemas"
+       ],
+       "subs": [
+        {
+         "nome": "Equações Lineares",
+         "atlas": [
+          "Sistemas Lineares › Equações Lineares"
+         ],
+         "id": "2C-03-1",
+         "ordem": 8
+        },
+        {
+         "nome": "Resolução de Sistemas",
+         "atlas": [
+          "Sistemas Lineares › Resolução de Sistemas"
+         ],
+         "id": "2C-03-2",
+         "ordem": 9
+        },
+        {
+         "nome": "Classificação e Discussão de Sistemas",
+         "atlas": [
+          "Sistemas Lineares › Classificação e Discussão de Sistemas"
+         ],
+         "id": "2C-03-3",
+         "ordem": 10
+        }
+       ],
+       "id": "2C-03",
+       "livro": "Volume 4"
+      },
+      {
+       "cap": 1,
+       "nome": "Introdução aos números complexos",
+       "atlas": [
+        "Conjuntos Numéricos › Números Complexos › Forma Algébrica"
+       ],
+       "id": "2C-04",
+       "livro": "Volume 5",
+       "ordem": 11
+      },
+      {
+       "cap": 2,
+       "nome": "O plano de Argand–Gauss",
+       "atlas": [
+        "Conjuntos Numéricos › Números Complexos › Plano de Argand-Gauss"
+       ],
+       "id": "2C-05",
+       "livro": "Volume 5",
+       "ordem": 12
+      },
+      {
+       "cap": 1,
+       "nome": "Introdução aos polinômios",
+       "atlas": [
+        "Polinômios › Operações com Polinômios",
+        "Polinômios › Teorema do Resto",
+        "Polinômios › Valor Numérico"
+       ],
+       "subs": [
+        {
+         "nome": "Operações com Polinômios",
+         "atlas": [
+          "Polinômios › Operações com Polinômios"
+         ],
+         "id": "2C-06-1",
+         "ordem": 13
+        },
+        {
+         "nome": "Teorema do Resto",
+         "atlas": [
+          "Polinômios › Teorema do Resto"
+         ],
+         "id": "2C-06-2",
+         "ordem": 14
+        },
+        {
+         "nome": "Valor Numérico",
+         "atlas": [
+          "Polinômios › Valor Numérico"
+         ],
+         "id": "2C-06-3",
+         "ordem": 15
+        }
+       ],
+       "id": "2C-06",
+       "livro": "Volume 6"
+      },
+      {
+       "cap": 2,
+       "nome": "Equações polinomiais",
+       "atlas": [
+        "Equações Algébricas › Teorema Fundamental da Álgebra",
+        "Equações Algébricas › Relações de Girard",
+        "Equações Algébricas › Raízes Racionais e Complexas",
+        "Equações Algébricas › Equações de 3º Grau ou Maior"
+       ],
+       "subs": [
+        {
+         "nome": "Teorema Fundamental da Álgebra",
+         "atlas": [
+          "Equações Algébricas › Teorema Fundamental da Álgebra"
+         ],
+         "id": "2C-07-1",
+         "ordem": 16
+        },
+        {
+         "nome": "Relações de Girard",
+         "atlas": [
+          "Equações Algébricas › Relações de Girard"
+         ],
+         "id": "2C-07-2",
+         "ordem": 17
+        },
+        {
+         "nome": "Raízes Racionais e Complexas",
+         "atlas": [
+          "Equações Algébricas › Raízes Racionais e Complexas"
+         ],
+         "id": "2C-07-3",
+         "ordem": 18
+        },
+        {
+         "nome": "Equações de 3º Grau ou Maior",
+         "atlas": [
+          "Equações Algébricas › Equações de 3º Grau ou Maior"
+         ],
+         "id": "2C-07-4",
+         "ordem": 19
+        }
+       ],
+       "id": "2C-07",
+       "livro": "Volume 6"
+      }
+     ]
+    },
+    {
+     "id": "D",
+     "nome": "Frente D",
+     "itens": [
+      {
+       "cap": 1,
+       "nome": "Relações trigonométricas recíprocas",
+       "atlas": [
+        "Trigonometria › Funções Trigonométricas"
+       ],
+       "id": "2D-01",
+       "livro": "Volume 4 a 6",
+       "ordem": 1
+      },
+      {
+       "cap": 2,
+       "nome": "Funções trigonométricas inversas",
+       "atlas": [
+        "Trigonometria › Funções Trigonométricas Inversas"
+       ],
+       "id": "2D-02",
+       "livro": "Volume 4 a 6",
+       "ordem": 2
+      },
+      {
+       "cap": 3,
+       "nome": "Identidades trigonométricas",
+       "atlas": [
+        "Trigonometria › Identidades Trigonométricas"
+       ],
+       "id": "2D-03",
+       "livro": "Volume 4 a 6",
+       "ordem": 3
+      },
+      {
+       "cap": 4,
+       "nome": "Cônicas especiais",
+       "atlas": [
+        "Geometria Analítica › Cônicas › Elipse",
+        "Geometria Analítica › Cônicas › Parábola",
+        "Geometria Analítica › Cônicas › Hipérbole"
+       ],
+       "subs": [
+        {
+         "nome": "Elipse",
+         "atlas": [
+          "Geometria Analítica › Cônicas › Elipse"
+         ],
+         "id": "2D-04-1",
+         "ordem": 4
+        },
+        {
+         "nome": "Parábola",
+         "atlas": [
+          "Geometria Analítica › Cônicas › Parábola"
+         ],
+         "id": "2D-04-2",
+         "ordem": 5
+        },
+        {
+         "nome": "Hipérbole",
+         "atlas": [
+          "Geometria Analítica › Cônicas › Hipérbole"
+         ],
+         "id": "2D-04-3",
+         "ordem": 6
+        }
+       ],
+       "id": "2D-04",
+       "livro": "Volume 4 a 6"
+      },
+      {
+       "cap": 5,
+       "nome": "Inscrição e circunscrição de sólidos",
+       "atlas": [
+        "Geometria Espacial › Sólidos Inscritos e Circunscritos"
+       ],
+       "id": "2D-05",
+       "livro": "Volume 4 a 6",
+       "ordem": 7
+      },
+      {
+       "cap": 6,
+       "nome": "Algoritmos, fluxogramas e linguagem de programação",
+       "atlas": [],
+       "nao_cai": true,
+       "id": "2D-06",
+       "livro": "Volume 4 a 6",
+       "ordem": 8
+      }
+     ]
+    }
+   ]
+  },
+  "3": {
+   "livros": [
+    "Livro 1",
+    "Livro 2",
+    "Livro 3",
+    "Livro 4",
+    "Livro 5",
+    "Livro 6"
+   ],
+   "frentes": [
+    {
+     "id": "1",
+     "nome": "Frente 1",
+     "itens": [
+      {
+       "cap": 1,
+       "nome": "Equação e inequação do 1º grau",
+       "atlas": [
+        "Equações › Equações do 1º Grau",
+        "Inequações › Inequações do 1º Grau"
+       ],
+       "subs": [
+        {
+         "nome": "Equações do 1º Grau",
+         "atlas": [
+          "Equações › Equações do 1º Grau"
+         ],
+         "id": "31-01-1",
+         "ordem": 1
+        },
+        {
+         "nome": "Inequações do 1º Grau",
+         "atlas": [
+          "Inequações › Inequações do 1º Grau"
+         ],
+         "id": "31-01-2",
+         "ordem": 2
+        }
+       ],
+       "id": "31-01",
+       "livro": "Livro 1"
+      },
+      {
+       "cap": 2,
+       "nome": "Sistemas de equações do 1º grau e equação do 2º grau",
+       "atlas": [
+        "Equações › Sistemas de Equações",
+        "Equações › Equações do 2º Grau"
+       ],
+       "subs": [
+        {
+         "nome": "Sistemas de Equações",
+         "atlas": [
+          "Equações › Sistemas de Equações"
+         ],
+         "id": "31-02-1",
+         "ordem": 3
+        },
+        {
+         "nome": "Equações do 2º Grau",
+         "atlas": [
+          "Equações › Equações do 2º Grau"
+         ],
+         "id": "31-02-2",
+         "ordem": 4
+        }
+       ],
+       "id": "31-02",
+       "livro": "Livro 1"
+      },
+      {
+       "cap": 3,
+       "nome": "Introdução à teoria dos conjuntos",
+       "atlas": [
+        "Conjuntos › Definições, Pertinência e Inclusão"
+       ],
+       "id": "31-03",
+       "livro": "Livro 1",
+       "ordem": 5
+      },
+      {
+       "cap": 4,
+       "nome": "Diagrama de Venn-Euler e intervalos reais",
+       "atlas": [
+        "Conjuntos › Diagramas de Venn",
+        "Conjuntos Numéricos › Números Reais e Intervalos"
+       ],
+       "subs": [
+        {
+         "nome": "Diagramas de Venn",
+         "atlas": [
+          "Conjuntos › Diagramas de Venn"
+         ],
+         "id": "31-04-1",
+         "ordem": 6
+        },
+        {
+         "nome": "Números Reais e Intervalos",
+         "atlas": [
+          "Conjuntos Numéricos › Números Reais e Intervalos"
+         ],
+         "id": "31-04-2",
+         "ordem": 7
+        }
+       ],
+       "id": "31-04",
+       "livro": "Livro 1"
+      },
+      {
+       "cap": 5,
+       "nome": "Teoria dos conjuntos",
+       "atlas": [
+        "Conjuntos › Operações entre Conjuntos"
+       ],
+       "id": "31-05",
+       "livro": "Livro 1",
+       "ordem": 8
+      },
+      {
+       "cap": 6,
+       "nome": "Funções",
+       "atlas": [
+        "Funções › Definição e Representações",
+        "Funções › Gráficos de Funções",
+        "Funções › Classificação de Funções"
+       ],
+       "subs": [
+        {
+         "nome": "Definição e Representações",
+         "atlas": [
+          "Funções › Definição e Representações"
+         ],
+         "id": "31-06-1",
+         "ordem": 9
+        },
+        {
+         "nome": "Gráficos de Funções",
+         "atlas": [
+          "Funções › Gráficos de Funções"
+         ],
+         "id": "31-06-2",
+         "ordem": 10
+        },
+        {
+         "nome": "Classificação de Funções",
+         "atlas": [
+          "Funções › Classificação de Funções"
+         ],
+         "id": "31-06-3",
+         "ordem": 11
+        }
+       ],
+       "id": "31-06",
+       "livro": "Livro 2"
+      },
+      {
+       "cap": 7,
+       "nome": "Função polinomial do 1º grau",
+       "atlas": [
+        "Funções › Função Afim"
+       ],
+       "id": "31-07",
+       "livro": "Livro 2",
+       "ordem": 12
+      },
+      {
+       "cap": 8,
+       "nome": "Função polinomial do 2º grau",
+       "atlas": [
+        "Funções › Função Quadrática"
+       ],
+       "id": "31-08",
+       "livro": "Livro 2",
+       "ordem": 13
+      },
+      {
+       "cap": 9,
+       "nome": "Gráfico da função polinomial do 2º grau",
+       "atlas": [
+        "Funções › Função Quadrática",
+        "Funções › Gráficos de Funções"
+       ],
+       "subs": [
+        {
+         "nome": "Função Quadrática",
+         "atlas": [
+          "Funções › Função Quadrática"
+         ],
+         "id": "31-09-1",
+         "ordem": 14
+        },
+        {
+         "nome": "Gráficos de Funções",
+         "atlas": [
+          "Funções › Gráficos de Funções"
+         ],
+         "id": "31-09-2",
+         "ordem": 15
+        }
+       ],
+       "id": "31-09",
+       "livro": "Livro 2"
+      },
+      {
+       "cap": 10,
+       "nome": "Máximos e mínimos da função polinomial do 2º grau",
+       "atlas": [
+        "Funções › Função Quadrática"
+       ],
+       "id": "31-10",
+       "livro": "Livro 3",
+       "ordem": 16
+      },
+      {
+       "cap": 11,
+       "nome": "Função exponencial",
+       "atlas": [
+        "Funções › Função Exponencial"
+       ],
+       "id": "31-11",
+       "livro": "Livro 3",
+       "ordem": 17
+      },
+      {
+       "cap": 12,
+       "nome": "Equação e inequação exponencial",
+       "atlas": [
+        "Equações › Equações Exponenciais",
+        "Inequações › Inequações Exponenciais"
+       ],
+       "subs": [
+        {
+         "nome": "Equações Exponenciais",
+         "atlas": [
+          "Equações › Equações Exponenciais"
+         ],
+         "id": "31-12-1",
+         "ordem": 18
+        },
+        {
+         "nome": "Inequações Exponenciais",
+         "atlas": [
+          "Inequações › Inequações Exponenciais"
+         ],
+         "id": "31-12-2",
+         "ordem": 19
+        }
+       ],
+       "id": "31-12",
+       "livro": "Livro 3"
+      },
+      {
+       "cap": 13,
+       "nome": "Logaritmos",
+       "atlas": [
+        "Logaritmos › Definição e Propriedades",
+        "Logaritmos › Mudança de Base",
+        "Logaritmos › Logaritmos Decimais"
+       ],
+       "subs": [
+        {
+         "nome": "Definição e Propriedades",
+         "atlas": [
+          "Logaritmos › Definição e Propriedades"
+         ],
+         "id": "31-13-1",
+         "ordem": 20
+        },
+        {
+         "nome": "Mudança de Base",
+         "atlas": [
+          "Logaritmos › Mudança de Base"
+         ],
+         "id": "31-13-2",
+         "ordem": 21
+        },
+        {
+         "nome": "Logaritmos Decimais",
+         "atlas": [
+          "Logaritmos › Logaritmos Decimais"
+         ],
+         "id": "31-13-3",
+         "ordem": 22
+        }
+       ],
+       "id": "31-13",
+       "livro": "Livro 3"
+      },
+      {
+       "cap": 14,
+       "nome": "Função logarítmica",
+       "atlas": [
+        "Funções › Função Logarítmica"
+       ],
+       "id": "31-14",
+       "livro": "Livro 4",
+       "ordem": 23
+      },
+      {
+       "cap": 15,
+       "nome": "Equação e inequação logarítmica",
+       "atlas": [
+        "Equações › Equações Logarítmicas",
+        "Inequações › Inequações Logarítmicas"
+       ],
+       "subs": [
+        {
+         "nome": "Equações Logarítmicas",
+         "atlas": [
+          "Equações › Equações Logarítmicas"
+         ],
+         "id": "31-15-1",
+         "ordem": 24
+        },
+        {
+         "nome": "Inequações Logarítmicas",
+         "atlas": [
+          "Inequações › Inequações Logarítmicas"
+         ],
+         "id": "31-15-2",
+         "ordem": 25
+        }
+       ],
+       "id": "31-15",
+       "livro": "Livro 4"
+      },
+      {
+       "cap": 16,
+       "nome": "Módulo: função, equação e inequação",
+       "atlas": [
+        "Funções › Função Modular",
+        "Equações › Equações Modulares",
+        "Inequações › Inequações Modulares"
+       ],
+       "subs": [
+        {
+         "nome": "Função Modular",
+         "atlas": [
+          "Funções › Função Modular"
+         ],
+         "id": "31-16-1",
+         "ordem": 26
+        },
+        {
+         "nome": "Equações Modulares",
+         "atlas": [
+          "Equações › Equações Modulares"
+         ],
+         "id": "31-16-2",
+         "ordem": 27
+        },
+        {
+         "nome": "Inequações Modulares",
+         "atlas": [
+          "Inequações › Inequações Modulares"
+         ],
+         "id": "31-16-3",
+         "ordem": 28
+        }
+       ],
+       "id": "31-16",
+       "livro": "Livro 4"
+      },
+      {
+       "cap": 17,
+       "nome": "Princípios fundamentais da contagem",
+       "atlas": [
+        "Análise Combinatória › Princípio Fundamental da Contagem",
+        "Análise Combinatória › Princípio Aditivo",
+        "Análise Combinatória › Fatorial de um Número Natural"
+       ],
+       "subs": [
+        {
+         "nome": "Princípio Fundamental da Contagem",
+         "atlas": [
+          "Análise Combinatória › Princípio Fundamental da Contagem"
+         ],
+         "id": "31-17-1",
+         "ordem": 29
+        },
+        {
+         "nome": "Princípio Aditivo",
+         "atlas": [
+          "Análise Combinatória › Princípio Aditivo"
+         ],
+         "id": "31-17-2",
+         "ordem": 30
+        },
+        {
+         "nome": "Fatorial de um Número Natural",
+         "atlas": [
+          "Análise Combinatória › Fatorial de um Número Natural"
+         ],
+         "id": "31-17-3",
+         "ordem": 31
+        }
+       ],
+       "id": "31-17",
+       "livro": "Livro 4"
+      },
+      {
+       "cap": 18,
+       "nome": "Permutações simples e arranjos",
+       "atlas": [
+        "Análise Combinatória › Permutações Simples",
+        "Análise Combinatória › Arranjos Simples"
+       ],
+       "subs": [
+        {
+         "nome": "Permutações Simples",
+         "atlas": [
+          "Análise Combinatória › Permutações Simples"
+         ],
+         "id": "31-18-1",
+         "ordem": 32
+        },
+        {
+         "nome": "Arranjos Simples",
+         "atlas": [
+          "Análise Combinatória › Arranjos Simples"
+         ],
+         "id": "31-18-2",
+         "ordem": 33
+        }
+       ],
+       "id": "31-18",
+       "livro": "Livro 5"
+      },
+      {
+       "cap": 19,
+       "nome": "Números binomiais e triângulo de Pascal",
+       "atlas": [
+        "Binômio de Newton › Números Binomiais e Triângulo de Pascal"
+       ],
+       "id": "31-19",
+       "livro": "Livro 5",
+       "ordem": 34
+      },
+      {
+       "cap": 20,
+       "nome": "Binômio de Newton",
+       "atlas": [
+        "Binômio de Newton › Desenvolvimento e Termo Geral"
+       ],
+       "id": "31-20",
+       "livro": "Livro 5",
+       "ordem": 35
+      },
+      {
+       "cap": 21,
+       "nome": "Conceitos básicos de probabilidade",
+       "atlas": [
+        "Probabilidades › Eventos e Espaço Amostral",
+        "Probabilidades › Probabilidade de um Evento"
+       ],
+       "subs": [
+        {
+         "nome": "Eventos e Espaço Amostral",
+         "atlas": [
+          "Probabilidades › Eventos e Espaço Amostral"
+         ],
+         "id": "31-21-1",
+         "ordem": 36
+        },
+        {
+         "nome": "Probabilidade de um Evento",
+         "atlas": [
+          "Probabilidades › Probabilidade de um Evento"
+         ],
+         "id": "31-21-2",
+         "ordem": 37
+        }
+       ],
+       "id": "31-21",
+       "livro": "Livro 6"
+      },
+      {
+       "cap": 22,
+       "nome": "Probabilidade da interseção, da união e do evento complementar",
+       "atlas": [
+        "Probabilidades › Evento Complementar",
+        "Probabilidades › União de Eventos",
+        "Probabilidades › Eventos Independentes"
+       ],
+       "subs": [
+        {
+         "nome": "Evento Complementar",
+         "atlas": [
+          "Probabilidades › Evento Complementar"
+         ],
+         "id": "31-22-1",
+         "ordem": 38
+        },
+        {
+         "nome": "União de Eventos",
+         "atlas": [
+          "Probabilidades › União de Eventos"
+         ],
+         "id": "31-22-2",
+         "ordem": 39
+        },
+        {
+         "nome": "Eventos Independentes",
+         "atlas": [
+          "Probabilidades › Eventos Independentes"
+         ],
+         "id": "31-22-3",
+         "ordem": 40
+        }
+       ],
+       "id": "31-22",
+       "livro": "Livro 6"
+      },
+      {
+       "cap": 23,
+       "nome": "Probabilidade condicional e experimentos sucessivos",
+       "atlas": [
+        "Probabilidades › Probabilidade Condicional",
+        "Probabilidades › Eventos Independentes"
+       ],
+       "subs": [
+        {
+         "nome": "Probabilidade Condicional",
+         "atlas": [
+          "Probabilidades › Probabilidade Condicional"
+         ],
+         "id": "31-23-1",
+         "ordem": 41
+        },
+        {
+         "nome": "Eventos Independentes",
+         "atlas": [
+          "Probabilidades › Eventos Independentes"
+         ],
+         "id": "31-23-2",
+         "ordem": 42
+        }
+       ],
+       "id": "31-23",
+       "livro": "Livro 6"
+      }
+     ]
+    },
+    {
+     "id": "2",
+     "nome": "Frente 2",
+     "itens": [
+      {
+       "cap": 1,
+       "nome": "Operações com números naturais e inteiros",
+       "atlas": [
+        "Aritmética › Operações",
+        "Conjuntos Numéricos › Números Naturais",
+        "Conjuntos Numéricos › Números Inteiros"
+       ],
+       "subs": [
+        {
+         "nome": "Operações",
+         "atlas": [
+          "Aritmética › Operações"
+         ],
+         "id": "32-01-1",
+         "ordem": 1
+        },
+        {
+         "nome": "Números Naturais",
+         "atlas": [
+          "Conjuntos Numéricos › Números Naturais"
+         ],
+         "id": "32-01-2",
+         "ordem": 2
+        },
+        {
+         "nome": "Números Inteiros",
+         "atlas": [
+          "Conjuntos Numéricos › Números Inteiros"
+         ],
+         "id": "32-01-3",
+         "ordem": 3
+        }
+       ],
+       "id": "32-01",
+       "livro": "Livro 1"
+      },
+      {
+       "cap": 2,
+       "nome": "Operações com números racionais",
+       "atlas": [
+        "Aritmética › Frações",
+        "Conjuntos Numéricos › Números Racionais"
+       ],
+       "subs": [
+        {
+         "nome": "Frações",
+         "atlas": [
+          "Aritmética › Frações"
+         ],
+         "id": "32-02-1",
+         "ordem": 4
+        },
+        {
+         "nome": "Números Racionais",
+         "atlas": [
+          "Conjuntos Numéricos › Números Racionais"
+         ],
+         "id": "32-02-2",
+         "ordem": 5
+        }
+       ],
+       "id": "32-02",
+       "livro": "Livro 1"
+      },
+      {
+       "cap": 3,
+       "nome": "Potenciação",
+       "atlas": [
+        "Potenciação › Propriedades e Operações"
+       ],
+       "id": "32-03",
+       "livro": "Livro 1",
+       "ordem": 6
+      },
+      {
+       "cap": 4,
+       "nome": "Radiciação",
+       "atlas": [
+        "Radiciação › Propriedades e Operações",
+        "Radiciação › Racionalização de Denominadores"
+       ],
+       "subs": [
+        {
+         "nome": "Propriedades e Operações",
+         "atlas": [
+          "Radiciação › Propriedades e Operações"
+         ],
+         "id": "32-04-1",
+         "ordem": 7
+        },
+        {
+         "nome": "Racionalização de Denominadores",
+         "atlas": [
+          "Radiciação › Racionalização de Denominadores"
+         ],
+         "id": "32-04-2",
+         "ordem": 8
+        }
+       ],
+       "id": "32-04",
+       "livro": "Livro 1"
+      },
+      {
+       "cap": 5,
+       "nome": "Divisores e múltiplos de um número",
+       "atlas": [
+        "Aritmética › Divisibilidade",
+        "Aritmética › Números Primos e Compostos",
+        "Aritmética › Mínimo Múltiplo Comum (MMC)",
+        "Aritmética › Máximo Divisor Comum (MDC)"
+       ],
+       "subs": [
+        {
+         "nome": "Divisibilidade",
+         "atlas": [
+          "Aritmética › Divisibilidade"
+         ],
+         "id": "32-05-1",
+         "ordem": 9
+        },
+        {
+         "nome": "Números Primos e Compostos",
+         "atlas": [
+          "Aritmética › Números Primos e Compostos"
+         ],
+         "id": "32-05-2",
+         "ordem": 10
+        },
+        {
+         "nome": "Mínimo Múltiplo Comum (MMC)",
+         "atlas": [
+          "Aritmética › Mínimo Múltiplo Comum (MMC)"
+         ],
+         "id": "32-05-3",
+         "ordem": 11
+        },
+        {
+         "nome": "Máximo Divisor Comum (MDC)",
+         "atlas": [
+          "Aritmética › Máximo Divisor Comum (MDC)"
+         ],
+         "id": "32-05-4",
+         "ordem": 12
+        }
+       ],
+       "id": "32-05",
+       "livro": "Livro 2"
+      },
+      {
+       "cap": 6,
+       "nome": "Fatoração e produtos notáveis",
+       "atlas": [
+        "Expressões Algébricas › Produtos Notáveis",
+        "Expressões Algébricas › Fatoração"
+       ],
+       "subs": [
+        {
+         "nome": "Produtos Notáveis",
+         "atlas": [
+          "Expressões Algébricas › Produtos Notáveis"
+         ],
+         "id": "32-06-1",
+         "ordem": 13
+        },
+        {
+         "nome": "Fatoração",
+         "atlas": [
+          "Expressões Algébricas › Fatoração"
+         ],
+         "id": "32-06-2",
+         "ordem": 14
+        }
+       ],
+       "id": "32-06",
+       "livro": "Livro 2"
+      },
+      {
+       "cap": 7,
+       "nome": "Problemas envolvendo equações do 1º e 2º graus",
+       "atlas": [
+        "Equações › Equações do 1º Grau",
+        "Equações › Equações do 2º Grau"
+       ],
+       "subs": [
+        {
+         "nome": "Equações do 1º Grau",
+         "atlas": [
+          "Equações › Equações do 1º Grau"
+         ],
+         "id": "32-07-1",
+         "ordem": 15
+        },
+        {
+         "nome": "Equações do 2º Grau",
+         "atlas": [
+          "Equações › Equações do 2º Grau"
+         ],
+         "id": "32-07-2",
+         "ordem": 16
+        }
+       ],
+       "id": "32-07",
+       "livro": "Livro 2"
+      },
+      {
+       "cap": 8,
+       "nome": "Razões, proporções e regra de três",
+       "atlas": [
+        "Grandezas Proporcionais › Razões e Proporções › Proporção Direta",
+        "Grandezas Proporcionais › Razões e Proporções › Proporção Inversa",
+        "Grandezas Proporcionais › Razões e Proporções › Regra de Três Composta"
+       ],
+       "subs": [
+        {
+         "nome": "Proporção Direta",
+         "atlas": [
+          "Grandezas Proporcionais › Razões e Proporções › Proporção Direta"
+         ],
+         "id": "32-08-1",
+         "ordem": 17
+        },
+        {
+         "nome": "Proporção Inversa",
+         "atlas": [
+          "Grandezas Proporcionais › Razões e Proporções › Proporção Inversa"
+         ],
+         "id": "32-08-2",
+         "ordem": 18
+        },
+        {
+         "nome": "Regra de Três Composta",
+         "atlas": [
+          "Grandezas Proporcionais › Razões e Proporções › Regra de Três Composta"
+         ],
+         "id": "32-08-3",
+         "ordem": 19
+        }
+       ],
+       "id": "32-08",
+       "livro": "Livro 3"
+      },
+      {
+       "cap": 9,
+       "nome": "Porcentagem",
+       "atlas": [
+        "Matemática Financeira › Porcentagem",
+        "Matemática Financeira › Acréscimos e Descontos"
+       ],
+       "subs": [
+        {
+         "nome": "Porcentagem",
+         "atlas": [
+          "Matemática Financeira › Porcentagem"
+         ],
+         "id": "32-09-1",
+         "ordem": 20
+        },
+        {
+         "nome": "Acréscimos e Descontos",
+         "atlas": [
+          "Matemática Financeira › Acréscimos e Descontos"
+         ],
+         "id": "32-09-2",
+         "ordem": 21
+        }
+       ],
+       "id": "32-09",
+       "livro": "Livro 3"
+      },
+      {
+       "cap": 10,
+       "nome": "Juros simples e compostos",
+       "atlas": [
+        "Matemática Financeira › Juros Simples",
+        "Matemática Financeira › Juros Compostos"
+       ],
+       "subs": [
+        {
+         "nome": "Juros Simples",
+         "atlas": [
+          "Matemática Financeira › Juros Simples"
+         ],
+         "id": "32-10-1",
+         "ordem": 22
+        },
+        {
+         "nome": "Juros Compostos",
+         "atlas": [
+          "Matemática Financeira › Juros Compostos"
+         ],
+         "id": "32-10-2",
+         "ordem": 23
+        }
+       ],
+       "id": "32-10",
+       "livro": "Livro 3"
+      },
+      {
+       "cap": 11,
+       "nome": "Matemática Financeira",
+       "atlas": [
+        "Matemática Financeira › Porcentagem",
+        "Matemática Financeira › Acréscimos e Descontos",
+        "Matemática Financeira › Juros Simples",
+        "Matemática Financeira › Juros Compostos"
+       ],
+       "subs": [
+        {
+         "nome": "Porcentagem",
+         "atlas": [
+          "Matemática Financeira › Porcentagem"
+         ],
+         "id": "32-11-1",
+         "ordem": 24
+        },
+        {
+         "nome": "Acréscimos e Descontos",
+         "atlas": [
+          "Matemática Financeira › Acréscimos e Descontos"
+         ],
+         "id": "32-11-2",
+         "ordem": 25
+        },
+        {
+         "nome": "Juros Simples",
+         "atlas": [
+          "Matemática Financeira › Juros Simples"
+         ],
+         "id": "32-11-3",
+         "ordem": 26
+        },
+        {
+         "nome": "Juros Compostos",
+         "atlas": [
+          "Matemática Financeira › Juros Compostos"
+         ],
+         "id": "32-11-4",
+         "ordem": 27
+        }
+       ],
+       "id": "32-11",
+       "livro": "Livro 3"
+      },
+      {
+       "cap": 12,
+       "nome": "Sequências numéricas e progressão aritmética",
+       "atlas": [
+        "Sequências › Padrões e Regularidades",
+        "Sequências › Sequências Numéricas e Recorrências",
+        "Sequências › Progressão Aritmética"
+       ],
+       "subs": [
+        {
+         "nome": "Padrões e Regularidades",
+         "atlas": [
+          "Sequências › Padrões e Regularidades"
+         ],
+         "id": "32-12-1",
+         "ordem": 28
+        },
+        {
+         "nome": "Sequências Numéricas e Recorrências",
+         "atlas": [
+          "Sequências › Sequências Numéricas e Recorrências"
+         ],
+         "id": "32-12-2",
+         "ordem": 29
+        },
+        {
+         "nome": "Progressão Aritmética",
+         "atlas": [
+          "Sequências › Progressão Aritmética"
+         ],
+         "id": "32-12-3",
+         "ordem": 30
+        }
+       ],
+       "id": "32-12",
+       "livro": "Livro 4"
+      },
+      {
+       "cap": 13,
+       "nome": "Progressão geométrica",
+       "atlas": [
+        "Sequências › Progressão Geométrica"
+       ],
+       "id": "32-13",
+       "livro": "Livro 4",
+       "ordem": 31
+      },
+      {
+       "cap": 14,
+       "nome": "Matrizes e determinantes",
+       "atlas": [
+        "Matrizes › Definição e Tipos de Matrizes",
+        "Matrizes › Operações com Matrizes",
+        "Matrizes › Matriz Inversa",
+        "Matrizes › Equações Matriciais",
+        "Determinantes › Cálculo de Determinantes",
+        "Determinantes › Propriedades dos Determinantes",
+        "Determinantes › Menor Complementar e Teorema de Laplace"
+       ],
+       "subs": [
+        {
+         "nome": "Definição e Tipos de Matrizes",
+         "atlas": [
+          "Matrizes › Definição e Tipos de Matrizes"
+         ],
+         "id": "32-14-1",
+         "ordem": 32
+        },
+        {
+         "nome": "Operações com Matrizes",
+         "atlas": [
+          "Matrizes › Operações com Matrizes"
+         ],
+         "id": "32-14-2",
+         "ordem": 33
+        },
+        {
+         "nome": "Matriz Inversa",
+         "atlas": [
+          "Matrizes › Matriz Inversa"
+         ],
+         "id": "32-14-3",
+         "ordem": 34
+        },
+        {
+         "nome": "Equações Matriciais",
+         "atlas": [
+          "Matrizes › Equações Matriciais"
+         ],
+         "id": "32-14-4",
+         "ordem": 35
+        },
+        {
+         "nome": "Cálculo de Determinantes",
+         "atlas": [
+          "Determinantes › Cálculo de Determinantes"
+         ],
+         "id": "32-14-5",
+         "ordem": 36
+        },
+        {
+         "nome": "Propriedades dos Determinantes",
+         "atlas": [
+          "Determinantes › Propriedades dos Determinantes"
+         ],
+         "id": "32-14-6",
+         "ordem": 37
+        },
+        {
+         "nome": "Menor Complementar e Teorema de Laplace",
+         "atlas": [
+          "Determinantes › Menor Complementar e Teorema de Laplace"
+         ],
+         "id": "32-14-7",
+         "ordem": 38
+        }
+       ],
+       "id": "32-14",
+       "livro": "Livro 4"
+      },
+      {
+       "cap": 15,
+       "nome": "Sistemas lineares",
+       "atlas": [
+        "Sistemas Lineares › Equações Lineares",
+        "Sistemas Lineares › Resolução de Sistemas",
+        "Sistemas Lineares › Classificação e Discussão de Sistemas"
+       ],
+       "subs": [
+        {
+         "nome": "Equações Lineares",
+         "atlas": [
+          "Sistemas Lineares › Equações Lineares"
+         ],
+         "id": "32-15-1",
+         "ordem": 39
+        },
+        {
+         "nome": "Resolução de Sistemas",
+         "atlas": [
+          "Sistemas Lineares › Resolução de Sistemas"
+         ],
+         "id": "32-15-2",
+         "ordem": 40
+        },
+        {
+         "nome": "Classificação e Discussão de Sistemas",
+         "atlas": [
+          "Sistemas Lineares › Classificação e Discussão de Sistemas"
+         ],
+         "id": "32-15-3",
+         "ordem": 41
+        }
+       ],
+       "id": "32-15",
+       "livro": "Livro 5"
+      },
+      {
+       "cap": 16,
+       "nome": "Polinômios",
+       "atlas": [
+        "Polinômios › Operações com Polinômios",
+        "Polinômios › Teorema do Resto",
+        "Polinômios › Valor Numérico"
+       ],
+       "subs": [
+        {
+         "nome": "Operações com Polinômios",
+         "atlas": [
+          "Polinômios › Operações com Polinômios"
+         ],
+         "id": "32-16-1",
+         "ordem": 42
+        },
+        {
+         "nome": "Teorema do Resto",
+         "atlas": [
+          "Polinômios › Teorema do Resto"
+         ],
+         "id": "32-16-2",
+         "ordem": 43
+        },
+        {
+         "nome": "Valor Numérico",
+         "atlas": [
+          "Polinômios › Valor Numérico"
+         ],
+         "id": "32-16-3",
+         "ordem": 44
+        }
+       ],
+       "id": "32-16",
+       "livro": "Livro 5"
+      },
+      {
+       "cap": 17,
+       "nome": "Equações polinomiais",
+       "atlas": [
+        "Equações Algébricas › Teorema Fundamental da Álgebra",
+        "Equações Algébricas › Relações de Girard",
+        "Equações Algébricas › Raízes Racionais e Complexas",
+        "Equações Algébricas › Equações de 3º Grau ou Maior"
+       ],
+       "subs": [
+        {
+         "nome": "Teorema Fundamental da Álgebra",
+         "atlas": [
+          "Equações Algébricas › Teorema Fundamental da Álgebra"
+         ],
+         "id": "32-17-1",
+         "ordem": 45
+        },
+        {
+         "nome": "Relações de Girard",
+         "atlas": [
+          "Equações Algébricas › Relações de Girard"
+         ],
+         "id": "32-17-2",
+         "ordem": 46
+        },
+        {
+         "nome": "Raízes Racionais e Complexas",
+         "atlas": [
+          "Equações Algébricas › Raízes Racionais e Complexas"
+         ],
+         "id": "32-17-3",
+         "ordem": 47
+        },
+        {
+         "nome": "Equações de 3º Grau ou Maior",
+         "atlas": [
+          "Equações Algébricas › Equações de 3º Grau ou Maior"
+         ],
+         "id": "32-17-4",
+         "ordem": 48
+        }
+       ],
+       "id": "32-17",
+       "livro": "Livro 5"
+      },
+      {
+       "cap": 18,
+       "nome": "Noções de Estatística",
+       "atlas": [
+        "Estatística › Análise de Gráficos e Tabelas"
+       ],
+       "id": "32-18",
+       "livro": "Livro 6",
+       "ordem": 49
+      },
+      {
+       "cap": 19,
+       "nome": "Medidas de tendência central",
+       "atlas": [
+        "Estatística › Medidas de Tendência Central › Média Aritmética Simples",
+        "Estatística › Medidas de Tendência Central › Média Aritmética Ponderada",
+        "Estatística › Medidas de Tendência Central › Média Geométrica",
+        "Estatística › Medidas de Tendência Central › Média Harmônica",
+        "Estatística › Medidas de Tendência Central › Mediana",
+        "Estatística › Medidas de Tendência Central › Moda"
+       ],
+       "subs": [
+        {
+         "nome": "Média Aritmética Simples",
+         "atlas": [
+          "Estatística › Medidas de Tendência Central › Média Aritmética Simples"
+         ],
+         "id": "32-19-1",
+         "ordem": 50
+        },
+        {
+         "nome": "Média Aritmética Ponderada",
+         "atlas": [
+          "Estatística › Medidas de Tendência Central › Média Aritmética Ponderada"
+         ],
+         "id": "32-19-2",
+         "ordem": 51
+        },
+        {
+         "nome": "Média Geométrica",
+         "atlas": [
+          "Estatística › Medidas de Tendência Central › Média Geométrica"
+         ],
+         "id": "32-19-3",
+         "ordem": 52
+        },
+        {
+         "nome": "Média Harmônica",
+         "atlas": [
+          "Estatística › Medidas de Tendência Central › Média Harmônica"
+         ],
+         "id": "32-19-4",
+         "ordem": 53
+        },
+        {
+         "nome": "Mediana",
+         "atlas": [
+          "Estatística › Medidas de Tendência Central › Mediana"
+         ],
+         "id": "32-19-5",
+         "ordem": 54
+        },
+        {
+         "nome": "Moda",
+         "atlas": [
+          "Estatística › Medidas de Tendência Central › Moda"
+         ],
+         "id": "32-19-6",
+         "ordem": 55
+        }
+       ],
+       "id": "32-19",
+       "livro": "Livro 6"
+      },
+      {
+       "cap": 20,
+       "nome": "Medidas de dispersão",
+       "atlas": [
+        "Estatística › Medidas de Dispersão"
+       ],
+       "id": "32-20",
+       "livro": "Livro 6",
+       "ordem": 56
+      }
+     ]
+    },
+    {
+     "id": "3",
+     "nome": "Frente 3",
+     "itens": [
+      {
+       "cap": 1,
+       "nome": "Ferramentas básicas de Geometria",
+       "atlas": [
+        "Geometria Plana › Fundamentos"
+       ],
+       "id": "33-01",
+       "livro": "Livro 1",
+       "ordem": 1
+      },
+      {
+       "cap": 2,
+       "nome": "Teorema de Pitágoras",
+       "atlas": [
+        "Geometria Plana › Triângulos › Relações Métricas no Triângulo Retângulo"
+       ],
+       "id": "33-02",
+       "livro": "Livro 1",
+       "ordem": 2
+      },
+      {
+       "cap": 3,
+       "nome": "Pontos notáveis do triângulo",
+       "atlas": [
+        "Geometria Plana › Triângulos › Pontos Notáveis"
+       ],
+       "id": "33-03",
+       "livro": "Livro 1",
+       "ordem": 3
+      },
+      {
+       "cap": 4,
+       "nome": "Relações métricas em polígonos",
+       "atlas": [
+        "Geometria Plana › Polígonos"
+       ],
+       "id": "33-04",
+       "livro": "Livro 1",
+       "ordem": 4
+      },
+      {
+       "cap": 5,
+       "nome": "Quadriláteros notáveis e suas áreas",
+       "atlas": [
+        "Geometria Plana › Quadriláteros",
+        "Geometria Plana › Área das Figuras Planas"
+       ],
+       "subs": [
+        {
+         "nome": "Quadriláteros",
+         "atlas": [
+          "Geometria Plana › Quadriláteros"
+         ],
+         "id": "33-05-1",
+         "ordem": 5
+        },
+        {
+         "nome": "Área das Figuras Planas",
+         "atlas": [
+          "Geometria Plana › Área das Figuras Planas"
+         ],
+         "id": "33-05-2",
+         "ordem": 6
+        }
+       ],
+       "id": "33-05",
+       "livro": "Livro 1"
+      },
+      {
+       "cap": 6,
+       "nome": "Áreas de triângulos",
+       "atlas": [
+        "Geometria Plana › Área das Figuras Planas"
+       ],
+       "id": "33-06",
+       "livro": "Livro 2",
+       "ordem": 7
+      },
+      {
+       "cap": 7,
+       "nome": "Áreas de polígonos regulares",
+       "atlas": [
+        "Geometria Plana › Área das Figuras Planas",
+        "Geometria Plana › Polígonos"
+       ],
+       "subs": [
+        {
+         "nome": "Área das Figuras Planas",
+         "atlas": [
+          "Geometria Plana › Área das Figuras Planas"
+         ],
+         "id": "33-07-1",
+         "ordem": 8
+        },
+        {
+         "nome": "Polígonos",
+         "atlas": [
+          "Geometria Plana › Polígonos"
+         ],
+         "id": "33-07-2",
+         "ordem": 9
+        }
+       ],
+       "id": "33-07",
+       "livro": "Livro 2"
+      },
+      {
+       "cap": 8,
+       "nome": "Área do círculo e de suas partes",
+       "atlas": [
+        "Geometria Plana › Área das Figuras Planas",
+        "Geometria Plana › Circunferência e Círculo"
+       ],
+       "subs": [
+        {
+         "nome": "Área das Figuras Planas",
+         "atlas": [
+          "Geometria Plana › Área das Figuras Planas"
+         ],
+         "id": "33-08-1",
+         "ordem": 10
+        },
+        {
+         "nome": "Circunferência e Círculo",
+         "atlas": [
+          "Geometria Plana › Circunferência e Círculo"
+         ],
+         "id": "33-08-2",
+         "ordem": 11
+        }
+       ],
+       "id": "33-08",
+       "livro": "Livro 2"
+      },
+      {
+       "cap": 9,
+       "nome": "Conceitos básicos de Geometria Analítica",
+       "atlas": [
+        "Geometria Analítica › Plano Cartesiano",
+        "Geometria Analítica › Ponto › Distância entre Dois Pontos",
+        "Geometria Analítica › Ponto › Ponto Médio",
+        "Geometria Analítica › Ponto › Baricentro do Triângulo",
+        "Geometria Analítica › Ponto › Condição de Alinhamento",
+        "Geometria Analítica › Ponto › Área do Triângulo e de Polígonos"
+       ],
+       "subs": [
+        {
+         "nome": "Plano Cartesiano",
+         "atlas": [
+          "Geometria Analítica › Plano Cartesiano"
+         ],
+         "id": "33-09-1",
+         "ordem": 12
+        },
+        {
+         "nome": "Distância entre Dois Pontos",
+         "atlas": [
+          "Geometria Analítica › Ponto › Distância entre Dois Pontos"
+         ],
+         "id": "33-09-2",
+         "ordem": 13
+        },
+        {
+         "nome": "Ponto Médio",
+         "atlas": [
+          "Geometria Analítica › Ponto › Ponto Médio"
+         ],
+         "id": "33-09-3",
+         "ordem": 14
+        },
+        {
+         "nome": "Baricentro do Triângulo",
+         "atlas": [
+          "Geometria Analítica › Ponto › Baricentro do Triângulo"
+         ],
+         "id": "33-09-4",
+         "ordem": 15
+        },
+        {
+         "nome": "Condição de Alinhamento",
+         "atlas": [
+          "Geometria Analítica › Ponto › Condição de Alinhamento"
+         ],
+         "id": "33-09-5",
+         "ordem": 16
+        },
+        {
+         "nome": "Área do Triângulo e de Polígonos",
+         "atlas": [
+          "Geometria Analítica › Ponto › Área do Triângulo e de Polígonos"
+         ],
+         "id": "33-09-6",
+         "ordem": 17
+        }
+       ],
+       "id": "33-09",
+       "livro": "Livro 2"
+      },
+      {
+       "cap": 10,
+       "nome": "Equação da reta e posições relativas entre retas",
+       "atlas": [
+        "Geometria Analítica › Reta › Equação Geral",
+        "Geometria Analítica › Reta › Equação Reduzida e Coeficientes",
+        "Geometria Analítica › Reta › Posições Relativas",
+        "Geometria Analítica › Reta › Ângulo entre Retas"
+       ],
+       "subs": [
+        {
+         "nome": "Equação Geral",
+         "atlas": [
+          "Geometria Analítica › Reta › Equação Geral"
+         ],
+         "id": "33-10-1",
+         "ordem": 18
+        },
+        {
+         "nome": "Equação Reduzida e Coeficientes",
+         "atlas": [
+          "Geometria Analítica › Reta › Equação Reduzida e Coeficientes"
+         ],
+         "id": "33-10-2",
+         "ordem": 19
+        },
+        {
+         "nome": "Posições Relativas",
+         "atlas": [
+          "Geometria Analítica › Reta › Posições Relativas"
+         ],
+         "id": "33-10-3",
+         "ordem": 20
+        },
+        {
+         "nome": "Ângulo entre Retas",
+         "atlas": [
+          "Geometria Analítica › Reta › Ângulo entre Retas"
+         ],
+         "id": "33-10-4",
+         "ordem": 21
+        }
+       ],
+       "id": "33-10",
+       "livro": "Livro 3"
+      },
+      {
+       "cap": 11,
+       "nome": "Distância de ponto a reta",
+       "atlas": [
+        "Geometria Analítica › Reta › Distância de Ponto a Reta"
+       ],
+       "id": "33-11",
+       "livro": "Livro 3",
+       "ordem": 22
+      },
+      {
+       "cap": 12,
+       "nome": "Equações da circunferência e posições relativas envolvendo circunferências",
+       "atlas": [
+        "Geometria Analítica › Circunferência"
+       ],
+       "id": "33-12",
+       "livro": "Livro 3",
+       "ordem": 23
+      },
+      {
+       "cap": 13,
+       "nome": "Cônicas",
+       "atlas": [
+        "Geometria Analítica › Cônicas › Elipse",
+        "Geometria Analítica › Cônicas › Parábola",
+        "Geometria Analítica › Cônicas › Hipérbole"
+       ],
+       "subs": [
+        {
+         "nome": "Elipse",
+         "atlas": [
+          "Geometria Analítica › Cônicas › Elipse"
+         ],
+         "id": "33-13-1",
+         "ordem": 24
+        },
+        {
+         "nome": "Parábola",
+         "atlas": [
+          "Geometria Analítica › Cônicas › Parábola"
+         ],
+         "id": "33-13-2",
+         "ordem": 25
+        },
+        {
+         "nome": "Hipérbole",
+         "atlas": [
+          "Geometria Analítica › Cônicas › Hipérbole"
+         ],
+         "id": "33-13-3",
+         "ordem": 26
+        }
+       ],
+       "id": "33-13",
+       "livro": "Livro 4"
+      },
+      {
+       "cap": 14,
+       "nome": "Gráficos de relações de duas variáveis",
+       "atlas": [
+        "Geometria Analítica › Gráficos de Relações com Duas Variáveis"
+       ],
+       "id": "33-14",
+       "livro": "Livro 4",
+       "ordem": 27
+      },
+      {
+       "cap": 15,
+       "nome": "Posições relativas no espaço",
+       "atlas": [
+        "Geometria Espacial › Retas e Planos"
+       ],
+       "id": "33-15",
+       "livro": "Livro 4",
+       "ordem": 28
+      },
+      {
+       "cap": 16,
+       "nome": "Poliedros",
+       "atlas": [
+        "Geometria Espacial › Poliedros"
+       ],
+       "id": "33-16",
+       "livro": "Livro 4",
+       "ordem": 29
+      },
+      {
+       "cap": 17,
+       "nome": "Paralelepípedos",
+       "atlas": [
+        "Geometria Espacial › Prismas"
+       ],
+       "id": "33-17",
+       "livro": "Livro 4",
+       "ordem": 30
+      },
+      {
+       "cap": 18,
+       "nome": "Prismas",
+       "atlas": [
+        "Geometria Espacial › Prismas"
+       ],
+       "id": "33-18",
+       "livro": "Livro 5",
+       "ordem": 31
+      },
+      {
+       "cap": 19,
+       "nome": "Pirâmides",
+       "atlas": [
+        "Geometria Espacial › Pirâmides"
+       ],
+       "id": "33-19",
+       "livro": "Livro 5",
+       "ordem": 32
+      },
+      {
+       "cap": 20,
+       "nome": "Cilindros",
+       "atlas": [
+        "Geometria Espacial › Cilindros"
+       ],
+       "id": "33-20",
+       "livro": "Livro 5",
+       "ordem": 33
+      },
+      {
+       "cap": 21,
+       "nome": "Cones",
+       "atlas": [
+        "Geometria Espacial › Cones"
+       ],
+       "id": "33-21",
+       "livro": "Livro 6",
+       "ordem": 34
+      },
+      {
+       "cap": 22,
+       "nome": "Esferas",
+       "atlas": [
+        "Geometria Espacial › Esfera"
+       ],
+       "id": "33-22",
+       "livro": "Livro 6",
+       "ordem": 35
+      },
+      {
+       "cap": 23,
+       "nome": "Inscrição e circunscrição",
+       "atlas": [
+        "Geometria Espacial › Sólidos Inscritos e Circunscritos"
+       ],
+       "id": "33-23",
+       "livro": "Livro 6",
+       "ordem": 36
+      },
+      {
+       "cap": 24,
+       "nome": "Troncos",
+       "atlas": [
+        "Geometria Espacial › Troncos"
+       ],
+       "id": "33-24",
+       "livro": "Livro 6",
+       "ordem": 37
+      }
+     ]
+    },
+    {
+     "id": "4",
+     "nome": "Frente 4",
+     "itens": [
+      {
+       "cap": 1,
+       "nome": "Notação científica e grandezas",
+       "atlas": [
+        "Potenciação › Notação Científica",
+        "Grandezas e Medidas › Medidas de Comprimento",
+        "Grandezas e Medidas › Medidas de Superfície",
+        "Grandezas e Medidas › Medidas de Volume e Capacidade",
+        "Grandezas e Medidas › Medidas de Massa",
+        "Grandezas e Medidas › Medidas de Tempo"
+       ],
+       "subs": [
+        {
+         "nome": "Notação Científica",
+         "atlas": [
+          "Potenciação › Notação Científica"
+         ],
+         "id": "34-01-1",
+         "ordem": 1
+        },
+        {
+         "nome": "Medidas de Comprimento",
+         "atlas": [
+          "Grandezas e Medidas › Medidas de Comprimento"
+         ],
+         "id": "34-01-2",
+         "ordem": 2
+        },
+        {
+         "nome": "Medidas de Superfície",
+         "atlas": [
+          "Grandezas e Medidas › Medidas de Superfície"
+         ],
+         "id": "34-01-3",
+         "ordem": 3
+        },
+        {
+         "nome": "Medidas de Volume e Capacidade",
+         "atlas": [
+          "Grandezas e Medidas › Medidas de Volume e Capacidade"
+         ],
+         "id": "34-01-4",
+         "ordem": 4
+        },
+        {
+         "nome": "Medidas de Massa",
+         "atlas": [
+          "Grandezas e Medidas › Medidas de Massa"
+         ],
+         "id": "34-01-5",
+         "ordem": 5
+        },
+        {
+         "nome": "Medidas de Tempo",
+         "atlas": [
+          "Grandezas e Medidas › Medidas de Tempo"
+         ],
+         "id": "34-01-6",
+         "ordem": 6
+        }
+       ],
+       "id": "34-01",
+       "livro": "Livro 1"
+      },
+      {
+       "cap": 2,
+       "nome": "Trigonometria no triângulo retângulo",
+       "atlas": [
+        "Trigonometria › Razões Trigonométricas no Triângulo Retângulo"
+       ],
+       "id": "34-02",
+       "livro": "Livro 1",
+       "ordem": 7
+      },
+      {
+       "cap": 3,
+       "nome": "Conceitos básicos de Geometria Plana",
+       "atlas": [
+        "Geometria Plana › Fundamentos",
+        "Geometria Plana › Ângulos"
+       ],
+       "subs": [
+        {
+         "nome": "Fundamentos",
+         "atlas": [
+          "Geometria Plana › Fundamentos"
+         ],
+         "id": "34-03-1",
+         "ordem": 8
+        },
+        {
+         "nome": "Ângulos",
+         "atlas": [
+          "Geometria Plana › Ângulos"
+         ],
+         "id": "34-03-2",
+         "ordem": 9
+        }
+       ],
+       "id": "34-03",
+       "livro": "Livro 1"
+      },
+      {
+       "cap": 4,
+       "nome": "Ângulos",
+       "atlas": [
+        "Geometria Plana › Ângulos"
+       ],
+       "id": "34-04",
+       "livro": "Livro 2",
+       "ordem": 10
+      },
+      {
+       "cap": 5,
+       "nome": "Ângulos na circunferência e nos polígonos",
+       "atlas": [
+        "Geometria Plana › Circunferência e Círculo",
+        "Geometria Plana › Polígonos"
+       ],
+       "subs": [
+        {
+         "nome": "Circunferência e Círculo",
+         "atlas": [
+          "Geometria Plana › Circunferência e Círculo"
+         ],
+         "id": "34-05-1",
+         "ordem": 11
+        },
+        {
+         "nome": "Polígonos",
+         "atlas": [
+          "Geometria Plana › Polígonos"
+         ],
+         "id": "34-05-2",
+         "ordem": 12
+        }
+       ],
+       "id": "34-05",
+       "livro": "Livro 2"
+      },
+      {
+       "cap": 6,
+       "nome": "Teorema de Tales",
+       "atlas": [
+        "Geometria Plana › Teorema de Tales"
+       ],
+       "id": "34-06",
+       "livro": "Livro 2",
+       "ordem": 13
+      },
+      {
+       "cap": 7,
+       "nome": "Semelhança",
+       "atlas": [
+        "Geometria Plana › Triângulos › Semelhança"
+       ],
+       "id": "34-07",
+       "livro": "Livro 3",
+       "ordem": 14
+      },
+      {
+       "cap": 8,
+       "nome": "Teoremas decorrentes da semelhança",
+       "atlas": [
+        "Geometria Plana › Triângulos › Semelhança",
+        "Geometria Plana › Teorema de Tales"
+       ],
+       "subs": [
+        {
+         "nome": "Semelhança",
+         "atlas": [
+          "Geometria Plana › Triângulos › Semelhança"
+         ],
+         "id": "34-08-1",
+         "ordem": 15
+        },
+        {
+         "nome": "Teorema de Tales",
+         "atlas": [
+          "Geometria Plana › Teorema de Tales"
+         ],
+         "id": "34-08-2",
+         "ordem": 16
+        }
+       ],
+       "id": "34-08",
+       "livro": "Livro 3"
+      },
+      {
+       "cap": 9,
+       "nome": "Teoremas dos senos e dos cossenos",
+       "atlas": [
+        "Trigonometria › Trigonometria em Triângulos Quaisquer"
+       ],
+       "id": "34-09",
+       "livro": "Livro 3",
+       "ordem": 17
+      },
+      {
+       "cap": 10,
+       "nome": "Ciclo trigonométrico",
+       "atlas": [
+        "Trigonometria › Arcos e Ângulos",
+        "Trigonometria › Ciclo Trigonométrico"
+       ],
+       "subs": [
+        {
+         "nome": "Arcos e Ângulos",
+         "atlas": [
+          "Trigonometria › Arcos e Ângulos"
+         ],
+         "id": "34-10-1",
+         "ordem": 18
+        },
+        {
+         "nome": "Ciclo Trigonométrico",
+         "atlas": [
+          "Trigonometria › Ciclo Trigonométrico"
+         ],
+         "id": "34-10-2",
+         "ordem": 19
+        }
+       ],
+       "id": "34-10",
+       "livro": "Livro 4"
+      },
+      {
+       "cap": 11,
+       "nome": "Função seno",
+       "atlas": [
+        "Trigonometria › Funções Trigonométricas"
+       ],
+       "id": "34-11",
+       "livro": "Livro 4",
+       "ordem": 20
+      },
+      {
+       "cap": 12,
+       "nome": "Função cosseno",
+       "atlas": [
+        "Trigonometria › Funções Trigonométricas"
+       ],
+       "id": "34-12",
+       "livro": "Livro 4",
+       "ordem": 21
+      },
+      {
+       "cap": 13,
+       "nome": "Outras funções trigonométricas",
+       "atlas": [
+        "Trigonometria › Funções Trigonométricas"
+       ],
+       "id": "34-13",
+       "livro": "Livro 5",
+       "ordem": 22
+      },
+      {
+       "cap": 14,
+       "nome": "Equações e inequações trigonométricas",
+       "atlas": [
+        "Trigonometria › Equações Trigonométricas",
+        "Trigonometria › Inequações Trigonométricas"
+       ],
+       "subs": [
+        {
+         "nome": "Equações Trigonométricas",
+         "atlas": [
+          "Trigonometria › Equações Trigonométricas"
+         ],
+         "id": "34-14-1",
+         "ordem": 23
+        },
+        {
+         "nome": "Inequações Trigonométricas",
+         "atlas": [
+          "Trigonometria › Inequações Trigonométricas"
+         ],
+         "id": "34-14-2",
+         "ordem": 24
+        }
+       ],
+       "id": "34-14",
+       "livro": "Livro 5"
+      },
+      {
+       "cap": 15,
+       "nome": "Adição e subtração de arcos",
+       "atlas": [
+        "Trigonometria › Soma de Arcos e Arco Duplo"
+       ],
+       "id": "34-15",
+       "livro": "Livro 6",
+       "ordem": 25
+      },
+      {
+       "cap": 16,
+       "nome": "Arco duplo e arco triplo",
+       "atlas": [
+        "Trigonometria › Soma de Arcos e Arco Duplo"
+       ],
+       "id": "34-16",
+       "livro": "Livro 6",
+       "ordem": 26
+      }
+     ]
+    }
+   ]
+  }
+ }
+}
