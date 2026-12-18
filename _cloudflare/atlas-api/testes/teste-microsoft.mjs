@@ -96,8 +96,10 @@ globalThis.fetch=async(url,opts={})=>{const u=String(url);
   return fetchAnterior(url,opts)};
 const espera=()=>new Promise(r=>setTimeout(r,30));
 Object.assign(env,{MS_TENANT_ID:'84ccf0a0-7901-47f8-9c1a-4a4b95689d19',MS_CLIENT_ID:'ffae919b-7e6c-4109-969c-d969abd48beb',MS_REMETENTE:'olimpiadas@grupoideal.com.br',MS_CLIENT_SECRET:'segredo-ms-teste',ATLAS_AVISOS_ATIVOS:'1'});
-let r=await call('/api/saude');
-ok('Saúde mostra envio pela Microsoft', r.data.envio==='microsoft');
+// 17/12/2026: os detalhes da saúde só aparecem para o ADM logado.
+const tAdmSaude=(await call('/api/adm/login',{method:'POST',body:{credential:await jwt({})}})).data.token;
+let r=await call('/api/saude',{token:tAdmSaude});
+ok('Saúde mostra envio pela Microsoft', r.data.envio==='microsoft' && (await call('/api/saude')).data.envio===undefined);
 db.exec('DELETE FROM login_rate_limits');
 let nApps=mails.length;
 r=await call('/api/login/codigo',{method:'POST',body:{email:'edi.franco@grupoideal.com.br'}});
@@ -141,7 +143,7 @@ db.exec('DELETE FROM login_rate_limits'); const n2=ms.envios.length;
 r=await call('/api/login/codigo',{method:'POST',body:{email:'ninguem@grupoideal.com.br'}});
 ok('E-mail não cadastrado: resposta igual e nada enviado', r.status===200 && ms.envios.length===n2);
 // sem segredo da Microsoft: volta ao Apps Script
-delete env.MS_CLIENT_SECRET; r=await call('/api/saude');
+delete env.MS_CLIENT_SECRET; r=await call('/api/saude',{token:tAdmSaude});
 ok('Sem o segredo: saúde mostra Apps Script', r.data.envio==='apps-script');
 for (const x of results) console.log(x.join(' | '));
 const bad=results.filter(x=>x[0]!=='OK  ').length; console.log(bad?`\n${bad} FALHA(S)`:`\nTODOS OS TESTES PASSARAM (${results.length})`); process.exit(0);
