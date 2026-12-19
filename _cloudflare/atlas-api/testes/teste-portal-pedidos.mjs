@@ -54,7 +54,7 @@ function sessao(ra) {
 }
 
 /* ---------- migração ---------- */
-ok('Schema 36', db.prepare("SELECT valor FROM meta WHERE chave='schema_versao'").get().valor === '36');
+ok('Schema 37', db.prepare("SELECT valor FROM meta WHERE chave='schema_versao'").get().valor === '37');
 { const m = new DatabaseSync(':memory:');
   m.exec(sql.split('-- ---------- v35 ----------')[0]);
   m.exec(fs.readFileSync(repo + '_cloudflare/atlas-api/migrations/0035_portal_pedidos.sql', 'utf8'));
