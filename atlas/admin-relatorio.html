@@ -1,9 +1,9 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
-<script src="atlas-sair-adm.js?v=20261218r"></script>
-<script src="atlas-endereco.js?v=20261218r"></script>
-<meta name="atlas-versao" content="20261218r"><script src="atlas-versao.js?v=20261218r" defer></script><script src="atlas-botoes.js?v=20261218r"></script>
+<script src="atlas-sair-adm.js?v=20261218t"></script>
+<script src="atlas-endereco.js?v=20261218t"></script>
+<meta name="atlas-versao" content="20261218t"><script src="atlas-versao.js?v=20261218t" defer></script><script src="atlas-botoes.js?v=20261218t"></script>
 <meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>ATLAS | Relatório de produtividade</title>
@@ -26,8 +26,13 @@
 .conf-lista td{padding:7px 8px;border-top:1px solid #eceaf6;text-align:left;white-space:normal;position:static;background:none;min-width:0}.conf-lista td.cod{font-weight:bold;white-space:nowrap}.conf-lista td.enun{max-width:420px;color:#5d5054}
 .conf-lista small{display:block;color:#7b7075;margin-top:3px}
 .conf-tag{display:inline-block;border-radius:999px;padding:2px 9px;font-size:11.5px;font-weight:bold;white-space:nowrap}.conf-tag.esperando{background:#fff1d6;color:#8a5a00}.conf-tag.conferida{background:#dff5ee;color:#0e7a67}.conf-tag.problema{background:#fde3d6;color:#8a2d07}.conf-tag.descarte{background:#eee;color:#555}
+/* 18/12/2026 (mockup aprovado): catalogação por mês */
+.cm-abas{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}.cm-abas button{border:1px solid #d9ced2;border-radius:999px;padding:7px 14px;font-size:13px;font-weight:bold;color:#98151d;background:#fff;cursor:pointer}.cm-abas button.on{background:#98151d;color:#fff;border-color:#98151d}
+.cm-fech{display:inline-block;background:#eaf6ec;color:#1f4d2b;border:1px solid #9ccaa3;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:bold;margin-left:8px;vertical-align:middle}.cm-fech.aberto{background:#fff6dc;color:#7a5200;border-color:#f2d48a}
+.cm{width:100%;border-collapse:collapse;font-size:14px}.cm th,.cm td{padding:9px 10px;border-bottom:1px solid #f0e8ea;text-align:left}.cm th{color:#6f6468;font-size:12px;text-transform:uppercase}.cm td.n,.cm th.n{text-align:center}
+.cm-mini{height:12px;border-radius:999px;background:#efe7e9;overflow:hidden;width:220px}.cm-mini i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#9b1b22 0%,#d0452c 22%,#ec8a2a 45%,#f2c230 62%,#9cc43c 82%,#1f8a45 100%);background-size:220px 100%}
 </style>
-<link rel="icon" type="image/png" href="atlas-favicon.png"><link rel="stylesheet" href="atlas-marca.css?v=20261218r"><link rel="stylesheet" href="atlas-visual.css?v=20261218r"><link rel="stylesheet" href="./institucional-a.css?v=20261214d">
+<link rel="icon" type="image/png" href="atlas-favicon.png"><link rel="stylesheet" href="atlas-marca.css?v=20261218t"><link rel="stylesheet" href="atlas-visual.css?v=20261218t"><link rel="stylesheet" href="./institucional-a.css?v=20261214d">
 </head>
 <body class="vn vn-adm">
 <header><div class="brand"><img class="marca-simbolo" src="simbolo-a.png" alt=""><b class="marca-nome">ATLAS</b><span class="area-marca">Banco de questões</span></div><div class="role"><a class="back-link" href="adm/">← Voltar ao painel</a><span id="user-box" class="user" hidden><span id="user-email"></span><button type="button" class="secondary" id="logout">Sair</button></span><span id="role-label">Área do Administrador</span></div><img class="ideal-dir" src="ideal-50-a.png" alt="Ideal 50 anos"></header>
@@ -47,6 +52,12 @@
 </div></section>
 <section class="panel"><h2 id="rel-titulo">Resultado</h2><div class="summary" id="rel-resumo"></div><div class="table-wrap" id="rel-tabela"><div class="empty">Escolha os filtros e clique em Gerar relatório.</div></div>
 <p class="legenda"><strong>Enviadas</strong>: questões criadas no ano (pelo mês do envio). <strong>Aprov.</strong>, <strong>Análise</strong>, <strong>Ajuste</strong> e <strong>Descart.</strong>: situação atual dessas questões. <strong>Corrig.</strong>: correções reenviadas pelo professor no ano, depois de um pedido de ajuste. <strong>Classif.</strong>: questões do digitador/ADM classificadas por esse professor na força-tarefa. Professores ativos sem nenhum envio também aparecem. Questões enviadas pela Administração aparecem na linha ADM; as do digitador, no nome dele.</p></section>
+<section class="panel" id="cm-painel"><h2>Catalogação por mês</h2>
+<p class="legenda" style="margin:0 0 12px">Cada mês vai de sexta a quinta (vira na noite da última quinta-feira). Cota = CH × 5,25, de 30 a 150. O mês em andamento muda ao vivo; ao virar, ele é fechado e guardado. O professor vê só a barra, sem números.</p>
+<div class="cm-abas" id="cm-abas"></div>
+<div class="toolbar" style="margin:0 0 10px"><button type="button" class="secondary" id="cm-excel">Baixar Excel deste mês</button></div>
+<div class="table-wrap" id="cm-tabela"><div class="empty">Carregando…</div></div>
+</section>
 </main></div>
 
 <script>
@@ -87,8 +98,43 @@ async function showApp(email){
   const anoAtual=Number(new Intl.DateTimeFormat('en',{timeZone:'America/Sao_Paulo',year:'numeric'}).format(new Date()));
   $('#f-ano').replaceChildren(...Array.from({length:anoAtual-2025+1},(_,k)=>anoAtual-k).map(a=>new Option(String(a),String(a))));
   try{const d=await api('/api/adm/professores');professores=(d.professores||[]);disciplinas=d.disciplinas||[]}catch(e){if(e.message!=='__sessao__')msg(e.message,true)}
-  gerar();
+  gerar();carregarCatalogacao();
 }
+/* Catalogação por mês (18/12/2026) */
+let CM=null,CM_ESCOLHA=null;
+const pct=x=>Math.round((x||0)*100)+'%';
+async function carregarCatalogacao(mes){
+  try{CM=await api('/api/adm/relatorio/catalogacao'+(mes?'?mes='+encodeURIComponent(mes):''))}catch(e){if(e.message!=='__sessao__')$('#cm-tabela').innerHTML='<div class="empty">'+escapeHTML(e.message)+'</div>';return}
+  CM_ESCOLHA=CM_ESCOLHA||CM.mes.mes;desenharCatalogacao();
+}
+function desenharCatalogacao(){
+  const abas=$('#cm-abas');abas.replaceChildren();
+  for(const m of CM.meses){const b=document.createElement('button');b.type='button';b.textContent=m.rotulo+' ('+m.inicio.slice(8,10)+'/'+m.inicio.slice(5,7)+' a '+m.fim.slice(8,10)+'/'+m.fim.slice(5,7)+')'+(m.aberto?' · em andamento':'');
+    b.className=CM_ESCOLHA===m.mes?'on':'';b.addEventListener('click',()=>{CM_ESCOLHA=m.mes;desenharCatalogacao()});abas.append(b)}
+  {const b=document.createElement('button');b.type='button';b.textContent='Ano todo';b.className=CM_ESCOLHA==='ano'?'on':'';b.addEventListener('click',()=>{CM_ESCOLHA='ano';desenharCatalogacao()});abas.append(b)}
+  $('#cm-excel').hidden=CM_ESCOLHA==='ano';
+  const box=$('#cm-tabela');
+  if(CM_ESCOLHA==='ano'){
+    const pessoas=new Map();for(const m of CM.meses)for(const l of m.linhas)if(!pessoas.has(l.id))pessoas.set(l.id,l);
+    const por=Object.fromEntries(CM.meses.map(m=>[Number(m.mes.slice(5,7)),Object.fromEntries(m.linhas.map(l=>[l.id,l.pct]))]));
+    const meses=['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
+    box.innerHTML='<table class="cm"><thead><tr><th>Professor</th><th>Disciplina</th>'+meses.map(m=>'<th class="n">'+m+'</th>').join('')+'<th class="n">Média</th></tr></thead><tbody>'+
+      [...pessoas.values()].sort((a,b)=>a.disciplina.localeCompare(b.disciplina,'pt')||a.nome.localeCompare(b.nome,'pt')).map(p=>{const v=meses.map((_,i)=>por[i+1]&&por[i+1][p.id]!==undefined?por[i+1][p.id]:null),t=v.filter(x=>x!==null);
+        return '<tr><td>'+escapeHTML(p.nome)+'</td><td>'+escapeHTML(p.disciplina)+'</td>'+v.map(x=>'<td class="n">'+(x===null?'—':pct(x))+'</td>').join('')+'<td class="n"><b>'+(t.length?pct(t.reduce((a,b)=>a+b,0)/t.length):'—')+'</b></td></tr>'}).join('')+'</tbody></table>';
+    return;
+  }
+  const m=CM.meses.find(x=>x.mes===CM_ESCOLHA);if(!m){box.innerHTML='<div class="empty">Sem dados deste mês.</div>';return}
+  const fech=m.aberto?'<span class="cm-fech aberto">em andamento</span>':m.fechado_em?'<span class="cm-fech">✓ fechado em '+escapeHTML(m.fechado_em.slice(8,10)+'/'+m.fechado_em.slice(5,7))+'</span>':'<span class="cm-fech aberto">mês encerrado, contado agora</span>';
+  box.innerHTML='<h3 style="margin:4px 0 10px;color:#6e2026">'+escapeHTML(m.rotulo)+' '+fech+'</h3><table class="cm"><thead><tr><th>Professor</th><th>Disciplina</th><th class="n">CH no mês</th><th class="n">Cota</th><th class="n">Feitas</th><th class="n">% da cota</th><th>Avanço</th></tr></thead><tbody>'+
+    (m.linhas.length?m.linhas.map(l=>'<tr><td>'+escapeHTML(l.nome)+'</td><td>'+escapeHTML(l.disciplina)+'</td><td class="n">'+l.ch+'</td><td class="n">'+l.cota+'</td><td class="n">'+l.feitas+'</td><td class="n"><b>'+pct(l.pct)+'</b></td><td><div class="cm-mini"><i style="width:'+Math.round(l.pct*100)+'%"></i></div></td></tr>').join(''):'<tr><td colspan="7" class="empty">Nenhum professor na catalogação.</td></tr>')+'</tbody></table>';
+}
+$('#cm-excel').addEventListener('click',async()=>{
+  const b=$('#cm-excel');b.disabled=true;
+  try{const token=getToken();const r=await fetch(API+'/api/adm/relatorio/catalogacao.xlsx?mes='+encodeURIComponent(CM_ESCOLHA),{headers:token?{Authorization:'Bearer '+token}:{},cache:'no-store'});
+    if(!r.ok){let e='Não consegui gerar o Excel.';try{e=(await r.json()).error||e}catch{}throw new Error(e)}
+    const blob=await r.blob(),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='ATLAS_catalogacao_'+CM_ESCOLHA+'.xlsx';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
+  catch(e){msg(e.message,true)}finally{b.disabled=false}
+});
 function opcoesValor(){const r=$('#f-recorte').value,box=$('#f-valor-box'),sel=$('#f-valor');box.hidden=r==='todos';
   if(r==='area'){$('#f-valor-label').textContent='Área';sel.replaceChildren(...Object.keys(NOME_AREA).map(k=>new Option(NOME_AREA[k],k)))}
   else if(r==='disciplina'){$('#f-valor-label').textContent='Disciplina';sel.replaceChildren(...disciplinas.map(d=>new Option(d,d)))}

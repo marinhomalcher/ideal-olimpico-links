@@ -18,6 +18,7 @@ import { indiceDe, procurar } from './semelhanca.js';
 import { abrirAvaliacao, resumoAvaliacao, rotaAvaliacoesProfessor, rotaAvaliacoesSupervisor, rotaAvaliacoesAdm } from './avaliacoes.js';
 import { rotaConteudoProfessor, rotaConteudoAdm } from './conteudo.js';
 import { motivoHtmlRecusado } from './html-permitido.js';
+import { cotaDe, cicloDe, cicloAnterior, cicloPorMes, linhasDoCiclo, fecharMes, fotoDoMes, mesesDoAno, fimDoAno, gerarXlsx, nomeXlsx, TIPO_XLSX, htmlDoEmail } from './catalogacao-mensal.js';
 // Administração: login "Entrar com Google", liberado SOMENTE para o e-mail em ADMIN_EMAIL.
 // Professores e Supervisores: login por código no e-mail institucional.
 // Questões: enviadas pelo Professor e analisadas pelo Supervisor da disciplina (tabelas itens/item_versoes/revisoes).
@@ -479,6 +480,36 @@ async function enviarProgramados(env, agora = new Date()) {
     await marcar({ enviado_em: agora.toISOString(), destinatarios: (p.para || []).length });
   }
 }
+// Fechamento do mês da catalogação (18/12/2026): na madrugada de sexta, a foto do mês que acabou fica guardada.
+// Só a partir de janeiro de 2027 (início da cota mensal).
+const PRIMEIRO_MES_COTA = '2027-01';   // o mesmo PRIMEIRO_MES de catalogacao-mensal.js
+async function fecharMesQueAcabou(env) {
+  const anterior = cicloAnterior(cicloDe(hojeSP(env)));
+  if (anterior.mes < PRIMEIRO_MES_COTA) return;
+  await fecharMes(env, anterior);
+}
+// Relatório mensal (18/12/2026): na segunda seguinte ao fechamento, às 8h, aos destinatários guardados no R2
+// (programados/destinatarios-relatorio.json = { "para": [...] }). Se falhar, tenta até 3 dias depois; nunca manda duas vezes.
+async function enviarRelatorioMensal(env) {
+  const hoje = hojeSP(env), anterior = cicloAnterior(cicloDe(hoje));
+  if (anterior.mes < PRIMEIRO_MES_COTA || hoje < anterior.envio) return;
+  const limite = new Date(new Date(anterior.envio + 'T00:00:00Z').getTime() + 3 * 864e5).toISOString().slice(0, 10);
+  if (hoje > limite) return;
+  const chave = 'relatorio_catalogacao_' + anterior.mes;
+  if (await env.DB.prepare('SELECT valor FROM meta WHERE chave = ?').bind(chave).first()) return;
+  const arq = env.IMAGENS && await env.IMAGENS.get('programados/destinatarios-relatorio.json');
+  const para = arq ? (JSON.parse(await new Response(arq.body).text()).para || []).filter(Boolean) : [];
+  if (!para.length) throw new Error('lista de destinatários do relatório não encontrada');
+  if (!microsoftConfigurado(env)) throw new Error('envio pela Microsoft não configurado');
+  const foto = await fecharMes(env, anterior);
+  const ano = Number(anterior.mes.slice(0, 4));
+  const meses = await mesesDoAno(env, ano, anterior);
+  const mes = { ...anterior, ...foto, aberto: false };
+  const xlsx = await gerarXlsx(mes, meses, ano);
+  await enviarPelaMicrosoft(env, para, 'ATLAS · Relatório de catalogação de ' + mes.rotulo.toLowerCase(), '', [{ nome: nomeXlsx(mes), tipo: TIPO_XLSX, bytes: xlsx }], htmlDoEmail(mes));
+  await env.DB.prepare('INSERT OR REPLACE INTO meta (chave, valor) VALUES (?, ?)').bind(chave, JSON.stringify({ enviado_em: new Date().toISOString(), destinatarios: para.length })).run();
+}
+
 // E-mail com anexos (caderno da prova ao Diagramador). Pela Microsoft vai com o arquivo; pelo enviador reserva
 // (Apps Script) vai só o texto, que já traz o link do arquivo. Devolve true se algum caminho aceitou.
 async function enviarEmailComAnexos(env, para, assunto, texto, anexos) {
@@ -3419,6 +3450,8 @@ async function rotasConferenciaAdm(request, env, path, sessao) {
   }
 
   if (path === '/api/adm/conferencia/distribuir' && request.method === 'POST') {
+    // 18/12/2026: a fila ficou automática (cada professor puxa 10 por vez, até a cota do mês) e a tela do ADM não mostra
+    // mais o botão de distribuir. A rota fica só para uso técnico (testes e redistribuição excepcional).
     await limparConferenciasVencidas(env);
     const body = await readJson(request);
     const disciplina = limparDisciplina(body.disciplina);
@@ -3464,35 +3497,44 @@ async function giroDe(env, disciplina) {
   return r ? Number(r.valor) || 0 : 0;
 }
 
-/* Máximo semanal (16/12/2026, pedido do Marinho): cada professor cataloga até um número de questões por semana,
-   proporcional à CH dele, com teto de 20. É máximo, não obrigação, e o que sobra não passa para a semana seguinte.
-   A conta: as equipes de Matemática, Física, Português, Química e Biologia mandavam 1.496 questões por bimestre para
-   411 aulas semanais; o dobro disso em 10 semanas dá 0,728 questão por aula. Sem CH: a média da disciplina. */
-const QUESTOES_POR_AULA = 0.728, TETO_SEMANAL = 20, TETO_SEM_CH = 10;
-function tetoDaCh(ch) { return Math.min(TETO_SEMANAL, Math.max(1, Math.round(ch * QUESTOES_POR_AULA))); }
-async function tetoSemanalDe(env, user) {
-  const r = await env.DB.prepare(
-    "SELECT u.carga_horaria AS ch, (SELECT AVG(m.carga_horaria) FROM usuarios m WHERE m.papel = 'professor' AND m.ativo = 1 " +
-    "AND m.disciplina = u.disciplina AND m.carga_horaria > 0) AS media FROM usuarios u WHERE u.id = ?"
-  ).bind(user.id).first();
-  const ch = Number(r && r.ch) || Number(r && r.media) || 0;
-  return ch > 0 ? tetoDaCh(ch) : TETO_SEM_CH;
+/* Cota mensal (18/12/2026, substitui o máximo semanal de 16/12): cada professor cataloga até CH × 5,25 questões por mês,
+   de 30 a 150 (catalogacao-mensal.js). O "mês" vai de sexta a quinta e vira na noite da última quinta-feira.
+   É a cota do mês, não obrigação; o que sobra não passa para o mês seguinte. O professor vê só uma barra, sem números. */
+const SQL_FEITAS_NO_MES = "SELECT COUNT(*) FROM conferencias f WHERE f.professor_id = ? AND f.estado <> 'esperando' AND f.respondido_em >= ?";
+async function situacaoDoMes(env, user) {
+  const c = cicloDe(hojeSP(env));
+  const cota = await cotaDe(env, user.id);
+  const r = await env.DB.prepare('SELECT (' + SQL_FEITAS_NO_MES + ') AS n').bind(user.id, c.inicioUtc).first();
+  const prox = new Date(new Date(c.fim + 'T00:00:00Z').getTime() + 864e5).toISOString();
+  return { cota, feitas: Math.min(cota, Number(r.n) || 0), inicio: c.inicioUtc, ate: c.fim.slice(8, 10) + '/' + c.fim.slice(5, 7), reabre: prox.slice(8, 10) + '/' + prox.slice(5, 7) };
 }
-// A semana vai de segunda a domingo, no horário de Belém (UTC-3).
-function semanaDe(env) {
-  const hoje = new Date(hojeSP(env) + 'T00:00:00Z');
-  const seg = new Date(hoje.getTime() - ((hoje.getUTCDay() + 6) % 7) * 864e5);
-  const prox = new Date(seg.getTime() + 7 * 864e5).toISOString();
-  return { inicio: seg.toISOString().slice(0, 10) + 'T03:00:00Z', reabre: prox.slice(8, 10) + '/' + prox.slice(5, 7) };
+const erroDoMaximo = mes => new HttpError(409, 'Você completou a catalogação deste mês. Ela reabre na sexta-feira, ' + mes.reabre + '.');
+/* O que o professor vê: só a barra, em degraus de 5%, e se o mês está completo. Nunca a cota nem quantas fez. */
+const progressoDe = mes => ({ avanco: mes.cota ? Math.round(Math.min(1, mes.feitas / mes.cota) * 20) / 20 : 0, completo: mes.cota > 0 && mes.feitas >= mes.cota,
+  fora: mes.cota === 0, ate: mes.ate, reabre: mes.reabre });
+
+/* Fila do professor (18/12/2026): sem distribuição pelo ADM. A tela mostra 10 questões; para cada uma catalogada,
+   entra outra, até a cota do mês. Ordem: sem classificação; gabarito sugerido pela IA; classificação automática;
+   ENEM oficial por último (já tem a classificação do INEP). Nunca a questão que o próprio professor escreveu. */
+const BLOCO_CATALOGACAO = 10;
+const SQL_GABARITO_IA = "EXISTS (SELECT 1 FROM eventos eg WHERE eg.item_id = i.id AND eg.acao = 'item_enviado' AND eg.detalhe LIKE '%Gabarito sugerido pela IA%')";
+const SQL_ORDEM_FILA = "ORDER BY CASE WHEN json_extract(v.dados, '$.origem') = 'enem' THEN 3 " +
+  "WHEN COALESCE(json_extract(v.dados, '$.assunto'), '') = '' THEN 0 WHEN " + SQL_GABARITO_IA + " THEN 1 ELSE 2 END, i.id";
+async function abastecerFila(env, user, mes) {
+  if (!mes.cota || env.__verComo) return;
+  const r = await env.DB.prepare("SELECT COUNT(*) n FROM conferencias c JOIN itens i ON i.id = c.item_id WHERE c.professor_id = ? AND c.estado = 'esperando' AND i.situacao = 'analise'").bind(user.id).first();
+  const esperando = Number(r && r.n) || 0;
+  const vagas = Math.min(BLOCO_CATALOGACAO - esperando, mes.cota - mes.feitas - esperando);
+  if (vagas <= 0) return;
+  const { results } = await env.DB.prepare(SQL_A_DISTRIBUIR + 'AND i.disciplina = ? AND i.autor_id <> ? ' + SQL_ORDEM_FILA + ' LIMIT ?').bind(user.disciplina, user.id, vagas).all();
+  if (!results.length) return;
+  // A questão de professor que saiu da escola pode ser pega de novo; a de quem está na escola, nunca (dois professores ao mesmo tempo).
+  await env.DB.batch(results.map(q => env.DB.prepare(
+    "INSERT INTO conferencias (item_id, professor_id) VALUES (?, ?) ON CONFLICT(item_id) DO UPDATE SET " +
+    "professor_id = excluded.professor_id, estado = 'esperando', motivo = '', distribuido_em = strftime('%Y-%m-%dT%H:%M:%SZ','now'), respondido_em = NULL " +
+    "WHERE conferencias.estado = 'esperando' AND conferencias.professor_id NOT IN (SELECT u2.id FROM usuarios u2 WHERE " + SQL_PROFESSOR_COM_ACESSO + ")"
+  ).bind(q.id, user.id)));
 }
-const SQL_FEITAS_NA_SEMANA = "SELECT COUNT(*) FROM conferencias f WHERE f.professor_id = ? AND f.estado <> 'esperando' AND f.respondido_em >= ?";
-async function situacaoDaSemana(env, user) {
-  const { inicio, reabre } = semanaDe(env);
-  const teto = await tetoSemanalDe(env, user);
-  const r = await env.DB.prepare('SELECT (' + SQL_FEITAS_NA_SEMANA + ') AS n').bind(user.id, inicio).first();
-  return { teto, feitas: Math.min(teto, Number(r.n) || 0), reabre, inicio };   // nunca mais que o teto: o professor não vê o total dele
-}
-const erroDoMaximo = semana => new HttpError(409, 'Você chegou ao máximo de questões desta semana. A catalogação reabre na segunda-feira, ' + semana.reabre + '.');
 
 async function rotasConferenciaProfessor(request, env, path, user) {
   if (!path.startsWith('/api/itens/conferir')) return null;
@@ -3500,21 +3542,21 @@ async function rotasConferenciaProfessor(request, env, path, user) {
 
   if (path === '/api/itens/conferir' && request.method === 'GET') {
     await limparConferenciasVencidas(env);
-    const { teto, feitas, reabre } = await situacaoDaSemana(env, user), semana = { teto, feitas, reabre };
-    if (feitas >= teto && !env.__verComo) return { ok: true, itens: [], semana };
+    const mes = await situacaoDoMes(env, user), progresso = progressoDe(mes);
+    if ((progresso.completo || progresso.fora) && !env.__verComo) return { ok: true, itens: [], progresso };
+    await abastecerFila(env, user, mes);
     const { results } = await env.DB.prepare(
       "SELECT i.codigo, i.disciplina, c.estado, " +
       "substr(json_extract(v.dados, '$.comando'), 1, 300) AS comando, " +
+      "(COALESCE(json_extract(v.dados, '$.assunto'), '') = '') AS sem_classificacao, " +
+      "(" + SQL_GABARITO_IA + ") AS gabarito_ia, " +
       "(SELECT COALESCE(json_array_length(json_extract(ea.detalhe, '$.avisos')), 0) FROM eventos ea WHERE ea.item_id = i.id AND ea.acao = 'item_enviado' ORDER BY ea.id LIMIT 1) AS avisos " +
       "FROM conferencias c JOIN itens i ON i.id = c.item_id " +
       "JOIN item_versoes v ON v.item_id = i.id AND v.versao = i.versao_atual " +
-      // 16/12/2026: questão descartada (ou já decidida) depois de distribuída saía da análise mas continuava na fila
-      // do professor, e o envio dela falhava sem aviso. Esperando só o que ainda está em análise.
-      // O professor não pode saber quantas já fez nem quantas faltam (16/12/2026): vai só a próxima questão, sem contagem.
-      // No "Ver como" do ADM vão 10, para ele andar pelas questões.
-      "WHERE c.professor_id = ? AND c.estado = 'esperando' AND i.situacao = 'analise' ORDER BY i.id LIMIT ?"
-    ).bind(user.id, env.__verComo ? 10 : 1).all();
-    return { ok: true, itens: results.map(r => ({ ...r, comando: textoCurto(r.comando) })), semana };
+      // Só o que ainda está em análise; no máximo 10 (o bloco). Sem contagem: o professor não sabe quantas faltam.
+      "WHERE c.professor_id = ? AND c.estado = 'esperando' AND i.situacao = 'analise' " + SQL_ORDEM_FILA + " LIMIT ?"
+    ).bind(user.id, BLOCO_CATALOGACAO).all();
+    return { ok: true, itens: results.map(r => ({ ...r, sem_classificacao: !!r.sem_classificacao, gabarito_ia: !!r.gabarito_ia, comando: textoCurto(r.comando) })), progresso };
   }
 
   // "Não é da minha disciplina" (12/12/2026): o professor é o primeiro a receber; a questão volta ao ADM
@@ -3546,8 +3588,9 @@ async function rotasConferenciaProfessor(request, env, path, user) {
     const conf = await env.DB.prepare('SELECT * FROM conferencias WHERE item_id = ?').bind(item.id).first();
     if (!conf || conf.professor_id !== user.id) throw new HttpError(404, 'Questão não encontrada na sua conferência.');
     if (conf.estado !== 'esperando') throw new HttpError(409, 'Você já conferiu esta questão.');
-    const semana = await situacaoDaSemana(env, user);
-    if (semana.feitas >= semana.teto) throw erroDoMaximo(semana);
+    const mes = await situacaoDoMes(env, user);
+    if (!mes.cota) throw new HttpError(409, 'Você não está na catalogação (sem aulas nas turmas MED e REG).');
+    if (mes.feitas >= mes.cota) throw erroDoMaximo(mes);
     const body = await readJson(request, MAX_ITEM_BYTES + 64 * 1024);
     const estado = String(body.estado || '');
     if (!ESTADOS_CONFERENCIA.includes(estado)) throw new HttpError(400, 'Escolha o que fazer com a questão.');
@@ -3579,17 +3622,17 @@ async function rotasConferenciaProfessor(request, env, path, user) {
     ops.push(
       env.DB.prepare("INSERT INTO eventos (usuario_id, acao, item_id, detalhe) VALUES (?, 'item_conferido', ?, ?)")
         .bind(user.id, item.id, JSON.stringify({ codigo: item.codigo, estado, motivo })));
-    // A resposta e o máximo da semana são conferidos no mesmo comando: vários envios ao mesmo tempo não furam o teto.
+    // A resposta e a cota do mês são conferidas no mesmo comando: vários envios ao mesmo tempo não furam a cota.
     const reservada = await env.DB.prepare(
       "UPDATE conferencias SET estado = ?, motivo = ?, respondido_em = strftime('%Y-%m-%dT%H:%M:%SZ','now') " +
-      "WHERE item_id = ? AND professor_id = ? AND estado = 'esperando' AND (" + SQL_FEITAS_NA_SEMANA + ") < ? RETURNING item_id"
-    ).bind(estado, motivo, item.id, user.id, user.id, semana.inicio, semana.teto).first();
+      "WHERE item_id = ? AND professor_id = ? AND estado = 'esperando' AND (" + SQL_FEITAS_NO_MES + ") < ? RETURNING item_id"
+    ).bind(estado, motivo, item.id, user.id, user.id, mes.inicio, mes.cota).first();
     if (!reservada) {
-      const agora = await situacaoDaSemana(env, user);
-      throw agora.feitas >= agora.teto ? erroDoMaximo(agora) : new HttpError(409, 'Você já conferiu esta questão.');
+      const agora = await situacaoDoMes(env, user);
+      throw agora.feitas >= agora.cota ? erroDoMaximo(agora) : new HttpError(409, 'Você já conferiu esta questão.');
     }
     try { await env.DB.batch(ops); }
-    catch (e) {   // não gravou a questão: ela volta a esperar, sem gastar a semana do professor
+    catch (e) {   // não gravou a questão: ela volta a esperar, sem gastar a cota do professor
       await env.DB.prepare("UPDATE conferencias SET estado = 'esperando', motivo = ?, respondido_em = NULL WHERE item_id = ? AND professor_id = ?").bind(conf.motivo, item.id, user.id).run();
       throw e;
     }
@@ -4121,6 +4164,16 @@ async function rotasAdm(request, env, path) {
   }
   if (path === '/api/adm/relatorio' && request.method === 'GET') return await relatorioProducao(env, new URL(request.url));
   if (path === '/api/adm/relatorio/conferencias' && request.method === 'GET') return await conferenciasDoProfessor(env, new URL(request.url));
+  // Catalogação por mês (18/12/2026): o mês escolhido (ou o atual) e os meses do mesmo ano; Excel igual ao do e-mail.
+  if ((path === '/api/adm/relatorio/catalogacao' || path === '/api/adm/relatorio/catalogacao.xlsx') && request.method === 'GET') {
+    const atual = cicloDe(hojeSP(env)), pedido = cicloPorMes(new URL(request.url).searchParams.get('mes')) || atual;
+    if (pedido.inicio > atual.fim) throw new HttpError(400, 'Este mês ainda não começou.');
+    const ano = Number(pedido.mes.slice(0, 4));
+    const meses = await mesesDoAno(env, ano, ano === Number(atual.mes.slice(0, 4)) ? atual : fimDoAno(ano), atual, pedido);
+    const mes = meses.find(m => m.mes === pedido.mes) || { ...pedido, aberto: pedido.mes === atual.mes, linhas: await linhasDoCiclo(env, pedido) };
+    if (path.endsWith('.xlsx')) return { __arquivo: true, tipo: TIPO_XLSX, nome: nomeXlsx(mes), corpo: await gerarXlsx(mes, meses, ano) };
+    return { ok: true, mes, meses };
+  }
   if (path === '/api/adm/itens/enviar' && request.method === 'POST') return await enviarSemClassificacao(env, request, await admUsuarioId(env), 'adm');
   if (path === '/api/adm/itens/grupo' && request.method === 'POST') return await criarGrupoSemClassificacao(env, request, await admUsuarioId(env), 'adm');
   if (path === '/api/adm/itens/repetidas' && request.method === 'POST') return await conferirRepetidasDoLote(env, request, VE_COMO_ADM);
@@ -4250,6 +4303,11 @@ export default {
     const env = Object.assign(Object.create(envOriginal || {}), { __ctx: ctx });
     // 8h de Belém (18/12/2026): só os e-mails programados; o resto continua na madrugada.
     if (event && event.cron === '0 11 * * *') {
+      ctx.waitUntil(enviarRelatorioMensal(env).catch(async error => {
+        console.error('ATLAS relatório mensal falhou:', error && error.message);
+        await avisoAdm(env, 'sistema', 'Falhou hoje: relatório mensal da catalogação', 'O envio das 8h não terminou. Erro: ' + String((error && error.message) || error).slice(0, 300) +
+          '\n\nEle será tentado de novo amanhã às 8h (até 3 dias depois da segunda). Avise quem cuida do ATLAS.', 'admin-relatorio.html').catch(() => {});
+      }));
       ctx.waitUntil(enviarProgramados(env).catch(async error => {
         console.error('ATLAS envio programado falhou:', error && error.message);
         await avisoAdm(env, 'sistema', 'Falhou hoje: e-mail programado das 8h', 'O envio não terminou. Erro: ' + String((error && error.message) || error).slice(0, 300) +
@@ -4268,6 +4326,7 @@ export default {
         }
       };
       await rotina('cópia de segurança diária', () => fazerBackup(env, 'automatico'));
+      await rotina('fechamento do mês da catalogação', () => fecharMesQueAcabou(env));
       /* 31/12: encerramento automático do ano da Redação (política de privacidade; apaga dados do ano e manda o relatório ao ADM) */
       await rotina('encerramento do ano da Redação', () => encerrarAnoAutomatico(env, { hojeSP, registrar, fazerBackup, listarBackups, avisoAdm }));
       await rotina('limpeza de alunos na virada do ano', () => limparAlunosVirada(env, hojeSP, registrar));
