@@ -40,10 +40,13 @@ const conta = (q, ...a) => db.prepare(q).get(...a).n;
 const aluno = ra => db.prepare('SELECT * FROM alunos WHERE ra = ?').get(ra);
 
 /* ---------- migração ---------- */
-ok('Schema 36', db.prepare("SELECT valor FROM meta WHERE chave='schema_versao'").get().valor === '36');
+ok('Schema 37', db.prepare("SELECT valor FROM meta WHERE chave='schema_versao'").get().valor === '37');
 { const m = new DatabaseSync(':memory:');
   m.exec(sql.split('-- ---------- v19 ----------')[0]); m.exec(fs.readFileSync(repo + '_cloudflare/atlas-api/migrations/0019_alunos.sql', 'utf8'));
   ok('Migração 0019 cria a tabela alunos e marca a versão 19', m.prepare("SELECT COUNT(*) AS n FROM sqlite_master WHERE name = 'alunos'").get().n === 1 && m.prepare("SELECT valor FROM meta WHERE chave = 'schema_versao'").get().valor === '19'); }
+{ const m = new DatabaseSync(':memory:');
+  m.exec(sql.split('-- ---------- v37 ----------')[0]); m.exec(fs.readFileSync(repo + '_cloudflare/atlas-api/migrations/0037_item_origem.sql', 'utf8'));
+  ok('Migração 0037 cria item_origem e marca a versão 37', m.prepare("SELECT COUNT(*) AS n FROM sqlite_master WHERE name = 'item_origem'").get().n === 1 && m.prepare("SELECT valor FROM meta WHERE chave = 'schema_versao'").get().valor === '37'); }
 ok('Cópia de segurança inclui a tabela alunos', /'desempenho_gabaritos', 'alunos'/.test(fs.readFileSync(repo + '_cloudflare/atlas-api/worker.js', 'utf8')));
 
 /* ---------- importação da planilha da escola (15 colunas) ---------- */

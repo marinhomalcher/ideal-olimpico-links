@@ -1,9 +1,9 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
-<script src="atlas-sair-adm.js?v=20261219c"></script>
-<script src="atlas-endereco.js?v=20261219c"></script>
-<meta name="atlas-versao" content="20261219c"><script src="atlas-versao.js?v=20261219c" defer></script><script src="atlas-botoes.js?v=20261219c"></script>
+<script src="atlas-sair-adm.js?v=20261219d"></script>
+<script src="atlas-endereco.js?v=20261219d"></script>
+<meta name="atlas-versao" content="20261219d"><script src="atlas-versao.js?v=20261219d" defer></script><script src="atlas-botoes.js?v=20261219d"></script>
 <meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>ATLAS | Questões (Administração)</title>
@@ -124,7 +124,7 @@ dialog .modal-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:1
 .fix-box{margin-top:16px;padding:14px 16px;border:1px solid #e8cdd1;border-left:4px solid var(--red);border-radius:9px;background:#fffafa}.fix-box p{margin:4px 0}
 </style>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css" integrity="sha384-WwGtaC6ywCHxA5cstpj/3+xIZvTez8dq2IcBQaXRkenHZ7FVVq1ZROtURwfbtTlG" crossorigin="anonymous">
-<link rel="icon" type="image/png" href="atlas-favicon.png"><link rel="stylesheet" href="atlas-marca.css?v=20261219c"><link rel="stylesheet" href="atlas-visual.css?v=20261219c"><link rel="stylesheet" href="./institucional-a.css?v=20261214d">
+<link rel="icon" type="image/png" href="atlas-favicon.png"><link rel="stylesheet" href="atlas-marca.css?v=20261219d"><link rel="stylesheet" href="atlas-visual.css?v=20261219d"><link rel="stylesheet" href="./institucional-a.css?v=20261214d">
 </head>
 <body class="vn vn-adm">
 <header><div class="brand"><img class="marca-simbolo" src="simbolo-a.png" alt=""><b class="marca-nome">ATLAS</b><span class="area-marca">Banco de questões</span></div><div class="role"><a class="back-link" href="adm/">← Voltar ao painel</a><span id="user-box" class="user" hidden><span id="user-email"></span><button type="button" class="secondary" id="logout">Sair</button></span><span id="role-label">Área do Administrador</span></div><img class="ideal-dir" src="ideal-50-a.png" alt="Ideal 50 anos"></header>
@@ -184,9 +184,9 @@ dialog .modal-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:1
 </main></div>
 <dialog id="equation-dialog" aria-labelledby="eq-title"><h2 id="eq-title">Inserir equação</h2><label for="equation-input">Escreva a expressão em LaTeX</label><input id="equation-input" placeholder="Ex.: \tan(\frac{\alpha+\beta}{2})"><p class="hint">Para um expoente solto (cm², H₂O) não precisa de equação: use <strong>Ctrl + .</strong> para sobrescrito e <strong>Ctrl + ,</strong> para subscrito, direto no texto. Aceita LaTeX matemático, incluindo frações, raízes, funções trigonométricas e símbolos gregos. Use \sen para seno em português. Dê dois cliques na equação para editar.</p><div id="equation-preview" aria-label="Prévia da equação"></div><p id="equation-error" class="field-error" role="alert" hidden>Revise a expressão: há um comando ou agrupamento inválido.</p><div class="modal-actions"><button type="button" class="secondary" onclick="this.closest('dialog').close()">Cancelar</button><button type="button" class="primary" id="equation-insert">Inserir</button></div></dialog>
 <script src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js" integrity="sha384-a1WQdjRj162i159OYq041X6I4K8NenkrI09LlPmiHg0YOb7CR+wJOraXwK9abpnE" crossorigin="anonymous"></script>
-<script src="atlas-editor.js?v=20261219c"></script>
-<script src="atlas-tags.js?v=20261219c"></script>
-<script src="atlas-classificacao.js?v=20261219c"></script>
+<script src="atlas-editor.js?v=20261219d"></script>
+<script src="atlas-tags.js?v=20261219d"></script>
+<script src="atlas-classificacao.js?v=20261219d"></script>
 <script>
 const API='https://atlas-api.marinhomalcher.workers.dev',GOOGLE_CLIENT_ID='432003570373-cscu1nvoldack2luihm9lnlsi9q2p115.apps.googleusercontent.com',TOKEN_KEY='atlas_adm_token';
 const $=s=>document.querySelector(s);
@@ -360,6 +360,9 @@ let tRep;function buscarRepetidas(codigo,minha){clearTimeout(tRep);tRep=setTimeo
   if(!r){lugar.innerHTML='<p class="hint">Não foi possível procurar questões repetidas agora.</p>';return}
   if(!r.repetidas.length){lugar.replaceChildren();return}
   lugar.innerHTML=avisoRepetidas(r.repetidas);lugar.querySelectorAll('.cod-rep').forEach(b=>b.addEventListener('click',()=>abrirCodigo(b.dataset.cod)))},350)}
+/* 19/12/2026: "Copiar caminho" da prova de origem (cola na barra do Explorer para abrir o arquivo). */
+$('#q-dados').addEventListener('click',e=>{const b=e.target.closest('.btn-copiar-caminho');if(!b)return;
+  navigator.clipboard.writeText(b.dataset.caminho).then(()=>{b.textContent='Copiado';setTimeout(()=>{b.textContent='Copiar caminho'},1500)},()=>{b.textContent='Não consegui copiar'})});
 /* Enquanto a questão não chega, a tela diz qual está abrindo e apaga a anterior, para não parecer que nada aconteceu. */
 function abrindo(codigo){const d=$('#details');if(codigo){$('#det-title').textContent='Abrindo '+codigo+'…';d.setAttribute('aria-busy','true')}else d.removeAttribute('aria-busy')}
 /* Questões já buscadas antes da seta: as duas seguintes, no sentido em que a pessoa anda. Cada uma serve uma vez e por até 1 minuto;
@@ -385,6 +388,8 @@ async function abrir(codigo){
   const linha=linhas.get(item.codigo),usos=linha?linha.usos:null;
   if(usos)lado+='<div class="bloco"><strong>Histórico de uso</strong>'+(usos.length?'<ul class="usos">'+usos.map(u=>'<li>'+escapeHTML(u.situacao==='aplicada'?'Aplicada: '+u.serie+'ª '+u.tipo+' '+u.ano:'Na seleção #'+u.selecao+' ('+u.serie+'ª '+u.tipo+', enviada)')+'</li>').join('')+'</ul>':'Nunca aplicada.')+'</div>';
   lado+='<div class="meta"><p><strong>Versões</strong>'+(item.versoes||[]).map(v=>escapeHTML('Versão '+v.versao+' — '+quando(v.criado_em)+' — '+(v.papel_autor==='adm'?'corrigida pelo ADM':v.pelo_supervisor?'editada pelo Supervisor ('+v.autor+')':'enviada por '+v.autor))).join('<br>')+'</p></div>';
+  const og=item.origem_prova;
+  if(og)lado+='<div class="meta"><p><strong>Onde está na prova</strong>Questão '+escapeHTML(og.numero)+(og.pagina?', página '+escapeHTML(og.pagina):'')+'<br>'+escapeHTML(og.prova)+(og.caminho?'<br><small class="caminho-prova">'+escapeHTML(og.caminho)+'</small>':'')+'</p>'+(og.caminho?'<p><button type="button" class="btn-copiar-caminho" data-caminho="'+escapeHTML(og.caminho)+'">Copiar caminho</button></p>':'')+'</div>';
   if(item.revisoes?.length)lado+='<div class="meta"><p><strong>Histórico</strong>'+item.revisoes.map(r=>escapeHTML(quando(r.criado_em)+' — versão '+r.versao+': '+(r.decisao==='aprovar'?'aprovada':r.decisao==='ajuste'?'ajuste pedido ('+(r.motivo||'')+')':r.decisao==='descartar'?'descartada ('+(r.motivo||'')+')':r.decisao)+' por '+r.supervisor)).join('<br>')+'</p></div>';
   const sitC={pendente:'pendente',feito:'feito',recusado:'não atendido'};
   if(item.consertos?.length)lado+='<div class="meta"><p><strong>Pedidos de conserto</strong>'+item.consertos.map(c=>escapeHTML(quando(c.criado_em)+' — '+c.solicitante+': '+c.motivo+' → '+(sitC[c.situacao]||c.situacao)+(c.resposta?' (resposta: '+c.resposta+')':''))).join('<br>')+'</p></div>';
