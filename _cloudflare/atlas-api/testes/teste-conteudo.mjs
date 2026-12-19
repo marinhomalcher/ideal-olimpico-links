@@ -104,7 +104,7 @@ const ARV=JSON.parse(fs.readFileSync(REPO+'atlas/conteudo-poliedro.json','utf8')
 const folhas=(s,f)=>{const out=[];for(const it of ARV.series[s].frentes.find(x=>x.id===f).itens){if(it.subs)for(const x of it.subs)out.push({id:x.id,ordem:x.ordem,rotulo:'Cap. '+it.cap+' · '+it.nome+' › '+x.nome});else out.push({id:it.id,ordem:it.ordem,rotulo:'Cap. '+it.cap+' · '+it.nome})}return out};
 const ANO_P=2026;   // env.ATLAS_HOJE_TESTE é 2026-11-13: vale de 2025 a 2027
 let r=await call('/api/saude');
-ok('Schema 36', r.data.schema==='36', r.data.schema);
+ok('Schema 37', r.data.schema==='37', r.data.schema);
 ok('Árvore do livro: 3 séries, frentes A–D na 1ª e 2ª e 1–4 na 3ª', ['A','B','C','D'].every(f=>ARV.series['1'].frentes.some(x=>x.id===f)) && ['1','2','3','4'].every(f=>ARV.series['3'].frentes.some(x=>x.id===f)));
 const cf=ARV.series['1'].frentes.find(f=>f.id==='A').itens.find(i=>i.nome==='Complemento de funções');
 ok('Complemento de funções abre nos subtópicos do professor (par e ímpar, crescente, composta, inversa…)', cf && cf.subs.map(s=>s.nome).join('|').includes('Função par e função ímpar') && cf.subs.some(s=>s.nome==='Função inversa'), JSON.stringify(cf&&cf.subs.map(s=>s.nome)));
