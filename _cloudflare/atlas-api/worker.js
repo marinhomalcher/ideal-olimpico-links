@@ -2374,7 +2374,7 @@ async function rotasAdmItens(request, env, path, sessao) {
       "FROM itens i JOIN usuarios u ON u.id = i.autor_id JOIN item_versoes v ON v.item_id = i.id AND v.versao = i.versao_atual " +
       onde + "ORDER BY i.disciplina COLLATE NOCASE, assunto COLLATE NOCASE, i.codigo LIMIT " + POR_PAGINA + " OFFSET " + ((pagina - 1) * POR_PAGINA)
     ).bind(...args).all();
-    // Resumo da lista inteira (não só da página): situação, dificuldade e os assuntos mais frequentes.
+    // Resumo da lista inteira (não só da página): situação e quantas questões há em cada disciplina.
     const contar = async (expr, limite) => (await env.DB.prepare(
       'SELECT ' + expr + ' AS v, COUNT(*) AS n ' + doBanco + 'GROUP BY v ORDER BY n DESC' + (limite ? ' LIMIT ' + limite : '')
     ).bind(...args).all()).results.map(r => [r.v, Number(r.n)]);
@@ -2382,9 +2382,8 @@ async function rotasAdmItens(request, env, path, sessao) {
     const soPagina = sp.get('so_pagina') === '1';
     const resumo = total && !soPagina ? {
       situacao: await contar('i.situacao'),
-      dificuldade: await contar('COALESCE(' + SQL_DIFICULDADE_MEDIDA + ", 'Ainda não medida')"),   // só a medida (16/12/2026)
-      assunto: await contar("json_extract(v.dados, '$.assunto')", 8)
-    } : { situacao: [], dificuldade: [], assunto: [] };
+      disciplina: await contar("COALESCE(NULLIF(i.disciplina, ''), 'Sem disciplina')")   // 19/12/2026: no lugar de dificuldade e assuntos (pedido do Marinho)
+    } : { situacao: [], disciplina: [] };
     // Histórico de uso só das questões desta página.
     const ids = results.map(r => r.id);
     const { results: usosR } = ids.length ? await env.DB.prepare(

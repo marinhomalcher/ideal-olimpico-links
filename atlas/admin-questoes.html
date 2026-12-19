@@ -1,9 +1,9 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
-<script src="atlas-sair-adm.js?v=20261219a"></script>
-<script src="atlas-endereco.js?v=20261219a"></script>
-<meta name="atlas-versao" content="20261219a"><script src="atlas-versao.js?v=20261219a" defer></script><script src="atlas-botoes.js?v=20261219a"></script>
+<script src="atlas-sair-adm.js?v=20261219b"></script>
+<script src="atlas-endereco.js?v=20261219b"></script>
+<meta name="atlas-versao" content="20261219b"><script src="atlas-versao.js?v=20261219b" defer></script><script src="atlas-botoes.js?v=20261219b"></script>
 <meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>ATLAS | Questões (Administração)</title>
@@ -120,7 +120,7 @@ dialog .modal-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:1
 .fix-box{margin-top:16px;padding:14px 16px;border:1px solid #e8cdd1;border-left:4px solid var(--red);border-radius:9px;background:#fffafa}.fix-box p{margin:4px 0}
 </style>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css" integrity="sha384-WwGtaC6ywCHxA5cstpj/3+xIZvTez8dq2IcBQaXRkenHZ7FVVq1ZROtURwfbtTlG" crossorigin="anonymous">
-<link rel="icon" type="image/png" href="atlas-favicon.png"><link rel="stylesheet" href="atlas-marca.css?v=20261219a"><link rel="stylesheet" href="atlas-visual.css?v=20261219a"><link rel="stylesheet" href="./institucional-a.css?v=20261214d">
+<link rel="icon" type="image/png" href="atlas-favicon.png"><link rel="stylesheet" href="atlas-marca.css?v=20261219b"><link rel="stylesheet" href="atlas-visual.css?v=20261219b"><link rel="stylesheet" href="./institucional-a.css?v=20261214d">
 </head>
 <body class="vn vn-adm">
 <header><div class="brand"><img class="marca-simbolo" src="simbolo-a.png" alt=""><b class="marca-nome">ATLAS</b><span class="area-marca">Banco de questões</span></div><div class="role"><a class="back-link" href="adm/">← Voltar ao painel</a><span id="user-box" class="user" hidden><span id="user-email"></span><button type="button" class="secondary" id="logout">Sair</button></span><span id="role-label">Área do Administrador</span></div><img class="ideal-dir" src="ideal-50-a.png" alt="Ideal 50 anos"></header>
@@ -179,9 +179,9 @@ dialog .modal-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:1
 </main></div>
 <dialog id="equation-dialog" aria-labelledby="eq-title"><h2 id="eq-title">Inserir equação</h2><label for="equation-input">Escreva a expressão em LaTeX</label><input id="equation-input" placeholder="Ex.: \tan(\frac{\alpha+\beta}{2})"><p class="hint">Para um expoente solto (cm², H₂O) não precisa de equação: use <strong>Ctrl + .</strong> para sobrescrito e <strong>Ctrl + ,</strong> para subscrito, direto no texto. Aceita LaTeX matemático, incluindo frações, raízes, funções trigonométricas e símbolos gregos. Use \sen para seno em português. Dê dois cliques na equação para editar.</p><div id="equation-preview" aria-label="Prévia da equação"></div><p id="equation-error" class="field-error" role="alert" hidden>Revise a expressão: há um comando ou agrupamento inválido.</p><div class="modal-actions"><button type="button" class="secondary" onclick="this.closest('dialog').close()">Cancelar</button><button type="button" class="primary" id="equation-insert">Inserir</button></div></dialog>
 <script src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js" integrity="sha384-a1WQdjRj162i159OYq041X6I4K8NenkrI09LlPmiHg0YOb7CR+wJOraXwK9abpnE" crossorigin="anonymous"></script>
-<script src="atlas-editor.js?v=20261219a"></script>
-<script src="atlas-tags.js?v=20261219a"></script>
-<script src="atlas-classificacao.js?v=20261219a"></script>
+<script src="atlas-editor.js?v=20261219b"></script>
+<script src="atlas-tags.js?v=20261219b"></script>
+<script src="atlas-classificacao.js?v=20261219b"></script>
 <script>
 const API='https://atlas-api.marinhomalcher.workers.dev',GOOGLE_CLIENT_ID='432003570373-cscu1nvoldack2luihm9lnlsi9q2p115.apps.googleusercontent.com',TOKEN_KEY='atlas_adm_token';
 const $=s=>document.querySelector(s);
@@ -266,7 +266,7 @@ async function buscar(reset=false,soPagina=false){let p=new URLSearchParams();fo
 function resumoBanco(resumo,n){const box=$('#resumo-banco');if(!resumo){box.innerHTML='<p class="hint">Carregando…</p>';return}
   const bloco=(t,pares,max)=>'<h4>'+t+'</h4>'+pares.slice(0,max).map(([v,q])=>'<div class="rb-linha"><span>'+escapeHTML(v)+'</span><b>'+q.toLocaleString('pt-BR')+'</b><span class="rb-barra"><i style="width:'+Math.round(q*100/n)+'%"></i></span></div>').join('');
   const vazio=pares=>pares.map(([v,q])=>[v||'—',q]);
-  box.innerHTML='<div class="rb"><div class="rb-num">'+n.toLocaleString('pt-BR')+'</div><div class="rb-sub">'+(n===1?'questão':'questões')+' nesta lista</div>'+(n?bloco('Situação',resumo.situacao.map(([v,q])=>[sitLabel[v]||v,q]),6)+bloco('Dificuldade',vazio(resumo.dificuldade),4)+bloco('Assuntos',vazio(resumo.assunto),8):'')+'</div>'}
+  box.innerHTML='<div class="rb"><div class="rb-num">'+n.toLocaleString('pt-BR')+'</div><div class="rb-sub">'+(n===1?'questão':'questões')+' nesta lista</div>'+(n?bloco('Situação',resumo.situacao.map(([v,q])=>[sitLabel[v]||v,q]),6)+bloco('Disciplinas',vazio(resumo.disciplina||[]),99):'')+'</div>'}
 /* Lista clicável da tela larga: as questões da página atual (50 por vez), com o começo do comando. */
 /* Com a página rolada, o aviso do topo não aparece: ele vai também para a lista, onde foi o clique. */
 function avisoEdicao(){const t='Salve ou cancele a edição antes de mudar de questão.';msg(t,true);const a=$('#lista-aviso');a.textContent=t;a.hidden=false}

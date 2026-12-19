@@ -103,7 +103,7 @@ ok('A questão aberta pelo ADM traz a medida', r.data.item?.medida?.dificuldade 
 r = await call('/api/adm/itens/' + cod[1], { token: tAdm });
 ok('Questão sem medida vem com medida nula', r.data.item && r.data.item.medida === null);
 r = await call('/api/adm/banco?situacao=todas&disciplina=Geografia', { token: tAdm });
-ok('Resumo conta só a medida; o resto é "Ainda não medida"', (r.data.resumo?.dificuldade || []).some(([v, n]) => v === 'Difícil' && n === 1) && r.data.resumo.dificuldade.some(([v, n]) => v === 'Ainda não medida' && n === 2), JSON.stringify(r.data.resumo?.dificuldade));
+ok('Resumo (19/12/2026): conta por disciplina, sem dificuldade', JSON.stringify(r.data.resumo?.disciplina) === '[["Geografia",3]]' && !('dificuldade' in r.data.resumo), JSON.stringify(r.data.resumo));
 
 // ---- trava na conferência do professor ----
 await call('/api/adm/conferencia/distribuir', { method: 'POST', token: tAdm, body: { disciplina: 'Geografia' } });
