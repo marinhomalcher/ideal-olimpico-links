@@ -53,6 +53,21 @@ body.modo-largo h1{float:left;margin:5px 24px 0 0}body.modo-largo main>.abas{bor
 .q-duas .choice.certa{background:#e6f4ea;border-color:#9fcdb0}.q-duas .choice.certa .letra{background:#1f6b35;border-color:#1f6b35;color:#fff}
 .col-dados .meta p{font-size:15px}
 }
+/* Modo leitura (19/12/2026, pedido do Marinho): somem Resumo, Lista e Filtros; a questão e os Dados ocupam a tela. */
+#modo-leitura{margin-left:auto;padding:7px 14px;font-weight:bold}body.modo-leitura #modo-leitura{background:var(--red);border-color:var(--red);color:#fff}
+body.modo-leitura .tres{grid-template-columns:minmax(0,1fr) minmax(360px,460px)!important}
+body.modo-leitura .col-resumo,body.modo-leitura .col-lista,body.modo-leitura .col-filtros>.caixa:first-child{display:none!important}
+body.modo-leitura .tres>aside.col-filtros{display:flex!important;position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto}
+body.modo-leitura .tres .caixa.col-dados{border:3px solid var(--red)!important;border-radius:14px;padding:20px 24px}body.modo-leitura .col-dados h3{font-size:24px}
+body.modo-leitura .col-dados .meta{padding:0;background:none;border:0;gap:0}body.modo-leitura .col-dados .meta p{grid-template-columns:minmax(120px,40%) minmax(0,1fr);font-size:17px;padding:8px 0;margin:0;border-bottom:1px solid var(--line)}
+body.modo-leitura .col-dados .meta strong{font-weight:normal;color:var(--muted);font-size:15px}body.modo-leitura #q-dados>.meta:first-child p{font-weight:bold}body.modo-leitura #q-dados>.meta:not(:first-child) p{font-size:14px}
+body.modo-leitura .q-duas.com-base{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 44px;align-items:start}
+body.modo-leitura .q-duas.com-base>.q-resp{border-left:1px solid var(--line);padding-left:44px}
+body.modo-leitura .q-duas{font-size:19px;line-height:1.6}body.modo-leitura .q-duas .ref-fonte{font-size:14px}body.modo-leitura .q-duas .question img{max-height:520px}
+body.modo-leitura .q-duas .choice{position:relative;margin:0 0 12px;padding:11px 14px 11px 62px;min-height:54px;border:1px solid var(--line);border-radius:10px}
+body.modo-leitura .q-duas .choice .letra{position:absolute;left:14px;top:10px;width:32px;height:32px;border:1px solid #cbaeb2;border-radius:50%;display:grid;place-items:center;font-size:16px;font-weight:bold;line-height:1;color:#6e2026}body.modo-leitura .q-duas .choice .letra i{display:none}
+body.modo-leitura .q-duas .choice.certa{background:#e6f4ea;border-color:#9fcdb0}body.modo-leitura .q-duas .choice.certa .letra{background:#1f6b35;border-color:#1f6b35;color:#fff}
+@media(max-width:1100px){body.modo-leitura .tres{grid-template-columns:1fr!important}body.modo-leitura .q-duas.com-base{grid-template-columns:1fr}body.modo-leitura .q-duas.com-base>.q-resp{border-left:0;padding-left:0}}
 .lista-q{display:flex;flex-direction:column}.lista-q button{display:block;width:100%;text-align:left;background:#fff;border:1px solid transparent;border-bottom-color:var(--line);border-radius:9px;padding:9px 12px;color:var(--ink);font-weight:normal}
 .lista-q button:hover{background:#faf5f6}.lista-q button[aria-current="true"]{background:var(--soft);border-color:#98151d;box-shadow:inset 4px 0 0 #98151d}
 .lista-q b{color:#6e2026}.lista-q .sit{float:right;font-size:11.5px}.lista-q small{display:block;margin:3px 0 0;padding:0;font-weight:400;letter-spacing:normal;text-transform:none;font-size:13.5px;color:#5c5054;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -132,6 +147,7 @@ dialog .modal-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:1
   <label for="nav-num">Questão</label><input type="number" id="nav-num" min="1" step="1" inputmode="numeric" aria-label="Número da questão na lista"><span>de <span id="nav-total">0</span></span>
   <div class="setas"><button type="button" id="nav-prox" title="Próxima (seta →)" aria-label="Próxima questão"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 32 32"><use href="icones-a.svg#prox"/></svg></button><button type="button" id="nav-ultima" title="Última questão" aria-label="Última questão"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 32 32"><use href="icones-a.svg#ultima"/></svg></button></div>
   <span class="atalhos">Teclado: ← →<span class="so-lista"> ou ↑ ↓</span> navegam</span>
+  <button type="button" class="secondary" id="modo-leitura" aria-pressed="false" title="Esconde Resumo, Lista e Filtros; a questão e os dados ocupam a tela">▤ Modo leitura</button>
 </div>
 <div id="nav-vazio" class="empty" hidden>Nenhuma questão com estes filtros.</div>
 <section class="panel details" id="details" hidden><h2 id="det-title">Questão</h2>
@@ -212,6 +228,9 @@ async function showApp(email){
   const q=new URLSearchParams(location.search).get('codigo');if(q)await abrirCodigo(q);else await buscar(true);
 }
 /* ---------- Abas ---------- */
+function modoLeitura(liga){document.body.classList.toggle('modo-leitura',liga);const b=$('#modo-leitura');b.setAttribute('aria-pressed',String(liga));b.textContent=liga?'▤ Sair do modo leitura':'▤ Modo leitura';try{localStorage.setItem('atlas_modo_leitura',liga?'1':'0')}catch(e){}}
+$('#modo-leitura').addEventListener('click',()=>modoLeitura(!document.body.classList.contains('modo-leitura')));
+try{if(localStorage.getItem('atlas_modo_leitura')==='1')modoLeitura(true)}catch(e){}
 function mostrarAba(qual){const nav=qual==='nav';$('#nav-view').hidden=!nav;$('#pend-view').hidden=nav;document.body.classList.toggle('modo-largo',nav);
   for(const [id,on] of [['#tab-nav',nav],['#tab-pend',!nav]]){$(id).classList.toggle('ativa',on);$(id).setAttribute('aria-selected',String(on))}}
 $('#tab-nav').addEventListener('click',()=>mostrarAba('nav'));$('#tab-pend').addEventListener('click',()=>mostrarAba('pend'));
@@ -352,7 +371,7 @@ async function abrir(codigo){
   if(minha!==vez)return;abrindo('');current=item;esconderForms();$('#item-content').hidden=false;
   const d=item.dados||{};const body=v=>AtlasRich.clean(v||'');
   $('#det-title').innerHTML='Questão '+escapeHTML(item.codigo)+' <span class="sit '+escapeHTML(item.situacao)+'">'+escapeHTML(sitLabel[item.situacao]||item.situacao)+'</span>';
-  const meta=[['Código',item.codigo+(item.versao_atual>1?' (versão '+item.versao_atual+')':'')],['Professor',item.autor],['Disciplina',item.disciplina],['Etapa',d.etapa==='ef2'?'Ensino Fundamental II':'Ensino Médio'],['Origem',originLabel[d.origem]||d.origem],['Fonte',d.fonte],...(item.medida?[['Dificuldade',medidaTexto(item.medida).dif]]:[]),['Assunto principal',d.assunto],['Subtema',d.subtema],['Detalhamento',d.nivel4],['Detalhamento adicional',d.nivel5],['Bloom',d.bloom]].filter(([,v])=>v);
+  const meta=[['Código',item.codigo+(item.versao_atual>1?' (versão '+item.versao_atual+')':'')],['Professor',item.autor],['Disciplina',item.disciplina],['Etapa',d.etapa==='ef2'?'Ensino Fundamental II':'Ensino Médio'],['Origem',originLabel[d.origem]||d.origem],['Fonte',d.fonte],...(item.medida?[['Dificuldade',medidaTexto(item.medida).dif]]:[]),['Assunto principal',d.assunto],['Subtema',d.subtema],['Detalhamento',d.nivel4],['Detalhamento adicional',d.nivel5],['Bloom',d.bloom],['Competência / habilidade',[d.competencia,d.habilidade].filter(Boolean).join(' · ')],['Gabarito',d.gabarito]].filter(([,v])=>v);
   let html0='';if(item.grupo)html0+='<div class="fix-box"><p><strong>Grupo '+escapeHTML(item.grupo.codigo)+'</strong> — texto-base compartilhado: '+item.grupo.membros.map(m=>escapeHTML(m.codigo+(m.codigo===item.codigo?' (esta)':'')+' — '+(sitNomeG[m.situacao]||m.situacao))).join('; ')+'.</p><p class="hint">Se corrigir o texto-base aqui, a correção vale para todas as questões do grupo.</p></div>';let lado='<div class="meta">'+meta.map(([n,v])=>'<p><strong>'+escapeHTML(n)+'</strong>'+escapeHTML(v)+'</p>').join('')+(d.tags&&d.tags.length?'<p><strong>Tags</strong>'+AtlasTags.html(d.tags,escapeHTML)+'</p>':'')+'</div>';const base=AtlasRich.textosHTML(d);let html='<div class="q-duas'+(base?' com-base':'')+'">'+(base?'<div class="question q-base">'+base+'</div>':'')+'<div class="q-resp"><div class="question">';
   const command=body(d.comando);html+='<div class="stem">'+command+'</div>';
   for(const l of 'abcde')html+='<div class="choice'+(String(d.gabarito||'').toLowerCase()===l?' certa':'')+'"><span class="letra">'+l.toUpperCase()+'<i>)</i></span> '+body(d['alt-'+l])+'</div>'+AtlasRich.altRefHTML(d,l);
