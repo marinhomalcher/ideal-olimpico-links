@@ -465,8 +465,10 @@ ok('Tela: nenhuma caixa do navegador (confirm/alert)', caixas.length === 0, caix
 // 07/12/2026: relatório de produtividade com a conferência; Enviar questões com o lote em aba própria
 const foto = async nome => { if (process.env.ATLAS_PRINTS) await page.screenshot({ path: process.env.ATLAS_PRINTS + '/' + nome + '.png', fullPage: true }); };
 await page.goto('https://atlas.provasideal.com.br/atlas/admin-relatorio.html'); await page.evaluate(t => sessionStorage.setItem('atlas_adm_token', t), tAdm); await page.reload();
-await page.waitForSelector('#f-recorte'); await page.selectOption('#f-recorte', 'disciplina'); await page.selectOption('#f-valor', 'Geografia'); await page.click('#f-gerar');
-await page.waitForSelector('table.rel');
+await page.waitForSelector('table.rel');   // o relatório inicial (todas as disciplinas) termina antes de pedir outro; senão ele chega depois e cobre o de Geografia
+await page.waitForSelector('#cm-tabela table.cm');
+await page.selectOption('#f-recorte', 'disciplina'); await page.selectOption('#f-valor', 'Geografia'); await page.click('#f-gerar');
+await page.waitForFunction(() => /Geografia/.test(document.querySelector('#rel-titulo')?.textContent || '') && document.querySelector('table.rel'));
 ok('Tela Relatório: colunas da conferência', (await page.textContent('table.rel thead')).includes('Na fila p/ conferir') && (await page.textContent('table.rel thead')).includes('Conferidas'));
 await page.locator('table.rel tr', { hasText: 'Ana Geo' }).locator('button.conf-num').first().click();
 await page.waitForSelector('#conf-det .conf-lista tbody tr');
