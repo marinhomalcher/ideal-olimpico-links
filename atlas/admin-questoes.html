@@ -1,9 +1,9 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
-<script src="atlas-sair-adm.js?v=20261219e"></script>
-<script src="atlas-endereco.js?v=20261219e"></script>
-<meta name="atlas-versao" content="20261219e"><script src="atlas-versao.js?v=20261219e" defer></script><script src="atlas-botoes.js?v=20261219e"></script>
+<script src="atlas-sair-adm.js?v=20261219f"></script>
+<script src="atlas-endereco.js?v=20261219f"></script>
+<meta name="atlas-versao" content="20261219f"><script src="atlas-versao.js?v=20261219f" defer></script><script src="atlas-botoes.js?v=20261219f"></script>
 <meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>ATLAS | Questões (Administração)</title>
@@ -122,10 +122,12 @@ dialog .modal-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:1
 .aa-check{display:flex;gap:10px;align-items:flex-start;font-weight:bold;margin:10px 0}.aa-check input{width:20px;height:20px;margin-top:2px;flex:none}
 .aa-confirma{background:#1f6b35;border:1px solid #1f6b35;color:#fff;border-radius:8px;padding:10px 16px;font-weight:bold}.aa-confirma:disabled{opacity:.45;cursor:not-allowed}
 .fix-box{margin-top:16px;padding:14px 16px;border:1px solid #e8cdd1;border-left:4px solid var(--red);border-radius:9px;background:#fffafa}.fix-box p{margin:4px 0}
-.classif-aviso{display:inline-block;border-radius:999px;padding:6px 12px;font-size:13.5px;font-weight:700;margin:0 0 10px!important}.classif-aviso.ruim{background:#fdecec;color:#b3261e;border:1px solid #f1b8b4}.classif-aviso.bom{background:#e5f3e8;color:#1c6b34;border:1px solid #b8dcc2}.classif-falta{background:#fdecec;color:#b3261e;font-weight:700}
+.col-dados .meta p.classif-aviso,body.modo-leitura .col-dados .meta p.classif-aviso{display:block;grid-template-columns:none;width:fit-content;max-width:100%;border-radius:999px;padding:6px 12px;margin:0 0 10px;font-size:13.5px;font-weight:700;line-height:1.35}.col-dados .meta p.classif-aviso.ruim{background:#fdecec;color:#b3261e;border:1px solid #f1b8b4}.col-dados .meta p.classif-aviso.bom{background:#e5f3e8;color:#1c6b34;border:1px solid #b8dcc2}
+/* Versões, Histórico, Pedidos de conserto e Onde está na prova: rótulo em cima, linhas à esquerda e sem quebra (rola de lado se faltar espaço). */
+.col-dados .meta p.p-bloco,body.modo-leitura .col-dados .meta p.p-bloco{display:block;grid-template-columns:none;white-space:nowrap;overflow-x:auto}.col-dados .meta p.p-bloco strong{display:block;margin-bottom:3px}.col-dados .meta p.p-bloco .caminho-prova{display:block;white-space:normal;word-break:break-all}.classif-falta{background:#fdecec;color:#b3261e;font-weight:700}
 </style>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css" integrity="sha384-WwGtaC6ywCHxA5cstpj/3+xIZvTez8dq2IcBQaXRkenHZ7FVVq1ZROtURwfbtTlG" crossorigin="anonymous">
-<link rel="icon" type="image/png" href="atlas-favicon.png"><link rel="stylesheet" href="atlas-marca.css?v=20261219e"><link rel="stylesheet" href="atlas-visual.css?v=20261219e"><link rel="stylesheet" href="./institucional-a.css?v=20261214d">
+<link rel="icon" type="image/png" href="atlas-favicon.png"><link rel="stylesheet" href="atlas-marca.css?v=20261219f"><link rel="stylesheet" href="atlas-visual.css?v=20261219f"><link rel="stylesheet" href="./institucional-a.css?v=20261214d">
 </head>
 <body class="vn vn-adm">
 <header><div class="brand"><img class="marca-simbolo" src="simbolo-a.png" alt=""><b class="marca-nome">ATLAS</b><span class="area-marca">Banco de questões</span></div><div class="role"><a class="back-link" href="adm/">← Voltar ao painel</a><span id="user-box" class="user" hidden><span id="user-email"></span><button type="button" class="secondary" id="logout">Sair</button></span><span id="role-label">Área do Administrador</span></div><img class="ideal-dir" src="ideal-50-a.png" alt="Ideal 50 anos"></header>
@@ -185,9 +187,9 @@ dialog .modal-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:1
 </main></div>
 <dialog id="equation-dialog" aria-labelledby="eq-title"><h2 id="eq-title">Inserir equação</h2><label for="equation-input">Escreva a expressão em LaTeX</label><input id="equation-input" placeholder="Ex.: \tan(\frac{\alpha+\beta}{2})"><p class="hint">Para um expoente solto (cm², H₂O) não precisa de equação: use <strong>Ctrl + .</strong> para sobrescrito e <strong>Ctrl + ,</strong> para subscrito, direto no texto. Aceita LaTeX matemático, incluindo frações, raízes, funções trigonométricas e símbolos gregos. Use \sen para seno em português. Dê dois cliques na equação para editar.</p><div id="equation-preview" aria-label="Prévia da equação"></div><p id="equation-error" class="field-error" role="alert" hidden>Revise a expressão: há um comando ou agrupamento inválido.</p><div class="modal-actions"><button type="button" class="secondary" onclick="this.closest('dialog').close()">Cancelar</button><button type="button" class="primary" id="equation-insert">Inserir</button></div></dialog>
 <script src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js" integrity="sha384-a1WQdjRj162i159OYq041X6I4K8NenkrI09LlPmiHg0YOb7CR+wJOraXwK9abpnE" crossorigin="anonymous"></script>
-<script src="atlas-editor.js?v=20261219e"></script>
-<script src="atlas-tags.js?v=20261219e"></script>
-<script src="atlas-classificacao.js?v=20261219e"></script>
+<script src="atlas-editor.js?v=20261219f"></script>
+<script src="atlas-tags.js?v=20261219f"></script>
+<script src="atlas-classificacao.js?v=20261219f"></script>
 <script>
 const API='https://atlas-api.marinhomalcher.workers.dev',GOOGLE_CLIENT_ID='432003570373-cscu1nvoldack2luihm9lnlsi9q2p115.apps.googleusercontent.com',TOKEN_KEY='atlas_adm_token';
 const $=s=>document.querySelector(s);
@@ -390,12 +392,12 @@ async function abrir(codigo){
   html+='</div><section class="resolucao"><h3>Resposta e resolução</h3><p class="gab">Gabarito: '+escapeHTML(d.gabarito||'—')+'</p>'+(d.resolucao?'<div class="stem">'+body(d.resolucao)+'</div>':'<p class="hint">Esta questão não tem resolução cadastrada.</p>')+'</section></div></div>';
   const linha=linhas.get(item.codigo),usos=linha?linha.usos:null;
   if(usos)lado+='<div class="bloco"><strong>Histórico de uso</strong>'+(usos.length?'<ul class="usos">'+usos.map(u=>'<li>'+escapeHTML(u.situacao==='aplicada'?'Aplicada: '+u.serie+'ª '+u.tipo+' '+u.ano:'Na seleção #'+u.selecao+' ('+u.serie+'ª '+u.tipo+', enviada)')+'</li>').join('')+'</ul>':'Nunca aplicada.')+'</div>';
-  lado+='<div class="meta"><p><strong>Versões</strong>'+(item.versoes||[]).map(v=>escapeHTML('Versão '+v.versao+' — '+quando(v.criado_em)+' — '+(v.papel_autor==='adm'?'corrigida pelo ADM':v.pelo_supervisor?'editada pelo Supervisor ('+v.autor+')':'enviada por '+v.autor))).join('<br>')+'</p></div>';
+  lado+='<div class="meta"><p class="p-bloco"><strong>Versões</strong>'+(item.versoes||[]).map(v=>escapeHTML('Versão '+v.versao+' — '+quando(v.criado_em)+' — '+(v.papel_autor==='adm'?'corrigida pelo ADM':v.pelo_supervisor?'editada pelo Supervisor ('+v.autor+')':'enviada por '+v.autor))).join('<br>')+'</p></div>';
   const og=item.origem_prova;
-  if(og)lado+='<div class="meta"><p><strong>Onde está na prova</strong>Questão '+escapeHTML(og.numero)+(og.pagina?', página '+escapeHTML(og.pagina):'')+'<br>'+escapeHTML(og.prova)+(og.caminho?'<br><small class="caminho-prova">'+escapeHTML(og.caminho)+'</small>':'')+'</p>'+(og.caminho?'<p><button type="button" class="btn-copiar-caminho" data-caminho="'+escapeHTML(og.caminho)+'">Copiar caminho</button></p>':'')+'</div>';
-  if(item.revisoes?.length)lado+='<div class="meta"><p><strong>Histórico</strong>'+item.revisoes.map(r=>escapeHTML(quando(r.criado_em)+' — versão '+r.versao+': '+(r.decisao==='aprovar'?'aprovada':r.decisao==='ajuste'?'ajuste pedido ('+(r.motivo||'')+')':r.decisao==='descartar'?'descartada ('+(r.motivo||'')+')':r.decisao)+' por '+r.supervisor)).join('<br>')+'</p></div>';
+  if(og)lado+='<div class="meta"><p class="p-bloco"><strong>Onde está na prova</strong>Questão '+escapeHTML(og.numero)+(og.pagina?', página '+escapeHTML(og.pagina):'')+'<br>'+escapeHTML(og.prova)+(og.caminho?'<br><small class="caminho-prova">'+escapeHTML(og.caminho)+'</small>':'')+'</p>'+(og.caminho?'<p><button type="button" class="btn-copiar-caminho" data-caminho="'+escapeHTML(og.caminho)+'">Copiar caminho</button></p>':'')+'</div>';
+  if(item.revisoes?.length)lado+='<div class="meta"><p class="p-bloco"><strong>Histórico</strong>'+item.revisoes.map(r=>escapeHTML(quando(r.criado_em)+' — versão '+r.versao+': '+(r.decisao==='aprovar'?'aprovada':r.decisao==='ajuste'?'ajuste pedido ('+(r.motivo||'')+')':r.decisao==='descartar'?'descartada ('+(r.motivo||'')+')':r.decisao)+' por '+r.supervisor)).join('<br>')+'</p></div>';
   const sitC={pendente:'pendente',feito:'feito',recusado:'não atendido'};
-  if(item.consertos?.length)lado+='<div class="meta"><p><strong>Pedidos de conserto</strong>'+item.consertos.map(c=>escapeHTML(quando(c.criado_em)+' — '+c.solicitante+': '+c.motivo+' → '+(sitC[c.situacao]||c.situacao)+(c.resposta?' (resposta: '+c.resposta+')':''))).join('<br>')+'</p></div>';
+  if(item.consertos?.length)lado+='<div class="meta"><p class="p-bloco"><strong>Pedidos de conserto</strong>'+item.consertos.map(c=>escapeHTML(quando(c.criado_em)+' — '+c.solicitante+': '+c.motivo+' → '+(sitC[c.situacao]||c.situacao)+(c.resposta?' (resposta: '+c.resposta+')':''))).join('<br>')+'</p></div>';
   const mt=medidaTexto(item.medida);
   lado+=mt?'<p class="acerto"><b>% de acerto dos alunos:</b> '+escapeHTML(mt.acerto)+(mt.disc?'<br><b>Discriminação:</b> '+escapeHTML(mt.disc):'')+(mt.origem?'<br>'+escapeHTML(mt.origem):'')+'</p>':'<p class="acerto"><b>% de acerto dos alunos:</b> ainda não medido (a questão não caiu em prova corrigida pelo ATLAS).</p>';
   $('#q-dados').innerHTML=lado;$('#item-content').innerHTML='<div id="rep-lugar"></div>'+html0+html;if(item.situacao!=='descartado')buscarRepetidas(item.codigo,minha);if(item.codigo===nav[pos])adiantar();
