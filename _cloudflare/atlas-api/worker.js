@@ -2502,12 +2502,14 @@ async function rotasAdmItens(request, env, path, sessao) {
   }
   if (!m[2] && request.method === 'GET') {
     const semRepetidas = new URL(request.url).searchParams.get('repetidas') === 'depois';
-    const [det, descartadoEm, ret] = await Promise.all([
+    const [det, descartadoEm, ret, origem] = await Promise.all([
       detalheCompleto(env, item, { comRepetidas: !semRepetidas, quem: VE_COMO_ADM }),
       item.situacao === 'descartado' ? dataDescarte(env, item.id) : null,
-      env.DB.prepare('SELECT retirada_id FROM itens WHERE id = ?').bind(item.id).first()
+      env.DB.prepare('SELECT retirada_id FROM itens WHERE id = ?').bind(item.id).first(),
+      // 19/12/2026: onde a questão está na prova de origem (registro interno; só as enviadas pelos lotes têm).
+      env.DB.prepare('SELECT prova, numero, pagina, caminho FROM item_origem WHERE item_id = ?').bind(item.id).first().catch(() => null)
     ]);
-    return { ok: true, item: { ...det, descartado_em: descartadoEm,
+    return { ok: true, item: { ...det, descartado_em: descartadoEm, origem_prova: origem || null,
       retirada: !!ret?.retirada_id,
       pode_desfazer: !!descartadoEm && diasDesde(descartadoEm) <= DIAS_DESFAZER_DESCARTE && !ret?.retirada_id,
       prazo_dias: DIAS_DESFAZER_DESCARTE } };
