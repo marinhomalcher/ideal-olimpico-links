@@ -129,9 +129,9 @@ ok('O token não vale em outro portal', (await call('/api/itens/conferir', { tok
 
 // ---------- ler: igual ao que a pessoa vê ----------
 const igual = async (path, tv, t) => { const a = await call(path, { token: tv }), b = await call(path, { token: t }); delete a.data.expira_em; delete b.data.expira_em; /* a validade é diferente de propósito */ return a.status === 200 && JSON.stringify(a.data) === JSON.stringify(b.data); };
-{ // 16/12/2026: o professor recebe só a próxima; o ADM, até 10 para andar por elas
-  const a = (await call('/api/itens/conferir', { token: vp.token })).data, b = (await call('/api/itens/conferir', { token: 'paulo' })).data;
-  ok('Professor: a próxima questão e a semana são as mesmas; só o ADM recebe as seguintes', b.itens.length === 1 && a.itens.length > 1 && a.itens.length <= 10 && JSON.stringify(a.itens[0]) === JSON.stringify(b.itens[0]) && JSON.stringify(a.semana) === JSON.stringify(b.semana), JSON.stringify([a, b]).slice(0, 400));
+{ // 18/12/2026: professor e ADM no modo ghost veem o mesmo bloco de até 10 e a mesma barra (o ghost não puxa questão nova)
+  const b = (await call('/api/itens/conferir', { token: 'paulo' })).data, a = (await call('/api/itens/conferir', { token: vp.token })).data;
+  ok('Professor: o mesmo bloco de questões e a mesma barra no modo ghost', b.itens.length >= 1 && b.itens.length <= 10 && JSON.stringify(a.itens) === JSON.stringify(b.itens) && JSON.stringify(a.progresso) === JSON.stringify(b.progresso), JSON.stringify([a, b]).slice(0, 400));
 }
 const supDif = []; for (const p of ['/api/supervisor/fila?situacao=analise', '/api/supervisor/banco?selecao=' + rasc, '/api/supervisor/selecoes', '/api/supervisor/selecoes/' + rasc]) if (!await igual(p, vs.token, 'sup')) supDif.push(p + ' ' + (await call(p, { token: vs.token })).status + '/' + (await call(p, { token: 'sup' })).status);
 ok('Supervisor: fila, banco e provas são os mesmos', supDif.length === 0, supDif);

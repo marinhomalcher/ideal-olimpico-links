@@ -151,9 +151,9 @@ r = await call('/api/itens/conferir', { token: tAna });
 const filaNoBanco = email => db.prepare("SELECT i.codigo FROM conferencias c JOIN itens i ON i.id=c.item_id JOIN usuarios u ON u.id=c.professor_id WHERE u.email=? AND c.estado='esperando' AND i.situacao='analise' ORDER BY i.id").all(email).map(x => x.codigo);
 const filaDaAna = () => filaNoBanco('ana.geo@grupoideal.com.br');
 const daAna = filaDaAna();
-ok('A professora recebe só a próxima questão dela, sem contagem nem lista', r.status === 200 && daAna.length >= 2 && daAna.every(c => codigos.includes(c)) && r.data.itens.length === 1 && r.data.itens[0].codigo === daAna[0] && Object.keys(r.data).sort().join() === 'itens,ok,semana', JSON.stringify(r.data));
-ok('Sem CH na disciplina inteira: máximo de 10 por semana', r.data.semana.teto === 10 && r.data.semana.feitas === 0 && Object.keys(r.data.semana).sort().join() === 'feitas,reabre,teto', JSON.stringify(r.data.semana));
-ok('A próxima questão traz o resumo e quantos avisos tem', r.data.itens.every(i => typeof i.comando === 'string' && typeof i.avisos === 'number'));
+ok('A professora recebe o bloco dela (até 10), na ordem da fila, sem contagem', r.status === 200 && daAna.length >= 2 && daAna.every(c => codigos.includes(c)) && r.data.itens.length === daAna.length && r.data.itens.length <= 10 && Object.keys(r.data).sort().join() === 'itens,ok,progresso', JSON.stringify(r.data));
+ok('Sem CH na disciplina inteira: a barra começa vazia e nenhum número vai à tela', r.data.progresso.avanco === 0 && r.data.progresso.completo === false && !('cota' in r.data.progresso) && !('feitas' in r.data.progresso), JSON.stringify(r.data.progresso));
+ok('Cada questão traz o resumo e quantos avisos tem', r.data.itens.every(i => typeof i.comando === 'string' && typeof i.avisos === 'number'));
 
 r = await call('/api/itens/' + daAna[0], { token: tAna });
 ok('A professora abre a questão da conferência dela', r.status === 200 && r.data.item.em_conferencia === true, r.status);
@@ -313,9 +313,8 @@ ok('Tela do professor diz que só o supervisor descarta', prof.includes('Só o s
 ok('Tela do professor tem a catalogação obrigatória', prof.includes('cl-classif') && prof.includes('tags-conf') && prof.includes('atlas-classificacao.js') && prof.includes('atlas-tags.js'));
 const adm = fs.readFileSync(REPO + 'atlas/admin-conferir.html', 'utf8');
 ok('Tela do ADM explica a divisão por CH e a regra da classificação', adm.includes('proporcional à CH') && adm.includes('sem classificação'));
-ok('Tela do ADM avisa que o professor desativado devolve a fila dele', adm.includes('Professor desativado no cadastro devolve sozinho'));
-ok('Tela do ADM distribui direto pelo botão da linha, sem prévia, e mostra como ficou depois',
-  !adm.includes('Ver a divisão') && !adm.includes('/api/adm/conferencia/previa') && adm.includes("b.addEventListener('click',()=>distribuir(nome,b))") && adm.includes('como ficou'));
+ok('Tela do ADM (18/12/2026): explica a fila automática e a cota do mês', adm.includes('fila é <strong>automática</strong>') && adm.includes('cota do mês') && adm.includes('CH 0 fica fora'));
+ok('Tela do ADM (18/12/2026): não distribui mais pelo botão da linha', !adm.includes("b.addEventListener('click',()=>distribuir(nome,b))") && adm.includes('fila automática'));
 ok('Tela do ADM tem a aba "Andamento dos professores" (recebeu, conferiu, faltam)', adm.includes('id="aba-and"') && adm.includes('/api/adm/conferencia/andamento') && adm.includes('<th>Recebeu</th><th>Conferiu</th><th>Faltam</th>'));
 ok('Menu do professor leva à conferência', fs.readFileSync(REPO + 'atlas/professor.html', 'utf8').includes('professor-conferir.html'));
 ok('Painel do ADM leva à distribuição', fs.readFileSync(REPO + 'atlas/adm/index.html', 'utf8').includes('admin-conferir.html'));
@@ -358,11 +357,10 @@ await page.waitForURL(/professor\.html/);
 await page.goto('https://atlas.provasideal.com.br/atlas/professor-conferir.html');
 await page.waitForSelector('#lista .prox', { timeout: 15000 });
 if (process.env.ATLAS_PRINTS) await page.screenshot({ path: process.env.ATLAS_PRINTS + '/professor-catalogar.png' });
-{ // 16/12/2026: máximo da semana, barra da semana e uma questão por vez; nada de avanço, filtros ou lista
+{ // 18/12/2026: barra do mês sem números e bloco de até 10 questões
   const tela = await page.textContent('#lista-view');
-  ok('Tela do professor: diz o máximo da semana e que não é obrigatório', /Máximo: 10 questões por semana/.test(tela) && /Não é obrigatório catalogar 10 questões/.test(tela), tela.replace(/\s+/g, ' ').slice(0, 400));
-  ok('Tela do professor: a barra tem um pedaço por questão do máximo', (await page.locator('#sm-barra i').count()) === 10 && (await page.locator('#sm-barra i.f').count()) < 10);
-  ok('Tela do professor: uma questão por vez, sem avanço, filtros, lista ou total', (await page.locator('#lista .prox').count()) === 1 && !(await page.$('#avanco, #filtros, .lista-tab, #badge-n')) && !/avanço|já conferidas|esperando você|faltam/i.test(tela));
+  ok('Tela do professor: barra do mês, sem máximo nem números', /Seu avanço neste mês/.test(tela) && await page.locator('#pr-fill').count() === 1 && !/Máximo|por semana|já conferidas|esperando você|faltam/i.test(tela), tela.replace(/\s+/g, ' ').slice(0, 400));
+  ok('Tela do professor: bloco de até 10, sem filtros nem total', (await page.locator('#lista .prox').count()) >= 1 && (await page.locator('#lista .prox').count()) <= 10 && !(await page.$('#avanco, #filtros, .lista-tab, #badge-n')));
 }
 await page.locator('#b-proxima').first().click();
 await page.waitForSelector('#ver-view:not([hidden])');
@@ -484,9 +482,7 @@ for (let n = 0; n < 3; n++) await call('/api/adm/itens/enviar', { method: 'POST'
 await page.goto('https://atlas.provasideal.com.br/atlas/admin-conferir.html'); await page.waitForSelector('#tb-disc tr');
 const linhaFil = page.locator('#tb-disc tr', { hasText: 'Filosofia' });
 ok('Tela Distribuir: avisa quem está sem CH', (await linhaFil.textContent()).includes('1 sem CH: Fil Sem CH'), await linhaFil.textContent());
-await linhaFil.locator('button').click(); await page.waitForSelector('#ficou:not([hidden]) #tb-ficou tr');
-const ficou = await page.textContent('#tb-ficou');
-ok('Tela Distribuir: "como ficou" mostra a CH (e a média com * para quem não tem)', (await page.textContent('#ficou thead')).includes('CH') && ficou.includes('30') && ficou.includes('20*'), ficou);
+ok('Tela Catalogação (18/12/2026): sem botão de distribuir; a fila é automática', (await linhaFil.locator('button').count()) === 0 && (await linhaFil.textContent()).includes('fila automática') && await page.isHidden('#b-tudo'), await linhaFil.textContent());
 await foto('distribuir-ch');
 await page.goto('https://atlas.provasideal.com.br/atlas/admin.html'); await page.waitForSelector('#list table');
 ok('Tela Cadastro: coluna CH na lista, com "— falta" para professor sem CH', (await page.textContent('#list thead')).includes('CH') && (await page.locator('#list tr', { hasText: 'Fil Trinta' }).textContent()).includes('30') && (await page.locator('#list tr', { hasText: 'Fil Sem CH' }).textContent()).includes('falta'));
