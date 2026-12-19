@@ -208,6 +208,15 @@ ok('Depois da última da página não há o que adiantar, e nada quebra', await 
   ok('Imagem pesada demais desce de degrau e cabe no limite do servidor', iPesada && iPesada[2] <= 3 * 1024 * 1024 && iPesada[0] < 2400, JSON.stringify(iPesada));
   await page.click('#save-aprovar'); await page.waitForSelector('#edit-error:not([hidden])');
   ok('Sem assunto, "Salvar e aprovar" pede o assunto', /assunto/.test(await page.textContent('#edit-error')) && db.prepare('SELECT versao_atual v FROM itens WHERE id = ?').get(id).v === 1);
+  // 19/12/2026: dupla confirmação do "Salvar e aprovar"
+  ok('Aprovar: aviso fechado e sem destaque (botão de contorno, "Salvar sem mudar" é o principal)', await page.isHidden('#aprovar-aviso') && /…/.test(await page.textContent('#save-aprovar')) && await page.evaluate(() => document.querySelector('#save-aprovar').classList.contains('secondary') && document.querySelector('#save-edit').classList.contains('primary')));
+  await page.evaluate(() => { window.__faltava = classifEdit.faltando; classifEdit.faltando = () => ''; });
+  await page.click('#save-aprovar');
+  ok('Aprovar: o clique só abre o aviso, sem gravar', await page.isVisible('#aprovar-aviso') && /pula o professor e o supervisor/.test(await page.textContent('#aprovar-aviso')) && await page.isDisabled('#aa-confirma') && db.prepare('SELECT versao_atual v FROM itens WHERE id = ?').get(id).v === 1);
+  await page.click('#aa-ok'); ok('Aprovar: marcar a caixa libera o botão verde, com o código da questão', await page.isEnabled('#aa-confirma') && (await page.textContent('#aa-confirma')).includes(await page.evaluate(() => current.codigo)));
+  await page.locator('#aprovar-aviso').scrollIntoViewIfNeeded(); if (process.env.ATLAS_PRINTS) await page.locator('#edit-form .actions').first().locator('xpath=..').screenshot({ path: process.env.ATLAS_PRINTS + '/aprovar-aviso.png' }).catch(() => {});
+  await page.click('#aa-voltar'); ok('Aprovar: Voltar fecha o aviso, desmarca a caixa e não grava', await page.isHidden('#aprovar-aviso') && !(await page.isChecked('#aa-ok')) && await page.isVisible('#save-aprovar') && db.prepare('SELECT versao_atual v, situacao s FROM itens WHERE id = ?').get(id).v === 1);
+  await page.evaluate(() => { classifEdit.faltando = window.__faltava; });
   await page.click('#save-edit'); await page.waitForFunction(() => /Edição salva/.test(document.querySelector('#app-status').textContent), null, { timeout: 8000 }).catch(() => {});
   const g = db.prepare('SELECT i.versao_atual v, i.situacao s, x.dados d FROM itens i JOIN item_versoes x ON x.item_id = i.id AND x.versao = i.versao_atual WHERE i.id = ?').get(id);
   ok('Sem assunto, "Salvar sem mudar a situação" grava e a questão continua em análise', g.v === 2 && g.s === 'analise' && /Trocado/.test(g.d), g.v + ' ' + g.s + ' ' + await page.textContent('#edit-error')); await foto('salvar-sem-assunto');

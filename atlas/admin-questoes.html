@@ -1,9 +1,9 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
-<script src="atlas-sair-adm.js?v=20261219b"></script>
-<script src="atlas-endereco.js?v=20261219b"></script>
-<meta name="atlas-versao" content="20261219b"><script src="atlas-versao.js?v=20261219b" defer></script><script src="atlas-botoes.js?v=20261219b"></script>
+<script src="atlas-sair-adm.js?v=20261219c"></script>
+<script src="atlas-endereco.js?v=20261219c"></script>
+<meta name="atlas-versao" content="20261219c"><script src="atlas-versao.js?v=20261219c" defer></script><script src="atlas-botoes.js?v=20261219c"></script>
 <meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>ATLAS | Questões (Administração)</title>
@@ -117,10 +117,14 @@ dialog .modal-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:1
 
 .search-row{display:flex;gap:9px;flex-wrap:wrap}.search-row input{flex:1 1 220px;max-width:280px;border:1px solid #d8cdd0;border-radius:8px;padding:9px 10px;font:inherit;text-transform:uppercase;letter-spacing:.05em}
 .sit{display:inline-block;border-radius:999px;padding:2px 9px;font-size:12px;font-weight:bold;background:#f1eced;color:#5c5054}.sit.aprovado{background:#e6f4ea;color:#1f6b35}.sit.descartado{background:#fbecef;color:#98151d}.sit.analise{background:#eef1fb;color:#2e4b8f}.sit.ajustes{background:#fff4dc;color:#7a5600}
+/* Dupla confirmação do "Salvar e aprovar" (19/12/2026, pedido do Marinho): o botão não é mais o destaque e pede aviso + caixa marcada. */
+.aviso-aprovar{margin-top:14px;border:2px solid #b8860b;background:#fff8e6;border-radius:12px;padding:16px 20px}.aviso-aprovar h3{margin:0 0 8px;color:#7a4b00;font-size:18px}.aviso-aprovar ul{margin:6px 0 10px;padding-left:20px}
+.aa-check{display:flex;gap:10px;align-items:flex-start;font-weight:bold;margin:10px 0}.aa-check input{width:20px;height:20px;margin-top:2px;flex:none}
+.aa-confirma{background:#1f6b35;border:1px solid #1f6b35;color:#fff;border-radius:8px;padding:10px 16px;font-weight:bold}.aa-confirma:disabled{opacity:.45;cursor:not-allowed}
 .fix-box{margin-top:16px;padding:14px 16px;border:1px solid #e8cdd1;border-left:4px solid var(--red);border-radius:9px;background:#fffafa}.fix-box p{margin:4px 0}
 </style>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css" integrity="sha384-WwGtaC6ywCHxA5cstpj/3+xIZvTez8dq2IcBQaXRkenHZ7FVVq1ZROtURwfbtTlG" crossorigin="anonymous">
-<link rel="icon" type="image/png" href="atlas-favicon.png"><link rel="stylesheet" href="atlas-marca.css?v=20261219b"><link rel="stylesheet" href="atlas-visual.css?v=20261219b"><link rel="stylesheet" href="./institucional-a.css?v=20261214d">
+<link rel="icon" type="image/png" href="atlas-favicon.png"><link rel="stylesheet" href="atlas-marca.css?v=20261219c"><link rel="stylesheet" href="atlas-visual.css?v=20261219c"><link rel="stylesheet" href="./institucional-a.css?v=20261214d">
 </head>
 <body class="vn vn-adm">
 <header><div class="brand"><img class="marca-simbolo" src="simbolo-a.png" alt=""><b class="marca-nome">ATLAS</b><span class="area-marca">Banco de questões</span></div><div class="role"><a class="back-link" href="adm/">← Voltar ao painel</a><span id="user-box" class="user" hidden><span id="user-email"></span><button type="button" class="secondary" id="logout">Sair</button></span><span id="role-label">Área do Administrador</span></div><img class="ideal-dir" src="ideal-50-a.png" alt="Ideal 50 anos"></header>
@@ -159,7 +163,8 @@ dialog .modal-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:1
 <div id="undo-confirm" class="adjust-form" hidden role="alertdialog"><p><strong id="undo-text">Desfazer o descarte?</strong> A questão volta para a fila de análise do Supervisor da disciplina.</p><div class="actions"><button type="button" class="secondary" id="cancel-undo">Cancelar</button><button type="button" class="primary" id="confirm-undo">Confirmar</button></div></div>
 <form id="refuse-form" class="adjust-form" hidden><label for="refuse-reason">Explique ao Supervisor por que o conserto não será feito.</label><textarea id="refuse-reason" required maxlength="2000"></textarea><div class="actions"><button type="button" class="secondary" id="cancel-refuse">Cancelar</button><button type="submit" class="primary" id="send-refuse">Enviar resposta</button></div></form>
 <div id="item-content"></div>
-<form id="edit-form" class="edit-form" hidden><h3 id="edit-titulo">Editar questão</h3><h4 style="margin:16px 0 2px;color:#6e2026">Classificação</h4><div id="ed-classif"></div><h4 style="margin:16px 0 2px;color:#6e2026">Conteúdo</h4><p class="hint">Edição da Administração. Ao salvar, é criada uma nova versão marcada como corrigida pelo ADM; a anterior fica guardada e a questão continua aprovada.</p><label for="texto-base">Texto-base</label><textarea id="texto-base" class="long" placeholder="Texto-base (opcional)"></textarea><label for="referencia">Referência do texto-base</label><textarea id="referencia" maxlength="1000" style="min-height:58px"></textarea><label for="comando">Comando</label><textarea id="comando" placeholder="Comando da questão"></textarea><label for="alt-a">Alternativa A</label><textarea id="alt-a" aria-label="Alternativa A" placeholder="Alternativa A"></textarea><label for="alt-b">Alternativa B</label><textarea id="alt-b" aria-label="Alternativa B" placeholder="Alternativa B"></textarea><label for="alt-c">Alternativa C</label><textarea id="alt-c" aria-label="Alternativa C" placeholder="Alternativa C"></textarea><label for="alt-d">Alternativa D</label><textarea id="alt-d" aria-label="Alternativa D" placeholder="Alternativa D"></textarea><label for="alt-e">Alternativa E</label><textarea id="alt-e" aria-label="Alternativa E" placeholder="Alternativa E"></textarea><label for="gabarito">Gabarito</label><select id="gabarito"><option value="">— sem gabarito —</option><option>A</option><option>B</option><option>C</option><option>D</option><option>E</option></select><label for="resolucao">Resolução e comentários</label><textarea id="resolucao" class="long" placeholder="Resolução (opcional)"></textarea><label for="tags-edit">Tags (palavras-chave)</label><input id="tags-edit" placeholder="Digite e tecle Enter (ou vírgula)"><p class="field-error" id="edit-error" hidden></p><div class="actions"><button type="button" class="secondary" id="cancel-edit">Cancelar</button><button type="submit" class="secondary" id="save-edit">Salvar sem mudar a situação</button><button type="button" class="primary" id="save-aprovar" hidden>Salvar e aprovar → volta ao banco</button></div></form>
+<form id="edit-form" class="edit-form" hidden><h3 id="edit-titulo">Editar questão</h3><h4 style="margin:16px 0 2px;color:#6e2026">Classificação</h4><div id="ed-classif"></div><h4 style="margin:16px 0 2px;color:#6e2026">Conteúdo</h4><p class="hint">Edição da Administração. Ao salvar, é criada uma nova versão marcada como corrigida pelo ADM; a anterior fica guardada e a questão continua aprovada.</p><label for="texto-base">Texto-base</label><textarea id="texto-base" class="long" placeholder="Texto-base (opcional)"></textarea><label for="referencia">Referência do texto-base</label><textarea id="referencia" maxlength="1000" style="min-height:58px"></textarea><label for="comando">Comando</label><textarea id="comando" placeholder="Comando da questão"></textarea><label for="alt-a">Alternativa A</label><textarea id="alt-a" aria-label="Alternativa A" placeholder="Alternativa A"></textarea><label for="alt-b">Alternativa B</label><textarea id="alt-b" aria-label="Alternativa B" placeholder="Alternativa B"></textarea><label for="alt-c">Alternativa C</label><textarea id="alt-c" aria-label="Alternativa C" placeholder="Alternativa C"></textarea><label for="alt-d">Alternativa D</label><textarea id="alt-d" aria-label="Alternativa D" placeholder="Alternativa D"></textarea><label for="alt-e">Alternativa E</label><textarea id="alt-e" aria-label="Alternativa E" placeholder="Alternativa E"></textarea><label for="gabarito">Gabarito</label><select id="gabarito"><option value="">— sem gabarito —</option><option>A</option><option>B</option><option>C</option><option>D</option><option>E</option></select><label for="resolucao">Resolução e comentários</label><textarea id="resolucao" class="long" placeholder="Resolução (opcional)"></textarea><label for="tags-edit">Tags (palavras-chave)</label><input id="tags-edit" placeholder="Digite e tecle Enter (ou vírgula)"><p class="field-error" id="edit-error" hidden></p><div class="actions"><button type="button" class="secondary" id="cancel-edit">Cancelar</button><span style="flex:1"></span><button type="button" class="secondary" id="save-aprovar" hidden>Salvar e aprovar…</button><button type="submit" class="primary" id="save-edit">Salvar sem mudar a situação</button></div>
+<div id="aprovar-aviso" class="aviso-aprovar" role="alertdialog" aria-labelledby="aa-titulo" hidden><h3 id="aa-titulo">⚠ Aprovar esta questão agora?</h3><p>Aprovar aqui <strong>pula o professor e o supervisor</strong>. A questão fica <strong>Aprovada</strong> na hora e pode entrar em prova.</p><ul><li>Para só corrigir texto ou imagem, use <strong>Salvar sem mudar a situação</strong>.</li></ul><label class="aa-check"><input type="checkbox" id="aa-ok"> Li o aviso e quero aprovar sem passar pelo professor e pelo supervisor.</label><div class="actions"><button type="button" class="secondary" id="aa-voltar">Voltar</button><span style="flex:1"></span><button type="button" class="aa-confirma" id="aa-confirma" disabled>Sim, aprovar agora</button></div></div></form>
 </section>
 </section>
 <aside class="col col-filtros" aria-label="Filtros"><div class="caixa"><h3>Filtros</h3>
@@ -179,9 +184,9 @@ dialog .modal-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:1
 </main></div>
 <dialog id="equation-dialog" aria-labelledby="eq-title"><h2 id="eq-title">Inserir equação</h2><label for="equation-input">Escreva a expressão em LaTeX</label><input id="equation-input" placeholder="Ex.: \tan(\frac{\alpha+\beta}{2})"><p class="hint">Para um expoente solto (cm², H₂O) não precisa de equação: use <strong>Ctrl + .</strong> para sobrescrito e <strong>Ctrl + ,</strong> para subscrito, direto no texto. Aceita LaTeX matemático, incluindo frações, raízes, funções trigonométricas e símbolos gregos. Use \sen para seno em português. Dê dois cliques na equação para editar.</p><div id="equation-preview" aria-label="Prévia da equação"></div><p id="equation-error" class="field-error" role="alert" hidden>Revise a expressão: há um comando ou agrupamento inválido.</p><div class="modal-actions"><button type="button" class="secondary" onclick="this.closest('dialog').close()">Cancelar</button><button type="button" class="primary" id="equation-insert">Inserir</button></div></dialog>
 <script src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js" integrity="sha384-a1WQdjRj162i159OYq041X6I4K8NenkrI09LlPmiHg0YOb7CR+wJOraXwK9abpnE" crossorigin="anonymous"></script>
-<script src="atlas-editor.js?v=20261219b"></script>
-<script src="atlas-tags.js?v=20261219b"></script>
-<script src="atlas-classificacao.js?v=20261219b"></script>
+<script src="atlas-editor.js?v=20261219c"></script>
+<script src="atlas-tags.js?v=20261219c"></script>
+<script src="atlas-classificacao.js?v=20261219c"></script>
 <script>
 const API='https://atlas-api.marinhomalcher.workers.dev',GOOGLE_CLIENT_ID='432003570373-cscu1nvoldack2luihm9lnlsi9q2p115.apps.googleusercontent.com',TOKEN_KEY='atlas_adm_token';
 const $=s=>document.querySelector(s);
@@ -218,7 +223,7 @@ const originLabel={autoral:'Autoral',enem:'ENEM',outros:'Outros',adaptada:'Adapt
 const sitLabel={analise:'Em análise',ajustes:'Aguardando ajuste',aprovado:'Aprovada',descartado:'Descartada'};
 function quando(v){const d=new Date(v);return Number.isNaN(d.getTime())?'—':d.toLocaleString('pt-BR')}
 function msg(t,e=false){status($('#app-status'),t,e)}
-function esconderForms(){for(const f of ['#undo-confirm','#del-confirm','#refuse-form','#edit-form'])$(f).hidden=true}
+function esconderForms(){for(const f of ['#undo-confirm','#del-confirm','#refuse-form','#edit-form'])$(f).hidden=true;esconderAvisoAprovar()}
 async function showApp(email){
   $('#google-button').replaceChildren();/* o quadro do Google, mesmo escondido, ficava com o teclado */$('#login-view').hidden=true;$('#app-view').hidden=false;$('#user-box').hidden=false;$('#role-label').hidden=true;$('#user-email').textContent=email||'';
   mostrarAba('nav');
@@ -270,6 +275,7 @@ function resumoBanco(resumo,n){const box=$('#resumo-banco');if(!resumo){box.inne
 /* Lista clicável da tela larga: as questões da página atual (50 por vez), com o começo do comando. */
 /* Com a página rolada, o aviso do topo não aparece: ele vai também para a lista, onde foi o clique. */
 function avisoEdicao(){const t='Salve ou cancele a edição antes de mudar de questão.';msg(t,true);const a=$('#lista-aviso');a.textContent=t;a.hidden=false}
+function esconderAvisoAprovar(){const a=document.getElementById('aprovar-aviso');if(a){a.hidden=true;document.getElementById('aa-ok').checked=false;document.getElementById('aa-confirma').disabled=true}}
 function limparAvisoEdicao(){const a=$('#lista-aviso');if(a.hidden)return;a.hidden=true;msg('')}
 function desenharLista(){const box=$('#lista-q'),ini=(pagina-1)*porPagina;
   box.replaceChildren(...nav.map((c,k)=>{const l=linhas.get(c)||{},b=document.createElement('button');b.type='button';b.dataset.semEspera='1';
@@ -423,12 +429,20 @@ $('#refuse-form').addEventListener('submit',async e=>{e.preventDefault();const r
 function medidaTexto(m){if(!m)return null;const r=Number(m.discriminacao);if(m.escala==='inep')return{dif:m.dificuldade+' 🔒 medida pelo INEP (≈ '+Math.round(Number(m.pontos)||0)+' pontos no ENEM)',acerto:'questão do ENEM',disc:'',origem:m.origem||''};return{dif:m.dificuldade+' 🔒 medida pelos alunos',acerto:Math.round(100*(Number(m.acerto)||0))+'% ('+m.alunos+(m.alunos===1?' aluno':' alunos')+')',disc:Number.isFinite(r)&&m.discriminacao!==null?(r<0?'negativa — rever gabarito':r<0.2?'fraca':r<0.3?'razoável':'boa'):'',origem:m.origem||''}}
 let classifEdit=null;
 $('#fix-item').addEventListener('click',async()=>{if(!current)return;esconderForms();classifEdit=null;try{classifEdit=await AtlasClassificacao.montar($('#ed-classif'),{disciplina:current.disciplina,dados:current.dados||{},prefixo:'ed',medida:current.medida||null})}catch(e){$('#ed-classif').textContent='Não foi possível carregar os assuntos. A classificação fica como está.'}const d=current.dados||{};for(const id of AtlasRich.ids)rich.write(id,d[id]||'');$('#referencia').value=d.referencia||'';extrasCampo.escrever(d);$('#gabarito').value=d.gabarito||'';tagsEdit.set(d.tags||[]);$('#edit-error').hidden=true;$('#item-content').hidden=true;const f=$('#edit-form');f.hidden=false;$('#details').scrollIntoView({behavior:'smooth',block:'start'})});
-$('#cancel-edit').addEventListener('click',()=>{limparAvisoEdicao();$('#edit-form').hidden=true;$('#item-content').hidden=false});
+$('#cancel-edit').addEventListener('click',()=>{fecharAvisoAprovar();limparAvisoEdicao();$('#edit-form').hidden=true;$('#item-content').hidden=false});
 /* Dois jeitos de salvar (28/11/2026): sem mudar a situação, ou aprovar (a questão volta ao banco como aprovada). */
 let aprovarAoSalvar=false;
-$('#save-aprovar').addEventListener('click',()=>{aprovarAoSalvar=true;$('#edit-form').requestSubmit()});
+function fecharAvisoAprovar(){$('#aprovar-aviso').hidden=true;$('#aa-ok').checked=false;$('#aa-confirma').disabled=true;$('#save-aprovar').hidden=!current||current.situacao==='aprovado'}
+$('#save-aprovar').addEventListener('click',()=>{
+  /* Primeiro confere a classificação (mesma regra do servidor): só mostra o aviso quando a aprovação seria aceita. */
+  const err=$('#edit-error');if(classifEdit){const falta=classifEdit.faltando({semExigirSubtema:false});if(falta){err.textContent=falta;err.hidden=false;return}}
+  err.hidden=true;$('#aa-titulo').textContent='⚠ Aprovar a questão '+current.codigo+' agora?';$('#aa-confirma').textContent='Sim, aprovar '+current.codigo+' agora';
+  $('#aa-ok').checked=false;$('#aa-confirma').disabled=true;$('#aprovar-aviso').hidden=false;$('#save-aprovar').hidden=true;$('#aa-ok').focus()});
+$('#aa-ok').addEventListener('change',()=>{$('#aa-confirma').disabled=!$('#aa-ok').checked});
+$('#aa-voltar').addEventListener('click',fecharAvisoAprovar);
+$('#aa-confirma').addEventListener('click',()=>{if(!$('#aa-ok').checked)return;aprovarAoSalvar=true;$('#edit-form').requestSubmit()});
 $('#save-edit').addEventListener('click',()=>{aprovarAoSalvar=false});
-$('#edit-form').addEventListener('submit',async e=>{e.preventDefault();const aprovar=aprovarAoSalvar;aprovarAoSalvar=false;const err=$('#edit-error'),btn=aprovar?$('#save-aprovar'):$('#save-edit');
+$('#edit-form').addEventListener('submit',async e=>{e.preventDefault();const aprovar=aprovarAoSalvar;aprovarAoSalvar=false;const err=$('#edit-error'),btn=aprovar?$('#aa-confirma'):$('#save-edit');
   /* Questão do acervo ainda sem classificação: o ADM corrige o texto e salva sem classificar (02/12/2026);
      a classificação só é exigida para aprovar ou quando a questão já tinha (mesma regra do servidor, PR 201).
      O Bloom e a dificuldade sozinhos não contam: o Bloom já chega marcado (15/12/2026) e a dificuldade pode ter vindo da
@@ -439,7 +453,7 @@ $('#edit-form').addEventListener('submit',async e=>{e.preventDefault();const apr
   btn.disabled=true;err.hidden=true;
   try{const r=await api('/api/adm/itens/'+encodeURIComponent(current.codigo),{method:'PUT',body:{dados,versao:current.versao_atual,grupo_versao:current.grupo?current.grupo.versao_atual:null,aprovar,conserto_id:current.pendente?current.pendente.id:null}});
     const tinha=!!current.pendente;await abrir(r.item.codigo);await carregarConsertos();msg((aprovar?'Questão aprovada e de volta ao banco: ':'Edição salva: questão ')+r.item.codigo+', versão '+r.item.versao+'.'+(tinha?' O pedido de conserto foi marcado como feito.':''))}
-  catch(e2){if(e2.message!=='__sessao__'){err.textContent=e2.message;err.hidden=false}}finally{btn.disabled=false}});
+  catch(e2){if(e2.message!=='__sessao__'){err.textContent=e2.message;err.hidden=false}}finally{btn.disabled=false;if(aprovar)fecharAvisoAprovar()}});
 $('#logout').addEventListener('click',async()=>{if(!await window.atlasSairAdm()){$('#logout').textContent='Não saiu — tente de novo';return}setToken('');try{google.accounts.id.disableAutoSelect()}catch{}showLogin('Você saiu da Administração.',false)});
 (async()=>{if(!getToken())return showLogin();try{const s=await api('/api/adm/sessao');await showApp(s.email)}catch(e){if(e.message!=='__sessao__')showLogin(e.message)}})();
 </script>
