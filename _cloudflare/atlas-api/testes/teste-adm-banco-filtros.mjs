@@ -92,7 +92,7 @@ const sel = db.prepare("INSERT INTO selecoes (disciplina, supervisor_id, serie, 
 db.prepare('INSERT INTO selecao_itens (selecao_id, item_id, ordem, versao) VALUES (?, ?, 1, 1)').run(Number(sel.lastInsertRowid), usada);
 r = await call('/api/adm/banco?disciplina=Geografia', { token: tAdm });
 ok('Geografia: total real 120, página 1 de 3, só 50 questões na resposta', r.data.total === 120 && r.data.pagina === 1 && r.data.paginas === 3 && r.data.por_pagina === 50 && r.data.itens.length === 50, JSON.stringify([r.data.total, r.data.pagina, r.data.paginas, r.data.itens.length]));
-ok('O resumo conta a lista inteira, não só a página', r.data.resumo.assunto.map(([a, q]) => a + ':' + q).join(',') === 'Relevo:80,Clima:40' && r.data.resumo.situacao[0][1] === 120, JSON.stringify(r.data.resumo));
+ok('O resumo conta a lista inteira, não só a página (por disciplina, 19/12/2026)', r.data.resumo.disciplina.map(([a, q]) => a + ':' + q).join(',') === 'Geografia:120' && r.data.resumo.situacao[0][1] === 120 && !('assunto' in r.data.resumo) && !('dificuldade' in r.data.resumo), JSON.stringify(r.data.resumo));
 const p1 = r.data.itens.map(i => i.codigo);
 r = await call('/api/adm/banco?disciplina=Geografia&pagina=3', { token: tAdm });
 const p3 = r.data.itens.map(i => i.codigo);

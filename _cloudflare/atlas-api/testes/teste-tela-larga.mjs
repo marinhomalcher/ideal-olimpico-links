@@ -240,8 +240,8 @@ await page.evaluate(() => showApp('adm@teste')); await page.waitForTimeout(300);
 ok('Logo depois do login, sem clicar em nada, a seta já avança', presoAntes === 'IFRAME' && await page.inputValue('#nav-num') === '2', presoAntes + ' ' + await page.inputValue('#nav-num'));
 // 19/12/2026: modo leitura
 for (const [w, h] of [[4096, 1040], [1920, 950]]) {
-  await page.setViewportSize({ width: w, height: h }); await page.goto('https://atlas.provasideal.com.br/admin-questoes.html'); await page.waitForSelector('#lista-q', { state: 'attached' }); await naTela(await page.evaluate(() => nav[0]));
-  if (w === 4096) await page.click('#modo-leitura');
+  await page.setViewportSize({ width: w, height: h }); await page.goto('https://atlas.provasideal.com.br/admin-questoes.html'); await page.waitForSelector('#lista-q', { state: 'attached' }); await page.waitForFunction(() => /Disciplinas/.test(document.querySelector('#resumo-banco').textContent)); await naTela(await page.evaluate(() => nav[0]));
+  if (w === 4096) await page.click("#modo-leitura");
   ok('Modo leitura (' + w + '): somem Resumo, Lista e Filtros; ficam a questão e os Dados', await page.isHidden('.col-resumo') && await page.isHidden('.col-lista') && await page.isHidden('#f-q') && await page.isVisible('#item-content') && await page.isVisible('#q-dados') && /Sair do modo leitura/.test(await page.textContent('#modo-leitura')) && await semRolagemLateral());
   ok('Modo leitura (' + w + '): Dados com gabarito', /Gabarito/.test(await page.textContent('#q-dados')));
   await foto('modo-leitura-' + w);
