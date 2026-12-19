@@ -238,6 +238,17 @@ const abre = ctx.waitForEvent('page'); await page.frameLocator('#q-teste').locat
 const presoAntes = await page.evaluate(() => document.activeElement.tagName);
 await page.evaluate(() => showApp('adm@teste')); await page.waitForTimeout(300); await janela.close(); await page.waitForTimeout(700); await page.keyboard.press('ArrowRight'); await page.waitForTimeout(400);
 ok('Logo depois do login, sem clicar em nada, a seta já avança', presoAntes === 'IFRAME' && await page.inputValue('#nav-num') === '2', presoAntes + ' ' + await page.inputValue('#nav-num'));
+// 19/12/2026: modo leitura
+for (const [w, h] of [[4096, 1040], [1920, 950]]) {
+  await page.setViewportSize({ width: w, height: h }); await page.goto('https://atlas.provasideal.com.br/admin-questoes.html'); await page.waitForSelector('#lista-q', { state: 'attached' }); await naTela(await page.evaluate(() => nav[0]));
+  if (w === 4096) await page.click('#modo-leitura');
+  ok('Modo leitura (' + w + '): somem Resumo, Lista e Filtros; ficam a questão e os Dados', await page.isHidden('.col-resumo') && await page.isHidden('.col-lista') && await page.isHidden('#f-q') && await page.isVisible('#item-content') && await page.isVisible('#q-dados') && /Sair do modo leitura/.test(await page.textContent('#modo-leitura')) && await semRolagemLateral());
+  ok('Modo leitura (' + w + '): Dados com gabarito', /Gabarito/.test(await page.textContent('#q-dados')));
+  await foto('modo-leitura-' + w);
+  const n = await page.inputValue('#nav-num'); await page.evaluate(() => document.activeElement.blur()); await page.keyboard.press('ArrowRight'); await page.waitForTimeout(400);
+  ok('Modo leitura (' + w + '): a seta continua passando de questão', await page.inputValue('#nav-num') === String(+n + 1));
+}
+await page.click('#modo-leitura'); ok('Sair do modo leitura volta os filtros', await page.isVisible('#f-q') && /^▤ Modo leitura$/.test(await page.textContent('#modo-leitura')));
 await page.setViewportSize({ width: 1920, height: 950 });
 await page.goto('https://atlas.provasideal.com.br/admin.html?secao=pessoas'); await page.waitForSelector('#list table');
 const linha = t => page.locator('#list tr', { hasText: t });
