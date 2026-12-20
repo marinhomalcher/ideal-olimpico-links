@@ -176,6 +176,15 @@ await page.setViewportSize({ width: 4096, height: 1040 }); await page.click('#ta
 // Servidor lento: a tela avisa qual questão está abrindo, e o conteúdo acompanha a última seta.
 await page.setViewportSize({ width: 4096, height: 1040 }); await page.click('#tab-nav'); await page.fill('#nav-num', '1'); await page.keyboard.press('Enter'); await naTela(cods[0]);
 await page.waitForSelector('.alerta-repetida'); ok('O aviso de repetida aparece depois que a questão abriu', await page.locator('.cod-rep').count() > 0);
+// 20/12/2026: "Não é repetida" pelo ADM, com dupla confirmação
+{ const antesNR = db.prepare('SELECT COUNT(*) n FROM repetidas_ignoradas').get().n;
+  ok('Aviso de repetida tem o botão "Não é repetida…" por código', await page.locator('.alerta-repetida .nao-rep').count() === await page.locator('.cod-rep').count());
+  await page.locator('.nao-rep').first().click(); await page.waitForSelector('.conf-nr:not([hidden])');
+  ok('Não é repetida: abre a pergunta com os dois códigos e o botão verde apagado', /são questões diferentes/.test(await page.textContent('.conf-nr')) && await page.isDisabled('.ok-nr') && db.prepare('SELECT COUNT(*) n FROM repetidas_ignoradas').get().n === antesNR);
+  await page.check('.nr-ok'); ok('Não é repetida: marcar a caixa libera o botão verde', await page.isEnabled('.ok-nr')); await foto('nao-repetida');
+  await page.click('.nr-voltar'); ok('Não é repetida: Voltar fecha e não grava', await page.isHidden('.conf-nr') && db.prepare('SELECT COUNT(*) n FROM repetidas_ignoradas').get().n === antesNR);
+  await page.locator('.nao-rep').first().click(); await page.check('.nr-ok'); await page.click('.ok-nr'); await page.waitForSelector('#rep-lugar .fix-box');
+  ok('Não é repetida: confirmando, grava a dupla e mostra a mensagem', /marcadas como questões diferentes/.test(await page.textContent('#rep-lugar')) && db.prepare('SELECT COUNT(*) n FROM repetidas_ignoradas').get().n === antesNR + 1); }
 await page.waitForTimeout(500); demora = 1500; pedidos.length = 0; await page.evaluate(() => document.activeElement.blur());
 await page.keyboard.press('ArrowRight'); await page.keyboard.press('ArrowRight'); await page.keyboard.press('ArrowRight'); await page.waitForTimeout(250);
 ok('Enquanto espera, a tela diz qual questão está abrindo e apaga a anterior', (await page.textContent('#det-title')).includes('Abrindo ' + cods[3]) && await page.$eval('#item-content', e => getComputedStyle(e).opacity) === '0.3'); await foto('larga-abrindo');
