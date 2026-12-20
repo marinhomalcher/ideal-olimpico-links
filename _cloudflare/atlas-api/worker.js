@@ -2489,9 +2489,28 @@ async function rotasAdmItens(request, env, path, sessao) {
     return { ok: true, item: { codigo: item.codigo, disciplina } };
   }
 
-  const m = path.match(/^\/api\/adm\/itens\/([A-Z]\d{7})(\/desfazer-descarte|\/repetidas)?$/);
+  const m = path.match(/^\/api\/adm\/itens\/([A-Z]\d{7})(\/desfazer-descarte|\/repetidas|\/nao-repetida)?$/);
   if (!m) return null;
   const item = await itemPorCodigo(env, m[1]);
+
+  // "Não é repetida" pelo ADM (20/12/2026): mesma regra do Supervisor (dupla gravada, suspeita recalculada), sem a trava de disciplina.
+  if (m[2] === '/nao-repetida') {
+    if (request.method !== 'POST') throw new HttpError(404, 'Rota indisponível.');
+    const body = await readJson(request);
+    const outra = await itemPorCodigo(env, String(body.outra || ''));
+    if (outra.id === item.id) throw new HttpError(400, 'A outra questão é a mesma questão.');
+    const [a, b] = item.id < outra.id ? [item.id, outra.id] : [outra.id, item.id];
+    const quem = await admUsuarioId(env);
+    await env.DB.batch([
+      env.DB.prepare('INSERT OR IGNORE INTO repetidas_ignoradas (a_id, b_id, usuario_id) VALUES (?, ?, ?)').bind(a, b, quem),
+      env.DB.prepare('UPDATE itens SET assinatura = NULL WHERE id IN (?, ?)').bind(a, b),
+      env.DB.prepare("INSERT INTO eventos (usuario_id, acao, item_id, detalhe) VALUES (?, 'repetida_ignorada', ?, ?)")
+        .bind(quem, item.id, JSON.stringify({ codigo: item.codigo, outra: outra.codigo, adm: sessao.email }))
+    ]);
+    await preencherIndices(env, item.disciplina);
+    if (outra.disciplina && outra.disciplina !== item.disciplina) await preencherIndices(env, outra.disciplina);
+    return { ok: true };
+  }
 
   if (m[2] === '/repetidas') {
     if (request.method !== 'GET') throw new HttpError(404, 'Rota indisponível.');

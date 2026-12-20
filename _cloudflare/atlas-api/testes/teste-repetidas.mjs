@@ -174,6 +174,23 @@ r = await call('/api/supervisor/fila?situacao=analise', { token: tMarcio });
 ok('Depois de "não é repetida", a dupla sai da fila', !r.data.itens.find(i => i.codigo === n2)?.tem_repetida && !r.data.itens.find(i => i.codigo === orig)?.tem_repetida, JSON.stringify(r.data.itens.map(i => [i.codigo, i.tem_repetida])));
 r = await call('/api/itens/' + n2, { token: tMarcio });
 ok('…e o detalhe não aponta mais a original', !r.data.item.repetidas.some(x => x.codigo === orig));
+// "Não é repetida" pelo ADM (20/12/2026)
+r = await call('/api/itens', { method: 'POST', token: tTelma, body: { dados: Q({ comando: '<p>A principal molécula produzida nesse processo, segundo o texto, é o</p>', 'alt-a': 'Gabarito do ADM' }), confirmar_repetida: true } });
+const n4 = r.data.item.codigo; const nrAntes = db.prepare('SELECT COUNT(*) n FROM repetidas_ignoradas').get().n;
+r = await call('/api/adm/itens/' + n4 + '/repetidas', { token: tAdm });
+ok('ADM: antes da decisão a repetida é apontada', r.status === 200 && r.data.repetidas.length >= 1, JSON.stringify(r.data));
+r = await call('/api/adm/itens/' + n4 + '/nao-repetida', { method: 'POST', body: { outra: orig } });
+ok('ADM: "não é repetida" sem login é recusado', r.status === 401 || r.status === 403, r.status);
+r = await call('/api/adm/itens/' + n4 + '/nao-repetida', { method: 'POST', token: tAdm, body: { outra: n4 } });
+ok('ADM: a questão não pode ser "não repetida" dela mesma', r.status === 400, r.status);
+r = await call('/api/adm/itens/' + n4 + '/nao-repetida', { method: 'POST', token: tAdm, body: { outra: 'Z0000000' } });
+ok('ADM: outra questão que não existe é recusada', r.status === 404 || r.status === 400, r.status);
+r = await call('/api/adm/itens/' + n4 + '/nao-repetida', { method: 'POST', token: tAdm, body: { outra: orig } });
+ok('ADM: "não é repetida" grava a dupla e registra o evento', r.status === 200 && db.prepare('SELECT COUNT(*) n FROM repetidas_ignoradas').get().n === nrAntes + 1 && db.prepare("SELECT COUNT(*) n FROM eventos WHERE acao = 'repetida_ignorada' AND detalhe LIKE ?").get('%' + n4 + '%').n === 1, JSON.stringify(r.data));
+r = await call('/api/adm/itens/' + n4 + '/repetidas', { token: tAdm });
+ok('ADM: depois da decisão a dupla não é mais apontada', r.status === 200 && !r.data.repetidas.some(x => x.codigo === orig), JSON.stringify(r.data));
+r = await call('/api/adm/itens/' + n4 + '/nao-repetida', { method: 'POST', token: tAdm, body: { outra: orig } });
+ok('ADM: repetir a decisão não duplica o registro', r.status === 200 && db.prepare('SELECT COUNT(*) n FROM repetidas_ignoradas').get().n === nrAntes + 1);
 // edição que muda o texto: recalcula
 const n3 = (await call('/api/itens', { method: 'POST', token: tTelma, body: { dados: Q({ 'texto-base': '<p>Texto inteiramente novo sobre fotossíntese nas plantas C4 do cerrado brasileiro.</p>', comando: '<p>Qual é a vantagem dessas plantas?</p>', 'alt-a': 'Menor fotorrespiração', 'alt-b': 'Maior transpiração', 'alt-c': 'Folhas maiores', 'alt-d': 'Raízes rasas', 'alt-e': 'Flores grandes' }) } })).data.item.codigo;
 ok('Questão nova de verdade entra sem aviso', /^L\d{7}$/.test(n3) && !db.prepare('SELECT suspeita_id FROM itens WHERE codigo=?').get(n3).suspeita_id);
