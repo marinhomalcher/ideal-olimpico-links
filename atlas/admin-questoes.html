@@ -1,9 +1,9 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
-<script src="atlas-sair-adm.js?v=20261219g"></script>
-<script src="atlas-endereco.js?v=20261219g"></script>
-<meta name="atlas-versao" content="20261219g"><script src="atlas-versao.js?v=20261219g" defer></script><script src="atlas-botoes.js?v=20261219g"></script>
+<script src="atlas-sair-adm.js?v=20261219h"></script>
+<script src="atlas-endereco.js?v=20261219h"></script>
+<meta name="atlas-versao" content="20261219h"><script src="atlas-versao.js?v=20261219h" defer></script><script src="atlas-botoes.js?v=20261219h"></script>
 <meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>ATLAS | Questões (Administração)</title>
@@ -127,7 +127,7 @@ dialog .modal-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:1
 .col-dados .meta p.p-bloco,body.modo-leitura .col-dados .meta p.p-bloco{display:block;grid-template-columns:none;white-space:nowrap;overflow-x:auto}.col-dados .meta p.p-bloco strong{display:block;margin-bottom:3px}.col-dados .meta p.p-bloco .caminho-prova{display:block;white-space:normal;word-break:break-all}.classif-falta{background:#fdecec;color:#b3261e;font-weight:700}
 </style>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css" integrity="sha384-WwGtaC6ywCHxA5cstpj/3+xIZvTez8dq2IcBQaXRkenHZ7FVVq1ZROtURwfbtTlG" crossorigin="anonymous">
-<link rel="icon" type="image/png" href="atlas-favicon.png"><link rel="stylesheet" href="atlas-marca.css?v=20261219g"><link rel="stylesheet" href="atlas-visual.css?v=20261219g"><link rel="stylesheet" href="./institucional-a.css?v=20261214d">
+<link rel="icon" type="image/png" href="atlas-favicon.png"><link rel="stylesheet" href="atlas-marca.css?v=20261219h"><link rel="stylesheet" href="atlas-visual.css?v=20261219h"><link rel="stylesheet" href="./institucional-a.css?v=20261214d">
 </head>
 <body class="vn vn-adm">
 <header><div class="brand"><img class="marca-simbolo" src="simbolo-a.png" alt=""><b class="marca-nome">ATLAS</b><span class="area-marca">Banco de questões</span></div><div class="role"><a class="back-link" href="adm/">← Voltar ao painel</a><span id="user-box" class="user" hidden><span id="user-email"></span><button type="button" class="secondary" id="logout">Sair</button></span><span id="role-label">Área do Administrador</span></div><img class="ideal-dir" src="ideal-50-a.png" alt="Ideal 50 anos"></header>
@@ -158,7 +158,7 @@ dialog .modal-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:1
 </div>
 <div id="nav-vazio" class="empty" hidden>Nenhuma questão com estes filtros.</div>
 <section class="panel details" id="details" hidden><h2 id="det-title">Questão</h2>
-<div class="actions topo"><button type="button" class="primary" id="fix-item" hidden>Editar questão</button><button type="button" class="primary" id="undo-discard" hidden>Desfazer descarte</button><button type="button" class="danger" id="del-item" hidden>Excluir</button><button type="button" class="secondary" id="refuse-fix" hidden>Não atender o pedido</button><span class="hint" id="edit-note" hidden></span></div>
+<div class="actions topo"><button type="button" class="primary" id="fix-item" hidden>Editar questão</button><button type="button" class="secondary" id="top-cancelar" hidden>Cancelar</button><button type="button" class="secondary" id="top-aprovar" hidden>Salvar e aprovar…</button><button type="button" class="primary" id="undo-discard" hidden>Desfazer descarte</button><button type="button" class="danger" id="del-item" hidden>Excluir</button><button type="button" class="secondary" id="refuse-fix" hidden>Não atender o pedido</button><span class="hint" id="edit-note" hidden></span></div>
 <div id="fix-pending" class="fix-box" hidden></div>
 <div id="definir-box" class="fix-box" hidden><p><strong>Esta questão está sem disciplina.</strong> <span id="definir-origem"></span></p><label for="definir-disc">Disciplina certa</label><div class="search-row"><select id="definir-disc"><option value="">Selecione a disciplina</option></select><button type="button" class="primary" id="definir-enviar">Enviar ao supervisor desta disciplina</button></div></div>
 <p class="hint" id="undo-note" hidden></p>
@@ -187,9 +187,9 @@ dialog .modal-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:1
 </main></div>
 <dialog id="equation-dialog" aria-labelledby="eq-title"><h2 id="eq-title">Inserir equação</h2><label for="equation-input">Escreva a expressão em LaTeX</label><input id="equation-input" placeholder="Ex.: \tan(\frac{\alpha+\beta}{2})"><p class="hint">Para um expoente solto (cm², H₂O) não precisa de equação: use <strong>Ctrl + .</strong> para sobrescrito e <strong>Ctrl + ,</strong> para subscrito, direto no texto. Aceita LaTeX matemático, incluindo frações, raízes, funções trigonométricas e símbolos gregos. Use \sen para seno em português. Dê dois cliques na equação para editar.</p><div id="equation-preview" aria-label="Prévia da equação"></div><p id="equation-error" class="field-error" role="alert" hidden>Revise a expressão: há um comando ou agrupamento inválido.</p><div class="modal-actions"><button type="button" class="secondary" onclick="this.closest('dialog').close()">Cancelar</button><button type="button" class="primary" id="equation-insert">Inserir</button></div></dialog>
 <script src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js" integrity="sha384-a1WQdjRj162i159OYq041X6I4K8NenkrI09LlPmiHg0YOb7CR+wJOraXwK9abpnE" crossorigin="anonymous"></script>
-<script src="atlas-editor.js?v=20261219g"></script>
-<script src="atlas-tags.js?v=20261219g"></script>
-<script src="atlas-classificacao.js?v=20261219g"></script>
+<script src="atlas-editor.js?v=20261219h"></script>
+<script src="atlas-tags.js?v=20261219h"></script>
+<script src="atlas-classificacao.js?v=20261219h"></script>
 <script>
 const API='https://atlas-api.marinhomalcher.workers.dev',GOOGLE_CLIENT_ID='432003570373-cscu1nvoldack2luihm9lnlsi9q2p115.apps.googleusercontent.com',TOKEN_KEY='atlas_adm_token';
 const $=s=>document.querySelector(s);
@@ -226,7 +226,11 @@ const originLabel={autoral:'Autoral',enem:'ENEM',outros:'Outros',adaptada:'Adapt
 const sitLabel={analise:'Em análise',ajustes:'Aguardando ajuste',aprovado:'Aprovada',descartado:'Descartada'};
 function quando(v){const d=new Date(v);return Number.isNaN(d.getTime())?'—':d.toLocaleString('pt-BR')}
 function msg(t,e=false){status($('#app-status'),t,e)}
-function esconderForms(){for(const f of ['#undo-confirm','#del-confirm','#refuse-form','#edit-form'])$(f).hidden=true;esconderAvisoAprovar()}
+let editandoTopo=false;
+function topoEdicao(liga){editandoTopo=liga;const f=document.getElementById('fix-item');if(!f)return;
+  if(liga)f.textContent='Salvar sem mudar a situação';else f.textContent=current&&current.pendente?'Fazer o conserto':'Editar questão';
+  document.getElementById('top-cancelar').hidden=!liga;document.getElementById('top-aprovar').hidden=!liga||!current||current.situacao==='aprovado'}
+function esconderForms(){for(const f of ['#undo-confirm','#del-confirm','#refuse-form','#edit-form'])$(f).hidden=true;esconderAvisoAprovar();topoEdicao(false)}
 async function showApp(email){
   $('#google-button').replaceChildren();/* o quadro do Google, mesmo escondido, ficava com o teclado */$('#login-view').hidden=true;$('#app-view').hidden=false;$('#user-box').hidden=false;$('#role-label').hidden=true;$('#user-email').textContent=email||'';
   mostrarAba('nav');
@@ -403,7 +407,7 @@ async function abrir(codigo){
   $('#q-dados').innerHTML=lado;$('#item-content').innerHTML='<div id="rep-lugar"></div>'+html0+html;if(item.situacao!=='descartado')buscarRepetidas(item.codigo,minha);if(item.codigo===nav[pos])adiantar();
   const pend=(item.consertos||[]).find(c=>c.situacao==='pendente');current.pendente=pend||null;
   const fp=$('#fix-pending');if(pend){fp.innerHTML='<p><strong>Pedido de conserto pendente</strong> — '+escapeHTML(pend.solicitante)+', '+escapeHTML(quando(pend.criado_em))+'</p><p>'+escapeHTML(pend.motivo)+'</p><p class="hint">Ao salvar a correção, o pedido é marcado como feito e o Supervisor é avisado.</p>';fp.hidden=false}else fp.hidden=true;
-  $('#fix-item').hidden=!!item.retirada;$('#save-aprovar').hidden=item.situacao==='aprovado';$('#del-item').hidden=false;$('#del-item').textContent=item.grupo?'Excluir o grupo inteiro':'Excluir';$('#del-confirm').hidden=true;$('#fix-item').textContent=pend?'Fazer o conserto':'Editar questão';
+  $('#fix-item').hidden=!!item.retirada;$('#save-aprovar').hidden=item.situacao==='aprovado';$('#del-item').hidden=false;$('#del-item').textContent=item.grupo?'Excluir o grupo inteiro':'Excluir';$('#del-confirm').hidden=true;$('#fix-item').textContent=pend?'Fazer o conserto':'Editar questão';topoEdicao(false);
   const en=$('#edit-note');en.hidden=item.situacao==='aprovado'||!!item.retirada;en.textContent=item.situacao==='aprovado'?'':'Esta questão está '+(sitLabel[item.situacao]||item.situacao).toLowerCase()+'. Você pode editá-la e salvar sem mudar a situação, ou salvar e aprovar.';$('#refuse-fix').hidden=!pend;
   $('#undo-discard').hidden=!item.pode_desfazer;
   const semDisc=item.disciplina==='Sem disciplina'&&item.situacao==='analise';$('#definir-box').hidden=!semDisc;if(semDisc){$('#definir-disc').value='';$('#definir-origem').textContent=item.autor_tipo==='digitador'?'Enviada pelo digitador '+item.autor+'.':'Enviada pela Administração.';
@@ -438,8 +442,10 @@ $('#refuse-form').addEventListener('submit',async e=>{e.preventDefault();const r
   catch(e){if(e.message!=='__sessao__')msg(e.message,true)}finally{b.disabled=false}});
 function medidaTexto(m){if(!m)return null;const r=Number(m.discriminacao);if(m.escala==='inep')return{dif:m.dificuldade+' 🔒 medida pelo INEP (≈ '+Math.round(Number(m.pontos)||0)+' pontos no ENEM)',acerto:'questão do ENEM',disc:'',origem:m.origem||''};return{dif:m.dificuldade+' 🔒 medida pelos alunos',acerto:Math.round(100*(Number(m.acerto)||0))+'% ('+m.alunos+(m.alunos===1?' aluno':' alunos')+')',disc:Number.isFinite(r)&&m.discriminacao!==null?(r<0?'negativa — rever gabarito':r<0.2?'fraca':r<0.3?'razoável':'boa'):'',origem:m.origem||''}}
 let classifEdit=null;
-$('#fix-item').addEventListener('click',async()=>{if(!current)return;esconderForms();classifEdit=null;try{classifEdit=await AtlasClassificacao.montar($('#ed-classif'),{disciplina:current.disciplina,dados:current.dados||{},prefixo:'ed',medida:current.medida||null})}catch(e){$('#ed-classif').textContent='Não foi possível carregar os assuntos. A classificação fica como está.'}const d=current.dados||{};for(const id of AtlasRich.ids)rich.write(id,d[id]||'');$('#referencia').value=d.referencia||'';extrasCampo.escrever(d);$('#gabarito').value=d.gabarito||'';tagsEdit.set(d.tags||[]);$('#edit-error').hidden=true;$('#item-content').hidden=true;const f=$('#edit-form');f.hidden=false;$('#details').scrollIntoView({behavior:'smooth',block:'start'})});
-$('#cancel-edit').addEventListener('click',()=>{fecharAvisoAprovar();limparAvisoEdicao();$('#edit-form').hidden=true;$('#item-content').hidden=false});
+$('#fix-item').addEventListener('click',async()=>{if(!current)return;if(editandoTopo){aprovarAoSalvar=false;$('#edit-form').requestSubmit();return}esconderForms();classifEdit=null;try{classifEdit=await AtlasClassificacao.montar($('#ed-classif'),{disciplina:current.disciplina,dados:current.dados||{},prefixo:'ed',medida:current.medida||null})}catch(e){$('#ed-classif').textContent='Não foi possível carregar os assuntos. A classificação fica como está.'}const d=current.dados||{};for(const id of AtlasRich.ids)rich.write(id,d[id]||'');$('#referencia').value=d.referencia||'';extrasCampo.escrever(d);$('#gabarito').value=d.gabarito||'';tagsEdit.set(d.tags||[]);$('#edit-error').hidden=true;$('#item-content').hidden=true;const f=$('#edit-form');f.hidden=false;topoEdicao(true);$('#details').scrollIntoView({behavior:'smooth',block:'start'})});
+$('#top-cancelar').addEventListener('click',()=>$('#cancel-edit').click());
+$('#top-aprovar').addEventListener('click',()=>$('#save-aprovar').click());
+$('#cancel-edit').addEventListener('click',()=>{fecharAvisoAprovar();topoEdicao(false);limparAvisoEdicao();$('#edit-form').hidden=true;$('#item-content').hidden=false});
 /* Dois jeitos de salvar (28/11/2026): sem mudar a situação, ou aprovar (a questão volta ao banco como aprovada). */
 let aprovarAoSalvar=false;
 function fecharAvisoAprovar(){$('#aprovar-aviso').hidden=true;$('#aa-ok').checked=false;$('#aa-confirma').disabled=true;$('#save-aprovar').hidden=!current||current.situacao==='aprovado'}
