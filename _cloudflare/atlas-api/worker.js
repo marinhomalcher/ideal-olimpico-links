@@ -253,15 +253,6 @@ async function criarSessao(env, request, tipo, email, usuarioId, horas, expiraMa
    com Origin igual ao endereço. Prazo contado do login, sem renovação; sair apaga o lembrete e o cookie. */
 const COOKIE_LEMBRAR = 'atlas_adm_lembrar';
 const LEMBRAR_DIAS = 30;
-// 13/12/2026: páginas antigas do ATLAS (idealolimpico.com.br/atlas/...) vão para atlas.provasideal.com.br.
-// Só páginas (.html ou sem extensão); arquivos (.js, .css, imagens) passam. Alunos e Mapas de desempenho ficam aqui.
-function redirecionarAtlasAntigo(url) {
-  const caminho = url.pathname.replace(/^\/atlas(\/|$)/, '/');
-  if (/\/(alunos-admin|desempenho-admin)(\.html)?$/.test(caminho)) return null;
-  const ultimo = caminho.split('/').pop();
-  if (ultimo.includes('.') && !ultimo.endsWith('.html')) return null;
-  return new Response(null, { status: 302, headers: { Location: 'https://atlas.provasideal.com.br' + caminho + url.search, 'Cache-Control': 'no-store' } });
-}
 function portalDoProprioEndereco(request) {
   const u = new URL(request.url), o = request.headers.get('Origin') || '';
   if (o !== 'https://' + u.host) return null;
@@ -679,7 +670,7 @@ function portalConfigurado(env) {
   return typeof env.PORTAL_ATLAS_SECRET === 'string' && env.PORTAL_ATLAS_SECRET.length >= PORTAL_SEGREDO_MINIMO;
 }
 async function conferirSegredoPortal(request, env) {
-  const segredo = env.PORTAL_ATLAS_SECRET;
+  const segredo = env.PORTAL_RPC_SECRET || env.PORTAL_ATLAS_SECRET;
   const auth = request.headers.get('Authorization') || '';
   const recebido = auth.startsWith('Bearer ') ? auth.slice(7) : '';
   if (!secureEqual(await hmacHex(segredo, 'portal-auth:' + recebido), await hmacHex(segredo, 'portal-auth:' + segredo))) {
@@ -915,9 +906,10 @@ function segredoImagens(env) {
 // Transição: link assinado com o segredo antigo continua aceito até ATLAS_LINK_ANTIGO_ATE (AAAA-MM-DD, em [vars]),
 // para não quebrar os links de prova já enviados por e-mail (valem 30 dias) nem os rascunhos guardados no navegador.
 function segredoAntigoDosLinks(env) {
-  if (!env.ATLAS_LINK_SECRET || !env.ATLAS_LINK_LEGACY_SECRET || env.ATLAS_LINK_SECRET === env.ATLAS_LINK_LEGACY_SECRET) return null;
+  const antigo = env.ATLAS_LINK_LEGACY_SECRET || env.ATLAS_MAILER_SECRET;
+  if (!env.ATLAS_LINK_SECRET || !antigo || env.ATLAS_LINK_SECRET === antigo) return null;
   const ate = String(env.ATLAS_LINK_ANTIGO_ATE || '');
-  return /^\d{4}-\d{2}-\d{2}$/.test(ate) && hojeSP(env) <= ate ? env.ATLAS_LINK_LEGACY_SECRET : null;
+  return /^\d{4}-\d{2}-\d{2}$/.test(ate) && hojeSP(env) <= ate ? antigo : null;
 }
 // Confere a assinatura de um link (texto = 'img:<id>:<exp>' ou 'prova:<id>:<exp>'), em tempo constante.
 async function assinaturaDeLinkConfere(env, texto, sig) {
@@ -4260,9 +4252,9 @@ export default {
     const env = Object.assign(Object.create(envOriginal || {}), { __ctx: ctx });
     const origin = request.headers.get('Origin');
     const url = new URL(request.url);
-    if (url.hostname === 'idealolimpico.com.br' && /^\/atlas(\/|$)/.test(url.pathname)) {
-      const r = redirecionarAtlasAntigo(url);
-      return r || fetch(request);   // arquivos e páginas das Olimpíadas seguem para o GitHub Pages
+    if (url.hostname === 'atlas.provasideal.com.br' && /^\/(alunos-admin|desempenho-admin)\.html$/.test(url.pathname)) {
+      const destino = 'https://idealolimpico.com.br/adm' + url.pathname + url.search;
+      return new Response(null, { status: 302, headers: { Location: destino, 'Cache-Control': 'no-store' } });
     }
     if (request.method === 'OPTIONS') return reply(null, 204, origin);
     try {
