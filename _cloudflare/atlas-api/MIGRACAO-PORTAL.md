@@ -1,6 +1,14 @@
 # Migração do Portal Ideal Olímpico
 
-## Estado local em 21/12/2026
+## Publicação concluída em 21/12/2026
+
+O site `idealolimpico.com.br` é publicado pelo Worker `ideal-olimpico-site`, a partir do repositório privado `marinhomalcher/ideal-olimpico`. `atlas.provasideal.com.br` continua sendo o endereço do ATLAS. `idealolimpico.com.br/atlas` e `www.idealolimpico.com.br/atlas` respondem HTTP 410. As telas de alunos e desempenho do Portal estão em `/adm/`.
+
+A migração 0038 subiu no D1 de produção. A API publicada é a versão `3a2c5121-a4fc-4503-ac8c-57aa8b4dc674`. O proxy olímpico usa o vínculo interno `ATLAS_API` com a API do ATLAS. O segredo `PORTAL_RPC_SECRET` da API e o `PORTAL_ATLAS_SECRET` do proxy autenticam essa conexão. A API conserva seu próprio `PORTAL_ATLAS_SECRET` para sessões existentes de alunos. Foram verificados a consulta de catálogo, a saúde do banco e a recusa de Ghost sem sessão ADM. O login Google do ADM foi mantido. A checagem de acesso com a conta real do ADM fica para a operação.
+
+A versão implantada da API parte do ramo `codex/portal-sem-appsscript`. Leve o ramo em conta ao preparar a próxima publicação do ATLAS. O histórico abaixo descreve a fase anterior ao corte. Os arquivos antigos do GitHub Pages estão guardados na origem anterior para recuperação e já não servem o domínio olímpico pela rota pública.
+
+## Estado local antes do corte em 21/12/2026
 
 O repositório Git independente está em `D:/OneDrive - Grupo Educacional Ideal GEI/Ideal Olimpico/desenvolvimento/ideal-olimpico`. O README desse repositório contém o passo a passo do corte. A origem estática em produção continua como estava.
 
