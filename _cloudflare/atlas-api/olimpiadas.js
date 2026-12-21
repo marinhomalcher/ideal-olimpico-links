@@ -259,6 +259,65 @@ export async function rotaOlimpiadasAdm(request, env, path, { readJson, registra
   if (!path.startsWith('/api/adm/olimpiadas')) return null;
   const ms = agoraMs(env);
   if (path === '/api/adm/olimpiadas' && request.method === 'GET') return paraAdm(await carregar(env), ms);
+  if (path === '/api/adm/olimpiadas/coordenador' && request.method === 'GET') {
+    const r = await env.DB.prepare(`SELECT p.id, p.ra, a.nome, a.unidade, a.serie, a.turma, p.competicao_id, p.competicao, p.olimpiada,
+      p.edicao, p.nivel, p.valor, p.comprovante_chave, p.comprovante_nome, p.comprovante_mime, p.comprovante_bytes, p.comprovante_em
+      FROM portal_pedidos p LEFT JOIN alunos a ON a.ra = p.ra WHERE p.status = 'AGUARDANDO CONFERÊNCIA'
+      ORDER BY p.comprovante_em DESC, p.id DESC LIMIT 1000`).all();
+    const competicoes = await env.DB.prepare("SELECT c.id, c.nome, c.edicao, c.ano, o.grupo_id FROM olimp_competicoes c JOIN olimp_olimpiadas o ON o.id = c.olimpiada_id WHERE c.retirada_em IS NULL ORDER BY c.ano DESC, c.nome COLLATE NOCASE, c.id").all();
+    return { ok: true, atualizadoEm: new Date(ms).toISOString(), pendentes: r.results.map(p => ({
+      pagamentoId: p.id, pedidoId: p.id, nome: p.nome || '', matricula: p.ra, unidade: p.unidade || '', serie: p.serie || '', turma: p.turma || '',
+      competicoes: [p.competicao || p.olimpiada || p.competicao_id], valor: p.valor, arquivo: p.comprovante_nome || 'comprovante',
+      mimeType: p.comprovante_mime || 'application/octet-stream', tamanhoBytes: p.comprovante_bytes || 0, enviadoEm: p.comprovante_em || '',
+      comprovanteDisponivel: !!p.comprovante_chave
+    })), competicoes: competicoes.results.map(c => ({ id: c.id, nome: [c.nome, c.edicao, c.ano].filter(Boolean).join(' · '), grupoId: c.grupo_id || '' })) };
+  }
+  if (path === '/api/adm/olimpiadas/coordenador/csv' && request.method === 'GET') {
+    const id = String(new URL(request.url).searchParams.get('competicao') || '').trim();
+    if (!id || id.length > 100) erro(400, 'Selecione uma competição.');
+    const r = await env.DB.prepare(`SELECT p.id, p.ra, a.nome, a.unidade, a.serie, a.turma, p.olimpiada, p.competicao, p.edicao, p.nivel, p.valor, p.status
+      FROM portal_pedidos p LEFT JOIN alunos a ON a.ra = p.ra WHERE p.competicao_id = ? AND p.status NOT IN ('CANCELADO', 'INVÁLIDO')
+      ORDER BY a.nome COLLATE NOCASE, p.ra`).bind(id).all();
+    const cell = value => { let s = String(value ?? ''); if (/^[\t\r\n]|^\s*[=+@-]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
+    const rows = [['Matrícula','Nome','Unidade','Série','Turma','Olimpíada','Competição','Edição','Nível','Valor','Status','Pedido'],
+      ...r.results.map(p => [p.ra,p.nome,p.unidade,p.serie,p.turma,p.olimpiada,p.competicao,p.edicao,p.nivel,Number(p.valor).toFixed(2),p.status,p.id])];
+    const csv = '\ufeff' + rows.map(row => row.map(cell).join(';')).join('\r\n');
+    await registrar(env, 'portal_coordenador_csv', { adm: sessao.email, competicao: id, quantidade: r.results.length });
+    return { __arquivo: true, tipo: 'text/csv; charset=utf-8', nome: 'inscritos-' + id.replace(/[^A-Za-z0-9_-]/g, '-') + '.csv', corpo: csv };
+  }
+  let coordenador = /^\/api\/adm\/olimpiadas\/coordenador\/([A-Za-z0-9_-]{1,100})(?:\/(comprovante|aprovar|rejeitar))?$/.exec(path);
+  if (coordenador) {
+    const pedidoId = coordenador[1], acao = coordenador[2] || '';
+    const pedido = await env.DB.prepare('SELECT * FROM portal_pedidos WHERE id = ?').bind(pedidoId).first();
+    if (!pedido) erro(404, 'Pedido não localizado.');
+    if (acao === 'comprovante' && request.method === 'GET') {
+      if (!pedido.comprovante_chave || !env.IMAGENS) erro(404, 'Comprovante não localizado.');
+      const arquivo = await env.IMAGENS.get(pedido.comprovante_chave);
+      if (!arquivo) erro(404, 'Comprovante não localizado no armazenamento.');
+      return { __arquivo: true, tipo: pedido.comprovante_mime || 'application/octet-stream', nome: String(pedido.comprovante_nome || 'comprovante').replace(/[\r\n"\\]/g, '_'), corpo: arquivo.body };
+    }
+    if (acao === 'aprovar' && request.method === 'POST') {
+      if (pedido.status !== 'AGUARDANDO CONFERÊNCIA' || !pedido.comprovante_chave) erro(409, 'Este pedido não está aguardando conferência.');
+      if (!env.IMAGENS || !(await env.IMAGENS.head(pedido.comprovante_chave))) erro(409, 'O comprovante não está disponível no armazenamento.');
+      const agora = new Date(ms).toISOString();
+      const r = await env.DB.prepare("UPDATE portal_pedidos SET status = 'INSCRIÇÃO OFICIAL CONCLUÍDA', motivo_rejeicao = '', atualizado_em = ?, observacoes = TRIM(observacoes || char(10) || ?) WHERE id = ? AND status = 'AGUARDANDO CONFERÊNCIA'")
+        .bind(agora, 'Pagamento e inscrição oficial confirmados por ' + sessao.email + ' em ' + agora + '.', pedidoId).run();
+      if (!r.meta.changes) erro(409, 'Este pedido já foi analisado. Atualize a fila.');
+      await registrar(env, 'portal_coordenador_aprovar', { adm: sessao.email, pedido: pedidoId, ra: pedido.ra });
+      return { ok: true, inscricoes: 1, emailAvisoEnviado: false };
+    }
+    if (acao === 'rejeitar' && request.method === 'POST') {
+      const body = await readJson(request, 4096), motivo = String(body.motivo || '').trim();
+      if (motivo.length < 3 || motivo.length > 1000) erro(400, 'Informe um motivo entre 3 e 1.000 caracteres.');
+      if (pedido.status !== 'AGUARDANDO CONFERÊNCIA') erro(409, 'Este comprovante já foi analisado ou não está pendente.');
+      const agora = new Date(ms).toISOString();
+      const r = await env.DB.prepare("UPDATE portal_pedidos SET status = 'AGUARDANDO COMPROVANTE', motivo_rejeicao = ?, atualizado_em = ?, observacoes = TRIM(observacoes || char(10) || ?) WHERE id = ? AND status = 'AGUARDANDO CONFERÊNCIA'")
+        .bind(motivo, agora, 'Comprovante rejeitado por ' + sessao.email + ' em ' + agora + ': ' + motivo, pedidoId).run();
+      if (!r.meta.changes) erro(409, 'Este comprovante já foi analisado. Atualize a fila.');
+      await registrar(env, 'portal_coordenador_rejeitar', { adm: sessao.email, pedido: pedidoId, ra: pedido.ra, motivo });
+      return { ok: true, emailAvisoEnviado: false };
+    }
+  }
   if (path === '/api/adm/olimpiadas/conquistas' && (request.method === 'GET' || request.method === 'POST')) {
     // Minhas conquistas: o ADM envia o conquistas_portal.json gerado no PC (até 20 MB); fica no R2.
     const tam = Number(request.headers.get('Content-Length') || 0);

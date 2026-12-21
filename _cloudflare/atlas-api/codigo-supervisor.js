@@ -2,17 +2,17 @@
 // Padrão: "P-" + 4 caracteres de um alfabeto sem 0, O, 1, I e L (ex.: P-K7M2). Calculado por HMAC-SHA256
 // com o segredo SUPERVISOR_CODIGO_SECRET (só na Cloudflare, nunca no repositório nem em log). Mesma pessoa
 // (mesmo id) = sempre o mesmo código; não há tabela nova. Trocar o segredo embaralha todos os códigos.
-// Sem o segredo, usa um segredo já existente como reserva (ATLAS_MAILER_SECRET), para o servidor não parar.
+// Em transicao, preserva os codigos existentes com o segredo legado.
 // Só o ADM vê a relação código → nome (listarPessoas).
 
 export const ALFABETO_CODIGO = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // 31 símbolos, sem 0/O e 1/I/L
 export const PADRAO_CODIGO = /^P-[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{4}$/;
 
 export function segredoDoCodigo(env) {
-  return env.SUPERVISOR_CODIGO_SECRET || env.ATLAS_MAILER_SECRET || null;
+  return env.SUPERVISOR_CODIGO_SECRET || env.ATLAS_LINK_LEGACY_SECRET || null;
 }
 export function origemDoSegredo(env) {
-  return env.SUPERVISOR_CODIGO_SECRET ? 'segredo' : (env.ATLAS_MAILER_SECRET ? 'reserva' : 'ausente');
+  return env.SUPERVISOR_CODIGO_SECRET ? 'segredo' : (env.ATLAS_LINK_LEGACY_SECRET ? 'reserva' : 'ausente');
 }
 
 async function hmacBytes(secret, texto) {

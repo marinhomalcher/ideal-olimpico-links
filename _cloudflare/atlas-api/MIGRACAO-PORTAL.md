@@ -1,3 +1,20 @@
+# Migração do Portal Ideal Olímpico
+
+## Estado local em 21/12/2026
+
+O repositório Git independente está em `D:/OneDrive - Grupo Educacional Ideal GEI/Ideal Olimpico/desenvolvimento/ideal-olimpico`. O README desse repositório contém o passo a passo do corte. A origem estática em produção continua como estava.
+
+- O aluno entra por código enviado ao e-mail institucional. O Worker do Portal usa apenas `/api/portal/rpc` do `atlas-api`.
+- Catálogo, alunos, sessões e pedidos ficam no D1. Comprovantes e conquistas ficam no R2. O SharePoint continua servindo arquivos de desempenho e certificados.
+- O ADM mantém login Google. A nova coordenação apresenta comprovantes, aceita ou rejeita pedidos e gera CSV por competição. Ela usa a API e a sessão ADM restrita à origem olímpica.
+- O modo Ghost abre a área do aluno pelo RA em leitura. A migração `0038_portal_ghost.sql` acrescenta o vínculo com a sessão ADM, preservando sessões dos alunos. A operação se encerra quando a sessão do ADM é revogada ou quando o prazo de até 30 minutos termina.
+- E-mails passam por Microsoft Graph ou Cloudflare Email Service. A API usa `ATLAS_LOGIN_SECRET` no login do ATLAS, separado do segredo de integração do Portal. A configuração de produção e o corte continuam pendentes.
+- O material de 2026 não foi importado. A ponte legada foi guardada em `Ideal Olimpico/material-transferido/coordenador-google-bridge`.
+
+O código de front-end que ainda aparece no ramo de transição do ATLAS é uma cópia de trabalho da migração. A origem de desenvolvimento do Portal é o novo repositório. Os roteamentos `/api/*` e `/atlas*` continuam sob responsabilidade da API do ATLAS na troca de origem estática.
+
+## Registro anterior à migração
+
 # Migração do Portal de inscrições para o ATLAS — começar em dezembro/2026
 
 Texto para abrir a conversa com o assistente quando a migração começar (decisão do Marinho em 21/11/2026).
