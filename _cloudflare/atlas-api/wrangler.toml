@@ -1,6 +1,6 @@
 # Servidor do ATLAS (banco de questões).
 name = "atlas-api"
-main = "worker.js"
+main = "entrada.js"   # worker.js + a ligação interna com o Olímpico (PonteOlimpico)
 compatibility_date = "2026-11-07"
 workers_dev = true
 preview_urls = false
