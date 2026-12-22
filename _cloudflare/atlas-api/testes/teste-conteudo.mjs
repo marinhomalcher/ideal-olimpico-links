@@ -1,5 +1,6 @@
 // Conteúdo da prova (17/12/2026): o professor marca até onde do livro do Poliedro vai cobrar; vale o mais atrasado;
 // o ADM baixa o Excel (consolidado, todas as marcações, uma aba por professor). Dados fictícios.
+import { correio } from './correio.mjs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { DatabaseSync } from 'node:sqlite';
 import fs from 'node:fs';
@@ -30,7 +31,7 @@ function stmt(sql, args = []) {
 }
 const DB = { prepare: sql => stmt(sql), batch: async list => { db.exec('BEGIN'); try { for (const s of list) await s.run(); db.exec('COMMIT'); } catch (e) { db.exec('ROLLBACK'); throw e; } } };
 const CLIENT = '432003570373-cscu1nvoldack2luihm9lnlsi9q2p115.apps.googleusercontent.com';
-const env = { ATLAS_HOJE_TESTE: '2026-11-13' /* data fixa (dia de aula): não depende do relógio real */, DB, GOOGLE_CLIENT_ID: CLIENT, ADMIN_EMAIL: 'marinhomalcher@gmail.com', ATLAS_MAILER_URL: 'https://mailer.test/exec', ATLAS_MAILER_SECRET: 'segredo-de-teste' };
+const env = { ATLAS_HOJE_TESTE: '2026-11-13' /* data fixa (dia de aula): não depende do relógio real */, DB, GOOGLE_CLIENT_ID: CLIENT, ADMIN_EMAIL: 'marinhomalcher@gmail.com', ...correio('segredo-de-teste') };
 const mails=[];
 const r2store=new Map();env.IMAGENS={put:async(k,b,o={})=>{const bytes=typeof b==='string'?new TextEncoder().encode(b):new Uint8Array(b);r2store.set(k,{bytes,o,up:new Date()})},get:async k=>{const v=r2store.get(k);return v?{body:v.bytes,httpMetadata:v.o.httpMetadata}:null},delete:async k=>{r2store.delete(k)},list:async({prefix=''}={})=>({objects:[...r2store].filter(([k])=>k.startsWith(prefix)).map(([key,v])=>({key,size:v.bytes.length,uploaded:v.up})),truncated:false})};
 
@@ -104,7 +105,7 @@ const ARV=JSON.parse(fs.readFileSync(REPO+'atlas/conteudo-poliedro.json','utf8')
 const folhas=(s,f)=>{const out=[];for(const it of ARV.series[s].frentes.find(x=>x.id===f).itens){if(it.subs)for(const x of it.subs)out.push({id:x.id,ordem:x.ordem,rotulo:'Cap. '+it.cap+' · '+it.nome+' › '+x.nome});else out.push({id:it.id,ordem:it.ordem,rotulo:'Cap. '+it.cap+' · '+it.nome})}return out};
 const ANO_P=2026;   // env.ATLAS_HOJE_TESTE é 2026-11-13: vale de 2025 a 2027
 let r=await call('/api/saude');
-ok('Schema 37', r.data.schema==='37', r.data.schema);
+ok('Schema 38', r.data.schema==='38', r.data.schema);
 ok('Árvore do livro: 3 séries, frentes A–D na 1ª e 2ª e 1–4 na 3ª', ['A','B','C','D'].every(f=>ARV.series['1'].frentes.some(x=>x.id===f)) && ['1','2','3','4'].every(f=>ARV.series['3'].frentes.some(x=>x.id===f)));
 const cf=ARV.series['1'].frentes.find(f=>f.id==='A').itens.find(i=>i.nome==='Complemento de funções');
 ok('Complemento de funções abre nos subtópicos do professor (par e ímpar, crescente, composta, inversa…)', cf && cf.subs.map(s=>s.nome).join('|').includes('Função par e função ímpar') && cf.subs.some(s=>s.nome==='Função inversa'), JSON.stringify(cf&&cf.subs.map(s=>s.nome)));

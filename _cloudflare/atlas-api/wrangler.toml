@@ -7,10 +7,9 @@ preview_urls = false
 # 13/12/2026: a API também responde no endereço do ATLAS (login do ADM com "manter conectado", cookie do próprio endereço)
 routes = [
   { pattern = "atlas.provasideal.com.br/api/*", zone_name = "provasideal.com.br" },
-  # 13/12/2026: idealolimpico.com.br na Cloudflare. /api/* = "manter conectado" no ADM das Olimpíadas;
-  # /atlas* = páginas antigas do ATLAS vão para atlas.provasideal.com.br (302 no servidor).
-  { pattern = "idealolimpico.com.br/api/*", zone_name = "idealolimpico.com.br" },
-  { pattern = "idealolimpico.com.br/atlas*", zone_name = "idealolimpico.com.br" }
+  { pattern = "atlas.provasideal.com.br/alunos-admin.html", zone_name = "provasideal.com.br" },
+  { pattern = "atlas.provasideal.com.br/desempenho-admin.html", zone_name = "provasideal.com.br" },
+  { pattern = "idealolimpico.com.br/api/*", zone_name = "idealolimpico.com.br" }
 ]
 
 
@@ -34,11 +33,10 @@ ATLAS_LINK_ANTIGO_ATE = "2027-01-20"
 EMAIL_ALUNOS_CLOUDFLARE = "true"
 GOOGLE_CLIENT_ID = "432003570373-cscu1nvoldack2luihm9lnlsi9q2p115.apps.googleusercontent.com"
 ADMIN_EMAIL = "marinhomalcher@gmail.com"
-ATLAS_MAILER_URL = "https://script.google.com/macros/s/AKfycbwM3QE2lKUst-rl4qMR_tF7P7mGewmXImPlBcCpqyRpxGndZNOX9mM_yCAmPJU_VmE00A/exec"
-# Avisos por e-mail (aprovação, ajuste, descarte, consertos). O Apps Script deve aceitar tipo "aviso" antes da implantação.
+# Avisos por e-mail via Microsoft Graph.
 ATLAS_AVISOS_ATIVOS = "1"
 # Envio pela Microsoft como olimpiadas@grupoideal.com.br (aplicativo "ATLAS - envio de e-mails" no Entra ID).
-# O segredo do aplicativo fica só no painel da Cloudflare, como MS_CLIENT_SECRET. Sem ele, o Apps Script continua enviando.
+# O segredo do aplicativo fica só no painel da Cloudflare, como MS_CLIENT_SECRET. Sem ele, os avisos de e-mail não são enviados.
 MS_TENANT_ID = "84ccf0a0-7901-47f8-9c1a-4a4b95689d19"
 MS_CLIENT_ID = "ffae919b-7e6c-4109-969c-d969abd48beb"
 MS_REMETENTE = "olimpiadas@grupoideal.com.br"

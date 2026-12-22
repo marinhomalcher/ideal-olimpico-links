@@ -1,4 +1,5 @@
 // Teste completo do login do administrador e das rotas de professores.
+import { correio } from './correio.mjs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { DatabaseSync } from 'node:sqlite';
 import fs from 'node:fs';
@@ -27,7 +28,7 @@ function stmt(sql, args = []) {
 }
 const DB = { prepare: sql => stmt(sql), batch: async list => { db.exec('BEGIN'); try { for (const s of list) await s.run(); db.exec('COMMIT'); } catch (e) { db.exec('ROLLBACK'); throw e; } } };
 const CLIENT = '432003570373-cscu1nvoldack2luihm9lnlsi9q2p115.apps.googleusercontent.com';
-const env = { ATLAS_HOJE_TESTE: '2026-11-13' /* data fixa (dia de aula): não depende do relógio real */, DB, GOOGLE_CLIENT_ID: CLIENT, ADMIN_EMAIL: 'marinhomalcher@gmail.com', ATLAS_MAILER_URL: 'https://mailer.test/exec', ATLAS_MAILER_SECRET: 'segredo-de-teste' };
+const env = { ATLAS_HOJE_TESTE: '2026-11-13' /* data fixa (dia de aula): não depende do relógio real */, DB, GOOGLE_CLIENT_ID: CLIENT, ADMIN_EMAIL: 'marinhomalcher@gmail.com', ...correio('segredo-de-teste') };
 const mails=[];
 const r2store=new Map();env.IMAGENS={put:async(k,b,o={})=>{const bytes=typeof b==='string'?new TextEncoder().encode(b):new Uint8Array(b);r2store.set(k,{bytes,o,up:new Date()})},get:async k=>{const v=r2store.get(k);return v?{body:v.bytes,httpMetadata:v.o.httpMetadata}:null},delete:async k=>{r2store.delete(k)},list:async({prefix=''}={})=>({objects:[...r2store].filter(([k])=>k.startsWith(prefix)).map(([key,v])=>({key,size:v.bytes.length,uploaded:v.up})),truncated:false})};
 
@@ -119,31 +120,30 @@ const c=(await call('/api/itens',{method:'POST',token:tEdi2,body:{dados}})).data
 await call('/api/supervisor/itens/'+c+'/decisao',{method:'POST',token:tMarcio,body:{decisao:'aprovar',motivo:'',versao:1}});await espera();
 ok('Aviso de aprovação sai pela Microsoft', ms.envios.length===2 && /aprovada/.test(ms.envios[1].body.message.subject) && ms.envios[1].body.message.toRecipients[0].emailAddress.address==='edi.franco@grupoideal.com.br');
 ok('Token é reaproveitado (sem pedir outro)', ms.tokens===1);
-// Microsoft recusa -> reserva Apps Script
+// Microsoft recusa: erro claro, sem reserva
 ms.envioStatus=403; db.exec('DELETE FROM login_rate_limits'); nApps=mails.length;
 r=await call('/api/login/codigo',{method:'POST',body:{email:'edi.franco@grupoideal.com.br'}});
-ok('Se a Microsoft recusar, o Apps Script envia (reserva)', r.status===200 && mails.length===nApps+1 && /^\d{6}$/.test(mails.at(-1).codigo));
+ok('Se a Microsoft recusar: erro 502 e nada sai por outro caminho', r.status===502 && mails.length===nApps, r.status);
 ms.tokenStatus=401; ms.envioStatus=202; db.exec('DELETE FROM login_rate_limits'); nApps=mails.length;
 const t0=ms.tokens; globalThis.__x=1;
 // força pedir token novo invalidando o atual: simula 401 no envio
 ms.envioStatus=401; r=await call('/api/login/codigo',{method:'POST',body:{email:'edi.franco@grupoideal.com.br'}}); ms.envioStatus=202;
 db.exec('DELETE FROM login_rate_limits');
 r=await call('/api/login/codigo',{method:'POST',body:{email:'edi.franco@grupoideal.com.br'}});
-ok('Segredo inválido na Microsoft: reserva continua enviando', r.status===200 && mails.length>=nApps+2 && ms.tokens>t0);
+ok('Segredo inválido na Microsoft: pede token novo e responde 502, sem reserva', r.status===502 && mails.length===nApps && ms.tokens>t0, r.status);
 // sem reserva e com Microsoft falhando: erro claro
-ms.tokenStatus=200; ms.envioStatus=500; const url=env.ATLAS_MAILER_URL; env.ATLAS_MAILER_URL=''; db.exec('DELETE FROM login_rate_limits');
+ms.tokenStatus=200; ms.envioStatus=500; db.exec('DELETE FROM login_rate_limits');
 r=await call('/api/login/codigo',{method:'POST',body:{email:'edi.franco@grupoideal.com.br'}});
 ok('Sem nenhum caminho funcionando: mensagem de erro', r.status===502, r.status);
 ms.envioStatus=202; db.exec('DELETE FROM login_rate_limits'); const n=ms.envios.length;
 r=await call('/api/login/codigo',{method:'POST',body:{email:'edi.franco@grupoideal.com.br'}});
 ok('Só com a Microsoft (sem Apps Script) também funciona', r.status===200 && ms.envios.length===n+1);
-env.ATLAS_MAILER_URL=url;
 // e-mail não cadastrado: nada enviado
 db.exec('DELETE FROM login_rate_limits'); const n2=ms.envios.length;
 r=await call('/api/login/codigo',{method:'POST',body:{email:'ninguem@grupoideal.com.br'}});
 ok('E-mail não cadastrado: resposta igual e nada enviado', r.status===200 && ms.envios.length===n2);
-// sem segredo da Microsoft: volta ao Apps Script
+// sem segredo da Microsoft: envio indisponível
 delete env.MS_CLIENT_SECRET; r=await call('/api/saude',{token:tAdmSaude});
-ok('Sem o segredo: saúde mostra Apps Script', r.data.envio==='apps-script');
+ok('Sem o segredo: saúde mostra envio indisponível', r.data.envio==='indisponível', r.data.envio);
 for (const x of results) console.log(x.join(' | '));
 const bad=results.filter(x=>x[0]!=='OK  ').length; console.log(bad?`\n${bad} FALHA(S)`:`\nTODOS OS TESTES PASSARAM (${results.length})`); process.exit(0);

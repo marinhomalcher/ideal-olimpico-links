@@ -58,11 +58,17 @@ export async function validarSessaoAluno(ctx, tokenBruto, exigirConfirmado = tru
   const h = await ctx.hash(t), agora = ctx.agora();
   const s = await ctx.env.DB.prepare('SELECT * FROM portal_sessoes_aluno WHERE token_hash = ? AND expira_em > ?').bind(h, iso(agora)).first();
   if (!s) erro(MSG_SESSAO);
+  if (s.ghost_adm_hash) {
+    if (!LEITURA_GHOST.has(ctx.operacao)) erro('Modo de observação: esta ação não está disponível.');
+    const adm = await ctx.env.DB.prepare("SELECT 1 FROM sessoes WHERE token_hash = ? AND tipo = 'adm' AND portal = 'olimpiadas' AND expira_em > ?")
+      .bind(s.ghost_adm_hash, iso(agora)).first();
+    if (!adm) erro(MSG_SESSAO);
+  }
   const a = await buscarAluno(ctx.env, s.ra);
   if (!a) { await ctx.env.DB.prepare('DELETE FROM portal_sessoes_aluno WHERE token_hash = ?').bind(h).run(); erro('Sua sessão não pôde ser validada. Identifique-se novamente.'); }
-  if (await pendente(ctx.env, s.ra)) { await ctx.env.DB.prepare('DELETE FROM portal_sessoes_aluno WHERE token_hash = ?').bind(h).run(); erro('Este cadastro está aguardando revisão da equipe do Ideal Olímpico.'); }
+  if (!s.ghost_adm_hash && await pendente(ctx.env, s.ra)) { await ctx.env.DB.prepare('DELETE FROM portal_sessoes_aluno WHERE token_hash = ?').bind(h).run(); erro('Este cadastro está aguardando revisão da equipe do Ideal Olímpico.'); }
   if (exigirConfirmado && !s.cadastro_confirmado) erro('Confirme seus dados cadastrais antes de acessar as competições.');
-  await ctx.env.DB.prepare('UPDATE portal_sessoes_aluno SET expira_em = ? WHERE token_hash = ?').bind(iso(agora + SESSAO_TTL_S * 1000), h).run();
+  if (!s.ghost_adm_hash) await ctx.env.DB.prepare('UPDATE portal_sessoes_aluno SET expira_em = ? WHERE token_hash = ?').bind(iso(agora + SESSAO_TTL_S * 1000), h).run();
   return { sessao: s, aluno: a, hash: h };
 }
 
@@ -213,9 +219,31 @@ async function encerrarSessaoAluno(ctx, [t]) {
   return { ok: true };
 }
 
+const LEITURA_GHOST = new Set(['verComoAluno', 'encerrarSessaoAluno', 'getOpcoesLiteratura', 'validarCompeticaoSerie',
+  'verificarInscricaoExistente', 'verificarCarrinhoAluno', 'listarPedidosAluno', 'meuDesempenho',
+  'paginasDesempenho', 'minhasConquistas', 'meusCertificados']);
+async function verComoAluno(ctx, [t]) {
+  const { sessao, aluno } = await ctx.sessao(t);
+  if (!sessao.ghost_adm_hash) erro('Esta sessão não é uma sessão de observação do ADM.');
+  return { ...respostaSessao(String(t), aluno, ctx.ano()), verComo: true,
+    home: (await catalogoPublico(ctx.env)).home, expira_em: sessao.expira_em };
+}
+
+// Cria uma sessão de observação sem expor token em URL, válida no máximo até o fim da sessão do ADM.
+export async function iniciarVerComoAluno(env, raBruto, adm, deps) {
+  const ra = matricula(raBruto), aluno = await buscarAluno(env, ra);
+  if (!aluno) throw new RedacaoError(404, 'Aluno não localizado no cadastro do ATLAS.');
+  const agora = Date.now(), limiteAdm = Date.parse(adm.expira_em);
+  if (!Number.isFinite(limiteAdm) || limiteAdm <= agora) throw new RedacaoError(401, 'A sessão do ADM expirou. Entre novamente.');
+  const claro = aleatorioHex(32), expira = iso(Math.min(agora + SESSAO_TTL_S * 1000, limiteAdm));
+  await env.DB.prepare("INSERT INTO portal_sessoes_aluno (token_hash, ra, cadastro_confirmado, origem, criado_em, expira_em, ghost_adm_hash) VALUES (?, ?, 1, 'codigo', ?, ?, ?)")
+    .bind(await deps.hmacHex(env.PORTAL_ATLAS_SECRET, 'portal-aluno:' + claro), ra, iso(agora), expira, adm.token_hash).run();
+  return { sessao: claro, ra, expira_em: expira };
+}
+
 const OPERACOES = { solicitarCodigoAluno: [1, solicitarCodigoAluno], autenticarAlunoCodigo: [2, autenticarAlunoCodigo], confirmarCadastroAluno: [2, confirmarCadastroAluno],
   solicitarAlteracaoCadastral: [2, solicitarAlteracaoCadastral], encerrarSessaoAluno: [1, encerrarSessaoAluno], lembrarAcessoAluno: [1, lembrarAcessoAluno],
-  retomarSessaoAluno: [1, retomarSessaoAluno], ...OPERACOES_PEDIDOS, ...OPERACOES_RESULTADOS };
+  retomarSessaoAluno: [1, retomarSessaoAluno], verComoAluno: [1, verComoAluno], ...OPERACOES_PEDIDOS, ...OPERACOES_RESULTADOS };
 export const OPERACOES_PORTAL = Object.freeze(Object.keys(OPERACOES));
 
 /* deps: { hmacHex, secureEqual, gerarCodigoAcesso, consultarLimiteLogin, enviarCodigo(env, ra, codigo), registrar, hojeSP } */
@@ -223,7 +251,7 @@ export async function rpcPortal(env, body, deps) {
   if (!body || typeof body !== 'object' || Array.isArray(body) || !Object.hasOwn(OPERACOES, body.method) || !Array.isArray(body.args) ||
       body.args.length !== OPERACOES[body.method][0]) return { ok: false, error: 'Operação não permitida.' };
   const segredo = env.PORTAL_ATLAS_SECRET;
-  const ctx = { env, registrar: deps.registrar,
+  const ctx = { env, operacao: body.method, registrar: deps.registrar,
     agora: () => { const t = env.ATLAS_AGORA_TESTE; return t && !Number.isNaN(Date.parse(t)) ? Date.parse(t) : Date.now(); },
     ano: () => Number(deps.hojeSP(env).slice(0, 4)), hojeSP: deps.hojeSP,
     hash: texto => deps.hmacHex(segredo, 'portal-aluno:' + texto), igual: deps.secureEqual, gerarCodigo: deps.gerarCodigoAcesso,

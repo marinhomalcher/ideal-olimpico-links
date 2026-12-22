@@ -1,5 +1,6 @@
 // Conferência do professor: a questão do acervo (sem classificação) passa por um professor
 // antes de ir ao supervisor. A escrita pelo próprio professor não passa.
+import { correio } from './correio.mjs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { DatabaseSync } from 'node:sqlite';
 import fs from 'node:fs';
@@ -26,7 +27,7 @@ function stmt(sql, args = []) {
 }
 const DB = { prepare: sql => stmt(sql), batch: async list => { db.exec('BEGIN'); try { for (const s of list) await s.run(); db.exec('COMMIT'); } catch (e) { db.exec('ROLLBACK'); throw e; } } };
 const CLIENT = '432003570373-cscu1nvoldack2luihm9lnlsi9q2p115.apps.googleusercontent.com';
-const env = { ATLAS_HOJE_TESTE: '2026-11-30', DB, GOOGLE_CLIENT_ID: CLIENT, ADMIN_EMAIL: 'marinhomalcher@gmail.com', ATLAS_MAILER_URL: 'https://mailer.test/exec', ATLAS_MAILER_SECRET: 'segredo' };
+const env = { ATLAS_HOJE_TESTE: '2026-11-30', DB, GOOGLE_CLIENT_ID: CLIENT, ADMIN_EMAIL: 'marinhomalcher@gmail.com', ...correio('segredo') };
 const mails = [];
 const r2store = new Map();
 env.IMAGENS = { put: async (k, b, o = {}) => { r2store.set(k, { bytes: new Uint8Array(typeof b === 'string' ? new TextEncoder().encode(b) : b), o }); }, get: async k => r2store.get(k) ? { body: r2store.get(k).bytes } : null, delete: async k => { r2store.delete(k); }, list: async ({ prefix = '' } = {}) => ({ objects: [...r2store].filter(([k]) => k.startsWith(prefix)).map(([key, v]) => ({ key, size: v.bytes.length })), truncated: false }) };

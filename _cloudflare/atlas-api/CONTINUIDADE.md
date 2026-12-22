@@ -1,5 +1,7 @@
 # ATLAS — continuidade (para o assistente que pegar o trabalho)
 
+**Atualização de 21/12/2026.** Para o estado atual do Portal Olímpico, consulte [Migração do Portal](MIGRACAO-PORTAL.md). As notas datadas abaixo registram o histórico.
+
 Atualizado em **30/11/2026**, depois do PR #197 (Claude). Responsável: **Marinho (João Marinho Malcher), Grupo Ideal**. O ADM é só ele.
 
 Estado no ar em 30/11/2026:
@@ -24,7 +26,7 @@ ATLAS = banco de questões (BQI) do Grupo Ideal + módulo de **Redação** (corr
 | Servidor | Cloudflare Worker `atlas-api` (`worker.js`, `redacao-*.js`, `pessoas.js`), publicado sozinho a cada merge na `main` |
 | Banco | Cloudflare D1 `atlas-teste` (será o oficial). **Schema v25** |
 | Arquivos | R2 `atlas-imagens`: `img/` (imagens das questões), `redacao/` (PDFs originais, privados), `backups/` (cópia diária do D1 às 3h17 de Brasília, guarda 60) |
-| E-mails | Microsoft Graph como `olimpiadas@grupoideal.com.br`; reserva: Apps Script (`ATLAS_MAILER_URL`) |
+| E-mails | Microsoft Graph e Cloudflare Email Service, conforme o remetente |
 | Portal de inscrições | mesmo repositório (`index.html`, `inscricoes/`; a homologação `teste-inscricoes/` foi apagada em 28/11/2026) — **NÃO MEXER** (exceção futura: só o "MEU DESEMPENHO", §7) |
 
 O repositório é **público**: nada de segredo no código, **nenhuma planilha nem PDF real de aluno**. PDFs e planilhas reais só podem ser usados localmente, fora do repositório, e apagados depois.
@@ -268,7 +270,7 @@ cd _cloudflare/atlas-api/testes && ./rodar.sh            # todas
 6. **Diagramador, 2ª entrega:** PDF para os professores + gabarito (a 1ª, o Word do bimestre por e-mail, foi publicada em 24/11, PR #155).
 7. **Auditoria final** (o Marinho dispara, numa conversa nova): segurança com o Fable; limpeza com a lista `C:\ATLAS\PONTAS_SOLTAS.md`.
 
-## 7. Integração com o portal de inscrições — decisões (15/11/2026)
+## 7. Histórico da integração com o portal de inscrições — decisões de 15/11/2026
 
 - O aluno entra no portal (`inscricoes/`) com **matrícula de 5 dígitos (= RA do ATLAS) + data de nascimento**. O servidor `ideal-olimpico-producao` repassa ao Google Apps Script (código fora do repositório).
 - Decidido:

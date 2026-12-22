@@ -1,5 +1,6 @@
 // "Ver como" (15/12/2026): o ADM abre a tela de professor, supervisor ou Redação só para olhar. Dados fictícios.
 // A prova principal: passear por todas as rotas e telas e tentar gravar em todas não muda NENHUMA linha do banco (só a própria sessão).
+import { correio } from './correio.mjs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { DatabaseSync } from 'node:sqlite';
 import { createHash } from 'node:crypto';
@@ -23,12 +24,12 @@ const db = new DatabaseSync(':memory:'); db.exec('PRAGMA foreign_keys = ON;'); d
 const stmt = (sql, args = []) => ({ bind: (...a) => stmt(sql, a),
   run: async () => { const r = db.prepare(sql).run(...args); return { meta: { last_row_id: Number(r.lastInsertRowid), changes: r.changes } }; },
   first: async () => db.prepare(sql).get(...args) ?? null, all: async () => ({ results: db.prepare(sql).all(...args) }) });
-const r2 = new Map(), correio = [];
-const env = { ATLAS_HOJE_TESTE: '2026-11-13', ADMIN_EMAIL: 'adm@example.com', ATLAS_AVISOS_ATIVOS: '1', ATLAS_MAILER_URL: 'https://mailer.test/exec', ATLAS_MAILER_SECRET: 'segredo-de-teste',
+const r2 = new Map(), caixaSaida = [];
+const env = { ATLAS_HOJE_TESTE: '2026-11-13', ADMIN_EMAIL: 'adm@example.com', ATLAS_AVISOS_ATIVOS: '1', ...correio('segredo-de-teste'),
   DB: { prepare: sql => stmt(sql), batch: async l => { const r = []; for (const s of l) r.push(await s.run()); return r; } },
   IMAGENS: r2Rigoroso(r2) };
 const fetchReal = globalThis.fetch;
-globalThis.fetch = async (u, o) => { if (String(u) === 'https://mailer.test/exec') { correio.push(o.body); return new Response('{"ok":true}'); } return fetchReal(u, o); };
+globalThis.fetch = async (u, o) => { if (String(u) === 'https://mailer.test/exec') { caixaSaida.push(o.body); return new Response('{"ok":true}'); } return fetchReal(u, o); };
 const ORIGEM = 'https://atlas.provasideal.com.br';
 const hash = t => createHash('sha256').update(t).digest('hex');
 const sessao = (t, tipo, email, id, expira = '2099-01-01T00:00:00Z') => db.prepare("INSERT INTO sessoes (token_hash,tipo,email,usuario_id,expira_em,portal) VALUES (?,?,?,?,?,'atlas')").run(hash(t), tipo, email, id, expira);
@@ -106,7 +107,7 @@ ok('Preparação: lote de Redação pronto', r.status === 200, JSON.stringify([e
 const tabelas = db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name <> 'sessoes'").all().map(x => x.name);
 const foto = () => Object.fromEntries(tabelas.map(t => [t, hash(JSON.stringify(db.prepare('SELECT * FROM "' + t + '"').all()))]));
 const mudou = (a, b) => tabelas.filter(t => a[t] !== b[t]);
-const antes = foto(), r2antes = [...r2.keys()].join(), emailsAntes = correio.length;
+const antes = foto(), r2antes = [...r2.keys()].join(), emailsAntes = caixaSaida.length;
 
 // ---------- a sessão ----------
 r = await call('/api/adm/ver-como');
@@ -179,7 +180,7 @@ ok('Banco travado: só consulta passa', vc.soConsulta(' SELECT 1') && vc.soConsu
   ok('Nenhuma consulta do servidor tem dois comandos', ruins.length === 0, ruins);
 }
 let d = mudou(antes, foto());
-ok('Pelo servidor: nenhuma tabela mudou, nenhum arquivo novo, nenhum e-mail', d.length === 0 && [...r2.keys()].join() === r2antes && correio.length === emailsAntes, d);
+ok('Pelo servidor: nenhuma tabela mudou, nenhum arquivo novo, nenhum e-mail', d.length === 0 && [...r2.keys()].join() === r2antes && caixaSaida.length === emailsAntes, d);
 
 // ---------- as telas ----------
 await page.goto(ORIGEM + '/adm/index.html'); await page.evaluate(() => sessionStorage.setItem('atlas_adm_token', 'adm'));
@@ -271,7 +272,7 @@ ok('Professor de verdade: sem faixa, sem cadeado, sem setas novas', !(await page
 await page.click('#b-problema'); ok('… e os botões dele funcionam', await page.isVisible('#q-motivo'));
 
 d = mudou(antes, foto());
-ok('Depois de todo o passeio pelas telas: nenhuma tabela mudou, nenhum arquivo, nenhum e-mail', d.length === 0 && [...r2.keys()].join() === r2antes && correio.length === emailsAntes, d);
+ok('Depois de todo o passeio pelas telas: nenhuma tabela mudou, nenhum arquivo, nenhum e-mail', d.length === 0 && [...r2.keys()].join() === r2antes && caixaSaida.length === emailsAntes, d);
 ok('O navegador nem chegou a mandar pedido de gravação', gravacoesDoNavegador.length === 0, gravacoesDoNavegador);
 ok('Sem erros de página', erros.length === 0, erros);
 await browser.close();

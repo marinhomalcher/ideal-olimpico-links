@@ -5,6 +5,8 @@ import { DatabaseSync } from 'node:sqlite';
 import fs from 'node:fs';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
+import { rotaDesempenhoPortal } from '../desempenho.js';
+const hojeTeste = e => e.ATLAS_HOJE_TESTE;
 
 const REPO = fileURLToPath(new URL('../../../', import.meta.url));
 const worker = (await import(new URL('../worker.js?' + Date.now(), import.meta.url).href)).default;
@@ -54,16 +56,16 @@ async function adm(path, method = 'GET', body, { token = 'adm-token', tipo } = {
   const r = await worker.fetch(new Request('https://atlas-api.test' + path, { method, headers: h, body: corpo }), env, { waitUntil() {} });
   return { status: r.status, data: await r.json() };
 }
-async function portal(path, body, { segredo = SEGREDO, origin } = {}) {
-  const h = { 'Content-Type': 'application/json', Authorization: 'Bearer ' + segredo, ...(origin ? { Origin: origin } : {}) };
-  const r = await worker.fetch(new Request('https://atlas-api.test' + path, { method: 'POST', headers: h, body: JSON.stringify(body) }), env, { waitUntil() {} });
-  return { status: r.status, data: await r.json() };
+// Desde 21/12/2026 o portal só entra por /api/portal/rpc (segredo e origem conferidos em teste-portal-login); aqui a função é testada direto.
+async function portal(path, body) {
+  try { return { status: 200, data: await (rotaDesempenhoPortal(env, path, body, hojeTeste)) }; }
+  catch (e) { return { status: e.status || 500, data: { ok: false, error: e.message } }; }
 }
 const jpeg = n => new Uint8Array([0xFF, 0xD8, 0xFF, 0xE0, n, 1, 2, 3]);
 const conta = (q, ...a) => db.prepare(q).get(...a).n;
 
 /* ---------- migração ---------- */
-ok('Schema 37', db.prepare("SELECT valor FROM meta WHERE chave='schema_versao'").get().valor === '37');
+ok('Schema 38', db.prepare("SELECT valor FROM meta WHERE chave='schema_versao'").get().valor === '38');
 { const m = new DatabaseSync(':memory:');
   m.exec(sql.split('-- ---------- v18 ----------')[0]); m.exec(fs.readFileSync(REPO + '_cloudflare/atlas-api/migrations/0018_desempenho.sql', 'utf8'));
   ok('Migração 0018 cria desempenho_documentos e marca a versão 18', m.prepare("SELECT COUNT(*) AS n FROM sqlite_master WHERE name = 'desempenho_documentos'").get().n === 1 && m.prepare("SELECT valor FROM meta WHERE chave = 'schema_versao'").get().valor === '18'); }
@@ -130,15 +132,8 @@ r = await portal('/api/portal/desempenho/paginas', { ra: '20001', id: idPart });
 ok('Portal: outro aluno não abre o documento do colega', r.status === 404 && !r.data.links);
 
 /* ---------- segurança da rota do portal ---------- */
-r = await portal('/api/portal/desempenho', { ra: '20000' }, { segredo: 'errado' });
-ok('Portal: segredo errado é recusado', r.status === 401);
-r = await portal('/api/portal/desempenho', { ra: '20000' }, { origin: 'https://idealolimpico.com.br' });
-ok('Portal: chamada vinda de navegador (com Origin) é recusada', r.status === 403);
 r = await portal('/api/portal/desempenho', { ra: '1 OR 1=1' });
 ok('Portal: RA inválido é recusado', r.status === 400);
-delete env.PORTAL_ATLAS_SECRET;
-r = await portal('/api/portal/desempenho', { ra: '20000' });
-ok('Portal: sem segredo configurado, fica indisponível', r.status === 503);
 env.PORTAL_ATLAS_SECRET = SEGREDO;
 
 /* ---------- substituir com menos páginas ---------- */

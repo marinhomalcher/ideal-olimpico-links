@@ -47,7 +47,7 @@ const liberar = () => db.exec('DELETE FROM login_rate_limits');
 const avancar = segundos => { envAtlas.ATLAS_AGORA_TESTE = new Date(Date.parse(envAtlas.ATLAS_AGORA_TESTE) + segundos * 1000).toISOString(); };
 
 /* ---------- migração ---------- */
-ok('Schema 37', db.prepare("SELECT valor FROM meta WHERE chave='schema_versao'").get().valor === '37');
+ok('Schema 38', db.prepare("SELECT valor FROM meta WHERE chave='schema_versao'").get().valor === '38');
 { const m = new DatabaseSync(':memory:');
   m.exec(sql.split('-- ---------- v34 ----------')[0]);
   m.exec(fs.readFileSync(repo + '_cloudflare/atlas-api/migrations/0034_portal_login_aluno.sql', 'utf8'));
@@ -63,6 +63,8 @@ let d = await atlas.fetch(new Request('https://atlas-api.example/api/portal/rpc'
 ok('RPC sem o segredo: 401', d.status === 401);
 d = await atlas.fetch(new Request('https://atlas-api.example/api/portal/rpc', { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: 'https://idealolimpico.com.br', Authorization: 'Bearer ' + SEGREDO }, body: '{"method":"encerrarSessaoAluno","args":[""]}' }), envAtlas, { waitUntil() {} });
 ok('RPC pelo navegador (com Origin): 403', d.status === 403);
+d = await atlas.fetch(new Request('https://atlas-api.example/api/portal/rpc', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + SEGREDO }, body: '{"method":"encerrarSessaoAluno","args":[""]}' }), { ...envAtlas, PORTAL_ATLAS_SECRET: '', PORTAL_RPC_SECRET: '' }, { waitUntil() {} });
+ok('RPC sem segredo configurado no servidor: 503', d.status === 503, d.status);
 d = await atlas.fetch(new Request('https://atlas-api.example/api/portal/rpc', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + SEGREDO }, body: '{"method":"getHome","args":["a"]}' }), envAtlas, { waitUntil() {} });
 ok('Operação desconhecida: recusada', (await d.json()).error === 'Operação não permitida.');
 
@@ -201,10 +203,6 @@ ok('Chave com RA trocado preserva o vínculo com a sessão', !!db.prepare("SELEC
 await portal('encerrarSessaoAluno', s7);
 ok('Depois, Sair pelo token revoga o lembrete certo', !(await portal('retomarSessaoAluno', k7)).ok);
 
-{ const pj = fs.readFileSync(repo + 'inscricoes/portal.js', 'utf8');
-  ok('Portal: Sair lê a chave, limpa o aparelho na hora e revoga no servidor com até 3 tentativas e aviso',
-    /function sairAluno\(\)\{const l=lerAcessoLembrado\(\);apagarAcessoLembrado\(\);trocarAluno\(\);if\(l\)revogarLembradoNoServidor\(l\.chave,1\);\}/.test(pj) &&
-    /withFailureHandler\(\(\)=>\{\s*if\(tentativa<3\)/.test(pj) && /não conseguimos confirmar o encerramento/.test(pj)); }
 /* ---------- virada desligada ---------- */
 envProxy.PORTAL_BACKEND = '';
 envProxy.APPS_SCRIPT_PROD_EXEC_URL = 'https://script.google.com/macros/s/TESTE_ID/exec';

@@ -4,14 +4,13 @@ import { rotaRedacaoAdm, rotaRedacaoUsuario, limparAlunosVirada, RedacaoError } 
 import { rotaLotesUsuario, rotaLotesAdm, limparPdfCancelados } from './redacao-lotes.js';
 import { rotaCorrecao } from './redacao-correcao.js';
 import { encerrarAnoAutomatico } from './redacao-encerrar.js';
-import { rotaDesempenhoAdm, rotaDesempenhoPortal } from './desempenho.js';
-import { rotaCertificadosPortal } from './certificados.js';
+import { rotaDesempenhoAdm } from './desempenho.js';
 import { listarPessoas, salvarPessoa, excluirPessoa } from './pessoas.js';
 import { tabelaDeCodigos, codificarNomes, origemDoSegredo } from './codigo-supervisor.js';
 import { rotaPessoasPlanilha } from './pessoas-planilha.js';
-import { rotaAlunosAdm, rotaAlunosPortal } from './alunos.js';
+import { rotaAlunosAdm } from './alunos.js';
 import { rotaOlimpiadasAdm, catalogoPublico, rotaCatalogoPortal } from './olimpiadas.js';
-import { rpcPortal } from './portal-aluno.js';
+import { rpcPortal, iniciarVerComoAluno } from './portal-aluno.js';
 import { rotaCalendarioAdm } from './calendario.js';
 import { rotaProvasAdm, provaDaSelecao, provasAbertasDaDisciplina, provaParaNovaSelecao, ligarSelecao, desligarSelecao, fecharProvaSeCompleta, aoDevolverSelecao, entregarProva } from './provas.js';
 import { indiceDe, procurar } from './semelhanca.js';
@@ -254,15 +253,6 @@ async function criarSessao(env, request, tipo, email, usuarioId, horas, expiraMa
    com Origin igual ao endereço. Prazo contado do login, sem renovação; sair apaga o lembrete e o cookie. */
 const COOKIE_LEMBRAR = 'atlas_adm_lembrar';
 const LEMBRAR_DIAS = 30;
-// 13/12/2026: páginas antigas do ATLAS (idealolimpico.com.br/atlas/...) vão para atlas.provasideal.com.br.
-// Só páginas (.html ou sem extensão); arquivos (.js, .css, imagens) passam. Alunos e Mapas de desempenho ficam aqui.
-function redirecionarAtlasAntigo(url) {
-  const caminho = url.pathname.replace(/^\/atlas(\/|$)/, '/');
-  if (/\/(alunos-admin|desempenho-admin)(\.html)?$/.test(caminho)) return null;
-  const ultimo = caminho.split('/').pop();
-  if (ultimo.includes('.') && !ultimo.endsWith('.html')) return null;
-  return new Response(null, { status: 302, headers: { Location: 'https://atlas.provasideal.com.br' + caminho + url.search, 'Cache-Control': 'no-store' } });
-}
 function portalDoProprioEndereco(request) {
   const u = new URL(request.url), o = request.headers.get('Origin') || '';
   if (o !== 'https://' + u.host) return null;
@@ -402,7 +392,7 @@ async function contarTentativaLogin(env, key, windowSeconds, maxRequests) {
 // ---------- envio de e-mail pela Microsoft (Graph), como olimpiadas@grupoideal.com.br ----------
 // Configuração: MS_TENANT_ID, MS_CLIENT_ID e MS_REMETENTE em [vars]; MS_CLIENT_SECRET como segredo no painel.
 // O aplicativo só tem "Application Mail.Send" restrito à caixa do remetente (RBAC for Applications no Exchange).
-// Sem MS_CLIENT_SECRET, ou se a Microsoft recusar, usa o enviador antigo (Apps Script) como reserva.
+// Falha no Microsoft Graph não aciona serviços Google como reserva.
 let tokenMicrosoft = null; // { valor, expira } — reaproveitado entre pedidos na mesma instância
 function microsoftConfigurado(env) {
   return !!(env.MS_TENANT_ID && env.MS_CLIENT_ID && env.MS_CLIENT_SECRET && env.MS_REMETENTE);
@@ -426,7 +416,7 @@ function base64DeBytes(u) {
   return btoa(s);
 }
 // para: um e-mail ou uma lista; anexos: [{ nome, tipo, bytes }] (só pela Microsoft); html: versão colorida do mesmo texto
-// (aviso da avaliação aos professores), só pela Microsoft — o enviador reserva manda o texto simples.
+// (aviso da avaliação aos professores), só pela Microsoft.
 async function enviarPelaMicrosoft(env, para, assunto, texto, anexos = [], html = null) {
   const token = await tokenDaMicrosoft(env);
   const lista = Array.isArray(para) ? para : [para];
@@ -510,26 +500,15 @@ async function enviarRelatorioMensal(env) {
   await env.DB.prepare('INSERT OR REPLACE INTO meta (chave, valor) VALUES (?, ?)').bind(chave, JSON.stringify({ enviado_em: new Date().toISOString(), destinatarios: para.length })).run();
 }
 
-// E-mail com anexos (caderno da prova ao Diagramador). Pela Microsoft vai com o arquivo; pelo enviador reserva
-// (Apps Script) vai só o texto, que já traz o link do arquivo. Devolve true se algum caminho aceitou.
+// E-mail com anexos (caderno da prova ao Diagramador), pela Microsoft Graph.
 async function enviarEmailComAnexos(env, para, assunto, texto, anexos) {
   const lista = (Array.isArray(para) ? para : [para]).filter(Boolean);
   if (!lista.length) return false;
   if (microsoftConfigurado(env)) {
     try { await enviarPelaMicrosoft(env, lista, assunto, texto, anexos); return true; }
-    catch (error) { console.warn('ATLAS e-mail com anexo pela Microsoft falhou; tentando o enviador reserva:', error && error.message); }
+    catch (error) { console.warn('ATLAS e-mail com anexo pela Microsoft falhou:', error && error.message); }
   }
-  if (!env.ATLAS_MAILER_URL || !env.ATLAS_MAILER_SECRET) return false;
-  let algum = false;
-  for (const email of lista) {
-    try {
-      const response = await fetch(env.ATLAS_MAILER_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ segredo: env.ATLAS_MAILER_SECRET, tipo: 'aviso', email, assunto, texto }) });
-      const resultado = await response.json().catch(() => null);
-      if (response.ok && resultado?.ok === true) algum = true;
-    } catch { /* tenta o próximo */ }
-  }
-  return algum;
+  return false;
 }
 // Envio único usado por códigos e avisos. Devolve true se algum caminho aceitou.
 // 13/12/2026: códigos de login saem pelo envio de e-mail da Cloudflare (sem o limite de ~30/min da caixa Microsoft).
@@ -541,36 +520,25 @@ async function enviarPelaCloudflare(env, remetente, para, assunto, texto) {
   try { await env.EMAIL.send({ to: para, from: remetente, subject: assunto, text: texto }); return true; }
   catch (error) { console.warn('ATLAS e-mail pela Cloudflare falhou; tentando a Microsoft:', error && error.message); return false; }
 }
-async function enviarEmail(env, para, assunto, texto, reservaAppsScript, html = null, remetenteCloudflare = null) {
+async function enviarEmail(env, para, assunto, texto, html = null, remetenteCloudflare = null) {
   if (remetenteCloudflare && await enviarPelaCloudflare(env, remetenteCloudflare, para, assunto, texto)) return true;
   if (microsoftConfigurado(env)) {
     try { await enviarPelaMicrosoft(env, para, assunto, texto, [], html); return true; }
-    catch (error) { console.warn('ATLAS e-mail pela Microsoft falhou; tentando o enviador reserva:', error && error.message); }
+    catch (error) { console.warn('ATLAS e-mail pela Microsoft falhou:', error && error.message); }
   }
-  return reservaAppsScript ? await reservaAppsScript() : false;
+  return false;
 }
 
 async function enviarCodigoAcesso(env, email, codigo) {
   const assunto = 'Seu código de acesso ao ATLAS';
   const texto = 'Seu código para entrar no ATLAS é: ' + codigo +
     '\n\nEle expira em 10 minutos. Se você não solicitou este código, ignore esta mensagem.\n\n' + LINK_ATLAS;
-  const ok = await enviarEmail(env, email, assunto, texto, async () => {
-    if (!env.ATLAS_MAILER_URL) return false;
-    try {
-      const response = await fetch(env.ATLAS_MAILER_URL, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ segredo: env.ATLAS_MAILER_SECRET, email, codigo })
-      });
-      const result = await response.json().catch(() => null);
-      return response.ok && result?.ok === true;
-    } catch { return false; }
-  }, null, REMETENTE_CODIGO_ATLAS);
+  const ok = await enviarEmail(env, email, assunto, texto, null, REMETENTE_CODIGO_ATLAS);
   if (!ok) throw new HttpError(502, 'Não foi possível enviar o código. Tente novamente mais tarde.');
 }
 async function solicitarCodigoAcesso(request, env) {
   if (portalDaOrigem(request) !== 'atlas') throw new HttpError(403, 'Login exclusivo do ATLAS.');
-  if (!env.ATLAS_MAILER_SECRET || (!env.ATLAS_MAILER_URL && !microsoftConfigurado(env))) {
+  if (!env.ATLAS_LOGIN_SECRET || (!env.EMAIL && !microsoftConfigurado(env))) {
     throw new HttpError(503, 'O envio de códigos ainda não está configurado.');
   }
   const body = await readJson(request);
@@ -581,9 +549,9 @@ async function solicitarCodigoAcesso(request, env) {
   }
   await bloquearFeriasLogin(env, email);
 
-  const emailKey = await hmacHex(env.ATLAS_MAILER_SECRET, 'email:' + email);
+  const emailKey = await hmacHex(env.ATLAS_LOGIN_SECRET, 'email:' + email);
   const ip = request.headers.get('CF-Connecting-IP') || 'indisponivel';
-  const ipKey = await hmacHex(env.ATLAS_MAILER_SECRET, 'ip:' + ip);
+  const ipKey = await hmacHex(env.ATLAS_LOGIN_SECRET, 'ip:' + ip);
   const limiteEmail = await consultarLimiteLogin(env, emailKey, 3600, 10);
   const limiteIp = await consultarLimiteLogin(env, ipKey, 3600, 120);
   if (!limiteEmail.permitido || !limiteIp.permitido) {
@@ -594,7 +562,7 @@ async function solicitarCodigoAcesso(request, env) {
   }
 
   // O intervalo vale também para endereços não cadastrados, evitando revelar cadastros.
-  const cooldownKey = await hmacHex(env.ATLAS_MAILER_SECRET, 'cooldown:' + email);
+  const cooldownKey = await hmacHex(env.ATLAS_LOGIN_SECRET, 'cooldown:' + email);
   const intervalo = await consultarLimiteLogin(env, cooldownKey, 60, 1);
   if (!intervalo.permitido) {
     throw new HttpError(429, 'Aguarde ' + intervalo.aguardeMinutos +
@@ -612,7 +580,7 @@ async function solicitarCodigoAcesso(request, env) {
   }
 
   const codigo = gerarCodigoAcesso();
-  const codigoHash = await hmacHex(env.ATLAS_MAILER_SECRET, 'codigo:' + user.id + ':' + codigo);
+  const codigoHash = await hmacHex(env.ATLAS_LOGIN_SECRET, 'codigo:' + user.id + ':' + codigo);
   const expira = Math.floor(Date.now() / 1000) + 600;
   await env.DB.prepare(
     'INSERT INTO login_codigos (usuario_id, codigo_hash, expira_em, tentativas) VALUES (?, ?, ?, 0) ' +
@@ -630,7 +598,7 @@ async function solicitarCodigoAcesso(request, env) {
 }
 async function verificarCodigoAcesso(request, env) {
   if (portalDaOrigem(request) !== 'atlas') throw new HttpError(403, 'Login exclusivo do ATLAS.');
-  if (!env.ATLAS_MAILER_SECRET) throw new HttpError(503, 'O login ainda não está configurado.');
+  if (!env.ATLAS_LOGIN_SECRET) throw new HttpError(503, 'O login ainda não está configurado.');
   const body = await readJson(request);
   const email = String(body.email || '').trim().toLowerCase();
   const codigo = body.codigo;
@@ -642,8 +610,8 @@ async function verificarCodigoAcesso(request, env) {
   await bloquearFeriasLogin(env, email);
 
   const ip = request.headers.get('CF-Connecting-IP') || 'indisponivel';
-  const ipKey = await hmacHex(env.ATLAS_MAILER_SECRET || '', 'verify-ip:' + ip);
-  const emailKey = await hmacHex(env.ATLAS_MAILER_SECRET || '', 'verify-email:' + email);
+  const ipKey = await hmacHex(env.ATLAS_LOGIN_SECRET || '', 'verify-ip:' + ip);
+  const emailKey = await hmacHex(env.ATLAS_LOGIN_SECRET || '', 'verify-email:' + email);
   const permitIp = await contarTentativaLogin(env, ipKey, 3600, 150);
   const permitEmail = await contarTentativaLogin(env, emailKey, 3600, 10);
   if (!permitIp || !permitEmail) throw new HttpError(429, 'Muitas tentativas. Aguarde e tente novamente.');
@@ -664,7 +632,7 @@ async function verificarCodigoAcesso(request, env) {
   ).bind(user.id, agora).first();
   if (!registro) throw new HttpError(401, 'Código inválido ou expirado.');
 
-  const codigoHash = await hmacHex(env.ATLAS_MAILER_SECRET || '', 'codigo:' + user.id + ':' + codigo);
+  const codigoHash = await hmacHex(env.ATLAS_LOGIN_SECRET || '', 'codigo:' + user.id + ':' + codigo);
   if (!secureEqual(registro.codigo_hash, codigoHash)) {
     if (registro.tentativas >= 5) {
       await env.DB.prepare('DELETE FROM login_codigos WHERE usuario_id = ?').bind(user.id).run();
@@ -688,13 +656,7 @@ async function verificarCodigoAcesso(request, env) {
   };
 }
 
-// ---------- portal do aluno: envio do código de login (servidor a servidor) ----------
-// Só o Apps Script do portal chama esta rota, com o segredo PORTAL_ATLAS_SECRET (painel da Cloudflare).
-// O Apps Script gera e confere o código; o ATLAS só entrega o e-mail e não guarda o código nem o RA.
-// O destino é sempre RA@aluno.grupoideal.com.br: quem chama não escolhe o endereço.
-// Exceção para testes: a variável PORTAL_TESTE_ALUNO ("RA=e-mail@grupoideal.com.br", só no painel)
-// desvia um único RA fictício para uma caixa da equipe. Valor inválido é ignorado.
-// Sai só pela Microsoft (sem a reserva do Apps Script, cujo texto e cota são do ATLAS).
+// Portal do aluno: o proxy chama somente o RPC autenticado do ATLAS. Não há ponte Apps Script.
 const PORTAL_SEGREDO_MINIMO = 32;
 const PORTAL_DOMINIO_ALUNO = '@aluno.grupoideal.com.br';
 const LINK_PORTAL = 'https://idealolimpico.com.br/inscricoes/';
@@ -708,82 +670,19 @@ function portalConfigurado(env) {
   return typeof env.PORTAL_ATLAS_SECRET === 'string' && env.PORTAL_ATLAS_SECRET.length >= PORTAL_SEGREDO_MINIMO;
 }
 async function conferirSegredoPortal(request, env) {
-  const segredo = env.PORTAL_ATLAS_SECRET;
+  const segredo = env.PORTAL_RPC_SECRET || env.PORTAL_ATLAS_SECRET;
   const auth = request.headers.get('Authorization') || '';
   const recebido = auth.startsWith('Bearer ') ? auth.slice(7) : '';
-  // Compara os HMACs (mesmo tamanho), para não revelar nada pelo tempo de resposta.
   if (!secureEqual(await hmacHex(segredo, 'portal-auth:' + recebido), await hmacHex(segredo, 'portal-auth:' + segredo))) {
     throw new HttpError(401, 'Não autorizado.');
   }
-}
-// "Meu desempenho": o Apps Script já conferiu a sessão do aluno e manda só o RA dele.
-async function desempenhoPortal(request, env, path) {
-  if (!portalConfigurado(env)) throw new HttpError(503, 'Indisponível.');
-  await conferirSegredoPortal(request, env);
-  return await rotaDesempenhoPortal(env, path, await readJson(request, 1024), hojeSP);
-}
-// "Certificados": o Apps Script já conferiu a sessão do aluno e manda só o RA dele; os PDFs ficam no SharePoint.
-async function certificadosPortal(request, env) {
-  if (!portalConfigurado(env)) throw new HttpError(503, 'Indisponível.');
-  await conferirSegredoPortal(request, env);
-  return await rotaCertificadosPortal(env, await readJson(request, 1024));
-}
-async function enviarCodigoPortalAluno(request, env) {
-  if (!portalConfigurado(env) || (!microsoftConfigurado(env) && !(env.EMAIL && env.EMAIL_ALUNOS_CLOUDFLARE === 'true'))) throw new HttpError(503, 'Envio indisponível.');
-  const segredo = env.PORTAL_ATLAS_SECRET;
-  await conferirSegredoPortal(request, env);
-  const body = await readJson(request, 1024);
-  const ra = typeof body.ra === 'string' ? body.ra : '';
-  const codigo = typeof body.codigo === 'string' ? body.codigo : '';
-  if (!/^\d{1,15}$/.test(ra) || !/^\d{6}$/.test(codigo)) throw new HttpError(400, 'Dados inválidos.');
-
-  // Limites próprios do ATLAS (o Apps Script tem os dele). Chaves embaralhadas: o RA não fica no banco.
-  // A caixa olimpiadas@ envia no máximo 30 e-mails por minuto (limite do Exchange Online).
-  const intervalo = await consultarLimiteLogin(env, await hmacHex(segredo, 'portal-intervalo:' + ra), 60, 1);
-  if (!intervalo.permitido) throw new HttpError(429, 'Aguarde 1 minuto antes de pedir outro código.');
-  const porRa = await consultarLimiteLogin(env, await hmacHex(segredo, 'portal-ra:' + ra), 3600, 10);
-  const porMinuto = await consultarLimiteLogin(env, await hmacHex(segredo, 'portal-total-minuto'), 60, 25);
-  const porHora = await consultarLimiteLogin(env, await hmacHex(segredo, 'portal-total-hora'), 3600, 1200);
-  if (!porRa.permitido) throw new HttpError(429, 'Muitos códigos pedidos para esta matrícula. Aguarde ' + porRa.aguardeMinutos + ' minutos.');
-  if (!porMinuto.permitido || !porHora.permitido) throw new HttpError(429, 'Muitos alunos entrando agora. Tente de novo em 1 minuto.');
-
-  if (!await enviarCodigoAlunoEmail(env, ra, codigo)) throw new HttpError(502, 'Não foi possível enviar o código.');
-  return { ok: true };
 }
 async function enviarCodigoAlunoEmail(env, ra, codigo) {
   const assunto = 'Seu código de acesso ao Portal IDEAL OLÍMPICO';
   const texto = 'Seu código para entrar no Portal IDEAL OLÍMPICO é: ' + codigo +
     '\n\nEle expira em 10 minutos. Não envie este código a ninguém.' +
     '\nSe você não pediu este código, ignore esta mensagem.\n\n' + LINK_PORTAL;
-  return enviarEmail(env, destinoCodigoPortal(env, ra), assunto, texto, null, null, env.EMAIL_ALUNOS_CLOUDFLARE === 'true' ? REMETENTE_CODIGO_PORTAL : null);
-}
-// Avisos do portal ao aluno (pedido registrado, pagamento aprovado, comprovante rejeitado), no e-mail
-// pessoal informado no cadastro. O texto vem pronto do Apps Script; aqui só se confere, limita e envia
-// como olimpiadas@ (18/11/2026: antes saíam pelo MailApp da conta Gmail, limitado a 100 por dia).
-const PORTAL_AVISO_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-async function enviarAvisoPortalAluno(request, env) {
-  if (!portalConfigurado(env) || !microsoftConfigurado(env)) throw new HttpError(503, 'Envio indisponível.');
-  const segredo = env.PORTAL_ATLAS_SECRET;
-  await conferirSegredoPortal(request, env);
-  const body = await readJson(request, 8 * 1024);
-  const ra = typeof body.ra === 'string' ? body.ra : '';
-  const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : '';
-  const assunto = typeof body.assunto === 'string' ? body.assunto.replace(/\s+/g, ' ').trim() : '';
-  const texto = typeof body.texto === 'string' ? body.texto.replace(/\r\n?/g, '\n').replace(/[^\P{Cc}\n]/gu, '').trim() : '';
-  if (!/^\d{1,15}$/.test(ra) || email.length > 254 || !PORTAL_AVISO_EMAIL.test(email) ||
-      !assunto || assunto.length > 150 || !texto || texto.length > 4000) {
-    throw new HttpError(400, 'Dados inválidos.');
-  }
-  // Limites próprios (chaves embaralhadas). O teto por minuto e por hora é o mesmo dos códigos de login,
-  // porque a caixa olimpiadas@ envia no máximo 30 e-mails por minuto (Exchange Online).
-  const porRa = await consultarLimiteLogin(env, await hmacHex(segredo, 'portal-aviso-ra:' + ra), 3600, 20);
-  const porMinuto = await consultarLimiteLogin(env, await hmacHex(segredo, 'portal-total-minuto'), 60, 25);
-  const porHora = await consultarLimiteLogin(env, await hmacHex(segredo, 'portal-total-hora'), 3600, 1200);
-  if (!porRa.permitido) throw new HttpError(429, 'Muitos avisos para esta matrícula. Aguarde ' + porRa.aguardeMinutos + ' minutos.');
-  if (!porMinuto.permitido || !porHora.permitido) throw new HttpError(429, 'Muitos envios agora. Tente de novo em 1 minuto.');
-  const ok = await enviarEmail(env, email, 'IDEAL OLÍMPICO — ' + assunto, texto, null);
-  if (!ok) throw new HttpError(502, 'Não foi possível enviar o aviso.');
-  return { ok: true };
+  return enviarEmail(env, destinoCodigoPortal(env, ra), assunto, texto, null, env.EMAIL_ALUNOS_CLOUDFLARE === 'true' ? REMETENTE_CODIGO_PORTAL : null);
 }
 
 // ---------- questões (itens) ----------
@@ -1000,16 +899,17 @@ const RE_IMG_ASSINADA = /https:\/\/[a-z0-9.-]+(?::\d+)?\/img\/([0-9a-f]{32})\?e=
 // (ATLAS_LINK_SECRET). Antes era o mesmo segredo que viaja até o enviador de e-mails: quem o visse fabricava links.
 // Enquanto o segredo novo não existir no painel, vale o antigo, para o servidor não parar.
 function segredoImagens(env) {
-  const s = env.ATLAS_LINK_SECRET || env.ATLAS_MAILER_SECRET;
+  const s = env.ATLAS_LINK_SECRET || env.ATLAS_LINK_LEGACY_SECRET;
   if (!s) throw new HttpError(503, 'Imagens indisponíveis: configuração ausente.');
   return s;
 }
 // Transição: link assinado com o segredo antigo continua aceito até ATLAS_LINK_ANTIGO_ATE (AAAA-MM-DD, em [vars]),
 // para não quebrar os links de prova já enviados por e-mail (valem 30 dias) nem os rascunhos guardados no navegador.
 function segredoAntigoDosLinks(env) {
-  if (!env.ATLAS_LINK_SECRET || !env.ATLAS_MAILER_SECRET || env.ATLAS_LINK_SECRET === env.ATLAS_MAILER_SECRET) return null;
+  const antigo = env.ATLAS_LINK_LEGACY_SECRET || env.ATLAS_MAILER_SECRET;
+  if (!env.ATLAS_LINK_SECRET || !antigo || env.ATLAS_LINK_SECRET === antigo) return null;
   const ate = String(env.ATLAS_LINK_ANTIGO_ATE || '');
-  return /^\d{4}-\d{2}-\d{2}$/.test(ate) && hojeSP(env) <= ate ? env.ATLAS_MAILER_SECRET : null;
+  return /^\d{4}-\d{2}-\d{2}$/.test(ate) && hojeSP(env) <= ate ? antigo : null;
 }
 // Confere a assinatura de um link (texto = 'img:<id>:<exp>' ou 'prova:<id>:<exp>'), em tempo constante.
 async function assinaturaDeLinkConfere(env, texto, sig) {
@@ -2121,30 +2021,18 @@ async function rotasClassificar(request, env, path) {
 }
 
 // ---------- avisos por e-mail ----------
-// Só envia quando ATLAS_AVISOS_ATIVOS = "1". Sai pela Microsoft (olimpiadas@) e, se falhar, pelo Apps Script.
+// Só envia quando ATLAS_AVISOS_ATIVOS = "1". Sai pela Microsoft Graph.
 // Uma falha no envio nunca desfaz a ação que gerou o aviso.
 function avisar(env, para, assunto, texto, forcar, html = null) {
   // forcar: lembretes ao próprio ADM saem mesmo com os avisos aos professores desligados. html: versão colorida (só pela Microsoft).
   if (env.ATLAS_AVISOS_ATIVOS !== '1' && !forcar) return;
   // O ADM não recebe NENHUM e-mail do ATLAS (decisão de 02/12/2026): os avisos dele ficam nas Pendências.
   if (para && env.ADMIN_EMAIL && String(para).toLowerCase() === String(env.ADMIN_EMAIL).toLowerCase()) return;
-  if (!para || (!microsoftConfigurado(env) && (!env.ATLAS_MAILER_URL || !env.ATLAS_MAILER_SECRET))) {
+  if (!para || !microsoftConfigurado(env)) {
     console.warn('ATLAS aviso não enviado: configuração ou destinatário ausente.');
     return;
   }
-  const envio = enviarEmail(env, para, assunto, texto, async () => {
-    if (!env.ATLAS_MAILER_URL || !env.ATLAS_MAILER_SECRET) return false;
-    try {
-      const response = await fetch(env.ATLAS_MAILER_URL, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ segredo: env.ATLAS_MAILER_SECRET, tipo: 'aviso', email: para, assunto, texto })
-      });
-      const resultado = await response.json().catch(() => null);
-      if (!response.ok || resultado?.ok !== true) console.warn('ATLAS aviso recusado pelo mailer:', response.status, resultado?.erro || 'resposta inválida');
-      return response.ok && resultado?.ok === true;
-    } catch { console.warn('ATLAS aviso não enviado: falha de conexão com o mailer.'); return false; }
-  }, html).then(ok => { if (!ok) console.warn('ATLAS aviso não enviado por nenhum caminho.'); });
+  const envio = enviarEmail(env, para, assunto, texto, html).then(ok => { if (!ok) console.warn('ATLAS aviso não enviado pela Microsoft.'); });
   if (env.__ctx && typeof env.__ctx.waitUntil === 'function') env.__ctx.waitUntil(envio);
 }
 const LINK_ATLAS = 'https://atlas.provasideal.com.br/';
@@ -4166,6 +4054,12 @@ async function rotasAdm(request, env, path) {
   }
 
   const sessao = await sessaoAtual(request, env, 'adm');
+  if (path === '/api/adm/olimpiadas/ver-como' && request.method === 'POST') {
+    const body = await readJson(request, 1024);
+    const aluno = await iniciarVerComoAluno(env, body.ra, sessao, { hmacHex });
+    await registrar(env, 'portal_ver_como_iniciado', { adm: sessao.email, ra: aluno.ra });
+    return { ok: true, ...aluno };
+  }
   const verComo = await rotaVerComoAdm(request, env, path, { sessao, readJson, criarSessao, erro: (st, m) => new HttpError(st, m) });
   if (verComo) return verComo;
   const redacaoLotes = await rotaLotesAdm(request, env, path, { hojeSP, registrar, sessao, readJson });
@@ -4358,9 +4252,9 @@ export default {
     const env = Object.assign(Object.create(envOriginal || {}), { __ctx: ctx });
     const origin = request.headers.get('Origin');
     const url = new URL(request.url);
-    if (url.hostname === 'idealolimpico.com.br' && /^\/atlas(\/|$)/.test(url.pathname)) {
-      const r = redirecionarAtlasAntigo(url);
-      return r || fetch(request);   // arquivos e páginas das Olimpíadas seguem para o GitHub Pages
+    if (url.hostname === 'atlas.provasideal.com.br' && /^\/(alunos-admin|desempenho-admin)\.html$/.test(url.pathname)) {
+      const destino = 'https://idealolimpico.com.br/adm' + url.pathname + url.search;
+      return new Response(null, { status: 302, headers: { Location: destino, 'Cache-Control': 'no-store' } });
     }
     if (request.method === 'OPTIONS') return reply(null, 204, origin);
     try {
@@ -4376,29 +4270,9 @@ export default {
         // Segurança (17/12/2026): os detalhes da configuração só aparecem para o ADM logado; antes eram públicos.
         let adm = false;
         if (request.headers.get('Authorization')) { try { await sessaoAtual(request, env, 'adm'); adm = true; } catch { /* sem sessão de ADM: só o básico */ } }
-        if (adm) Object.assign(saude, { modo: 'teste', avisos_ativos: env.ATLAS_AVISOS_ATIVOS === '1', codigo_supervisor: origemDoSegredo(env), envio: microsoftConfigurado(env) ? 'microsoft' : 'apps-script',
+        if (adm) Object.assign(saude, { modo: 'teste', avisos_ativos: env.ATLAS_AVISOS_ATIVOS === '1', codigo_supervisor: origemDoSegredo(env), envio: microsoftConfigurado(env) ? 'microsoft' : 'indisponível',
           portal_aluno: portalConfigurado(env), segredo_links: env.ATLAS_LINK_SECRET ? 'proprio' : 'reserva' });
         return reply(saude, 200, origin);
-      }
-      if (url.pathname === '/api/portal/codigo-aluno' && request.method === 'POST') {
-        // Só servidor a servidor: navegador (com Origin) é recusado.
-        if (origin) throw new HttpError(403, 'Origem não permitida.');
-        return reply(await enviarCodigoPortalAluno(request, env), 200, null);
-      }
-      if ((url.pathname === '/api/portal/desempenho' || url.pathname === '/api/portal/desempenho/paginas') && request.method === 'POST') {
-        if (origin) throw new HttpError(403, 'Origem não permitida.');
-        return reply(await desempenhoPortal(request, env, url.pathname), 200, null);
-      }
-      if (url.pathname === '/api/portal/certificados' && request.method === 'POST') {
-        if (origin) throw new HttpError(403, 'Origem não permitida.');
-        return reply(await certificadosPortal(request, env), 200, null);
-      }
-      if ((url.pathname === '/api/portal/aluno' || url.pathname === '/api/portal/aluno/confirmar') && request.method === 'POST') {
-        // Dados do aluno para o Portal (o ATLAS é a base, 21/11/2026): só servidor a servidor, com o segredo do portal.
-        if (origin) throw new HttpError(403, 'Origem não permitida.');
-        if (!portalConfigurado(env)) throw new HttpError(503, 'Indisponível.');
-        await conferirSegredoPortal(request, env);
-        return reply(await rotaAlunosPortal(env, url.pathname, await readJson(request, 4096), hojeSP), 200, null);
       }
       if (url.pathname === '/api/portal/catalogo' && request.method === 'GET') {
         // Catálogo das Olimpíadas (etapa 1, 13/12/2026): público e só leitura, para o portal das Olimpíadas.
@@ -4418,11 +4292,7 @@ export default {
         if (!portalConfigurado(env)) throw new HttpError(503, 'Indisponível.');
         await conferirSegredoPortal(request, env);
         return reply(await rpcPortal(env, await readJson(request, 7 * 1024 * 1024 + 64 * 1024), { hmacHex, secureEqual, gerarCodigoAcesso, consultarLimiteLogin, enviarCodigo: enviarCodigoAlunoEmail, registrar, hojeSP, waitUntil: p => ctx.waitUntil(p),
-          avisar: (e, ra, email, assunto, texto) => enviarEmail(e, email, 'IDEAL OLÍMPICO — ' + assunto, texto + '\n\n' + LINK_PORTAL, null, null, e.EMAIL_ALUNOS_CLOUDFLARE === 'true' ? REMETENTE_CODIGO_PORTAL : null) }), 200, null);
-      }
-      if (url.pathname === '/api/portal/aviso-aluno' && request.method === 'POST') {
-        if (origin) throw new HttpError(403, 'Origem não permitida.');
-        return reply(await enviarAvisoPortalAluno(request, env), 200, null);
+          avisar: (e, ra, email, assunto, texto) => enviarEmail(e, email, 'IDEAL OLÍMPICO — ' + assunto, texto + '\n\n' + LINK_PORTAL, null, e.EMAIL_ALUNOS_CLOUDFLARE === 'true' ? REMETENTE_CODIGO_PORTAL : null) }), 200, null);
       }
       if (url.pathname === '/api/login/codigo' && request.method === 'POST') {
         if (!ALLOWED_ORIGINS.includes(origin)) throw new HttpError(403, 'Origem não permitida.');

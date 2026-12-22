@@ -1,4 +1,5 @@
 // Teste completo do login do administrador e das rotas de professores.
+import { correio } from './correio.mjs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { DatabaseSync } from 'node:sqlite';
 import fs from 'node:fs';
@@ -27,7 +28,7 @@ function stmt(sql, args = []) {
 }
 const DB = { prepare: sql => stmt(sql), batch: async list => { db.exec('BEGIN'); try { for (const s of list) await s.run(); db.exec('COMMIT'); } catch (e) { db.exec('ROLLBACK'); throw e; } } };
 const CLIENT = '432003570373-cscu1nvoldack2luihm9lnlsi9q2p115.apps.googleusercontent.com';
-const env = { ATLAS_HOJE_TESTE: '2026-11-13' /* data fixa (dia de aula): não depende do relógio real */, DB, GOOGLE_CLIENT_ID: CLIENT, ADMIN_EMAIL: 'marinhomalcher@gmail.com', ATLAS_MAILER_URL: 'https://mailer.test/exec', ATLAS_MAILER_SECRET: 'segredo-de-teste' };
+const env = { ATLAS_HOJE_TESTE: '2026-11-13' /* data fixa (dia de aula): não depende do relógio real */, DB, GOOGLE_CLIENT_ID: CLIENT, ADMIN_EMAIL: 'marinhomalcher@gmail.com', ...correio('segredo-de-teste') };
 const mails=[];
 const r2store=new Map();env.IMAGENS={put:async(k,b,o={})=>{const bytes=typeof b==='string'?new TextEncoder().encode(b):new Uint8Array(b);r2store.set(k,{bytes,o,up:new Date()})},get:async k=>{const v=r2store.get(k);return v?{body:v.bytes,httpMetadata:v.o.httpMetadata}:null},delete:async k=>{r2store.delete(k)},list:async({prefix=''}={})=>({objects:[...r2store].filter(([k])=>k.startsWith(prefix)).map(([key,v])=>({key,size:v.bytes.length,uploaded:v.up})),truncated:false})};
 
@@ -101,7 +102,7 @@ await call('/api/itens/'+cA,{method:'PUT',token:tEdi,body:{dados:{...dados,'alt-
 env.ATLAS_AVISOS_ATIVOS='1';
 n0=mails.length; let r=await decidir(cA,'aprovar','',2); await espera();
 ok('Aprovar: aviso ao professor autor', r.status===200 && mails.length===n0+1 && mails.at(-1).tipo==='aviso' && mails.at(-1).email==='edi.franco@grupoideal.com.br' && /aprovada/.test(mails.at(-1).assunto), JSON.stringify(mails.at(-1)));
-ok('Aviso leva o segredo e não leva código de login', mails.at(-1).segredo==='segredo-de-teste' && !('codigo' in mails.at(-1)));
+ok('Aviso não leva código de login', !('codigo' in mails.at(-1)));
 n0=mails.length; await decidir(cD,'descartar','Repetida'); await espera();
 ok('Descartar: aviso ao professor com o motivo', mails.length===n0+1 && /Repetida/.test(mails.at(-1).texto));
 n0=mails.length; await decidir(cV,'ajuste','Revise o gabarito'); await espera();
