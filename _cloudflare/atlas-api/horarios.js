@@ -1,0 +1,104 @@
+// Aba Horários do ADM (22/12/2026): turmas do ano e as aulas de cada professor em cada turma.
+// A CH (usada para dividir a catalogação) só muda quando o ADM manda atualizar: enquanto os horários estão
+// pela metade, a CH atual continua valendo. Só entram na CH as turmas marcadas (MED e REG do Médio).
+import { RedacaoError } from './redacao-cadastros.js';
+
+export const ANO_HORARIOS = 2027;
+const erro = (status, mensagem) => { throw new RedacaoError(status, mensagem); };
+
+async function retrato(env) {
+  const turmas = (await env.DB.prepare(
+    'SELECT id, unidade, segmento, serie, codigo, conta_ch, ativa FROM horario_turmas WHERE ano = ? ORDER BY unidade, segmento DESC, serie, codigo'
+  ).bind(ANO_HORARIOS).all()).results.map(t => ({ ...t, conta_ch: t.conta_ch === 1, ativa: t.ativa === 1 }));
+  const pessoas = (await env.DB.prepare(
+    `SELECT u.id, u.nome, u.disciplina, u.carga_horaria FROM usuarios u
+      WHERE u.papel IN ('professor','supervisor') AND u.ativo = 1
+        AND (u.disciplina IS NOT NULL OR EXISTS (SELECT 1 FROM redacao_equipe e WHERE e.usuario_id = u.id AND e.professor = 1))
+      ORDER BY u.nome COLLATE NOCASE`
+  ).all()).results;
+  const aulas = (await env.DB.prepare(
+    'SELECT a.usuario_id, a.turma_id, a.aulas FROM horario_aulas a JOIN horario_turmas t ON t.id = a.turma_id WHERE t.ano = ?'
+  ).bind(ANO_HORARIOS).all()).results;
+  const porTurma = new Map(turmas.map(t => [t.id, t]));
+  const professores = pessoas.map(p => {
+    const minhas = aulas.filter(a => a.usuario_id === p.id).map(({ turma_id, aulas: n }) => ({ turma_id, aulas: n }));
+    const total = minhas.reduce((s, a) => s + a.aulas, 0);
+    const chHorarios = minhas.length ? minhas.reduce((s, a) => s + (porTurma.get(a.turma_id).conta_ch ? a.aulas : 0), 0) : null;
+    return { id: p.id, nome: p.nome, disciplina: p.disciplina || 'Redação', carga_horaria: p.carga_horaria ?? null, aulas: minhas, total, ch_horarios: chHorarios };
+  });
+  return { ok: true, ano: ANO_HORARIOS, turmas, professores };
+}
+
+function lerTurma(b) {
+  const unidade = String(b.unidade || ''), segmento = String(b.segmento || '');
+  const codigo = String(b.codigo || '').trim().toUpperCase().replace(/\s+/g, '');
+  if (!['BC', 'AM', 'CN'].includes(unidade)) erro(400, 'Escolha a unidade.');
+  if (!['EF2', 'EM'].includes(segmento)) erro(400, 'Escolha Fundamental ou Médio.');
+  if (!/^[1-9][A-Z0-9-]{0,11}$/.test(codigo)) erro(400, 'Nome da turma: comece pelo ano ou série e use só letras e números (ex.: 7EFB, 2MED).');
+  const serie = Number(codigo[0]);
+  if (segmento === 'EM' ? serie > 3 : serie < 6) erro(400, segmento === 'EM' ? 'No Médio a turma começa com 1, 2 ou 3.' : 'No Fundamental a turma começa com 6, 7, 8 ou 9.');
+  return { unidade, segmento, serie, codigo, conta_ch: segmento === 'EM' && b.conta_ch === true ? 1 : 0 };
+}
+
+export async function rotaHorariosAdm(request, env, path, { readJson, registrar, sessao }) {
+  if (path !== '/api/adm/horarios' && !path.startsWith('/api/adm/horarios/')) return null;
+  const metodo = request.method;
+  if (path === '/api/adm/horarios' && metodo === 'GET') return await retrato(env);
+
+  if (path === '/api/adm/horarios/turmas' && metodo === 'POST') {
+    const t = lerTurma(await readJson(request));
+    const r = await env.DB.prepare('INSERT OR IGNORE INTO horario_turmas (ano, unidade, segmento, serie, codigo, conta_ch) VALUES (?, ?, ?, ?, ?, ?)')
+      .bind(ANO_HORARIOS, t.unidade, t.segmento, t.serie, t.codigo, t.conta_ch).run();
+    if (!r.meta?.changes) erro(409, 'Esta turma já existe nesta unidade. Se estiver desativada, reative.');
+    await registrar(env, 'horario_turma_criada', { adm: sessao.email, turma: t });
+    return await retrato(env);
+  }
+  const m = path.match(/^\/api\/adm\/horarios\/turmas\/(\d+)$/);
+  if (m && metodo === 'PUT') {
+    const b = await readJson(request);
+    const t = await env.DB.prepare('SELECT id, conta_ch, ativa FROM horario_turmas WHERE id = ?').bind(Number(m[1])).first();
+    if (!t) erro(404, 'Turma não encontrada.');
+    const conta = typeof b.conta_ch === 'boolean' ? Number(b.conta_ch) : t.conta_ch;
+    const ativa = typeof b.ativa === 'boolean' ? Number(b.ativa) : t.ativa;
+    if (!ativa && await env.DB.prepare('SELECT 1 AS n FROM horario_aulas WHERE turma_id = ? LIMIT 1').bind(t.id).first()) {
+      erro(409, 'Há professores nesta turma. Retire as aulas deles antes de desativar.');
+    }
+    await env.DB.prepare('UPDATE horario_turmas SET conta_ch = ?, ativa = ? WHERE id = ?').bind(conta, ativa, t.id).run();
+    await registrar(env, 'horario_turma_alterada', { adm: sessao.email, turma_id: t.id, conta_ch: conta, ativa });
+    return await retrato(env);
+  }
+
+  if (path === '/api/adm/horarios/aulas' && metodo === 'PUT') {
+    const b = await readJson(request);
+    const usuario = Number(b.usuario_id), turma = Number(b.turma_id), n = Number(b.aulas);
+    if (!Number.isInteger(n) || n < 0 || n > 40) erro(400, 'Aulas por semana: número inteiro de 1 a 40.');
+    const atual = await retrato(env);
+    if (!atual.professores.some(p => p.id === usuario)) erro(404, 'Professor não encontrado.');
+    const t = atual.turmas.find(x => x.id === turma);
+    if (!t) erro(404, 'Turma não encontrada.');
+    if (n === 0) await env.DB.prepare('DELETE FROM horario_aulas WHERE usuario_id = ? AND turma_id = ?').bind(usuario, turma).run();
+    else {
+      if (!t.ativa) erro(409, 'Turma desativada.');
+      await env.DB.prepare('INSERT INTO horario_aulas (usuario_id, turma_id, aulas) VALUES (?, ?, ?) ON CONFLICT (usuario_id, turma_id) DO UPDATE SET aulas = excluded.aulas')
+        .bind(usuario, turma, n).run();
+    }
+    await registrar(env, 'horario_aulas', { adm: sessao.email, usuario_id: usuario, turma_id: turma, aulas: n });
+    return await retrato(env);
+  }
+
+  /* Grava na CH só o que o ADM viu e confirmou: [{ id, ch }]. Se algo mudou no meio, nada é gravado. */
+  if (path === '/api/adm/horarios/ch' && metodo === 'POST') {
+    const b = await readJson(request);
+    const pedidos = Array.isArray(b.mudancas) ? b.mudancas : [];
+    if (!pedidos.length) erro(400, 'Nada para atualizar.');
+    const atual = await retrato(env);
+    for (const x of pedidos) {
+      const p = atual.professores.find(y => y.id === Number(x.id));
+      if (!p || p.ch_horarios === null || p.ch_horarios !== Number(x.ch)) erro(409, 'Os horários mudaram. Confira a lista de novo.');
+    }
+    await env.DB.batch(pedidos.map(x => env.DB.prepare('UPDATE usuarios SET carga_horaria = ? WHERE id = ?').bind(Number(x.ch), Number(x.id))));
+    await registrar(env, 'horario_ch_atualizada', { adm: sessao.email, mudancas: pedidos.map(x => ({ id: Number(x.id), ch: Number(x.ch) })) });
+    return await retrato(env);
+  }
+  erro(404, 'Rota não encontrada.');
+}

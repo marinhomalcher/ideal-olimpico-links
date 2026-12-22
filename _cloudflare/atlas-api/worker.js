@@ -12,6 +12,7 @@ import { rotaProvasAdm, provaDaSelecao, provasAbertasDaDisciplina, provaParaNova
 import { indiceDe, procurar } from './semelhanca.js';
 import { abrirAvaliacao, resumoAvaliacao, rotaAvaliacoesProfessor, rotaAvaliacoesSupervisor, rotaAvaliacoesAdm } from './avaliacoes.js';
 import { rotaConteudoProfessor, rotaConteudoAdm } from './conteudo.js';
+import { rotaHorariosAdm } from './horarios.js';
 import { motivoHtmlRecusado } from './html-permitido.js';
 import { cotaDe, cicloDe, cicloAnterior, cicloPorMes, linhasDoCiclo, fecharMes, fotoDoMes, mesesDoAno, fimDoAno, gerarXlsx, nomeXlsx, TIPO_XLSX, htmlDoEmail } from './catalogacao-mensal.js';
 // Administração: login "Entrar com Google", liberado SOMENTE para o e-mail em ADMIN_EMAIL.
@@ -4019,6 +4020,8 @@ async function rotasAdm(request, env, path) {
   if (verComo) return verComo;
   const redacaoLotes = await rotaLotesAdm(request, env, path, { hojeSP, registrar, sessao, readJson });
   if (redacaoLotes) return redacaoLotes;
+  const horariosAdm = await rotaHorariosAdm(request, env, path, { readJson, registrar, sessao });
+  if (horariosAdm) return horariosAdm;
   const redacaoAdm = await rotaRedacaoAdm(request, env, path, { readJson, hojeSP, registrar, emailEmUso, sessao });
   if (redacaoAdm) return redacaoAdm;
   if (path === '/api/adm/imagens' && request.method === 'POST') return await receberImagem(request, env, sessao.email);
