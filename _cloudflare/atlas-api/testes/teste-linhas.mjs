@@ -51,6 +51,7 @@ ok('Word: imagem redesenhada sai do tamanho da antiga', Math.abs(marcada - 5.08)
 const srv = http.createServer((req, res) => {
   const u = decodeURIComponent(req.url.split('?')[0]);
   if (u === '/t.html') { res.setHeader('Content-Type', 'text/html; charset=utf-8'); return res.end('<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="/atlas/atlas-marca.css"><label for="texto-base">Texto</label><textarea id="texto-base"></textarea><div id="ver"></div><dialog id="equation-dialog"><b id="eq-title"></b><textarea id="equation-input"></textarea><div id="equation-preview"></div><p id="equation-error"></p><button id="equation-insert"></button></dialog><p id="status"></p><script src="/atlas/atlas-editor.js"></script><script>window.API=AtlasRich.setup();API.adicionar&&API.adicionar("texto-base")</script>'); }
+  if (u === '/favicon.ico') { res.statusCode = 204; return res.end(); }   // o navegador pede sozinho; não é erro da tela
   const f = REPO + u.slice(1);
   if (!fs.existsSync(f)) { res.statusCode = 404; return res.end(); }
   res.setHeader('Content-Type', f.endsWith('.css') ? 'text/css' : 'application/javascript'); res.end(fs.readFileSync(f));

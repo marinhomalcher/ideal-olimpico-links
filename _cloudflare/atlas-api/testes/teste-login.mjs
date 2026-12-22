@@ -80,7 +80,7 @@ async function call(path, { method = 'GET', body, token, origin = ORIGIN, ctype 
 db.exec("UPDATE usuarios SET papel='supervisor' WHERE nome='Márcio Alex'");
 const lastCode=()=>mails.at(-1)?.codigo;
 let r = await call('/api/saude');
-ok('Schema 39 no schema.sql completo', r.data.schema === "39", r.data.schema);
+ok('Schema 40 no schema.sql completo', r.data.schema === "40", r.data.schema);
 // Migração 0039 (22/12/2026): tira as tabelas do Ideal Olímpico. Aplicada sobre o banco v38 com dados e chaves estrangeiras ligadas.
 { const SQL = fs.readFileSync(REPO + '_cloudflare/atlas-api/schema.sql', 'utf8'), m = new DatabaseSync(':memory:');
   m.exec(SQL.split('-- ---------- v39 ----------')[0]);
@@ -111,6 +111,7 @@ ok('Schema 39 no schema.sql completo', r.data.schema === "39", r.data.schema);
   ok('Migração 0039: Redação, registros e a sessão do ATLAS ficam; sessão e lembrete das Olimpíadas saem', turmasAntes >= 1 && m.prepare('SELECT COUNT(*) n FROM redacao_turmas').get().n === turmasAntes && m.prepare('SELECT COUNT(*) n FROM eventos').get().n === 1 &&
     m.prepare('SELECT portal FROM sessoes').all().map(x => x.portal).join() === 'atlas' && m.prepare('SELECT portal FROM adm_lembretes').all().map(x => x.portal).join() === 'atlas');
   const estrutura = b => JSON.stringify(b.prepare("SELECT type, name, tbl_name, sql FROM sqlite_master WHERE name NOT LIKE 'sqlite_%' ORDER BY type, name").all());
+  m.exec(fs.readFileSync(REPO + '_cloudflare/atlas-api/migrations/0040_horarios.sql', 'utf8'));
   ok('Migração 0039: a estrutura final é a mesma do schema.sql completo', estrutura(m) === estrutura(db));
   let de_novo = ''; try { m.exec(fs.readFileSync(REPO + '_cloudflare/atlas-api/migrations/0039_tira_olimpico.sql', 'utf8')); } catch (e) { de_novo = e.message; }
   ok('Migração 0039: pode rodar de novo sem erro (DROP TABLE IF EXISTS)', !de_novo, de_novo);

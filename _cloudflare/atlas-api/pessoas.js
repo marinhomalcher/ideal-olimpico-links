@@ -175,7 +175,7 @@ export async function excluirPessoa(env, id, h) {
   try {
     await env.DB.batch([
       apagar('sessoes'), apagar('login_codigos'), apagar('reservas'), apagar('conferencias', 'professor_id', " AND estado = 'esperando'"),
-      apagar('professor_series'), apagar('coordenadores'), apagar('redacao_professor_turmas'), apagar('redacao_digitalizador_unidades'), apagar('redacao_equipe'),
+      apagar('professor_series'), apagar('horario_aulas'), apagar('coordenadores'), apagar('redacao_professor_turmas'), apagar('redacao_digitalizador_unidades'), apagar('redacao_equipe'),
       env.DB.prepare('UPDATE repetidas_ignoradas SET usuario_id = NULL WHERE usuario_id = ?').bind(id),
       env.DB.prepare('UPDATE eventos SET usuario_id = NULL WHERE usuario_id = ?').bind(id),
       apagar('usuarios', 'id', ' AND ativo = 0')

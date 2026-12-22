@@ -1,0 +1,137 @@
+// Aba Horários do ADM: turmas, aulas por professor e CH. Dados fictícios.
+import { DatabaseSync } from 'node:sqlite';
+import fs from 'node:fs';
+import http from 'node:http';
+import { createHash } from 'node:crypto';
+import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
+const require = createRequire(import.meta.url);
+const { chromium } = require('playwright');
+const repo = fileURLToPath(new URL('../../../', import.meta.url));
+const S = (process.env.ATLAS_TESTE_TMP || '/tmp/atlas-testes') + '/';
+const PDFJS = S + 'pdfjs/package/build/';
+const worker = (await import('../worker.js')).default;
+const { r2Rigoroso } = await import('./r2-cloudflare.mjs');
+const db = new DatabaseSync(':memory:');
+db.exec('PRAGMA foreign_keys = ON');
+db.exec(fs.readFileSync(repo + '_cloudflare/atlas-api/schema.sql', 'utf8'));
+const results = [];
+function ok(name, cond, extra = '') { results.push([cond ? 'OK' : 'FALHOU', name, String(extra)]); }
+function stmt(sql, args = []) {
+  return { bind: (...a) => stmt(sql, a),
+    run: async () => { const r = db.prepare(sql).run(...args); return { meta: { last_row_id: Number(r.lastInsertRowid), changes: r.changes } }; },
+    first: async () => db.prepare(sql).get(...args) ?? null,
+    all: async () => ({ results: db.prepare(sql).all(...args) }) };
+}
+const objetos = new Map();
+const env = {
+  DB: { prepare: sql => stmt(sql), batch: async ops => Promise.all(ops.map(x => x.run())) },
+  ADMIN_EMAIL: 'adm@example.com', ATLAS_HOJE_TESTE: '2026-11-13',
+  IMAGENS: r2Rigoroso(objetos)
+};
+function sessao(token, tipo, email, id = null) {
+  db.prepare('INSERT INTO sessoes (token_hash, tipo, email, usuario_id, expira_em, portal) VALUES (?, ?, ?, ?, ?, \'atlas\')')
+    .run(createHash('sha256').update(token).digest('hex'), tipo, email, id, '2099-01-01T00:00:00Z');
+}
+sessao('adm-token', 'adm', 'adm@example.com');
+async function api(path, method = 'GET', body, token = 'adm-token', contentType = 'application/json') {
+  const headers = { Origin: 'https://atlas.provasideal.com.br', Authorization: 'Bearer ' + token };
+  if (body !== undefined) headers['Content-Type'] = contentType;
+  if (Buffer.isBuffer(body)) headers['Content-Length'] = String(body.length);   /* como o navegador faz */
+  const request = new Request('https://atlas-api.example' + path, {
+    method, headers, body: body === undefined ? undefined : contentType === 'application/json' ? JSON.stringify(body) : body
+  });
+  const response = await worker.fetch(request, env, { waitUntil() {} });
+  return { status: response.status, data: response.headers.get('Content-Type')?.includes('json') ? await response.json() : Buffer.from(await response.arrayBuffer()), headers: response.headers };
+}
+
+// ---------- servidor local das telas e navegador ----------
+const atlas = repo + 'atlas/';
+const server = http.createServer((req, res) => {
+  const name = new URL(req.url, 'http://localhost').pathname.slice(1);
+  if (!/^[a-z0-9.-]+$/i.test(name) || !fs.existsSync(atlas + name)) { res.writeHead(404).end(); return; }
+  res.setHeader('Content-Type', name.endsWith('.html') ? 'text/html; charset=utf-8' : name.endsWith('.js') ? 'text/javascript' : name.endsWith('.json') ? 'application/json' : name.endsWith('.css') ? 'text/css' : 'image/png');
+  res.end(fs.readFileSync(atlas + name));
+});
+await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+const base = 'http://127.0.0.1:' + server.address().port;
+const browser = await chromium.launch();
+const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+const errors = [];
+page.on('pageerror', e => errors.push(e.message));
+await page.route('https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/**', route => {
+  const nome = new URL(route.request().url()).pathname.split('/').pop();
+  let body = fs.readFileSync(PDFJS + nome);
+  route.fulfill({ status: 200, headers: { 'content-type': 'text/javascript', 'access-control-allow-origin': '*' }, body });
+});
+await page.route('https://accounts.google.com/**', r => r.fulfill({ status: 200, contentType: 'application/javascript', body: 'window.google={accounts:{id:{initialize(){},renderButton(){},disableAutoSelect(){}}}}' }));
+await page.route('https://atlas-api.marinhomalcher.workers.dev/**', async route => {
+  const req = route.request(), u = new URL(req.url()), type = req.headers()['content-type'], body = req.postDataBuffer();
+  const token = (req.headers()['authorization'] || '').replace(/^Bearer /i, '');
+  const result = await api(u.pathname + u.search, req.method(), body && type === 'application/json' ? JSON.parse(body.toString()) : body || undefined, token, type || 'application/json');
+  await route.fulfill({ status: result.status, headers: { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'Authorization, Content-Type', 'Content-Type': result.headers.get('Content-Type') || 'application/json' }, body: Buffer.isBuffer(result.data) ? result.data : JSON.stringify(result.data) });
+});
+
+let r;
+const pessoa = async (nome, email, disciplina) => (await api('/api/adm/pessoas', 'POST', { nome, email, banco: { tipo: 'professor', disciplina }, carga_horaria: 8 })).data.id;
+const ana = await pessoa('Ana Prado', 'ana.prado', 'Matemática');
+const bruno = await pessoa('Bruno Reis', 'bruno.reis', 'Português');
+r = await api('/api/adm/horarios');
+ok('52 turmas de 2027', r.data.turmas.length === 52, r.data.turmas.length);
+const t = (u, c) => r.data.turmas.find(x => x.unidade === u && x.codigo === c);
+const contam = r.data.turmas.filter(x => x.conta_ch).map(x => x.codigo);
+ok('só MED e REG do Médio contam', contam.every(c => /^[123](EM[AB]|MED)$/.test(c)) && !t('BC', '9MED').conta_ch && !t('BC', '3U').conta_ch && t('BC', '1EMB').conta_ch, contam.length);
+ok('professor começa sem CH pelos horários', r.data.professores.find(p => p.id === ana).ch_horarios === null);
+const med = t('BC', '1MED').id, ef = t('BC', '7EFA').id;
+r = await api('/api/adm/horarios/aulas', 'PUT', { usuario_id: ana, turma_id: med, aulas: 4 });
+r = await api('/api/adm/horarios/aulas', 'PUT', { usuario_id: ana, turma_id: ef, aulas: 3 });
+let p = r.data.professores.find(x => x.id === ana);
+ok('total 7, CH 4', p.total === 7 && p.ch_horarios === 4 && p.carga_horaria === 8, JSON.stringify(p));
+r = await api('/api/adm/horarios/aulas', 'PUT', { usuario_id: ana, turma_id: med, aulas: 99 });
+ok('recusa 99 aulas', r.status === 400, r.status);
+r = await api('/api/adm/horarios/turmas/' + med, 'PUT', { ativa: false });
+ok('não desativa turma com aulas', r.status === 409, r.status);
+r = await api('/api/adm/horarios/turmas', 'POST', { unidade: 'CN', segmento: 'EM', codigo: '2 ema', conta_ch: true });
+ok('turma repetida recusada', r.status === 409, r.status);
+r = await api('/api/adm/horarios/turmas', 'POST', { unidade: 'CN', segmento: 'EF2', codigo: '2abc' });
+ok('série incoerente recusada', r.status === 400, r.status);
+r = await api('/api/adm/horarios/ch', 'POST', { mudancas: [{ id: ana, ch: 7 }] });
+ok('CH diferente da conferida é recusada', r.status === 409, r.status);
+r = await api('/api/adm/horarios', 'GET', undefined, 'outro');
+ok('sem login de ADM não lê', r.status === 401 || r.status === 403, r.status);
+
+await page.addInitScript(() => sessionStorage.setItem('atlas_adm_token', 'adm-token'));
+page.on('console', m => { if (m.type() === 'error' && !/favicon|Failed to load resource/.test(m.text())) errors.push(m.text()); });
+await page.goto(base + '/admin-horarios.html');
+await page.waitForSelector('#turmas .chips button');
+ok('tela mostra 52 turmas', await page.locator('#turmas .chips button').count() === 52);
+await page.selectOption('#prof', String(bruno));
+await page.selectOption('#a-unidade', 'AM');
+await page.selectOption('#a-turma', { label: '2EMA' });
+await page.fill('#a-aulas', '5');
+await page.click('#add button[type=submit]');
+await page.waitForFunction(() => document.querySelector('#total').textContent.startsWith('5 aulas'));
+ok('lançou pela tela', true);
+await page.click('#nova');
+await page.selectOption('#t-unidade', 'AM'); await page.selectOption('#t-segmento', 'EM'); await page.fill('#t-codigo', '1MED');
+ok('marca "conta na CH" sozinho', await page.isChecked('#t-conta'));
+await page.click('#f-turma button[type=submit]');
+await page.waitForFunction(() => document.querySelectorAll('#turmas .chips button').length === 53);
+ok('turma nova criada', true);
+await page.selectOption('#prof', String(ana));
+await page.screenshot({ path: S + 'horarios.png', fullPage: true });
+await page.click('#ver-ch');
+await page.screenshot({ path: S + 'horarios-ch.png' });
+await page.click('#ch-ok');
+await page.waitForFunction(() => document.querySelector('#app-status').textContent.startsWith('CH atualizada'));
+const ch = id => db.prepare('SELECT carga_horaria FROM usuarios WHERE id = ?').get(id).carga_horaria;
+ok('CH gravada pelos horários', ch(ana) === 4 && ch(bruno) === 5, ch(ana) + ',' + ch(bruno));
+await page.setViewportSize({ width: 390, height: 844 });
+ok('celular sem rolagem lateral', await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), await page.evaluate(() => document.documentElement.scrollWidth));
+ok('sem erros na tela', errors.length === 0, errors.join(' | '));
+
+await browser.close(); server.close();
+for (const x of results) console.log(x.join(' · '));
+const f = results.filter(x => x[0] !== 'OK').length;
+console.log(f ? f + ' falha(s)' : 'TODOS OS TESTES PASSARAM');
+process.exit(f ? 1 : 0);

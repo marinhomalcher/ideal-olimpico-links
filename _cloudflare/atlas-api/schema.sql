@@ -1077,3 +1077,80 @@ DELETE FROM sessoes WHERE portal = 'olimpiadas';
 DELETE FROM adm_lembretes WHERE portal = 'olimpiadas';
 
 UPDATE meta SET valor = '39' WHERE chave = 'schema_versao';
+
+-- ---------- v40 ----------
+CREATE TABLE horario_turmas (
+  id INTEGER PRIMARY KEY,
+  ano INTEGER NOT NULL CHECK (ano BETWEEN 2027 AND 2100),
+  unidade TEXT NOT NULL CHECK (unidade IN ('BC','AM','CN')),
+  segmento TEXT NOT NULL CHECK (segmento IN ('EF2','EM')),
+  serie INTEGER NOT NULL CHECK (serie BETWEEN 1 AND 9),
+  codigo TEXT NOT NULL,
+  conta_ch INTEGER NOT NULL DEFAULT 0 CHECK (conta_ch IN (0,1)),
+  ativa INTEGER NOT NULL DEFAULT 1 CHECK (ativa IN (0,1)),
+  UNIQUE (ano, unidade, codigo)
+);
+CREATE TABLE horario_aulas (
+  usuario_id INTEGER NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+  turma_id INTEGER NOT NULL REFERENCES horario_turmas(id),
+  aulas INTEGER NOT NULL CHECK (aulas BETWEEN 1 AND 40),
+  PRIMARY KEY (usuario_id, turma_id)
+);
+CREATE INDEX idx_horario_aulas_turma ON horario_aulas (turma_id);
+
+-- Turmas prováveis de 2027 (lista de 22/12/2026). conta_ch = entra na CH (só MED e REG do Médio).
+INSERT INTO horario_turmas (ano, unidade, segmento, serie, codigo, conta_ch) VALUES
+ (2027,'BC','EF2',6,'6EFA',0),
+ (2027,'BC','EF2',6,'6EFB',0),
+ (2027,'BC','EF2',6,'6EFC',0),
+ (2027,'BC','EF2',7,'7EFA',0),
+ (2027,'BC','EF2',7,'7EFB',0),
+ (2027,'BC','EF2',7,'7EFC',0),
+ (2027,'BC','EF2',7,'7EFD',0),
+ (2027,'BC','EF2',8,'8EFA',0),
+ (2027,'BC','EF2',8,'8EFB',0),
+ (2027,'BC','EF2',8,'8EFC',0),
+ (2027,'BC','EF2',9,'9EFA',0),
+ (2027,'BC','EF2',9,'9MED',0),
+ (2027,'BC','EF2',9,'9MIL',0),
+ (2027,'BC','EM',1,'1EMA',1),
+ (2027,'BC','EM',1,'1EMB',1),
+ (2027,'BC','EM',1,'1MIL',0),
+ (2027,'BC','EM',1,'1MED',1),
+ (2027,'BC','EM',2,'2EMA',1),
+ (2027,'BC','EM',2,'2MIL',0),
+ (2027,'BC','EM',2,'2MED',1),
+ (2027,'BC','EM',3,'3EMA',1),
+ (2027,'BC','EM',3,'3EMB',1),
+ (2027,'BC','EM',3,'3U',0),
+ (2027,'BC','EM',3,'3MED',1),
+ (2027,'BC','EM',3,'3AFACIA',0),
+ (2027,'BC','EM',3,'3ITAIME',0),
+ (2027,'AM','EF2',6,'6EFA',0),
+ (2027,'AM','EF2',7,'7EFA',0),
+ (2027,'AM','EF2',8,'8EFA',0),
+ (2027,'AM','EF2',9,'9EFA',0),
+ (2027,'AM','EF2',9,'9MIL',0),
+ (2027,'AM','EM',1,'1EMA',1),
+ (2027,'AM','EM',1,'1MIL',0),
+ (2027,'AM','EM',2,'2EMA',1),
+ (2027,'AM','EM',2,'2MIL',0),
+ (2027,'AM','EM',3,'3AFACIA',0),
+ (2027,'AM','EM',3,'3EMA',1),
+ (2027,'CN','EF2',6,'6EFA',0),
+ (2027,'CN','EF2',6,'6EFB',0),
+ (2027,'CN','EF2',7,'7EFA',0),
+ (2027,'CN','EF2',8,'8EFA',0),
+ (2027,'CN','EF2',9,'9EFA',0),
+ (2027,'CN','EF2',9,'9MIL',0),
+ (2027,'CN','EM',1,'1EMA',1),
+ (2027,'CN','EM',1,'1MIL',0),
+ (2027,'CN','EM',1,'1MED',1),
+ (2027,'CN','EM',2,'2EMA',1),
+ (2027,'CN','EM',2,'2MIL',0),
+ (2027,'CN','EM',2,'2MED',1),
+ (2027,'CN','EM',3,'3MED',1),
+ (2027,'CN','EM',3,'3EMA',1),
+ (2027,'CN','EM',3,'3AFACIA',0);
+
+UPDATE meta SET valor = '40' WHERE chave = 'schema_versao';
