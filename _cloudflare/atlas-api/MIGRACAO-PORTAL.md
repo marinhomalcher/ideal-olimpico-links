@@ -1,5 +1,9 @@
 # Migração do Portal Ideal Olímpico
 
+## Nota de 22/12/2026: o Olímpico saiu do atlas-api
+
+O Ideal Olímpico passou a ter servidor e banco próprios (`olimpico-api`, pasta `api/` do repositório `ideal-olimpico`). O `atlas-api` não atende mais `idealolimpico.com.br/api/*` nem aceita essa origem; as rotas `/api/portal/*`, `/api/adm/alunos`, `/api/adm/desempenho` e `/api/adm/olimpiadas`, os módulos do portal e as tabelas `alunos`, `desempenho_*`, `olimp_*` e `portal_*` foram retirados (migração `0039_tira_olimpico.sql`). Os segredos `PORTAL_ATLAS_SECRET`, `PORTAL_RPC_SECRET` e `PORTAL_TESTE_ALUNO` do `atlas-api` ficaram sem uso (a variável `EMAIL_ALUNOS_CLOUDFLARE` saiu do `wrangler.toml`). A única ligação que ficou é a entrada interna `PonteOlimpico` (o Olímpico chama o ATLAS; lista de alunos da Redação e redações corrigidas). Tudo o que vem abaixo é o registro das fases anteriores.
+
 ## Publicação concluída em 21/12/2026
 
 O site `idealolimpico.com.br` é publicado pelo Worker `ideal-olimpico-site`, a partir do repositório privado `marinhomalcher/ideal-olimpico`. `atlas.provasideal.com.br` continua sendo o endereço do ATLAS. `idealolimpico.com.br/atlas` e `www.idealolimpico.com.br/atlas` respondem HTTP 410. As telas de alunos e desempenho do Portal estão em `/adm/`.

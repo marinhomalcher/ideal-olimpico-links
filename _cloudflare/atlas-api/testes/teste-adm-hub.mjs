@@ -15,19 +15,19 @@ const ler = f => fs.readFileSync(RAIZ + f, 'utf8');
 const atlasHome = ler('atlas/index.html');
 ok('Tela inicial do ATLAS não mostra mais o cartão Administrador', !/data-role="Administrador"/.test(atlasHome) && !/'Administrador'/.test(atlasHome));
 ok('Tela inicial do ATLAS mantém Professor, Supervisor e Redação', ['Professor', 'Supervisor', 'Redação'].every(r => atlasHome.includes('data-role="' + r + '"')));
-ok('Páginas de destino continuam existindo', ['atlas/admin.html', 'atlas/admin-questoes.html', 'atlas/alunos-admin.html', 'atlas/redacao-lotes-admin.html'].every(f => fs.existsSync(RAIZ + f)));
+ok('Páginas de destino continuam existindo', ['atlas/admin.html', 'atlas/admin-questoes.html', 'atlas/redacao-admin.html', 'atlas/redacao-lotes-admin.html'].every(f => fs.existsSync(RAIZ + f)));
+ok('Alunos e Mapas de desempenho saíram do ATLAS (22/12/2026: são do ADM do Ideal Olímpico)', ['atlas/alunos-admin.html', 'atlas/desempenho-admin.html', 'atlas/atlas-cartao.js'].every(f => !fs.existsSync(RAIZ + f)));
 const admPaginas = ['admin', 'admin-questoes', 'admin-selecoes', 'admin-relatorio', 'admin-enviar', 'admin-enviar-lote', 'admin-conferir'];
 ok('Páginas admin do ATLAS voltam ao ADM do ATLAS (atlas/adm/) com "← Voltar ao painel"', admPaginas.every(f => ler('atlas/' + f + '.html').includes('<a class="back-link" href="adm/">← Voltar ao painel</a>')));
 ok('Páginas admin do ATLAS não têm mais o menu lateral antigo (cada função abre só pelo painel)', admPaginas.every(f => !/ÁREA DO ADM|<aside><small>/.test(ler('atlas/' + f + '.html'))));
-ok('Alunos e Mapas de desempenho voltam ao ADM das Olimpíadas; Redação volta à aba Redação dele', ler('atlas/alunos-admin.html').includes('href="https://idealolimpico.com.br/adm/#alunos">← Voltar ao painel') && ler('atlas/desempenho-admin.html').includes('href="https://idealolimpico.com.br/adm/#resultados">← Voltar ao painel') && ['redacao-admin', 'redacao-lotes-admin'].every(f => ler('atlas/' + f + '.html').includes('href="adm/#redacao">← Voltar ao painel')) && !/Voltar à área do ADM/.test(['alunos-admin', 'desempenho-admin', 'redacao-admin', 'redacao-lotes-admin'].map(f => ler('atlas/' + f + '.html')).join('')));
-ok('Mapas de desempenho: título da página renomeado', /<title>ATLAS \| Mapas de desempenho<\/title>/.test(ler('atlas/desempenho-admin.html')) && /<h1>Mapas de desempenho<\/h1>/.test(ler('atlas/desempenho-admin.html')));
+ok('Redação volta à aba Redação do ADM do ATLAS', ['redacao-admin', 'redacao-lotes-admin'].every(f => ler('atlas/' + f + '.html').includes('href="adm/#redacao">← Voltar ao painel')) && !/Voltar à área do ADM/.test(['redacao-admin', 'redacao-lotes-admin'].map(f => ler('atlas/' + f + '.html')).join('')));
 
 // ---------- 2. Navegador ----------
 const ORIGEM = 'https://idealolimpico.com.br';
 const fs_existe = h => fs.existsSync(RAIZ + 'atlas/' + h.replace(/^\.\.\//, '').replace(/[?#].*$/, ''));
 const tipos = { html: 'text/html; charset=utf-8', js: 'application/javascript', css: 'text/css', png: 'image/png', json: 'application/json' };
 const chamadas = [];
-let sessaoValida = true, desempenhoNoAr = true;
+let sessaoValida = true;
 const browser = await chromium.launch();
 const ctx = await browser.newContext();
 await ctx.route(ORIGEM + '/**', route => {
@@ -36,8 +36,6 @@ await ctx.route(ORIGEM + '/**', route => {
   let f = u.pathname.slice(1);
   if (f === '' || f.endsWith('/')) f += 'index.html';
   const p = RAIZ + f;
-  // "Meu desempenho" chega com outro ramo: o teste simula os dois casos (página no ar e ainda não publicada).
-  if (f === 'atlas/desempenho-admin.html') return route.fulfill({ status: desempenhoNoAr ? 200 : 404, body: '' });
   if (!fs.existsSync(p)) return route.fulfill({ status: 404, body: 'nao encontrado' });
   if (route.request().method() === 'HEAD') return route.fulfill({ status: 200, body: '' });
   return route.fulfill({ status: 200, contentType: tipos[f.split('.').pop()] || 'application/octet-stream', body: fs.readFileSync(p) });

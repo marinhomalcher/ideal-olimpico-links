@@ -1,6 +1,8 @@
 # ATLAS — continuidade (para o assistente que pegar o trabalho)
 
-**Atualização de 21/12/2026.** Para o estado atual do Portal Olímpico, consulte [Migração do Portal](MIGRACAO-PORTAL.md). As notas datadas abaixo registram o histórico.
+**Atualização de 22/12/2026.** O Ideal Olímpico saiu do `atlas-api`: portal do aluno, alunos, "Meu desempenho", olimpíadas, pedidos e certificados agora são do servidor próprio dele (`olimpico-api`, repositório `ideal-olimpico`). Aqui não existem mais os módulos `alunos.js`, `desempenho.js`, `gabarito.js`, `certificados.js`, `olimpiadas.js` e `portal-*.js`, as rotas `/api/portal/*`, `/api/adm/alunos`, `/api/adm/desempenho` e `/api/adm/olimpiadas`, as telas `alunos-admin.html` e `desempenho-admin.html` nem as tabelas `alunos`, `desempenho_*`, `olimp_*` e `portal_*` (migração 0039, **schema 39**). A única origem aceita é `https://atlas.provasideal.com.br`. O que ficou: a entrada interna `PonteOlimpico` (`entrada.js`, `ponte-olimpico.js`), o redirecionamento de `atlas.provasideal.com.br/alunos-admin.html` e `/desempenho-admin.html` para `https://idealolimpico.com.br/adm/` e o teste de conexão do SharePoint em Administração. Onde o texto abaixo citar essas peças, as suítes `teste-alunos`, `teste-desempenho*`, `teste-cartao`, `teste-olimpiadas`, `teste-portal-*` e `teste-certificados`, ou o endereço `idealolimpico.com.br/atlas`, leia como histórico.
+
+**Atualização de 21/12/2026.** Para o histórico da saída do Portal Olímpico, consulte [Migração do Portal](MIGRACAO-PORTAL.md). As notas datadas abaixo registram o histórico.
 
 Atualizado em **30/11/2026**, depois do PR #197 (Claude). Responsável: **Marinho (João Marinho Malcher), Grupo Ideal**. O ADM é só ele.
 
