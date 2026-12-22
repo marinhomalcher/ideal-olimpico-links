@@ -8,6 +8,8 @@ import { RedacaoError, validarTurmaDaProfessora } from './redacao-cadastros.js';
 const erro = (status, mensagem) => { throw new RedacaoError(status, mensagem); };
 const UNIDADES = ['BC', 'AM', 'CN'];
 const SEGMENTOS = ['EF2', 'EM'];
+// Tipos de turma do Ensino Médio que uma coordenação pode ter (22/12/2026); nenhum = todas as turmas da série.
+const TIPOS_TURMA = ['MED', 'MIL', 'REG'];
 // Quem corrige redação: ou não tem disciplina no banco de questões (professor de redação mesmo),
 // ou é da área de linguagens. Professor de Matemática, Física e afins não corrige redação.
 export const LINGUAGENS = Object.freeze(['Português', 'Literatura', 'Inglês', 'Artes']);
@@ -22,7 +24,7 @@ export async function listarPessoas(env) {
   const equipe = new Map((await env.DB.prepare('SELECT usuario_id, professor, digitalizador, ativo FROM redacao_equipe').all()).results.map(e => [e.usuario_id, e]));
   const turmas = (await env.DB.prepare('SELECT usuario_id, turma_id FROM redacao_professor_turmas').all()).results;
   const unidades = (await env.DB.prepare('SELECT usuario_id, unidade FROM redacao_digitalizador_unidades').all()).results;
-  const coord = (await env.DB.prepare('SELECT usuario_id, unidade, segmento, serie FROM coordenadores ORDER BY unidade, segmento, serie').all()).results;
+  const coord = (await env.DB.prepare('SELECT usuario_id, unidade, segmento, serie, turmas FROM coordenadores ORDER BY unidade, segmento, serie').all()).results;
   const series = (await env.DB.prepare('SELECT usuario_id, serie FROM professor_series ORDER BY serie').all()).results;   // séries em que leciona (provas que precisa avaliar)
   return pessoas.map(p => {
     const e = equipe.get(p.id);
@@ -34,7 +36,7 @@ export async function listarPessoas(env) {
         turmas: turmas.filter(x => x.usuario_id === p.id).map(x => x.turma_id),
         unidades: unidades.filter(x => x.usuario_id === p.id).map(x => x.unidade)
       },
-      coordenacao: coord.filter(x => x.usuario_id === p.id).map(({ unidade, segmento, serie }) => ({ unidade, segmento, serie })),
+      coordenacao: coord.filter(x => x.usuario_id === p.id).map(({ unidade, segmento, serie, turmas }) => ({ unidade, segmento, serie, turmas: turmas ? turmas.split(',') : [] })),
       series: series.filter(x => x.usuario_id === p.id).map(x => x.serie)
     };
   });
@@ -136,10 +138,12 @@ export async function salvarPessoa(env, id, body, h) {
     for (const c of lista) {
       const unidade = String(c?.unidade || ''), segmento = String(c?.segmento || ''), serie = String(c?.serie || '').trim();
       if (!UNIDADES.includes(unidade) || !SEGMENTOS.includes(segmento) || !serie || serie.length > 30) erro(400, 'Coordenação inválida.');
+      const tipos = Array.isArray(c?.turmas) ? c.turmas : [];
+      if (tipos.some(t => !TIPOS_TURMA.includes(t)) || (tipos.length && segmento !== 'EM')) erro(400, 'Turmas da coordenação inválidas.');
       const k = unidade + '|' + segmento + '|' + serie;
       if (vistos.has(k)) continue;
       vistos.add(k);
-      ops.push(env.DB.prepare('INSERT INTO coordenadores (usuario_id, unidade, segmento, serie) VALUES (?, ?, ?, ?)').bind(id, unidade, segmento, serie));
+      ops.push(env.DB.prepare('INSERT INTO coordenadores (usuario_id, unidade, segmento, serie, turmas) VALUES (?, ?, ?, ?, ?)').bind(id, unidade, segmento, serie, TIPOS_TURMA.filter(t => tipos.includes(t)).join(',')));
     }
   }
   if (body.series !== undefined) {
