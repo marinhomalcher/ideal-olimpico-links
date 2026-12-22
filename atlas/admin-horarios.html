@@ -1,9 +1,9 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
-<script src="atlas-sair-adm.js?v=20261222d"></script>
-<script src="atlas-endereco.js?v=20261222d"></script>
-<meta name="atlas-versao" content="20261222d"><script src="atlas-versao.js?v=20261222d" defer></script><script src="atlas-botoes.js?v=20261222d"></script>
+<script src="atlas-sair-adm.js?v=20261222e"></script>
+<script src="atlas-endereco.js?v=20261222e"></script>
+<meta name="atlas-versao" content="20261222e"><script src="atlas-versao.js?v=20261222e" defer></script><script src="atlas-botoes.js?v=20261222e"></script>
 <meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>ATLAS | Horários 2027</title>
@@ -15,8 +15,8 @@
 .hor-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:start}@media(max-width:1100px){.hor-grid{grid-template-columns:minmax(0,1fr)}}
 .u{margin:16px 0 8px;font-weight:700;color:#650d25}.nivel{display:flex;gap:10px;margin-bottom:8px}.nivel>small{width:84px;flex:none;padding-top:7px;color:#70676b;font-size:12px}.chips{display:flex;flex-wrap:wrap;gap:7px}
 .chips button{border:1px solid #cbaeb2;background:#fff;border-radius:999px;padding:5px 11px;font-size:13px;color:#30282b}.chips button.conta{border-color:#2f7d4a;background:#eef7f0;font-weight:700}.chips button.off{opacity:.45;text-decoration:line-through}
-.linha-add{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin-top:12px}.linha-add>div{flex:1 1 130px}.linha-add>div:first-child{flex-basis:200px}.linha-add label,.rot{display:block;font-size:12px;font-weight:700;color:#70676b;margin:0 0 4px}
-#aulas{min-width:0}#aulas input{width:74px;text-align:center}.tot{font-weight:700;margin:12px 0 0}.novo{border:1px dashed #cbaeb2;border-radius:10px;padding:12px 14px;font-size:13.5px;margin-top:16px}.novo a{color:#98151d;font-weight:700}
+.linha-add{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin-top:12px}.linha-add>div{flex:1 1 96px}.linha-add>div:first-child{flex-basis:190px}.linha-add label,.rot{display:block;font-size:12px;font-weight:700;color:#70676b;margin:0 0 4px}
+#aulas{min-width:0}#aulas select{width:84px;min-width:0}.tot{font-weight:700;margin:12px 0 0}.novo{border:1px dashed #cbaeb2;border-radius:10px;padding:12px 14px;font-size:13.5px;margin-top:16px}.novo a{color:#98151d;font-weight:700}
 .zera{color:#a21923;font-weight:700}
 </style>
 <style>.status.error{color:#a21923}</style>
@@ -26,7 +26,7 @@
 .tipo{display:inline-block;margin-left:6px;border-radius:999px;padding:1px 7px;font-size:10.5px;font-weight:bold;vertical-align:1px}.tipo.digitador{background:#eef1fb;color:#2e4b8f}.tipo.adm{background:#fff4dc;color:#7a5600}.tipo.supervisor{background:#fbecef;color:#98151d}
 .legenda{font-size:12px;color:var(--muted);margin:12px 0 0}
 </style>
-<link rel="icon" type="image/png" href="atlas-favicon.png"><link rel="stylesheet" href="atlas-marca.css?v=20261222d"><link rel="stylesheet" href="atlas-visual.css?v=20261222d"><link rel="stylesheet" href="./institucional-a.css?v=20261214d">
+<link rel="icon" type="image/png" href="atlas-favicon.png"><link rel="stylesheet" href="atlas-marca.css?v=20261222e"><link rel="stylesheet" href="atlas-visual.css?v=20261222e"><link rel="stylesheet" href="./institucional-a.css?v=20261214d">
 </head>
 <body class="vn vn-adm">
 <header><div class="brand"><img class="marca-simbolo" src="simbolo-a.png" alt=""><b class="marca-nome">ATLAS</b><span class="area-marca">Banco de questões</span></div><div class="role"><a class="back-link" href="adm/">← Voltar ao painel</a><span id="user-box" class="user" hidden><span id="user-email"></span><button type="button" class="secondary" id="logout">Sair</button></span><span id="role-label">Área do Administrador</span></div><img class="ideal-dir" src="ideal-50-a.png" alt="Ideal 50 anos"></header>
@@ -43,8 +43,8 @@
 <section class="panel"><h2>1. Turmas</h2><p class="hint"><span id="resumo"></span> Em verde, as que contam na CH (MED e REG). Clique numa turma para mudar.</p><div id="turmas"></div>
 <div class="linha-add"><button type="button" class="primary" id="nova">+ Nova turma</button></div></section>
 <section class="panel"><h2>2. Turmas do professor</h2><label class="rot" for="prof">Professor</label><select id="prof"></select>
-<div class="table-wrap"><table id="aulas"><thead><tr><th>Turma</th><th>Aulas/semana</th><th></th></tr></thead><tbody></tbody></table></div>
-<form class="linha-add" id="add"><div><label for="a-unidade">Unidade</label><select id="a-unidade"></select></div><div><label for="a-turma">Turma</label><select id="a-turma" required></select></div><div><label for="a-aulas">Aulas</label><input id="a-aulas" type="number" min="1" max="40" required></div><button type="submit" class="primary">+ Adicionar</button></form>
+<div class="table-wrap"><table id="aulas"><thead><tr><th>Turma</th><th>Disciplina</th><th>Aulas/semana</th><th></th></tr></thead><tbody></tbody></table></div>
+<form class="linha-add" id="add"><div><label for="a-unidade">Unidade</label><select id="a-unidade"></select></div><div><label for="a-segmento">Segmento</label><select id="a-segmento"><option value="">Todos</option><option value="EF2">EFAF</option><option value="EM">EM</option></select></div><div><label for="a-tipo">Tipo</label><select id="a-tipo"><option value="">Todos</option><option>REG</option><option>MED</option><option>MIL</option><option>Outras</option></select></div><div><label for="a-turma">Turma</label><select id="a-turma" required></select></div><div><label for="a-materia">Disciplina</label><select id="a-materia" required></select></div><div><label for="a-aulas">Aulas</label><select id="a-aulas" required></select></div><button type="submit" class="primary">+ Adicionar</button></form>
 <p class="tot" id="total"></p>
 <div class="novo">Professor novo? Cadastre em <a href="admin.html">Pessoas</a> (<b>Nova pessoa</b> ou <b>Cadastro por planilha</b>).</div></section>
 </div>
@@ -101,21 +101,34 @@ function desenharTurmas(){
       linha.append(s,chips);box.append(linha)}
   }
 }
+const tipoDe=c=>/MED/.test(c)?'MED':/MIL|AFA|ITA|IME/.test(c)?'MIL':/^\d(EF|EM)/.test(c)?'REG':'Outras';
+const numeros=(n,atual)=>Array.from({length:Math.max(n||0,atual||0)},(_,k)=>new Option(k+1,k+1));
+function padrao(disc,matriz){return matriz[disc]?disc:['Biologia','Física','Química'].includes(disc)&&matriz['Ciências']?'Ciências':disc==='Literatura'&&matriz['Português']?'Português':''}
 function opcoesTurma(){
-  const p=profAtual(),u=$('#a-unidade').value,usadas=new Set((p?.aulas||[]).map(a=>a.turma_id));
-  $('#a-turma').replaceChildren(new Option('Escolha',''),...dados.turmas.filter(t=>t.unidade===u&&t.ativa&&!usadas.has(t.id)).map(t=>new Option(t.codigo,t.id)));
+  const p=profAtual(),u=$('#a-unidade').value,s=$('#a-segmento').value,tp=$('#a-tipo').value,sel=$('#a-turma'),antes=sel.value;
+  const lista=dados.turmas.filter(t=>t.ativa&&t.unidade===u&&(!s||t.segmento===s)&&(!tp||tipoDe(t.codigo)===tp));
+  sel.replaceChildren(new Option(lista.length?'Escolha':'Nenhuma turma',''),...lista.map(t=>new Option(t.codigo,t.id)));
+  sel.value=lista.some(t=>String(t.id)===antes)?antes:'';opcoesMateria();
 }
+function opcoesMateria(){
+  const p=profAtual(),t=turmaDe(Number($('#a-turma').value)),sel=$('#a-materia');
+  const ja=new Set((p?.aulas||[]).filter(a=>a.turma_id===t?.id).map(a=>a.materia)),lista=t?Object.keys(t.matriz).filter(m=>!ja.has(m)):[];
+  sel.replaceChildren(new Option(t?'Escolha':'—',''),...lista.map(m=>new Option(m,m)));
+  const d=p&&t?padrao(p.disciplina,t.matriz):'';sel.value=lista.includes(d)?d:'';opcoesAulas();
+}
+function opcoesAulas(){const t=turmaDe(Number($('#a-turma').value)),n=t?.matriz[$('#a-materia').value];$('#a-aulas').replaceChildren(new Option(n?'Escolha':'—',''),...numeros(n))}
 function desenharProfessor(){
   const p=profAtual(),corpo=$('#aulas tbody');corpo.replaceChildren();
   if(!p){$('#total').textContent='';return}
-  const linhas=p.aulas.map(a=>({a,t:turmaDe(a.turma_id)})).sort((x,y)=>(x.t.unidade+x.t.codigo).localeCompare(y.t.unidade+y.t.codigo));
+  const linhas=p.aulas.map(a=>({a,t:turmaDe(a.turma_id)})).sort((x,y)=>(x.t.unidade+x.t.codigo+x.a.materia).localeCompare(y.t.unidade+y.t.codigo+y.a.materia));
   for(const {a,t} of linhas){
     const tr=document.createElement('tr');const c1=document.createElement('td');c1.innerHTML='<b>'+escapeHTML(t.codigo)+'</b><small>'+UNIDADES[t.unidade]+'</small>';
-    const c2=document.createElement('td');const i=document.createElement('input');i.type='number';i.min=1;i.max=40;i.value=a.aulas;i.setAttribute('aria-label','Aulas por semana em '+t.codigo);i.addEventListener('change',()=>{if(!(Number(i.value)>=1)){i.value=a.aulas;return}gravarAulas(t.id,Number(i.value))});c2.append(i);
-    const c3=document.createElement('td');const x=document.createElement('button');x.type='button';x.className='danger';x.textContent='✕';x.setAttribute('aria-label','Retirar '+t.codigo);x.addEventListener('click',()=>gravarAulas(t.id,0));c3.append(x);
-    tr.append(c1,c2,c3);corpo.append(tr);
+    const cm=document.createElement('td');cm.textContent=a.materia;
+    const c2=document.createElement('td');const i=document.createElement('select');i.append(...numeros(t.matriz[a.materia],a.aulas));i.value=a.aulas;i.setAttribute('aria-label','Aulas por semana de '+a.materia+' em '+t.codigo);i.addEventListener('change',()=>gravarAulas(t.id,a.materia,Number(i.value)));c2.append(i);
+    const c3=document.createElement('td');const x=document.createElement('button');x.type='button';x.className='danger';x.textContent='✕';x.setAttribute('aria-label','Retirar '+a.materia+' de '+t.codigo);x.addEventListener('click',()=>gravarAulas(t.id,a.materia,0));c3.append(x);
+    tr.append(c1,cm,c2,c3);corpo.append(tr);
   }
-  if(!linhas.length){const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=3;td.className='empty';td.textContent='Nenhuma turma lançada para este professor.';tr.append(td);corpo.append(tr)}
+  if(!linhas.length){const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=4;td.className='empty';td.textContent='Nenhuma turma lançada para este professor.';tr.append(td);corpo.append(tr)}
   $('#total').textContent=p.total+' aulas por semana · CH pelos horários: '+chTexto(p.ch_horarios)+' · CH hoje: '+chTexto(p.carga_horaria);
 }
 function desenhar(){
@@ -124,9 +137,9 @@ function desenhar(){
   sel.value=antes;desenharTurmas();desenharProfessor();opcoesTurma();
 }
 async function enviar(caminho,method,body){const d=await api(caminho,{method,body});dados=d;desenhar()}
-async function gravarAulas(turmaId,n){
+async function gravarAulas(turmaId,materia,n){
   const p=profAtual();if(!p)return;
-  try{await enviar('/api/adm/horarios/aulas','PUT',{usuario_id:p.id,turma_id:turmaId,aulas:n});msg('Salvo.')}
+  try{await enviar('/api/adm/horarios/aulas','PUT',{usuario_id:p.id,turma_id:turmaId,materia,aulas:n});msg('Salvo.')}
   catch(e){if(e.message!=='__sessao__'){msg(e.message,true);desenharProfessor()}}
 }
 const sugereConta=()=>{$('#t-conta').checked=$('#t-segmento').value==='EM'&&/(EM[A-Z]|MED)$/.test($('#t-codigo').value.trim().toUpperCase())};
@@ -156,8 +169,8 @@ async function showApp(email){
   try{dados=await api('/api/adm/horarios');desenhar()}catch(e){iniciado=false;if(e.message!=='__sessao__')msg(e.message,true)}
 }
 for(const id of ['#a-unidade','#t-unidade'])$(id).replaceChildren(...Object.entries(UNIDADES).map(([v,n])=>new Option(n,v)));
-$('#prof').addEventListener('change',()=>{msg('');desenharProfessor();opcoesTurma()});$('#a-unidade').addEventListener('change',opcoesTurma);
-$('#add').addEventListener('submit',async ev=>{ev.preventDefault();if(!profAtual()){msg('Escolha o professor.',true);return}await gravarAulas(Number($('#a-turma').value),Number($('#a-aulas').value));$('#a-aulas').value=''});
+$('#prof').addEventListener('change',()=>{msg('');desenharProfessor();opcoesTurma()});for(const id of ['#a-unidade','#a-segmento','#a-tipo'])$(id).addEventListener('change',opcoesTurma);$('#a-turma').addEventListener('change',opcoesMateria);$('#a-materia').addEventListener('change',opcoesAulas);
+$('#add').addEventListener('submit',async ev=>{ev.preventDefault();if(!profAtual()){msg('Escolha o professor.',true);return}await gravarAulas(Number($('#a-turma').value),$('#a-materia').value,Number($('#a-aulas').value))});
 $('#nova').addEventListener('click',()=>abrirTurma(null));$('#t-cancelar').addEventListener('click',()=>$('#dlg-turma').close());
 $('#t-segmento').addEventListener('change',sugereConta);$('#t-codigo').addEventListener('input',sugereConta);
 $('#f-turma').addEventListener('submit',ev=>{ev.preventDefault();salvarTurma({})});$('#t-desativar').addEventListener('click',()=>salvarTurma({ativa:!editando.ativa}));
