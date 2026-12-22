@@ -8,9 +8,9 @@ preview_urls = false
 routes = [
   { pattern = "atlas.provasideal.com.br/api/*", zone_name = "provasideal.com.br" },
   { pattern = "atlas.provasideal.com.br/alunos-admin.html", zone_name = "provasideal.com.br" },
-  { pattern = "atlas.provasideal.com.br/desempenho-admin.html", zone_name = "provasideal.com.br" },
-  { pattern = "idealolimpico.com.br/api/*", zone_name = "idealolimpico.com.br" }
+  { pattern = "atlas.provasideal.com.br/desempenho-admin.html", zone_name = "provasideal.com.br" }
 ]
+# 22/12/2026: idealolimpico.com.br/api/* saiu daqui; quem atende é o servidor próprio do Olímpico (olimpico-api).
 
 
 [observability]
