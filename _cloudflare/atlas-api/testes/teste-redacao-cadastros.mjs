@@ -22,14 +22,12 @@ function stmt(sql, args = []) {
 const env = { DB: { prepare: sql => stmt(sql), batch: async ops => Promise.all(ops.map(x => x.run())) }, ADMIN_EMAIL: 'adm@example.com', ATLAS_HOJE_TESTE: '2026-11-14' };
 function sessao(token, tipo, email, id = null) { db.prepare('INSERT INTO sessoes (token_hash, tipo, email, usuario_id, expira_em, portal) VALUES (?, ?, ?, ?, ?, \'atlas\')').run(createHash('sha256').update(token).digest('hex'), tipo, email, id, '2099-01-01T00:00:00Z'); }
 sessao('adm-token', 'adm', 'adm@example.com');
-// 13/12/2026: Alunos é do ADM das Olimpíadas — sessão própria, feita em idealolimpico.com.br
-db.prepare('INSERT INTO sessoes (token_hash, tipo, email, usuario_id, expira_em, portal) VALUES (?, ?, ?, ?, ?, \'olimpiadas\')').run(createHash('sha256').update('adm-olimp').digest('hex'), 'adm', 'adm@example.com', null, '2099-01-01T00:00:00Z');
 const origin = 'https://atlas.provasideal.com.br';
 async function api(path, method = 'GET', body, token = 'adm-token') {
-  const r = await worker.fetch(new Request('https://atlas-api.example' + path, { method, headers: { Origin: /^\/api\/adm\/(alunos|desempenho)(\/|$|\?)/.test(path) ? 'https://idealolimpico.com.br' : origin, Authorization: 'Bearer ' + (/^\/api\/adm\/(alunos|desempenho)(\/|$|\?)/.test(path) && token === 'adm-token' ? 'adm-olimp' : token), ...(body === undefined ? {} : { 'Content-Type': 'application/json' }) }, body: body === undefined ? undefined : JSON.stringify(body) }), env, { waitUntil() {} });
+  const r = await worker.fetch(new Request('https://atlas-api.example' + path, { method, headers: { Origin: origin, Authorization: 'Bearer ' + token, ...(body === undefined ? {} : { 'Content-Type': 'application/json' }) }, body: body === undefined ? undefined : JSON.stringify(body) }), env, { waitUntil() {} });
   return { status: r.status, data: await r.json() };
 }
-ok('Schema 38', db.prepare("SELECT valor FROM meta WHERE chave='schema_versao'").get().valor === '38');
+ok('Schema 39', db.prepare("SELECT valor FROM meta WHERE chave='schema_versao'").get().valor === '39');
 let r = await api('/api/adm/redacao/turmas');
 ok('15 turmas iniciais', r.status === 200 && r.data.turmas.length === 15, r.data.turmas?.length);
 const primeira = r.data.turmas.find(x => x.unidade === 'BC' && x.codigo === '1EMA');
@@ -144,52 +142,21 @@ ok('A escolha do filtro é lembrada', await page.locator('#f-unidade').inputValu
 ok('Abas da Redação: Lotes, Turmas e Equipe', (await page.locator('.tabs').textContent()).replace(/\s+/g, '') === 'LotesTurmasEquipe' && await page.locator('.tabs a[href="redacao-lotes-admin.html"]').count() === 1);
 await page.locator('[data-tab="equipe"]').click();
 ok('Aba Equipe aponta para Cadastros e funções (equipe da Redação cadastrada lá)', await page.locator('#equipe #link-cadastros').isVisible() && await page.locator('#equipe-form').count() === 0);
-/* Alunos saiu de Redação: cadastros e virou página própria no menu do ADM. */
+/* Alunos saiu de Redação: cadastros; desde 22/12/2026 a página Alunos é do ADM do Ideal Olímpico (outro endereço). */
 ok('Link "Lotes recebidos" saiu do canto de Redação: cadastros (agora fica no menu do ADM)', await page.locator('header a[href="redacao-lotes-admin.html"]').count() === 0);
-ok('Redação: cadastros não tem mais a aba Alunos e aponta para a página nova', await page.locator('[data-tab="alunos"]').count() === 0 && await page.locator('#aviso-alunos a[href="alunos-admin.html"]').count() === 1);
+ok('Redação: cadastros não tem mais a aba Alunos e aponta para a página Alunos do ADM do Olímpico', await page.locator('[data-tab="alunos"]').count() === 0 && await page.locator('#aviso-alunos a[href="https://idealolimpico.com.br/adm/alunos-admin.html"]').count() === 1 && await page.locator('.lead a[href="https://idealolimpico.com.br/adm/alunos-admin.html"]').count() === 1);
 await page.locator('[data-tab="turmas"]').click();
-ok('"Ver alunos" leva à página Alunos com a turma', (await page.locator('#turmas-lista a', { hasText: 'Ver alunos' }).first().getAttribute('href')).startsWith('alunos-admin.html?turma='));
+ok('"Ver alunos" leva à página Alunos do ADM do Olímpico, com a turma', /^https:\/\/idealolimpico\.com\.br\/adm\/alunos-admin\.html\?turma=\d+$/.test(await page.locator('#turmas-lista a', { hasText: 'Ver alunos' }).first().getAttribute('href')));
 for (const f of ['admin.html', 'admin-questoes.html', 'admin-enviar.html', 'admin-relatorio.html', 'admin-selecoes.html']) {
   const html = fs.readFileSync(atlas + f, 'utf8');
   ok('Sem o menu lateral antigo; "Voltar ao painel" leva à aba ATLAS do /adm/: ' + f, !html.includes('ÁREA DO ADM') && html.includes('<a class="back-link" href="adm/">← Voltar ao painel</a>'));
 }
-ok('Login do ADM volta para a página Alunos', fs.readFileSync(atlas + 'admin.html', 'utf8').includes("['alunos-admin.html','redacao-admin.html','redacao-lotes-admin.html',"));
-/* 21/11/2026: a página Alunos lista pelo cadastro completo (tabela alunos); a rota antiga da Redação não grava nele, então os mesmos alunos entram pela rota nova. */
-r = await api('/api/adm/alunos/importar', 'POST', { ano: 2026, alunos: moved.map(x => ({ nome: x.nome, ra: x.ra, unidade: x.unidade, serie: x.serie, turma: x.codigo, segmento: x.segmento })) });
-ok('Cadastro completo: os alunos da Redação também entram na tabela alunos', r.status === 200 && db.prepare('SELECT COUNT(*) AS n FROM alunos').get().n === 2, r.data.error);
-const turmaAluno = db.prepare("SELECT turma_id FROM redacao_alunos WHERE ra = '12345'").get().turma_id;
-const tAluno = db.prepare('SELECT unidade, segmento, serie, codigo FROM redacao_turmas WHERE id = ?').get(turmaAluno);
-await page.goto(base + '/alunos-admin.html?turma=' + turmaAluno);
-await page.waitForFunction(() => /aluno\(s\) nesta turma/.test(document.querySelector('#consultar-status').textContent), null, { timeout: 10000 }).catch(() => {});
-ok('Página Alunos abre já mostrando a turma pedida', await page.locator('#consultar-turma').inputValue() === tAluno.codigo && await page.locator('#alunos-lista tr').count() === db.prepare('SELECT COUNT(*) AS n FROM alunos WHERE unidade = ? AND segmento = ? AND serie = ? AND turma = ?').get(tAluno.unidade, tAluno.segmento, tAluno.serie, tAluno.codigo).n && await page.locator('#alunos-lista tr').count() === 1, await page.locator('#consultar-status').textContent());
-ok('Página Alunos: filtros Unidade → Segmento → Série → Turma preenchidos pela turma pedida', await page.locator('#c-unidade').inputValue() !== '' && await page.locator('#c-segmento').inputValue() !== '' && await page.locator('#c-serie').inputValue() !== '');
-await page.locator('#c-unidade').selectOption('CN');
-ok('Trocar a unidade limpa a turma até escolher de novo', await page.locator('#consultar-turma').inputValue() === '' || await page.locator('#consultar-turma option').count() >= 1);
-await page.locator('#c-unidade').selectOption('BC');await page.locator('#c-segmento').selectOption('EM');await page.locator('#c-serie').selectOption('1ª Série');
-const optsBc1 = await page.locator('#consultar-turma option').allTextContents();
-ok('Turma só lista as turmas de BC · EM · 1ª Série', optsBc1.includes('1EMA') && optsBc1.includes('1MED') && !optsBc1.some(x => /2EMA|3EMA/.test(x)), optsBc1.join(','));
-await page.locator('#consultar-turma').selectOption({ label: '1EMA' });
-await page.waitForFunction(() => /aluno\(s\) nesta turma/.test(document.querySelector('#consultar-status').textContent));
-ok('Escolher a turma já mostra os alunos (sem botão)', await page.locator('#consultar-button').count() === 0 && /aluno\(s\) nesta turma/.test(await page.locator('#consultar-status').textContent()));
-{
-  const E = require(CDN), wb = new E.Workbook(), ws = wb.addWorksheet('ALUNOS');
-  ws.addRow(['NOME COMPLETO', 'RA', 'FILIAL', 'SÉRIE', 'CODTURMA', 'SEGMENTO']);
-  ws.addRow(['ALUNO TESTE PLANILHA', '77777', 'BC', '1ª Série', '1EMA', 'EM']);
-  const xlsx = Buffer.from(await wb.xlsx.writeBuffer());
-  await page.locator('#arquivo').setInputFiles({ name: 'ALUNOS.xlsx', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', buffer: xlsx });
-  await page.locator('#previa-button').click();
-  await page.waitForFunction(() => /Prévia pronta/.test(document.querySelector('#alunos-status').textContent), null, { timeout: 15000 }).catch(() => {});
-  ok('Página Alunos confere a planilha', /1 alunos · 1 novos/.test(await page.locator('#previa').textContent()), await page.locator('#alunos-status').textContent());
-  await page.locator('#importar-button').click();
-  await page.waitForFunction(() => /Importação concluída/.test(document.querySelector('#alunos-status').textContent), null, { timeout: 15000 }).catch(() => {});
-  ok('Página Alunos importa a planilha (cadastro completo e lista da Redação)', db.prepare("SELECT COUNT(*) AS n FROM redacao_alunos WHERE ra = '77777'").get().n === 1 && db.prepare("SELECT COUNT(*) AS n FROM alunos WHERE ra = '77777'").get().n === 1, await page.locator('#alunos-status').textContent());
-}
-await page.setViewportSize({ width: 390, height: 840 });
-ok('Página Alunos cabe no celular', await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
-await page.evaluate(() => sessionStorage.removeItem('atlas_adm_token'));
-await page.goto(base + '/alunos-admin.html');
-await page.locator('#auth-error').waitFor({ state: 'visible' });
-ok('Sem login, a página Alunos manda para o ADM das Olimpíadas', await page.locator('#auth-error a').getAttribute('href') === 'https://idealolimpico.com.br/adm/#alunos');
+ok('Login do ADM volta para as páginas da Redação (Alunos e Mapas de desempenho saíram do ATLAS)', fs.readFileSync(atlas + 'admin.html', 'utf8').includes("['redacao-admin.html','redacao-lotes-admin.html'].includes(v)") && !/alunos-admin|desempenho-admin/.test(fs.readFileSync(atlas + 'admin.html', 'utf8')));
+ok('As telas Alunos e Mapas de desempenho não existem mais no ATLAS', !fs.existsSync(atlas + 'alunos-admin.html') && !fs.existsSync(atlas + 'desempenho-admin.html'));
+r = await api('/api/adm/alunos/importar', 'POST', { ano: 2026, alunos: [] });
+ok('A rota do cadastro completo de alunos não existe mais no ATLAS', r.status === 404, r.status);
+r = await worker.fetch(new Request('https://atlas-api.example/api/adm/redacao/turmas', { headers: { Origin: 'https://idealolimpico.com.br', Authorization: 'Bearer adm-token' } }), env, { waitUntil() {} });
+ok('Turmas da Redação: a origem https://idealolimpico.com.br agora é recusada', r.status === 403, r.status);
 ok('Sem erro JavaScript nas telas', errors.length === 0, errors.join(' | '));
 await browser.close();
 await new Promise(resolve => server.close(resolve));

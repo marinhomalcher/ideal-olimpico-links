@@ -11,6 +11,7 @@ routes = [
   { pattern = "atlas.provasideal.com.br/desempenho-admin.html", zone_name = "provasideal.com.br" }
 ]
 # 22/12/2026: idealolimpico.com.br/api/* saiu daqui; quem atende é o servidor próprio do Olímpico (olimpico-api).
+# As duas páginas .html acima só redirecionam favoritos antigos para https://idealolimpico.com.br/adm/.
 
 
 [observability]
@@ -29,8 +30,6 @@ ATLAS_MANUTENCAO = "1"
 ATLAS_MANUTENCAO_ATE = "2027-01-05T00:00"
 # Links assinados (imagens e Word das provas): com o segredo ATLAS_LINK_SECRET no painel, os links antigos ainda valem até esta data.
 ATLAS_LINK_ANTIGO_ATE = "2027-01-20"
-# Códigos dos alunos saem por codigo@idealolimpico.com.br (Cloudflare Email Service), desde 13/12/2026.
-EMAIL_ALUNOS_CLOUDFLARE = "true"
 GOOGLE_CLIENT_ID = "432003570373-cscu1nvoldack2luihm9lnlsi9q2p115.apps.googleusercontent.com"
 ADMIN_EMAIL = "marinhomalcher@gmail.com"
 # Avisos por e-mail via Microsoft Graph.
@@ -41,6 +40,7 @@ MS_TENANT_ID = "84ccf0a0-7901-47f8-9c1a-4a4b95689d19"
 MS_CLIENT_ID = "ffae919b-7e6c-4109-969c-d969abd48beb"
 MS_REMETENTE = "olimpiadas@grupoideal.com.br"
 # Site do SharePoint "Resultados IDEAL OLÍMPICO" (mapas de desempenho e espelhos). O app tem Sites.Selected só neste site.
+# 22/12/2026: quem grava lá é o servidor do Olímpico; aqui só resta o teste de conexão do ADM (Administração > SharePoint dos resultados).
 SHAREPOINT_SITE = "grupoideal.sharepoint.com,606621f7-db7d-46ab-a0da-1c6200e3a14d,4602c978-fb0c-4bfc-9e55-0d502aee359c"
 
 [[d1_databases]]
@@ -56,7 +56,7 @@ binding = "IMAGENS"
 bucket_name = "atlas-imagens"
 
 # Cópia de segurança automática do banco, todo dia às 03h17 (horário de Brasília = 06h17 UTC).
-# 13/12/2026: envio dos códigos de login pela Cloudflare (codigo@provasideal.com.br e codigo@idealolimpico.com.br)
+# 13/12/2026: envio dos códigos de login pela Cloudflare (codigo@provasideal.com.br)
 [[send_email]]
 name = "EMAIL"
 

@@ -4,13 +4,9 @@ import { rotaRedacaoAdm, rotaRedacaoUsuario, limparAlunosVirada, RedacaoError } 
 import { rotaLotesUsuario, rotaLotesAdm, limparPdfCancelados } from './redacao-lotes.js';
 import { rotaCorrecao } from './redacao-correcao.js';
 import { encerrarAnoAutomatico } from './redacao-encerrar.js';
-import { rotaDesempenhoAdm } from './desempenho.js';
 import { listarPessoas, salvarPessoa, excluirPessoa } from './pessoas.js';
 import { tabelaDeCodigos, codificarNomes, origemDoSegredo } from './codigo-supervisor.js';
 import { rotaPessoasPlanilha } from './pessoas-planilha.js';
-import { rotaAlunosAdm } from './alunos.js';
-import { rotaOlimpiadasAdm, catalogoPublico, rotaCatalogoPortal } from './olimpiadas.js';
-import { rpcPortal, iniciarVerComoAluno } from './portal-aluno.js';
 import { rotaCalendarioAdm } from './calendario.js';
 import { rotaProvasAdm, provaDaSelecao, provasAbertasDaDisciplina, provaParaNovaSelecao, ligarSelecao, desligarSelecao, fecharProvaSeCompleta, aoDevolverSelecao, entregarProva } from './provas.js';
 import { indiceDe, procurar } from './semelhanca.js';
@@ -22,8 +18,9 @@ import { cotaDe, cicloDe, cicloAnterior, cicloPorMes, linhasDoCiclo, fecharMes, 
 // Professores e Supervisores: login por código no e-mail institucional.
 // Questões: enviadas pelo Professor e analisadas pelo Supervisor da disciplina (tabelas itens/item_versoes/revisoes).
 // Nenhum segredo neste arquivo: o token de sessão é aleatório e só o hash dele fica no banco.
-// 13/12/2026: o ATLAS ganha endereço próprio (atlas.provasideal.com.br); os dois endereços valem durante a transição.
-const ALLOWED_ORIGINS = Object.freeze(['https://idealolimpico.com.br', 'https://www.idealolimpico.com.br', 'https://atlas.provasideal.com.br']);
+// 13/12/2026: o ATLAS ganha endereço próprio (atlas.provasideal.com.br).
+// 22/12/2026: o Ideal Olímpico tem servidor próprio (olimpico-api); idealolimpico.com.br deixou de ser origem aceita aqui.
+const ALLOWED_ORIGINS = Object.freeze(['https://atlas.provasideal.com.br']);
 const DISCIPLINAS = Object.freeze(['Artes', 'Biologia', 'Educação Física', 'Filosofia', 'Física', 'Geografia', 'História',
   'Inglês', 'Literatura', 'Matemática', 'Português', 'Química', 'Sociologia']);   // Educação Física desde 12/12/2026 (ENEM: H9 a H11)
 // Regra da escola: somente @grupoideal.com.br (sem subdomínios, sem exceções).
@@ -227,12 +224,12 @@ async function verifyGoogleIdToken(token, env) {
 }
 
 // ---------- sessões ----------
-// 13/12/2026: cada sessão fica presa ao portal onde o login foi feito (ATLAS ou Olimpíadas), pela origem do navegador.
-// O token de um portal não vale no outro. Sessões antigas (sem portal) não valem mais: novo login.
+// 13/12/2026: cada sessão fica presa ao portal onde o login foi feito, pela origem do navegador.
+// 22/12/2026: só existe o portal 'atlas' (o Olímpico tem servidor próprio). A coluna "portal" continua;
+// sessão sem portal ou de outro portal não vale: novo login.
 function portalDaOrigem(request) {
   const o = request.headers.get('Origin') || '';
   if (o === 'https://atlas.provasideal.com.br') return 'atlas';
-  if (o === 'https://idealolimpico.com.br' || o === 'https://www.idealolimpico.com.br') return 'olimpiadas';
   return null;
 }
 async function criarSessao(env, request, tipo, email, usuarioId, horas, expiraMax = null, prefixo = '') {
@@ -247,9 +244,9 @@ async function criarSessao(env, request, tipo, email, usuarioId, horas, expiraMa
   return { token, expira_em: expira };
 }
 
-/* "Manter conectado por 30 dias" (13/12/2026), só para o ADM. Um cookie HttpOnly por portal (Secure, SameSite=Strict,
+/* "Manter conectado por 30 dias" (13/12/2026), só para o ADM. Um cookie HttpOnly (Secure, SameSite=Strict,
    sem Domain, Path=/api/adm/) guarda um lembrete; ele só serve para RETOMAR: gera uma sessão comum de 8 h no mesmo
-   portal. Só vale em pedido do próprio endereço do portal (api em atlas.provasideal.com.br/api/ ou idealolimpico.com.br/api/),
+   portal. Só vale em pedido do próprio endereço do ATLAS (api em atlas.provasideal.com.br/api/),
    com Origin igual ao endereço. Prazo contado do login, sem renovação; sair apaga o lembrete e o cookie. */
 const COOKIE_LEMBRAR = 'atlas_adm_lembrar';
 const LEMBRAR_DIAS = 30;
@@ -301,14 +298,6 @@ async function sessaoAtual(request, env, tipo) {
     .bind(await sha256Hex(token)).first();
   if (!row || row.tipo !== tipo || row.expira_em < agoraIso()) throw new HttpError(401, 'Sessão expirada. Faça login novamente.');
   if (!row.portal || row.portal !== portalDaOrigem(request)) throw new HttpError(401, 'Sessão de outro portal. Faça login novamente.');
-  const path = new URL(request.url).pathname;
-  const compartilhada = path === '/api/adm/sessao' || path === '/api/adm/sair' ||
-    (request.method === 'GET' && path === '/api/adm/redacao/turmas') ||
-    (request.method === 'GET' && /^\/api\/adm\/redacao\/lotes\/\d+\/pdf$/.test(path));
-  const portalNecessario = /^\/api\/adm\/(alunos|desempenho|olimpiadas)(\/|$)/.test(path) ? 'olimpiadas' : 'atlas';
-  if (!compartilhada && row.portal !== portalNecessario) {
-    throw new HttpError(403, 'Operação indisponível neste portal.');
-  }
   if (tipo === 'adm' && row.email.toLowerCase() !== String(env.ADMIN_EMAIL || '').toLowerCase()) {
     throw new HttpError(403, 'Acesso restrito ao administrador.');
   }
@@ -512,9 +501,8 @@ async function enviarEmailComAnexos(env, para, assunto, texto, anexos) {
 }
 // Envio único usado por códigos e avisos. Devolve true se algum caminho aceitou.
 // 13/12/2026: códigos de login saem pelo envio de e-mail da Cloudflare (sem o limite de ~30/min da caixa Microsoft).
-// Professores: codigo@provasideal.com.br; alunos: codigo@idealolimpico.com.br. Se falhar, segue pela Microsoft.
+// Professores: codigo@provasideal.com.br. Se falhar, segue pela Microsoft.
 const REMETENTE_CODIGO_ATLAS = { email: 'codigo@provasideal.com.br', name: 'ATLAS – Avaliações Ideal' };
-const REMETENTE_CODIGO_PORTAL = { email: 'codigo@idealolimpico.com.br', name: 'Portal IDEAL OLÍMPICO' };
 async function enviarPelaCloudflare(env, remetente, para, assunto, texto) {
   if (!env.EMAIL || typeof env.EMAIL.send !== 'function') return false;
   try { await env.EMAIL.send({ to: para, from: remetente, subject: assunto, text: texto }); return true; }
@@ -654,35 +642,6 @@ async function verificarCodigoAcesso(request, env) {
     ...sessao,
     usuario: { id: user.id, nome: user.nome, email: user.email, disciplina: user.disciplina, papel: user.papel }
   };
-}
-
-// Portal do aluno: o proxy chama somente o RPC autenticado do ATLAS. Não há ponte Apps Script.
-const PORTAL_SEGREDO_MINIMO = 32;
-const PORTAL_DOMINIO_ALUNO = '@aluno.grupoideal.com.br';
-const LINK_PORTAL = 'https://idealolimpico.com.br/inscricoes/';
-function destinoCodigoPortal(env, ra) {
-  const teste = typeof env.PORTAL_TESTE_ALUNO === 'string' ? env.PORTAL_TESTE_ALUNO.trim() : '';
-  const m = /^(\d{1,15})=([a-z0-9._-]{1,64}@grupoideal\.com\.br)$/i.exec(teste);
-  if (m && m[1] === ra) return m[2].toLowerCase();
-  return ra + PORTAL_DOMINIO_ALUNO;
-}
-function portalConfigurado(env) {
-  return typeof env.PORTAL_ATLAS_SECRET === 'string' && env.PORTAL_ATLAS_SECRET.length >= PORTAL_SEGREDO_MINIMO;
-}
-async function conferirSegredoPortal(request, env) {
-  const segredo = env.PORTAL_RPC_SECRET || env.PORTAL_ATLAS_SECRET;
-  const auth = request.headers.get('Authorization') || '';
-  const recebido = auth.startsWith('Bearer ') ? auth.slice(7) : '';
-  if (!secureEqual(await hmacHex(segredo, 'portal-auth:' + recebido), await hmacHex(segredo, 'portal-auth:' + segredo))) {
-    throw new HttpError(401, 'Não autorizado.');
-  }
-}
-async function enviarCodigoAlunoEmail(env, ra, codigo) {
-  const assunto = 'Seu código de acesso ao Portal IDEAL OLÍMPICO';
-  const texto = 'Seu código para entrar no Portal IDEAL OLÍMPICO é: ' + codigo +
-    '\n\nEle expira em 10 minutos. Não envie este código a ninguém.' +
-    '\nSe você não pediu este código, ignore esta mensagem.\n\n' + LINK_PORTAL;
-  return enviarEmail(env, destinoCodigoPortal(env, ra), assunto, texto, null, env.EMAIL_ALUNOS_CLOUDFLARE === 'true' ? REMETENTE_CODIGO_PORTAL : null);
 }
 
 // ---------- questões (itens) ----------
@@ -2997,9 +2956,10 @@ async function rotasSelecoesAdm(request, env, path, url, sessao) {
 // Automática todo dia de madrugada (cron no wrangler.toml) e manual pela Administração.
 // Guarda as tabelas de conteúdo e cadastro; não guarda sessões nem códigos de login.
 // As imagens já ficam no R2 e não são copiadas de novo.
-// 17/12/2026: entraram conferencias, item_medidas, adm_avisos, lote_pendencias e portal_pedidos, que estavam fora.
+// 17/12/2026: entraram conferencias, item_medidas, adm_avisos e lote_pendencias, que estavam fora.
+// 22/12/2026: saíram as tabelas do Ideal Olímpico (alunos, desempenho, olimpíadas e portal), que agora têm banco e cópia próprios.
 const TABELAS_BACKUP = ['meta', 'usuarios', 'retiradas', 'grupos', 'grupo_versoes', 'itens', 'item_versoes', 'revisoes', 'consertos', 'reservas', 'selecoes', 'selecao_itens', 'eventos',
-  'redacao_turmas', 'redacao_alunos', 'redacao_equipe', 'redacao_professor_turmas', 'redacao_digitalizador_unidades', 'redacao_importacoes', 'redacao_lotes', 'redacao_paginas', 'redacao_correcoes', 'coordenadores', 'redacao_envios', 'desempenho_documentos', 'desempenho_gabaritos', 'alunos', 'provas', 'prova_disciplinas', 'professor_series', 'dias_nao_uteis', 'avaliacao_professores', 'avaliacao_visualizacoes', 'avaliacao_pedidos', 'avaliacao_mensagens', 'avaliacao_votos', 'repetidas_ignoradas', 'olimp_grupos', 'olimp_olimpiadas', 'olimp_competicoes', 'olimp_elegiveis', 'portal_solicitacoes', 'portal_config', 'conteudo_marcacoes', 'conferencias', 'item_medidas', 'adm_avisos', 'lote_pendencias', 'portal_pedidos'];
+  'redacao_turmas', 'redacao_alunos', 'redacao_equipe', 'redacao_professor_turmas', 'redacao_digitalizador_unidades', 'redacao_importacoes', 'redacao_lotes', 'redacao_paginas', 'redacao_correcoes', 'coordenadores', 'redacao_envios', 'provas', 'prova_disciplinas', 'professor_series', 'dias_nao_uteis', 'avaliacao_professores', 'avaliacao_visualizacoes', 'avaliacao_pedidos', 'avaliacao_mensagens', 'avaliacao_votos', 'repetidas_ignoradas', 'conteudo_marcacoes', 'conferencias', 'item_medidas', 'adm_avisos', 'lote_pendencias'];
 const MANTER_BACKUPS = 60;
 
 // Em partes (17/12/2026): antes o banco inteiro era montado na memória, como objetos e depois como um texto só. Em
@@ -3074,6 +3034,7 @@ async function listarBackups(env) {
 // ---------- SharePoint "Resultados IDEAL OLÍMPICO" (mapas de desempenho e espelhos) ----------
 // O app "ATLAS – envio de e-mails" tem Sites.Selected com escrita só neste site (liberado pela TI em 18/11/2026).
 // SHAREPOINT_SITE em [vars]: id do site (não é segredo). O teste grava, lê por link temporário e apaga um arquivo.
+// 22/12/2026: quem grava e lê os mapas e espelhos é o servidor do Ideal Olímpico; aqui ficou só este teste de conexão.
 function papeisDoToken(token) {
   try {
     const meio = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
@@ -4054,22 +4015,12 @@ async function rotasAdm(request, env, path) {
   }
 
   const sessao = await sessaoAtual(request, env, 'adm');
-  if (path === '/api/adm/olimpiadas/ver-como' && request.method === 'POST') {
-    const body = await readJson(request, 1024);
-    const aluno = await iniciarVerComoAluno(env, body.ra, sessao, { hmacHex });
-    await registrar(env, 'portal_ver_como_iniciado', { adm: sessao.email, ra: aluno.ra });
-    return { ok: true, ...aluno };
-  }
   const verComo = await rotaVerComoAdm(request, env, path, { sessao, readJson, criarSessao, erro: (st, m) => new HttpError(st, m) });
   if (verComo) return verComo;
   const redacaoLotes = await rotaLotesAdm(request, env, path, { hojeSP, registrar, sessao, readJson });
   if (redacaoLotes) return redacaoLotes;
   const redacaoAdm = await rotaRedacaoAdm(request, env, path, { readJson, hojeSP, registrar, emailEmUso, sessao });
   if (redacaoAdm) return redacaoAdm;
-  const alunosAdm = await rotaAlunosAdm(request, env, path, { readJson, hojeSP, registrar, sessao });
-  if (alunosAdm) return alunosAdm;
-  const olimpiadasAdm = await rotaOlimpiadasAdm(request, env, path, { readJson, registrar, sessao });
-  if (olimpiadasAdm) return olimpiadasAdm;
   if (path === '/api/adm/imagens' && request.method === 'POST') return await receberImagem(request, env, sessao.email);
   if (path === '/api/adm/imagens/migrar' && request.method === 'POST') return await migrarImagensAntigas(env, sessao);
   if (path === '/api/adm/imagens/situacao' && request.method === 'GET') {
@@ -4095,8 +4046,6 @@ async function rotasAdm(request, env, path) {
   if (pendenciasAdm) return pendenciasAdm;
   const retiradas = await rotasRetiradas(request, env, path, sessao);
   if (retiradas) return retiradas;
-  const desempenhoAdm = await rotaDesempenhoAdm(request, env, path, { hojeSP, readJson, registrar, sessao });
-  if (desempenhoAdm) return desempenhoAdm;
   const sharepointAdm = await rotaSharePointAdm(request, env, path);
   if (sharepointAdm) return sharepointAdm;
   const conferenciaAdm = await rotasConferenciaAdm(request, env, path, sessao);
@@ -4271,28 +4220,8 @@ export default {
         let adm = false;
         if (request.headers.get('Authorization')) { try { await sessaoAtual(request, env, 'adm'); adm = true; } catch { /* sem sessão de ADM: só o básico */ } }
         if (adm) Object.assign(saude, { modo: 'teste', avisos_ativos: env.ATLAS_AVISOS_ATIVOS === '1', codigo_supervisor: origemDoSegredo(env), envio: microsoftConfigurado(env) ? 'microsoft' : 'indisponível',
-          portal_aluno: portalConfigurado(env), segredo_links: env.ATLAS_LINK_SECRET ? 'proprio' : 'reserva' });
+          segredo_links: env.ATLAS_LINK_SECRET ? 'proprio' : 'reserva' });
         return reply(saude, 200, origin);
-      }
-      if (url.pathname === '/api/portal/catalogo' && request.method === 'GET') {
-        // Catálogo das Olimpíadas (etapa 1, 13/12/2026): público e só leitura, para o portal das Olimpíadas.
-        if (origin && portalDaOrigem(request) !== 'olimpiadas') throw new HttpError(403, 'Origem não permitida.');
-        return reply(await catalogoPublico(env), 200, origin);
-      }
-      if ((url.pathname === '/api/portal/catalogo/validar' || url.pathname === '/api/portal/catalogo/literatura') && request.method === 'POST') {
-        // Série, elegíveis e idade do aluno: só servidor a servidor, com o segredo do portal (o RA nunca vem do navegador).
-        if (origin) throw new HttpError(403, 'Origem não permitida.');
-        if (!portalConfigurado(env)) throw new HttpError(503, 'Indisponível.');
-        await conferirSegredoPortal(request, env);
-        return reply(await rotaCatalogoPortal(env, url.pathname, await readJson(request, 1024)), 200, null);
-      }
-      if (url.pathname === '/api/portal/rpc' && request.method === 'POST') {
-        // Operações do portal do aluno no ATLAS (etapa 2, 13/12/2026): só o proxy do portal, com o segredo.
-        if (origin) throw new HttpError(403, 'Origem não permitida.');
-        if (!portalConfigurado(env)) throw new HttpError(503, 'Indisponível.');
-        await conferirSegredoPortal(request, env);
-        return reply(await rpcPortal(env, await readJson(request, 7 * 1024 * 1024 + 64 * 1024), { hmacHex, secureEqual, gerarCodigoAcesso, consultarLimiteLogin, enviarCodigo: enviarCodigoAlunoEmail, registrar, hojeSP, waitUntil: p => ctx.waitUntil(p),
-          avisar: (e, ra, email, assunto, texto) => enviarEmail(e, email, 'IDEAL OLÍMPICO — ' + assunto, texto + '\n\n' + LINK_PORTAL, null, e.EMAIL_ALUNOS_CLOUDFLARE === 'true' ? REMETENTE_CODIGO_PORTAL : null) }), 200, null);
       }
       if (url.pathname === '/api/login/codigo' && request.method === 'POST') {
         if (!ALLOWED_ORIGINS.includes(origin)) throw new HttpError(403, 'Origem não permitida.');

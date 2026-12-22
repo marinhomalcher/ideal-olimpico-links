@@ -192,7 +192,7 @@ export async function rotaRedacaoAdm(request, env, path, { readJson, hojeSP, reg
 }
 
 /* Lista da Redação (EF2 e EM) a partir das linhas {ra, nome, unidade, segmento, serie, codigo}: a prévia só confere;
-   a importação cria as turmas novas e grava os alunos. Usada pela rota antiga e pelo cadastro completo (alunos.js). */
+   a importação cria as turmas novas e grava os alunos. Usada pela rota do ADM e pela ligação com o Ideal Olímpico (ponte-olimpico.js). */
 export async function importarAlunosRedacao(env, todas, ano, { gravar, sessao, registrar }) {
   const semEf1 = todas.filter(r => String(r?.segmento ?? '').trim().toUpperCase() !== 'EF1');
   const p = await prepararImportacao(env, semEf1, ano);

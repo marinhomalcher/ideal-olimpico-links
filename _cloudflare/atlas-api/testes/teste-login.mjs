@@ -80,20 +80,69 @@ async function call(path, { method = 'GET', body, token, origin = ORIGIN, ctype 
 db.exec("UPDATE usuarios SET papel='supervisor' WHERE nome='Márcio Alex'");
 const lastCode=()=>mails.at(-1)?.codigo;
 let r = await call('/api/saude');
-ok('Schema 38 no schema.sql completo', r.data.schema === "38", r.data.schema);
+ok('Schema 39 no schema.sql completo', r.data.schema === "39", r.data.schema);
+// Migração 0039 (22/12/2026): tira as tabelas do Ideal Olímpico. Aplicada sobre o banco v38 com dados e chaves estrangeiras ligadas.
+{ const SQL = fs.readFileSync(REPO + '_cloudflare/atlas-api/schema.sql', 'utf8'), m = new DatabaseSync(':memory:');
+  m.exec(SQL.split('-- ---------- v39 ----------')[0]);
+  m.exec('PRAGMA foreign_keys = ON');   // como no D1
+  const DO_OLIMPICO = ['alunos', 'desempenho_documentos', 'desempenho_gabaritos', 'olimp_grupos', 'olimp_olimpiadas', 'olimp_competicoes', 'olimp_elegiveis', 'portal_codigos', 'portal_sessoes_aluno', 'portal_lembretes', 'portal_solicitacoes', 'portal_config', 'portal_pedidos'];
+  const tabelas = () => m.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'").all().map(x => x.name);
+  const antes = tabelas();
+  ok('Migração 0039: o banco v38 tinha as 13 tabelas do Olímpico', m.prepare("SELECT valor FROM meta WHERE chave='schema_versao'").get().valor === '38' && DO_OLIMPICO.every(t => antes.includes(t)));
+  m.exec("INSERT INTO olimp_olimpiadas (id, grupo_id, sigla, nome) VALUES ('OBF-T', 'OBF', 'OBF', 'Olimpíada de teste')");
+  m.exec("INSERT INTO olimp_competicoes (id, olimpiada_id, nome, ano) VALUES ('OBF-2027-F1', 'OBF-T', 'Fase 1', 2027)");
+  m.exec("INSERT INTO olimp_elegiveis (competicao_id, ra) VALUES ('OBF-2027-F1', '90001')");
+  m.exec("INSERT INTO alunos (ra, nome, unidade, serie, turma, segmento, nascimento, cpf, ano) VALUES ('90001', 'Aluno Fictício', 'BC', '7º ANO', '7EFA', 'EF2', '10/05/2014', '', 2027)");
+  m.exec("INSERT INTO desempenho_documentos (ano, bimestre, prova, ra, paginas, enviado_em, enviado_por) VALUES (2026, 1, 'PART', '90001', 2, '2026-05-01T12:00:00Z', 'adm')");
+  m.exec("INSERT INTO portal_config (chave, valor) VALUES ('whatsapp', '91000000000')");
+  m.exec("INSERT INTO redacao_turmas (ano, unidade, segmento, serie, codigo) VALUES (2026, 'BC', 'EM', '1ª Série', 'TESTE39')");
+  m.exec("INSERT INTO eventos (acao, detalhe) VALUES ('portal_ver_como_iniciado', '{}')");
+  for (const [h, portal] of [['s-atlas', 'atlas'], ['s-olimp', 'olimpiadas']]) {
+    m.prepare("INSERT INTO sessoes (token_hash, tipo, email, usuario_id, expira_em, portal) VALUES (?, 'adm', 'adm@example.com', NULL, '2099-01-01T00:00:00Z', ?)").run(h, portal);
+    m.prepare("INSERT INTO adm_lembretes (token_hash, portal, email, expira_em) VALUES (?, ?, 'adm@example.com', '2099-01-01T00:00:00Z')").run('l' + h, portal);
+  }
+  const turmasAntes = m.prepare('SELECT COUNT(*) n FROM redacao_turmas').get().n;
+  let erroMig = '';
+  try { m.exec(fs.readFileSync(REPO + '_cloudflare/atlas-api/migrations/0039_tira_olimpico.sql', 'utf8')); } catch (e) { erroMig = e.message; }
+  const depois = tabelas();
+  ok('Migração 0039: roda sem erro sobre o banco v38 com dados e sobe o schema para 39', !erroMig && m.prepare("SELECT valor FROM meta WHERE chave='schema_versao'").get().valor === '39', erroMig);
+  ok('Migração 0039: saem só as 13 tabelas do Olímpico (e os índices delas)', DO_OLIMPICO.every(t => !depois.includes(t)) && antes.filter(t => !DO_OLIMPICO.includes(t)).join() === depois.join() &&
+    m.prepare("SELECT COUNT(*) n FROM sqlite_master WHERE tbl_name IN (" + DO_OLIMPICO.map(() => '?').join(',') + ")").get(...DO_OLIMPICO).n === 0, antes.filter(t => !depois.includes(t)).join());
+  ok('Migração 0039: Redação, registros e a sessão do ATLAS ficam; sessão e lembrete das Olimpíadas saem', turmasAntes >= 1 && m.prepare('SELECT COUNT(*) n FROM redacao_turmas').get().n === turmasAntes && m.prepare('SELECT COUNT(*) n FROM eventos').get().n === 1 &&
+    m.prepare('SELECT portal FROM sessoes').all().map(x => x.portal).join() === 'atlas' && m.prepare('SELECT portal FROM adm_lembretes').all().map(x => x.portal).join() === 'atlas');
+  const estrutura = b => JSON.stringify(b.prepare("SELECT type, name, tbl_name, sql FROM sqlite_master WHERE name NOT LIKE 'sqlite_%' ORDER BY type, name").all());
+  ok('Migração 0039: a estrutura final é a mesma do schema.sql completo', estrutura(m) === estrutura(db));
+  let de_novo = ''; try { m.exec(fs.readFileSync(REPO + '_cloudflare/atlas-api/migrations/0039_tira_olimpico.sql', 'utf8')); } catch (e) { de_novo = e.message; }
+  ok('Migração 0039: pode rodar de novo sem erro (DROP TABLE IF EXISTS)', !de_novo, de_novo);
+  m.close();
+}
 // admin: só @grupoideal.com.br
 r = await call('/api/adm/login', { method: 'POST', body: { credential: await jwt({}) } }); const token=r.data.token;
-// 13/12/2026: sessão presa ao portal — o token de um portal não vale no outro; sessão sem portal não vale
-{ const origin = 'https://idealolimpico.com.br';
-  const login = await call('/api/adm/login', { origin, method: 'POST', body: { credential: await jwt({}) } });
-  const olimp = { origin, token: login.data.token };
-  ok('Sessão olímpica válida', (await call('/api/adm/sessao', olimp)).status === 200);
-  ok('Token olímpico no domínio ATLAS', (await call('/api/adm/sessao', {token: olimp.token})).status === 401);
-  ok('Token ATLAS no domínio olímpico', (await call('/api/adm/sessao', {origin, token})).status === 401);
-  ok('Leitura de professores exclusiva do ATLAS', (await call('/api/adm/professores', olimp)).status === 403);
-  ok('Cadastro de professor exclusivo do ATLAS', (await call('/api/adm/professores', {...olimp, method:'POST', body:{}})).status === 403);
-  ok('Base de alunos exclusiva das Olimpíadas', (await call('/api/adm/alunos', {token})).status === 403);
-  let x;
+// 22/12/2026: o Ideal Olímpico tem servidor próprio. A origem idealolimpico.com.br deixou de ser aceita aqui,
+// as rotas dele não existem mais e sessão de outro portal (ou sem portal) não vale.
+{ let x;
+  for (const origin of ['https://idealolimpico.com.br', 'https://www.idealolimpico.com.br']) {
+    x = await call('/api/adm/login', { origin, method: 'POST', body: { credential: await jwt({}) } });
+    ok('Olímpico: login do ADM por ' + origin + ' é recusado', x.status === 403 && !x.data?.token, x.status);
+    x = await call('/api/adm/sessao', { origin, token });
+    ok('Olímpico: token do ATLAS não vale por ' + origin, x.status === 403, x.status);
+    ok('Olímpico: sem liberação de CORS para ' + origin, !x.headers.get('Access-Control-Allow-Origin'));
+    ok('Olímpico: código de login por ' + origin + ' é recusado', (await call('/api/login/codigo', { origin, method: 'POST', body: { email: 'ana@grupoideal.com.br' } })).status === 403);
+  }
+  db.prepare("INSERT INTO sessoes (token_hash, tipo, email, usuario_id, expira_em, portal) VALUES (?, 'adm', ?, NULL, '2099-01-01T00:00:00Z', 'olimpiadas')").run(createHash('sha256').update('sessao-olimpica-antiga').digest('hex'), env.ADMIN_EMAIL.toLowerCase());
+  ok('Olímpico: sessão antiga do portal das Olimpíadas não vale no ATLAS', (await call('/api/adm/sessao', { token: 'sessao-olimpica-antiga' })).status === 401);
+  ok('Olímpico: sessão antiga também não vale pela origem dele', (await call('/api/adm/sessao', { token: 'sessao-olimpica-antiga', origin: 'https://idealolimpico.com.br' })).status === 403);
+  db.prepare("DELETE FROM sessoes WHERE portal = 'olimpiadas'").run();
+  for (const rota of ['/api/adm/alunos', '/api/adm/desempenho', '/api/adm/desempenho/alunos', '/api/adm/olimpiadas', '/api/adm/olimpiadas/catalogo']) {
+    x = await call(rota, { token });
+    ok('Olímpico: ' + rota + ' não existe mais no ATLAS', x.status === 404, x.status);
+  }
+  x = await call('/api/adm/olimpiadas/ver-como', { token, method: 'POST', body: { ra: '12345' } });
+  ok('Olímpico: ver como aluno não existe mais no ATLAS', x.status === 404, x.status);
+  for (const [rota, method] of [['/api/portal/catalogo', 'GET'], ['/api/portal/rpc', 'POST'], ['/api/portal/catalogo/validar', 'POST'], ['/api/portal/catalogo/literatura', 'POST']]) {
+    const res = await worker.fetch(new Request('https://atlas-api.test' + rota, { method, headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + 'x'.repeat(40) }, ...(method === 'POST' ? { body: '{}' } : {}) }), env);
+    ok('Olímpico: ' + method + ' ' + rota + ' (servidor a servidor) não existe mais', res.status === 404 || res.status === 403, res.status);
+  }
   x = await call('/api/adm/login', { method: 'POST', origin: 'https://exemplo.com', body: { credential: await jwt({}) } });
   ok('Portal: login de origem desconhecida é recusado', x.status === 403, x.status);
   db.prepare("UPDATE sessoes SET portal = NULL WHERE tipo='adm'").run();
@@ -116,7 +165,7 @@ for (const f of fs.readdirSync(REPO + 'atlas').filter(f => /^admin.*\.html$/.tes
   const valor = ck.split(';')[0];
   x = await proprio('/api/adm/retomar', { cookie: valor });
   ok('30 dias: com o cookie, retomar dá uma sessão nova de 8 h do ATLAS', x.status === 200 && !!x.data.token && (await call('/api/adm/sessao', { token: x.data.token, origin: A })).status === 200, x.status);
-  ok('30 dias: a sessão retomada não vale nas Olimpíadas', (await call('/api/adm/sessao', { token: x.data.token, origin: 'https://idealolimpico.com.br' })).status === 401);
+  ok('30 dias: a sessão retomada não vale pela origem do Olímpico', (await call('/api/adm/sessao', { token: x.data.token, origin: 'https://idealolimpico.com.br' })).status === 403);
   ok('30 dias: retomar de outra origem é recusado', (await proprio('/api/adm/retomar', { cookie: valor, origin: 'https://idealolimpico.com.br' })).status === 403);
   ok('30 dias: retomar sem cookie pede login', (await proprio('/api/adm/retomar')).status === 401);
   x = await call('/api/adm/login', { method: 'POST', origin: A, body: { credential: await jwt({}), lembrar: true } });
@@ -148,12 +197,13 @@ for (const f of fs.readdirSync(REPO + 'atlas').filter(f => /^admin.*\.html$/.tes
   x = await proprio('/api/adm/retomar', { cookie: c1 });
   ok('Retomar no último minuto dá só esse minuto', x.status === 200 && x.data.expira_em === fim, x.data?.expira_em + ' vs ' + fim);
   ok('Sair de outra origem sem sessão não revoga nada', (await proprio('/api/adm/sair', { cookie: c1, origin: 'https://idealolimpico.com.br' })).status !== 200 && db.prepare('SELECT COUNT(*) n FROM adm_lembretes').get().n === 1);
-  // revisão do ChatGPT: sair pelo ATLAS não derruba a sessão das Olimpíadas, mesmo com o Bearer dela enviado por engano
-  { const tO = (await call('/api/adm/login', { method: 'POST', origin: 'https://idealolimpico.com.br', body: { credential: await jwt({}) } })).data.token;
+  // sair pelo próprio endereço encerra o lembrete e a sessão do ADM enviada no Bearer; a outra sessão do ADM continua
+  { const tA = (await call('/api/adm/login', { method: 'POST', body: { credential: await jwt({}) } })).data.token;
+    const tB = (await call('/api/adm/login', { method: 'POST', body: { credential: await jwt({}) } })).data.token;
     const c2 = await novoLembrete();
-    const res = await worker.fetch(new Request(A + '/api/adm/sair', { method: 'POST', headers: { Origin: A, Cookie: c2, Authorization: 'Bearer ' + tO, 'Content-Type': 'application/json' }, body: '{}' }), env);
+    const res = await worker.fetch(new Request(A + '/api/adm/sair', { method: 'POST', headers: { Origin: A, Cookie: c2, Authorization: 'Bearer ' + tA, 'Content-Type': 'application/json' }, body: '{}' }), env);
     ok('Sair pelo ATLAS revoga o lembrete do ATLAS', res.status === 200 && (await proprio('/api/adm/retomar', { cookie: c2 })).status === 401);
-    ok('Sair pelo ATLAS preserva a sessão das Olimpíadas (Bearer dela enviado por engano)', (await call('/api/adm/sessao', { token: tO, origin: 'https://idealolimpico.com.br' })).status === 200); }
+    ok('Sair pelo ATLAS encerra a sessão enviada e preserva a outra', (await call('/api/adm/sessao', { token: tA })).status === 401 && (await call('/api/adm/sessao', { token: tB })).status === 200); }
   db.exec('DELETE FROM adm_lembretes');
 }
 

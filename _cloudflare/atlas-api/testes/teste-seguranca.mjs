@@ -141,30 +141,17 @@ db.prepare("UPDATE itens SET situacao = 'descartado' WHERE codigo = ?").run(codI
 r = await call('/api/itens/' + codQuase, { token: tSupQ });
 ok('Supervisor de Química: continua vendo lado a lado a repetida da disciplina dele', r.status === 200 && r.data.item?.repetidas?.[0]?.dados?.gabarito === 'D', JSON.stringify(r.data.item && r.data.item.repetidas).slice(0, 150));
 
-// ===== 2) login dos alunos: matrícula inventada não gasta o teto geral =====
+// ===== 2) portal do aluno: saiu do ATLAS em 22/12/2026 (servidor próprio do Ideal Olímpico) =====
+// Mesmo com o segredo antigo ainda guardado no painel, o ATLAS não atende mais o proxy do portal nem a origem dele.
 const SEGREDO = 'segredo-do-portal-para-os-testes-0123456789', emails = [];
-Object.assign(env, { PORTAL_ATLAS_SECRET: SEGREDO, EMAIL_ALUNOS_CLOUDFLARE: 'true', EMAIL: { send: async m => { emails.push(m); } }, ATLAS_HOJE_TESTE: '2027-02-10', ATLAS_AGORA_TESTE: '2027-02-10T15:00:00Z' });
-for (let k = 0; k < 40; k++) db.prepare("INSERT INTO alunos (ra, nome, unidade, serie, turma, segmento, nascimento, cpf, ano) VALUES (?, ?, 'BC','7º ANO','7EFA','EF2','10/05/2014','',2027)").run(String(90000 + k), 'Aluno Fictício ' + k);
-async function rpc(method, ...args) {
-  const fundo = [];
-  const res = await worker.fetch(new Request('https://atlas-api.test/api/portal/rpc', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + SEGREDO }, body: JSON.stringify({ method, args }) }), env, { waitUntil(p) { fundo.push(p); } });
-  const corpo = await res.json(); await Promise.all(fundo); return corpo;
+Object.assign(env, { PORTAL_ATLAS_SECRET: SEGREDO, PORTAL_RPC_SECRET: SEGREDO, EMAIL: { send: async m => { emails.push(m); } }, ATLAS_HOJE_TESTE: '2027-02-10', ATLAS_AGORA_TESTE: '2027-02-10T15:00:00Z' });
+{ const pedir = async (rota, method, extra = {}) => (await worker.fetch(new Request('https://atlas-api.test' + rota, { method, headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + SEGREDO, ...extra }, ...(method === 'POST' ? { body: JSON.stringify({ method: 'solicitarCodigoAluno', args: ['90000'] }) } : {}) }), env, { waitUntil() {} })).status;
+  const st = [await pedir('/api/portal/rpc', 'POST'), await pedir('/api/portal/catalogo/validar', 'POST'), await pedir('/api/portal/catalogo/literatura', 'POST'), await pedir('/api/portal/catalogo', 'GET')];
+  ok('Portal do aluno: o ATLAS não atende mais o proxy do portal, nem com o segredo antigo', st.every(s => s === 404) && emails.length === 0, st.join(' '));
+  const o = await pedir('/api/login/codigo', 'POST', { Origin: 'https://idealolimpico.com.br' });
+  ok('Portal do aluno: a origem https://idealolimpico.com.br é recusada', o === 403, o);
+  ok('Portal do aluno: as tabelas dele não existem mais no banco do ATLAS', db.prepare("SELECT COUNT(*) n FROM sqlite_master WHERE name LIKE 'portal\\_%' ESCAPE '\\' OR name LIKE 'olimp\\_%' ESCAPE '\\' OR name LIKE 'desempenho\\_%' ESCAPE '\\' OR name = 'alunos'").get().n === 0);
 }
-db.exec('DELETE FROM login_rate_limits');
-let recusados = 0;
-for (let k = 0; k < 40; k++) { const x = await rpc('solicitarCodigoAluno', String(10000 + k)); if (!x.ok) recusados++; }
-ok('Ataque: 40 pedidos com matrículas inventadas em um minuto não enviam nada', emails.length === 0 && recusados === 0, emails.length + ' e-mails, ' + recusados + ' recusados');
-let x = await rpc('solicitarCodigoAluno', '90000');
-ok('Depois do ataque, o aluno de verdade pede o código e recebe', x.ok === true && emails.length === 1 && /\d{6}/.test(emails[0].text || ''), JSON.stringify(x).slice(0, 120) + ' ' + emails.length);
-const inventada = await rpc('solicitarCodigoAluno', '10999');
-const semRa = v => JSON.stringify(v).replace(/\d{5}/g, '#');
-ok('A resposta é igual para matrícula que existe e que não existe', x.ok === true && inventada.ok === true && semRa(x) === semRa(inventada), semRa(x).slice(0, 120));
-// O teto de verdade continua valendo: a caixa envia no máximo 30 e-mails por minuto.
-let enviados = emails.length, barrados = 0;
-for (let k = 1; k < 40; k++) { const y = await rpc('solicitarCodigoAluno', String(90000 + k)); if (!y.ok && /Muitos alunos/.test(y.error || '')) barrados++; }
-ok('Teto geral continua: no máximo 25 códigos por minuto para alunos de verdade', emails.length === 25 && barrados === 15, emails.length + ' enviados, ' + barrados + ' barrados');
-const fora = await rpc('solicitarCodigoAluno', '10777');
-ok('Com o teto cheio, matrícula inventada recebe a mesma recusa (não dá para descobrir quem existe)', fora.ok === false && /Muitos alunos/.test(fora.error || ''), JSON.stringify(fora));
 
 // ===== 3) cópia de segurança em partes, aviso quando falha e encerramento independente =====
 const MIN = 5 * 1024 * 1024; const envios = [];
@@ -189,8 +176,9 @@ let copia = null; try { copia = JSON.parse(new TextDecoder().decode(arq.bytes));
 ok('Cópia manual sai em partes iguais (mais de uma)', r.status === 200 && envios[0].completo && envios[0].partes.length >= 3 && r.data.backup.bytes === arq.bytes.length, r.status + ' partes ' + (envios[0] && envios[0].partes.length));
 ok('O arquivo final é um JSON inteiro, no formato de antes', copia && copia.atlas_backup === 1 && copia.origem.startsWith('manual:') && Array.isArray(copia.tabelas.itens) && copia.tabelas.itens.length === r.data.backup.itens);
 ok('Nenhuma linha se perde nem se repete', copia && copia.tabelas.eventos.filter(e => e.acao === 'teste_volume').length === 2000 && copia.tabelas.eventos.at(-1).detalhe.startsWith('ç') && copia.tabelas.usuarios.length === db.prepare('SELECT COUNT(*) n FROM usuarios').get().n);
-ok('Tabelas que ficavam de fora agora entram', copia && ['conferencias', 'item_medidas', 'adm_avisos', 'lote_pendencias', 'portal_pedidos'].every(t => Array.isArray(copia.tabelas[t])));
-ok('Sessões e códigos de login continuam fora da cópia', copia && !['sessoes', 'login_codigos', 'portal_codigos', 'portal_sessoes_aluno', 'login_rate_limits'].some(t => t in copia.tabelas));
+ok('Tabelas que ficavam de fora agora entram', copia && ['conferencias', 'item_medidas', 'adm_avisos', 'lote_pendencias'].every(t => Array.isArray(copia.tabelas[t])));
+ok('Sessões e códigos de login continuam fora da cópia', copia && !['sessoes', 'login_codigos', 'adm_lembretes', 'login_rate_limits'].some(t => t in copia.tabelas));
+ok('Tabelas do Ideal Olímpico não entram mais na cópia', copia && !Object.keys(copia.tabelas).some(t => /^(portal_|olimp_|desempenho_)|^alunos$/.test(t)), copia && Object.keys(copia.tabelas).join(','));
 
 // falha na cópia diária: aviso ao ADM e as outras rotinas rodam
 const boa = env.IMAGENS.createMultipartUpload;
@@ -256,7 +244,7 @@ ok('Saúde, sem login: só o básico', r.status === 200 && r.data.ok === true &&
 r = await call('/api/saude', { token: tEdi });
 ok('Saúde, professor logado: só o básico', Object.keys(r.data).sort().join() === 'banco,ok,schema', Object.keys(r.data).join());
 r = await call('/api/saude', { token: tAdm });
-ok('Saúde, ADM logado: detalhes da configuração', r.data.envio === 'microsoft' && r.data.portal_aluno === true && r.data.segredo_links === 'proprio' && 'codigo_supervisor' in r.data, JSON.stringify(r.data));
+ok('Saúde, ADM logado: detalhes da configuração', r.data.envio === 'microsoft' && !('portal_aluno' in r.data) && r.data.segredo_links === 'proprio' && 'codigo_supervisor' in r.data, JSON.stringify(r.data));
 
 // ---- Lote D (17/12/2026): o servidor só guarda o HTML que o editor produz (lista permitida) ----
 const literaria = (comando, extra = {}) => ({ etapa: 'em', origem: 'autoral', dificuldade: '', assunto: 'Barroco', bloom: 'Lembrar', 'texto-base': '',

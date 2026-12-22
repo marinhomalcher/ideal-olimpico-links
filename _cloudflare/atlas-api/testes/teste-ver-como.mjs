@@ -126,7 +126,7 @@ ok('A sessão diz que é "ver como" e traz a pessoa', r.status === 200 && r.data
 ok('Sem o "ver_" o token não existe', (await call('/api/login/sessao', { token: vp.token.slice(4) })).status === 401);
 ok('Pôr "ver_" num token comum não vale', (await call('/api/login/sessao', { token: 'ver_paulo' })).status === 401);
 ok('O token não vale nas rotas do ADM nem do portal', (await call('/api/adm/pessoas', { token: vp.token })).status === 403 && (await call('/api/portal/catalogo', { token: vp.token })).status === 403);
-ok('O token não vale em outro portal', (await call('/api/itens/conferir', { token: vp.token, origin: 'https://idealolimpico.com.br' })).status === 401);
+ok('O token não vale pela origem do Olímpico (https://idealolimpico.com.br é recusada)', (await call('/api/itens/conferir', { token: vp.token, origin: 'https://idealolimpico.com.br' })).status === 403);
 
 // ---------- ler: igual ao que a pessoa vê ----------
 const igual = async (path, tv, t) => { const a = await call(path, { token: tv }), b = await call(path, { token: t }); delete a.data.expira_em; delete b.data.expira_em; /* a validade é diferente de propósito */ return a.status === 200 && JSON.stringify(a.data) === JSON.stringify(b.data); };

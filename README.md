@@ -6,4 +6,4 @@
 Tudo que entra no `main` é publicado na hora.
 
 O site e o Portal do Ideal Olímpico saíram daqui em dezembro de 2026 e têm repositório próprio (`ideal-olimpico`).
-Os dois sites ainda usam o mesmo servidor, `_cloudflare/atlas-api`.
+Desde 22/12/2026 o Ideal Olímpico também tem servidor e banco próprios (`olimpico-api`, no repositório dele). O `_cloudflare/atlas-api` atende só o ATLAS; a única ligação que ficou é a entrada interna `PonteOlimpico` (lista de alunos da Redação e redações corrigidas).

@@ -52,7 +52,7 @@ async function api(path, method = 'GET', body, token = 'adm-token') {
 async function madrugada() { const ctx = { p: [], waitUntil(x) { this.p.push(x); } }; await worker.scheduled({ cron: '17 6 * * *' }, env, ctx); await Promise.all(ctx.p); }
 const conta = (sql, ...a) => db.prepare(sql).get(...a).n;
 
-ok('Schema 38', db.prepare("SELECT valor FROM meta WHERE chave='schema_versao'").get().valor === '38');
+ok('Schema 39', db.prepare("SELECT valor FROM meta WHERE chave='schema_versao'").get().valor === '39');
 
 /* ---------- dados fictícios do ano 2026 ---------- */
 let r = await api('/api/adm/redacao/turmas');
@@ -105,8 +105,6 @@ db.prepare("INSERT INTO eventos (acao, detalhe, criado_em) VALUES ('redacao_pagi
 db.prepare("INSERT INTO eventos (acao, detalhe, criado_em) VALUES ('redacao_lote_enviado', '{\"lote_id\":1}', '2026-06-02T10:00:00Z')").run();
 db.prepare("INSERT INTO eventos (acao, detalhe, criado_em) VALUES ('redacao_lote_enviado', '{\"lote_id\":9}', '2025-06-02T10:00:00Z')").run();
 db.prepare("INSERT INTO eventos (acao, detalhe, criado_em) VALUES ('adm_login', '{}', '2026-06-02T10:00:00Z')").run();
-/* Meu desempenho: 3 documentos de 2026 */
-for (const [p, ra] of [['PART', '10001'], ['ENEM1', '10001'], ['ESPELHO', '10002']]) db.prepare("INSERT INTO desempenho_documentos (ano, bimestre, prova, ra, paginas, enviado_em, enviado_por) VALUES (2026, 1, ?, ?, 2, '2026-05-01T12:00:00Z', 'adm')").run(p, ra);
 const antes = {
   usuarios: conta('SELECT COUNT(*) AS n FROM usuarios'), equipe: conta('SELECT COUNT(*) AS n FROM redacao_equipe'),
   unidades: conta('SELECT COUNT(*) AS n FROM redacao_digitalizador_unidades'), coordenadores: conta('SELECT COUNT(*) AS n FROM coordenadores'),
@@ -150,12 +148,12 @@ r = await api('/api/adm/redacao/equipe');
 ok('Professora continua cadastrada, agora sem turma', r.status === 200 && r.data.equipe.some(x => x.id === profId && x.funcao === 'professor' && x.turmas.length === 0), JSON.stringify(r.data.equipe));
 r = await api('/api/redacao/sessao', 'GET', undefined, 'prof-token');
 ok('Professora ainda entra na Redação', r.status === 200 && r.data.usuario.turmas.length === 0, r.data.error);
-ok('Schema continua 38', db.prepare("SELECT valor FROM meta WHERE chave='schema_versao'").get().valor === '38');
+ok('Schema continua 39', db.prepare("SELECT valor FROM meta WHERE chave='schema_versao'").get().valor === '39');
 
 /* ---------- rodar de novo não faz nada ---------- */
 const c1 = await contagens(env, 2026);
-ok('Meu desempenho: documentos de 2026 apagados e a pasta 2026 do SharePoint também', conta('SELECT COUNT(*) AS n FROM desempenho_documentos') === 0 && det?.apagados.desempenho === 3 && det?.sharepoint === true && graph.some(g => g === 'DELETE https://graph.microsoft.com/v1.0/sites/site-teste/drive/root:/2026'), JSON.stringify(graph));
-ok('O relatório cita os mapas e espelhos', /mapas e espelhos do Meu desempenho: 3/.test(db.prepare("SELECT texto FROM adm_avisos WHERE tipo = 'redacao' ORDER BY id DESC").get()?.texto || ''));
+// 22/12/2026: o "Meu desempenho" é do servidor do Ideal Olímpico; o encerramento do ATLAS não mexe mais no SharePoint.
+ok('Meu desempenho saiu do encerramento do ATLAS: nada é pedido ao SharePoint e o relatório não o cita', !graph.some(g => /\/sites\//.test(g)) && !('sharepoint' in (det || {})) && !('desempenho' in (det?.apagados || {})) && !/Meu desempenho|SharePoint/.test(db.prepare("SELECT texto FROM adm_avisos WHERE tipo = 'redacao' ORDER BY id DESC").get()?.texto || ''), JSON.stringify(graph));
 ok('Depois, não há mais nada de 2026', Object.values(c1).every(v => v === 0), JSON.stringify(c1));
 const mailsAntes = mails.length, copiasAntes = [...objetos.keys()].filter(k => k.startsWith('backups/')).length;
 await madrugada();
