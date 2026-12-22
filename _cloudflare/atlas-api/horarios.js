@@ -4,12 +4,37 @@
 import { RedacaoError } from './redacao-cadastros.js';
 
 export const ANO_HORARIOS = 2027;
+
+/* Aulas por semana de cada matéria no Fundamental (matrizes de 2026 de AM, BC e CN). O Médio ainda não tem matriz. */
+const EF6A8 = { 'Português': 4, 'Matemática': 6, 'História': 3, 'Geografia': 3, 'Ciências': 3, 'Inglês': 2, 'Artes': 2, 'Educação Física': 2, 'Redação': 2, 'Socioemocional': 1 };
+const EF9 = { 'Português': 4, 'Matemática': 6, 'História': 3, 'Geografia': 3, 'Biologia': 2, 'Física': 2, 'Química': 2, 'Inglês': 2, 'Artes': 2, 'Educação Física': 2, 'Redação': 2, 'Socioemocional': 1 };
+const LAB = { 'Laboratório Física/Química': 1 };
+const EF9_MIL = { ...EF9, 'Português': 5, 'Matemática': 8, 'Biologia': 3, 'Física': 4, 'Química': 3, ...LAB };   // só a BC tem matriz; vale para AM e CN
+const EF9_MED = { ...EF9, 'Português': 5, 'Matemática': 7, 'Biologia': 3, 'Física': 3, 'Química': 3, 'Redação': 4, ...LAB };   // 9º regular + retorno do 9MED
+const MATERIAS_EM = ['Artes', 'Biologia', 'Educação Física', 'Filosofia', 'Física', 'Geografia', 'História', 'Inglês', 'Literatura', 'Matemática', 'Português', 'Química', 'Redação', 'Sociologia'];
+const MAX_SEM_MATRIZ = 10;
+
+/* { matéria: máximo de aulas } da turma. */
+export function matrizDaTurma(t) {
+  if (t.segmento === 'EM') return Object.fromEntries(MATERIAS_EM.map(m => [m, MAX_SEM_MATRIZ]));
+  if (t.serie <= 8) return EF6A8;
+  if (/MIL/.test(t.codigo)) return EF9_MIL;
+  if (/MED/.test(t.codigo)) return EF9_MED;
+  return t.unidade === 'BC' ? { ...EF9, ...LAB } : EF9;
+}
+/* Matéria que já vem escolhida: a disciplina do professor ou a equivalente no Fundamental. */
+export function materiaPadrao(disciplina, matriz) {
+  if (matriz[disciplina]) return disciplina;
+  if (['Biologia', 'Física', 'Química'].includes(disciplina) && matriz['Ciências']) return 'Ciências';
+  if (disciplina === 'Literatura' && matriz['Português']) return 'Português';
+  return null;
+}
 const erro = (status, mensagem) => { throw new RedacaoError(status, mensagem); };
 
 async function retrato(env) {
   const turmas = (await env.DB.prepare(
     'SELECT id, unidade, segmento, serie, codigo, conta_ch, ativa FROM horario_turmas WHERE ano = ? ORDER BY unidade, segmento DESC, serie, codigo'
-  ).bind(ANO_HORARIOS).all()).results.map(t => ({ ...t, conta_ch: t.conta_ch === 1, ativa: t.ativa === 1 }));
+  ).bind(ANO_HORARIOS).all()).results.map(t => ({ ...t, conta_ch: t.conta_ch === 1, ativa: t.ativa === 1, matriz: matrizDaTurma(t) }));
   const pessoas = (await env.DB.prepare(
     `SELECT u.id, u.nome, u.disciplina, u.carga_horaria FROM usuarios u
       WHERE u.papel IN ('professor','supervisor') AND u.ativo = 1
@@ -17,11 +42,11 @@ async function retrato(env) {
       ORDER BY u.nome COLLATE NOCASE`
   ).all()).results;
   const aulas = (await env.DB.prepare(
-    'SELECT a.usuario_id, a.turma_id, a.aulas FROM horario_aulas a JOIN horario_turmas t ON t.id = a.turma_id WHERE t.ano = ?'
+    'SELECT a.usuario_id, a.turma_id, a.materia, a.aulas FROM horario_aulas a JOIN horario_turmas t ON t.id = a.turma_id WHERE t.ano = ?'
   ).bind(ANO_HORARIOS).all()).results;
   const porTurma = new Map(turmas.map(t => [t.id, t]));
   const professores = pessoas.map(p => {
-    const minhas = aulas.filter(a => a.usuario_id === p.id).map(({ turma_id, aulas: n }) => ({ turma_id, aulas: n }));
+    const minhas = aulas.filter(a => a.usuario_id === p.id).map(({ turma_id, materia, aulas: n }) => ({ turma_id, materia, aulas: n }));
     const total = minhas.reduce((s, a) => s + a.aulas, 0);
     const chHorarios = minhas.length ? minhas.reduce((s, a) => s + (porTurma.get(a.turma_id).conta_ch ? a.aulas : 0), 0) : null;
     return { id: p.id, nome: p.nome, disciplina: p.disciplina || 'Redação', carga_horaria: p.carga_horaria ?? null, aulas: minhas, total, ch_horarios: chHorarios };
@@ -73,16 +98,21 @@ export async function rotaHorariosAdm(request, env, path, { readJson, registrar,
     const usuario = Number(b.usuario_id), turma = Number(b.turma_id), n = Number(b.aulas);
     if (!Number.isInteger(n) || n < 0 || n > 40) erro(400, 'Aulas por semana: número inteiro de 1 a 40.');
     const atual = await retrato(env);
-    if (!atual.professores.some(p => p.id === usuario)) erro(404, 'Professor não encontrado.');
+    const prof = atual.professores.find(p => p.id === usuario);
+    if (!prof) erro(404, 'Professor não encontrado.');
     const t = atual.turmas.find(x => x.id === turma);
     if (!t) erro(404, 'Turma não encontrada.');
-    if (n === 0) await env.DB.prepare('DELETE FROM horario_aulas WHERE usuario_id = ? AND turma_id = ?').bind(usuario, turma).run();
+    const materia = b.materia ? String(b.materia) : materiaPadrao(prof.disciplina, t.matriz);
+    if (n === 0) await env.DB.prepare('DELETE FROM horario_aulas WHERE usuario_id = ? AND turma_id = ? AND materia = ?').bind(usuario, turma, materia || '').run();
     else {
       if (!t.ativa) erro(409, 'Turma desativada.');
-      await env.DB.prepare('INSERT INTO horario_aulas (usuario_id, turma_id, aulas) VALUES (?, ?, ?) ON CONFLICT (usuario_id, turma_id) DO UPDATE SET aulas = excluded.aulas')
-        .bind(usuario, turma, n).run();
+      const maximo = materia && Object.hasOwn(t.matriz, materia) ? t.matriz[materia] : 0;
+      if (!maximo) erro(400, 'Escolha a disciplina.');
+      if (n > maximo) erro(400, materia + ' tem no máximo ' + maximo + ' aulas por semana em ' + t.codigo + '.');
+      await env.DB.prepare('INSERT INTO horario_aulas (usuario_id, turma_id, materia, aulas) VALUES (?, ?, ?, ?) ON CONFLICT (usuario_id, turma_id, materia) DO UPDATE SET aulas = excluded.aulas')
+        .bind(usuario, turma, materia, n).run();
     }
-    await registrar(env, 'horario_aulas', { adm: sessao.email, usuario_id: usuario, turma_id: turma, aulas: n });
+    await registrar(env, 'horario_aulas', { adm: sessao.email, usuario_id: usuario, turma_id: turma, materia, aulas: n });
     return await retrato(env);
   }
 
