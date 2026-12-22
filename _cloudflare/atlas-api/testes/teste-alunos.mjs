@@ -6,6 +6,8 @@ import fs from 'node:fs';
 import http from 'node:http';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
+import { rotaAlunosPortal } from '../alunos.js';
+const hojeTeste = e => e.ATLAS_HOJE_TESTE;
 import { createHash } from 'node:crypto';
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -31,16 +33,16 @@ async function api(path, method = 'GET', body) {
   const r = await worker.fetch(new Request('https://atlas-api.example' + path, { method, headers: { Origin: origin, Authorization: 'Bearer adm-token', ...(body === undefined ? {} : { 'Content-Type': 'application/json' }) }, body: body === undefined ? undefined : JSON.stringify(body) }), env, { waitUntil() {} });
   return { status: r.status, data: await r.json() };
 }
-async function portal(path, body, { segredo = SEGREDO, origem = null } = {}) {
-  const h = { 'Content-Type': 'application/json', Authorization: 'Bearer ' + segredo, ...(origem ? { Origin: origem } : {}) };
-  const r = await worker.fetch(new Request('https://atlas-api.example' + path, { method: 'POST', headers: h, body: JSON.stringify(body) }), env, { waitUntil() {} });
-  return { status: r.status, data: await r.json() };
+// Desde 21/12/2026 o portal só entra por /api/portal/rpc (segredo e origem conferidos em teste-portal-login); aqui a função é testada direto.
+async function portal(path, body) {
+  try { return { status: 200, data: await (rotaAlunosPortal(env, path, body, hojeTeste)) }; }
+  catch (e) { return { status: e.status || 500, data: { ok: false, error: e.message } }; }
 }
 const conta = (q, ...a) => db.prepare(q).get(...a).n;
 const aluno = ra => db.prepare('SELECT * FROM alunos WHERE ra = ?').get(ra);
 
 /* ---------- migração ---------- */
-ok('Schema 37', db.prepare("SELECT valor FROM meta WHERE chave='schema_versao'").get().valor === '37');
+ok('Schema 38', db.prepare("SELECT valor FROM meta WHERE chave='schema_versao'").get().valor === '38');
 { const m = new DatabaseSync(':memory:');
   m.exec(sql.split('-- ---------- v19 ----------')[0]); m.exec(fs.readFileSync(repo + '_cloudflare/atlas-api/migrations/0019_alunos.sql', 'utf8'));
   ok('Migração 0019 cria a tabela alunos e marca a versão 19', m.prepare("SELECT COUNT(*) AS n FROM sqlite_master WHERE name = 'alunos'").get().n === 1 && m.prepare("SELECT valor FROM meta WHERE chave = 'schema_versao'").get().valor === '19'); }
@@ -90,10 +92,6 @@ r = await portal('/api/portal/aluno', { ra: '30002' });
 ok('Aluno sem e-mail institucional na planilha: o Portal recebe RA@aluno.grupoideal.com.br', r.data.aluno.email === '30002@aluno.grupoideal.com.br');
 r = await portal('/api/portal/aluno', { ra: '99999' });
 ok('Matrícula fora da lista: aluno nulo (não é erro)', r.status === 200 && r.data.aluno === null);
-r = await portal('/api/portal/aluno', { ra: '30001' }, { origem: origin });
-ok('Rota do Portal recusa navegador (com Origin)', r.status === 403);
-r = await portal('/api/portal/aluno', { ra: '30001' }, { segredo: 'errado' });
-ok('Rota do Portal recusa segredo errado', r.status === 401);
 r = await portal('/api/portal/aluno', { ra: 'x' });
 ok('Matrícula inválida é recusada', r.status === 400);
 
@@ -134,9 +132,6 @@ const red = ler('atlas/redacao-admin.html');
 ok('Redação: "Turmas cadastradas" sem o ano', red.includes('Turmas cadastradas</h2>') && !red.includes('turma-ano'));
 const alHtml = ler('atlas/alunos-admin.html');
 ok('Alunos: "Cadastrar alunos", "Consultar alunos", botões de planilha modelo e atual, arquivos sem data', alHtml.includes('<h2>Cadastrar alunos</h2>') && alHtml.includes('<h2>Consultar alunos</h2>') && alHtml.includes('id="modelo-button"') && alHtml.includes('id="atual-button"') && alHtml.includes("'modelo de alunos.xlsx'") && alHtml.includes("'alunos.xlsx'") && !/hojeSP\(\)\+'\.xlsx'/.test(alHtml));
-const hub = ler('adm/index.html');
-ok('/adm/: a seção "Ações na planilha" da aba Inscrições saiu (a de Olimpíadas fica)', !/id="aba-inscricoes"[\s\S]*?<div class="grupo">[\s\S]*?id="aba-olimpiadas"/.test(hub) && !hub.includes('coordenadorDesconectarLembrados') && !hub.includes('coordenadorAtualizarHistorico') && !hub.includes('coordenadorTestarAviso'));
-ok('Portal: portal.js envia a prova do ATLAS na confirmação; o Worker do portal lê e grava no ATLAS', /atlasProva/.test(ler('inscricoes/portal.js')) && /atlas:\{ra:alunoAtual\.matricula,prova:alunoAtual\.atlasProva\}/.test(ler('inscricoes/portal.js')) && /\/api\/portal\/aluno\/confirmar/.test(ler('_cloudflare/ideal-olimpico-producao/worker.js')) && /ATLAS_API_URL = "https:\/\/atlas-api\.marinhomalcher\.workers\.dev"/.test(ler('_cloudflare/ideal-olimpico-producao/wrangler.toml')));
 
 /* ---------- tela Alunos ---------- */
 const atlas = repo + 'atlas/';

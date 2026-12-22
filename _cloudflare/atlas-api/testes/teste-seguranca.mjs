@@ -1,6 +1,7 @@
 // Segurança (17/12/2026): repete os três ataques graves da inspeção e confere que as portas fecharam.
 // 1) aviso de repetida mostrava a questão alheia com gabarito; 2) matrícula inventada travava o login de todos os alunos;
 // 3) cópia de segurança montada na memória, sem aviso quando falha, e travando o encerramento de 31/12.
+import { correio } from './correio.mjs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { DatabaseSync } from 'node:sqlite';
 import fs from 'node:fs';
@@ -25,7 +26,7 @@ function stmt(sql, args = []) {
 }
 const DB = { prepare: sql => stmt(sql), batch: async list => { db.exec('BEGIN'); try { for (const s of list) await s.run(); db.exec('COMMIT'); } catch (e) { db.exec('ROLLBACK'); throw e; } } };
 const CLIENT = '432003570373-cscu1nvoldack2luihm9lnlsi9q2p115.apps.googleusercontent.com';
-const env = { ATLAS_HOJE_TESTE: '2026-11-13' /* data fixa (dia de aula): não depende do relógio real */, DB, GOOGLE_CLIENT_ID: CLIENT, ADMIN_EMAIL: 'marinhomalcher@gmail.com', ATLAS_MAILER_URL: 'https://mailer.test/exec', ATLAS_MAILER_SECRET: 'segredo-de-teste', ATLAS_AVISOS_ATIVOS: '1' };
+const env = { ATLAS_HOJE_TESTE: '2026-11-13' /* data fixa (dia de aula): não depende do relógio real */, DB, GOOGLE_CLIENT_ID: CLIENT, ADMIN_EMAIL: 'marinhomalcher@gmail.com', ...correio('segredo-de-teste'), ATLAS_AVISOS_ATIVOS: '1' };
 const mails=[];
 const r2store=new Map();env.IMAGENS={put:async(k,b,o={})=>{const bytes=typeof b==='string'?new TextEncoder().encode(b):new Uint8Array(b);r2store.set(k,{bytes,o,up:new Date()})},get:async k=>{const v=r2store.get(k);return v?{body:v.bytes,httpMetadata:v.o.httpMetadata}:null},delete:async k=>{r2store.delete(k)},list:async({prefix=''}={})=>({objects:[...r2store].filter(([k])=>k.startsWith(prefix)).map(([key,v])=>({key,size:v.bytes.length,uploaded:v.up})),truncated:false})};
 
@@ -255,7 +256,7 @@ ok('Saúde, sem login: só o básico', r.status === 200 && r.data.ok === true &&
 r = await call('/api/saude', { token: tEdi });
 ok('Saúde, professor logado: só o básico', Object.keys(r.data).sort().join() === 'banco,ok,schema', Object.keys(r.data).join());
 r = await call('/api/saude', { token: tAdm });
-ok('Saúde, ADM logado: detalhes da configuração', r.data.envio === 'apps-script' && r.data.portal_aluno === true && r.data.segredo_links === 'proprio' && 'codigo_supervisor' in r.data, JSON.stringify(r.data));
+ok('Saúde, ADM logado: detalhes da configuração', r.data.envio === 'microsoft' && r.data.portal_aluno === true && r.data.segredo_links === 'proprio' && 'codigo_supervisor' in r.data, JSON.stringify(r.data));
 
 // ---- Lote D (17/12/2026): o servidor só guarda o HTML que o editor produz (lista permitida) ----
 const literaria = (comando, extra = {}) => ({ etapa: 'em', origem: 'autoral', dificuldade: '', assunto: 'Barroco', bloom: 'Lembrar', 'texto-base': '',

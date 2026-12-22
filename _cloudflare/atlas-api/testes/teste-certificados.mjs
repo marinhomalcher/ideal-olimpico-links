@@ -3,6 +3,7 @@
 import { DatabaseSync } from 'node:sqlite';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { rotaCertificadosPortal } from '../certificados.js';
 
 const REPO = fileURLToPath(new URL('../../../', import.meta.url));
 const worker = (await import(new URL('../worker.js?' + Date.now(), import.meta.url).href)).default;
@@ -52,10 +53,10 @@ globalThis.fetch = async (url, op = {}) => {
   const itens = arvore[m[1]];
   return itens ? new Response(JSON.stringify({ value: itens })) : new Response('{}', { status: 404 });
 };
-async function portal(body, { segredo = SEGREDO, origin } = {}) {
-  const h = { 'Content-Type': 'application/json', Authorization: 'Bearer ' + segredo, ...(origin ? { Origin: origin } : {}) };
-  const r = await worker.fetch(new Request('https://atlas-api.test/api/portal/certificados', { method: 'POST', headers: h, body: JSON.stringify(body) }), env, { waitUntil() {} });
-  return { status: r.status, data: await r.json() };
+// Desde 21/12/2026 o portal só entra por /api/portal/rpc (segredo e origem conferidos em teste-portal-login); aqui a função é testada direto.
+async function portal(body, ambiente = env) {
+  try { return { status: 200, data: await (rotaCertificadosPortal(ambiente, body)) }; }
+  catch (e) { return { status: e.status || 500, data: { ok: false, error: e.message } }; }
 }
 
 let r = await portal({ ra: '20000' });
@@ -69,10 +70,6 @@ r = await portal({ ra: '20001' });
 ok('Outro aluno vê só os dele', r.status === 200 && r.data.certificados.length === 1 && r.data.certificados[0].nome === 'OBMEP');
 r = await portal({ ra: '30000' });
 ok('Aluno sem pasta: lista vazia, sem erro', r.status === 200 && r.data.certificados.length === 0);
-r = await portal({ ra: '20000' }, { segredo: 'errado' });
-ok('Segredo errado é recusado', r.status === 401);
-r = await portal({ ra: '20000' }, { origin: 'https://atlas.provasideal.com.br' });
-ok('Chamada vinda de navegador (com Origin) é recusada', r.status === 403);
 r = await portal({ ra: '1 OR 1=1' });
 ok('RA inválido é recusado', r.status === 400);
 r = await portal({ ra: '../2025' });
@@ -82,7 +79,7 @@ r = await portal({ ra: '20000' });
 ok('SharePoint fora do ar: erro 502 com mensagem para tentar de novo', r.status === 502 && /Tente de novo/.test(r.data.error), JSON.stringify(r.data));
 quebrar = false;
 const semSite = { ...env, SHAREPOINT_SITE: '' };
-r = await (async () => { const h = { 'Content-Type': 'application/json', Authorization: 'Bearer ' + SEGREDO }; const x = await worker.fetch(new Request('https://atlas-api.test/api/portal/certificados', { method: 'POST', headers: h, body: JSON.stringify({ ra: '20000' }) }), semSite, { waitUntil() {} }); return { status: x.status }; })();
+r = await portal({ ra: '20000' }, semSite);
 ok('Sem SharePoint configurado: 503', r.status === 503);
 
 for (const x of results) console.log(x.join(' | '));

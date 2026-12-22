@@ -5,8 +5,6 @@ on:
     paths:
       - 'atlas/**'
       - '_cloudflare/atlas-api/**'
-      - 'inscricoes/**'
-      - 'adm/**'
       - '.github/workflows/atlas-testes.yml'
   workflow_dispatch:
 

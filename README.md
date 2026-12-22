@@ -1,8 +1,9 @@
-# Ideal Olímpico — site, Portal de inscrições e ATLAS
+# ATLAS — banco de questões
 
-- `index.html`, `inscricoes/`: site e Portal de inscrições dos alunos (GitHub Pages).
-- `atlas/`: ATLAS, o banco de questões (Professor, Supervisor, Colaborador e Administração).
-- `adm/`: painel da coordenação.
+- `atlas/`: telas do ATLAS (Professor, Supervisor, Colaborador e Administração), em https://atlas.provasideal.com.br.
 - `_cloudflare/`: servidores (Workers) — ver `_cloudflare/README.md` e `_cloudflare/atlas-api/CONTINUIDADE.md`.
 
 Tudo que entra no `main` é publicado na hora.
+
+O site e o Portal do Ideal Olímpico saíram daqui em dezembro de 2026 e têm repositório próprio (`ideal-olimpico`).
+Os dois sites ainda usam o mesmo servidor, `_cloudflare/atlas-api`.

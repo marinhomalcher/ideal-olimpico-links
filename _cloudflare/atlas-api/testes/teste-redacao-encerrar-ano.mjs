@@ -1,6 +1,7 @@
 // Encerramento automático do ano da Redação (política de privacidade de 18/11/2026): na madrugada
 // de 31/12 a rotina agendada apaga os dados do ano, mantém os cadastros permanentes, faz cópia nova,
 // apaga as cópias anteriores, registra o evento e manda o relatório ao ADM. Dados fictícios; R2 falso.
+import { correio } from './correio.mjs';
 import { DatabaseSync } from 'node:sqlite';
 import fs from 'node:fs';
 import { createHash } from 'node:crypto';
@@ -24,7 +25,7 @@ const objetos = new Map();
 const env = {
   DB: { prepare: sql => stmt(sql), batch: async ops => Promise.all(ops.map(x => x.run())) },
   ADMIN_EMAIL: 'adm@example.com', ATLAS_HOJE_TESTE: '2026-11-18',
-  ATLAS_MAILER_URL: 'https://mailer.test/exec', ATLAS_MAILER_SECRET: 'segredo-de-teste',
+  ...correio('segredo-de-teste'),
   IMAGENS: r2Rigoroso(objetos),
   MS_TENANT_ID: 'tenant-teste', MS_CLIENT_ID: 'cliente-teste', MS_CLIENT_SECRET: 'segredo-ms-teste', SHAREPOINT_SITE: 'site-teste'
 };
@@ -51,7 +52,7 @@ async function api(path, method = 'GET', body, token = 'adm-token') {
 async function madrugada() { const ctx = { p: [], waitUntil(x) { this.p.push(x); } }; await worker.scheduled({ cron: '17 6 * * *' }, env, ctx); await Promise.all(ctx.p); }
 const conta = (sql, ...a) => db.prepare(sql).get(...a).n;
 
-ok('Schema 37', db.prepare("SELECT valor FROM meta WHERE chave='schema_versao'").get().valor === '37');
+ok('Schema 38', db.prepare("SELECT valor FROM meta WHERE chave='schema_versao'").get().valor === '38');
 
 /* ---------- dados fictícios do ano 2026 ---------- */
 let r = await api('/api/adm/redacao/turmas');
@@ -149,7 +150,7 @@ r = await api('/api/adm/redacao/equipe');
 ok('Professora continua cadastrada, agora sem turma', r.status === 200 && r.data.equipe.some(x => x.id === profId && x.funcao === 'professor' && x.turmas.length === 0), JSON.stringify(r.data.equipe));
 r = await api('/api/redacao/sessao', 'GET', undefined, 'prof-token');
 ok('Professora ainda entra na Redação', r.status === 200 && r.data.usuario.turmas.length === 0, r.data.error);
-ok('Schema continua 37', db.prepare("SELECT valor FROM meta WHERE chave='schema_versao'").get().valor === '37');
+ok('Schema continua 38', db.prepare("SELECT valor FROM meta WHERE chave='schema_versao'").get().valor === '38');
 
 /* ---------- rodar de novo não faz nada ---------- */
 const c1 = await contagens(env, 2026);
