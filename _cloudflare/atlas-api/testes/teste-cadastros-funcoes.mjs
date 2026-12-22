@@ -77,10 +77,10 @@ const bc3 = turmas.find(t => t.unidade === 'BC' && t.codigo === '3EMA'), cn1 = t
 let r;
 // ---------- API ----------
 r = await api('/api/adm/pessoas', 'POST', { nome: 'Ana Multi', email: 'ana.multi', banco: { tipo: 'professor', disciplina: 'Português', classificador: true },
-  redacao: { professor: { turmas: [bc3.id] }, digitalizador: { unidades: ['BC', 'CN'] } }, coordenacao: [{ unidade: 'BC', segmento: 'EM', serie: '3ª Série' }] });
+  redacao: { professor: { turmas: [bc3.id] }, digitalizador: { unidades: ['BC', 'CN'] } }, coordenacao: [{ unidade: 'BC', segmento: 'EM', serie: '3ª Série', turmas: ['MIL', 'MED'] }] });
 const ana = r.data.pessoas?.find(p => p.email === 'ana.multi@grupoideal.com.br');
 ok('Cria pessoa com várias funções (banco + prof. redação + digitalizador + coordenador)', r.status === 200 && ana && ana.disciplina === 'Português' && ana.classificador && ana.redacao.professor && ana.redacao.digitalizador &&
-  ana.redacao.turmas[0] === bc3.id && ana.redacao.unidades.join() === 'BC,CN' && ana.coordenacao.length === 1, JSON.stringify(r.data.error || ana));
+  ana.redacao.turmas[0] === bc3.id && ana.redacao.unidades.join() === 'BC,CN' && ana.coordenacao.length === 1 && ana.coordenacao[0].turmas.join() === 'MED,MIL', JSON.stringify(r.data.error || ana));
 sessao('ana-token', 'usuario', 'ana.multi@grupoideal.com.br', ana.id);
 r = await api('/api/redacao/sessao', 'GET', undefined, 'ana-token');
 ok('Login da Redação devolve as duas funções, turmas e unidades', r.status === 200 && r.data.usuario.funcoes.join() === 'professor,digitalizador' && r.data.usuario.turmas.length === 1 && r.data.usuario.unidades.length === 2, JSON.stringify(r.data));
@@ -116,6 +116,8 @@ ok('Sem funções da Redação, o login da Redação é negado', r.status === 40
 for (const [nome, body] of [
   ['Digitalizador sem unidade', { redacao: { digitalizador: { unidades: [] } } }],
   ['Turma inexistente', { redacao: { professor: { turmas: [999999] } } }],
+  ['Coordenação com turma desconhecida', { coordenacao: [{ unidade: 'BC', segmento: 'EM', serie: '1ª Série', turmas: ['XYZ'] }] }],
+  ['Coordenação do fundamental com turma MED', { coordenacao: [{ unidade: 'BC', segmento: 'EF2', serie: '6º ano', turmas: ['MED'] }] }],
   ['Coordenação inválida', { coordenacao: [{ unidade: 'XX', segmento: 'EM', serie: '1ª Série' }] }],
   ['Disciplina inválida', { banco: { tipo: 'professor', disciplina: 'Astrologia' } }]]) {
   r = await api('/api/adm/pessoas/' + coord.id, 'PUT', body);
@@ -174,15 +176,21 @@ await page.locator('#rp-turmas label:visible', { hasText: '3EMA' }).locator('inp
 ok('Escolher outra turma substitui a anterior', (await page.locator('[name=rp-t]:checked').count()) === 1 && /Turma da professora: 3EMA BC/.test(await page.locator('#rp-resumo').textContent()), await page.locator('#rp-resumo').textContent());
 await page.locator('#f-coord').check();
 await page.locator('#co-unidade').selectOption('BC');await page.locator('#co-segmento').selectOption('EM');
+await page.locator('#co-segmento').selectOption('EF2');
+ok('Fundamental: séries do 6º ao 9º ano, sem turmas MED/MIL/REG', (await page.locator('#co-series label:visible').allTextContents()).map(x => x.trim()).join() === '6º ano,7º ano,8º ano,9º ano' && !(await page.locator('#co-turmas-row').isVisible()));
+await page.locator('#co-segmento').selectOption('EM');
 await page.locator('#co-series label:visible', { hasText: '3ª Série' }).locator('input').check();
+await page.locator('#save').click();
+ok('Coordenador do ensino médio sem turma marcada: avisa', /MED, MIL ou REG/.test(await page.locator('#error').textContent()));
+await page.locator('[name=co-t][value="REG"]').check();
 await page.locator('#save').click();
 await page.waitForFunction(() => /Pessoa cadastrada/.test(document.querySelector('#app-status').textContent), null, { timeout: 10000 }).catch(() => {});
 const bia = db.prepare("SELECT id, disciplina FROM usuarios WHERE email = 'bia.red@grupoideal.com.br'").get();
 ok('Tela grava professora de redação (1 turma) e coordenadora, sem banco de questões', bia && !bia.disciplina &&
   db.prepare('SELECT COUNT(*) AS n FROM redacao_professor_turmas WHERE usuario_id = ?').get(bia.id).n === 1 &&
-  db.prepare("SELECT COUNT(*) AS n FROM coordenadores WHERE usuario_id = ? AND unidade = 'BC' AND serie = '3ª Série'").get(bia.id).n === 1, await page.locator('#app-status').textContent());
+  db.prepare("SELECT COUNT(*) AS n FROM coordenadores WHERE usuario_id = ? AND unidade = 'BC' AND serie = '3ª Série' AND turmas = 'REG'").get(bia.id).n === 1, await page.locator('#app-status').textContent());
 await page.locator('#list tr', { hasText: 'Bia Redação' }).getByRole('button', { name: 'Editar' }).click();
-ok('Editar abre com a turma e as funções marcadas', await page.locator('#f-red-prof').isChecked() && await page.locator('#f-coord').isChecked() && !(await page.locator('#f-banco').isChecked()) && /Turma da professora: 3EMA BC/.test(await page.locator('#rp-resumo').textContent()));
+ok('Editar abre com a turma e as funções marcadas', await page.locator('#f-red-prof').isChecked() && await page.locator('#f-coord').isChecked() && await page.locator('[name=co-t]:checked').count() === 1 && !(await page.locator('#f-banco').isChecked()) && /Turma da professora: 3EMA BC/.test(await page.locator('#rp-resumo').textContent()));
 await page.locator('#f-red-dig').check();await page.locator('[name=dig-u][value="AM"]').check();
 await page.locator('#save').click();
 await page.waitForFunction(() => /Cadastro atualizado/.test(document.querySelector('#app-status').textContent), null, { timeout: 10000 }).catch(() => {});
