@@ -1,11 +1,11 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
-<script src="atlas-endereco.js?v=20261223h"></script><script src="atlas-ver-como.js?v=20261223h"></script>
-<meta name="atlas-versao" content="20261223h"><script src="atlas-versao.js?v=20261223h" defer></script><script src="atlas-botoes.js?v=20261223h"></script>
+<script src="atlas-endereco.js?v=20261223i"></script><script src="atlas-ver-como.js?v=20261223i"></script>
+<meta name="atlas-versao" content="20261223i"><script src="atlas-versao.js?v=20261223i" defer></script><script src="atlas-botoes.js?v=20261223i"></script>
 <meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ATLAS | Coordenação</title>
-<script src="atlas-ferias.js?v=20261223h"></script>
+<script src="atlas-ferias.js?v=20261223i"></script>
 <style>
 /* Área da Coordenação (22/12/2026, pedido do Marinho): ver e incluir professores, ligar às turmas e definir as aulas. */
 :root{--red:#98151d;--vinho:#640d23;--ouro:#c9a063;--ink:#2b2326;--muted:#6d6367;--line:#e4d9dc}
@@ -30,7 +30,7 @@ table{width:100%;border-collapse:collapse}th{text-align:left;font-size:13px;colo
 dialog{border:0;border-radius:14px;padding:0;width:min(760px,calc(100vw - 24px));max-height:calc(100vh - 32px);color:var(--ink)}dialog::backdrop{background:#2b0a14a6}dialog form{padding:26px 30px}
 dialog h2{color:var(--red);font-size:23px;margin:0 0 4px}.quem{color:var(--muted);margin:0 0 14px}.campo{margin-bottom:14px}.campo label,.rot{display:block;font-weight:700;font-size:14px;margin-bottom:5px}.campo input,.campo select{width:100%}.dica{font-size:13px;color:var(--muted);margin:5px 0 0}
 #existentes{border:1px solid var(--line);border-radius:10px;height:min(380px,42vh);overflow:auto;margin-bottom:14px}#existentes button{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;min-height:46px;text-align:left;background:#fff;border:0;border-bottom:1px solid #eee5e7;padding:8px 14px;box-shadow:none}#existentes button:hover,#existentes button:focus-visible{background:#fdf3f5;outline-offset:-3px}#existentes small{display:block;color:var(--muted);font-size:13px}#existentes span:last-child{color:var(--muted);font-size:14px;text-align:right}
-.bloco{border-top:1px solid var(--line);padding-top:14px;margin-top:14px}.topo{display:flex;gap:10px;align-items:end;margin-bottom:10px}.topo>div{flex:1}.topo select{width:100%}
+.bloco{border-top:1px solid var(--line);padding-top:14px;margin-top:14px}.topo{display:flex;gap:10px;align-items:end;margin-bottom:10px}.topo>div{flex:1}.topo select{width:100%}.nota{margin:0 0 12px;padding:9px 14px;border-radius:9px;background:#e8f5ec;border:1px solid #a8d3b5;color:#1d5a33;font-size:14px}
 .grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(195px,1fr));gap:9px}.t{display:flex;justify-content:space-between;align-items:center;gap:8px;border:1px solid var(--line);border-radius:10px;padding:8px 11px;margin:0;font-weight:600}.t small{display:block;font-weight:400;color:var(--muted);font-size:12px}.t input{width:62px;min-height:36px;padding:4px;text-align:center;font-weight:700}.t.sim{border:2px solid var(--red);background:#fdf3f5;padding:7px 10px}
 .soma{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:14px;margin:0 0 14px;padding:10px 16px;border-radius:10px;background:#fff4e0;border:1px solid var(--ouro)}.soma b{font-size:30px;line-height:1;color:var(--vinho)}.soma strong{display:block}.soma small{color:var(--muted);font-size:13px}
 #mapa table{margin:0}#mapa td:last-child,#mapa th:last-child{text-align:right;white-space:nowrap}#mapa td{padding:9px 10px;vertical-align:top}#mapa .prof{display:flex;justify-content:space-between;gap:12px;padding:1px 0}#mapa .prof b{white-space:nowrap}#mapa tr.falta td{background:#fbe3e5;color:#8c1019;font-weight:700}#mapa tr.parte td{background:#fff4d6}#mapa tr.parte .st{color:#7a4a00;font-weight:700}#mapa .st{font-size:14px}#mapa .ok{color:#1d5a33;font-weight:700}
@@ -144,9 +144,13 @@ function blocos(){
   $('#blocos').replaceChildren(...ed.blocos.map((b,i)=>{
     const c=el('div','bloco'),topo=el('div','topo'),d=el('div'),l=el('label','rot','Disciplina nas turmas'),s=el('select','materia');s.id='materia-'+i;l.htmlFor=s.id;
     const usadas=ed.blocos.filter(x=>x!==b).map(x=>x.materia);s.append(new Option('Escolha',''),...materias().filter(m=>!usadas.includes(m)).map(m=>new Option(m,m)));s.value=b.materia;
-    s.addEventListener('change',()=>{b.materia=s.value;b.tocada=true;for(const id of [...b.aulas.keys()])if(!turmaDe(id).matriz[b.materia])b.aulas.delete(id);blocos()});d.append(l,s);topo.append(d);
+    /* Com aulas já digitadas, trocar a disciplina não leva as aulas junto: a primeira fica e a escolhida abre embaixo (23/12/2026). */
+    s.addEventListener('change',()=>{const nova=s.value;
+      if(b.aulas.size&&b.materia){if(!nova){s.value=b.materia;return}ed.blocos.splice(i+1,0,{materia:nova,aulas:new Map(),tocada:true,nota:'As aulas de '+b.materia+' continuam guardadas acima. Digite aqui as de '+nova+'. Se era para trocar, use Tirar em '+b.materia+'.'});blocos();
+        const n=$('#materia-'+(i+1));n.closest('.bloco').scrollIntoView({block:'nearest'});n.focus({preventScroll:true});return}
+      b.materia=nova;b.tocada=true;for(const id of [...b.aulas.keys()])if(!turmaDe(id).matriz[b.materia])b.aulas.delete(id);blocos()});d.append(l,s);topo.append(d);
     if(ed.blocos.length>1){const r=el('button','b','Tirar');r.type='button';r.addEventListener('click',()=>{ed.blocos.splice(i,1);blocos()});topo.append(r)}
-    c.append(topo);
+    c.append(topo);if(b.nota)c.append(el('p','nota',b.nota));
     if(b.materia){c.append(el('span','rot','Turmas e aulas por semana (só as suas turmas)'));const g=el('div','grade');
       for(const t of D.turmas){const max=t.matriz[b.materia];if(!max)continue;const x=el('label','t'),n=el('span','',nomeTurma(t));n.append(el('small','','até '+max));const inp=el('input');inp.type='number';inp.min=0;inp.max=max;inp.step=1;inp.inputMode='numeric';inp.placeholder='–';inp.dataset.turma=t.id;inp.setAttribute('aria-label','Aulas de '+b.materia+' em '+nomeTurma(t));if(b.aulas.has(t.id))inp.value=b.aulas.get(t.id);
         const pintar=()=>x.classList.toggle('sim',b.aulas.has(t.id));inp.addEventListener('input',()=>{const v=inp.value===''&&!inp.validity.badInput?0:Number(inp.value||NaN);if(v===0)b.aulas.delete(t.id);else b.aulas.set(t.id,v);pintar();somar()});pintar();x.append(n,inp);g.append(x)}

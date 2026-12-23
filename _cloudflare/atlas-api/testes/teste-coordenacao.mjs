@@ -256,6 +256,15 @@ await page.click('#incluir'); await page.click('#novo'); await page.fill('#nome'
 await page.screenshot({ path: S + 'coord-3-incluir.png' });
 await page.click('#salvar'); await page.waitForFunction(() => document.querySelector('#aviso').textContent.includes('Fábio')); await page.screenshot({ path: S + 'coord-4-depois.png' });
 ok('incluir pela tela', linhas(db.prepare("SELECT id FROM usuarios WHERE email = 'fabio.teles@grupoideal.com.br'").get().id).length === 2);
+// 23/12/2026: trocar a disciplina na caixa apagava as aulas da primeira. Agora ela fica, e a escolhida abre embaixo.
+await page.click(`tr[data-id="${davi}"] .editar`); await page.locator('#blocos select').first().selectOption('Redação');
+const campo = q => page.locator(`[data-turma="${med1}"]`)[q]().inputValue(), selec = q => page.locator('#blocos select')[q]().inputValue();
+ok('trocar a disciplina mantém as aulas já gravadas da primeira', await page.locator('#blocos select').count() === 2 && await selec('first') === 'Química' && await selec('last') === 'Redação' && await campo('first') === '3' && await campo('last') === '', [await selec('first'), await selec('last'), await campo('first'), await campo('last')].join());
+await page.locator(`[data-turma="${med1}"]`).last().fill('2'); await page.screenshot({ path: S + 'coord-15-troca.png' });
+await page.click('#salvar'); await page.waitForFunction(() => document.querySelector('#aviso').textContent.includes('Davi'));
+{ const l = db.prepare('SELECT materia, aulas FROM horario_aulas WHERE usuario_id = ? AND turma_id = ? ORDER BY materia').all(davi, med1).map(x => x.materia + x.aulas).join(); ok('grava as duas disciplinas na mesma turma', l === 'Química3,Redação2', l); }
+await page.click(`tr[data-id="${davi}"] .editar`); await page.locator('#blocos .bloco').last().getByRole('button', { name: 'Tirar' }).click(); ok('Tirar remove só a disciplina escolhida', await page.locator('#blocos select').count() === 1 && await selec('first') === 'Química');
+await page.fill(`[data-turma="${med1}"]`, ''); for (const x of await page.locator('#blocos input').all()) await x.fill(''); await page.locator('#blocos select').selectOption('Física'); ok('sem aulas digitadas, a caixa só troca a disciplina', await page.locator('#blocos select').count() === 1 && await selec('first') === 'Física'); await page.click('#cancelar');
 // Professor novo com duas disciplinas do banco (Matemática e Física), direto no cadastro.
 await page.click('#incluir'); await page.click('#novo'); await page.fill('#nome', 'Pedro Duas'); await page.fill('#email', 'pedro.duas'); await page.selectOption('#disciplina', 'Matemática');
 await page.fill(`[data-turma="${med1}"]`, '3'); await page.click('#outra'); await page.locator('#blocos select').last().selectOption('Física'); await page.locator(`[data-turma="${mil1}"]`).last().fill('2');
