@@ -31,7 +31,7 @@ export function materiaPadrao(disciplina, matriz) {
 }
 const erro = (status, mensagem) => { throw new RedacaoError(status, mensagem); };
 
-async function retrato(env) {
+export async function retrato(env) {
   const turmas = (await env.DB.prepare(
     'SELECT id, unidade, segmento, serie, codigo, conta_ch, ativa FROM horario_turmas WHERE ano = ? ORDER BY unidade, segmento DESC, serie, codigo'
   ).bind(ANO_HORARIOS).all()).results.map(t => ({ ...t, conta_ch: t.conta_ch === 1, ativa: t.ativa === 1, matriz: matrizDaTurma(t) }));
@@ -52,6 +52,14 @@ async function retrato(env) {
     return { id: p.id, nome: p.nome, disciplina: p.disciplina || 'Redação', carga_horaria: p.carga_horaria ?? null, aulas: minhas, total, ch_horarios: chHorarios };
   });
   return { ok: true, ano: ANO_HORARIOS, turmas, professores };
+}
+
+/* Recusa matéria que a turma não tem e número de aulas fora do máximo da matriz. */
+export function conferirAulas(t, materia, n) {
+  if (!Number.isInteger(n) || n < 1 || n > 40) erro(400, 'Aulas por semana: número inteiro de 1 a 40.');
+  const maximo = materia && Object.hasOwn(t.matriz, materia) ? t.matriz[materia] : 0;
+  if (!maximo) erro(400, 'Escolha a disciplina.');
+  if (n > maximo) erro(400, materia + ' tem no máximo ' + maximo + ' aulas por semana em ' + t.codigo + '.');
 }
 
 function lerTurma(b) {
@@ -106,9 +114,7 @@ export async function rotaHorariosAdm(request, env, path, { readJson, registrar,
     if (n === 0) await env.DB.prepare('DELETE FROM horario_aulas WHERE usuario_id = ? AND turma_id = ? AND materia = ?').bind(usuario, turma, materia || '').run();
     else {
       if (!t.ativa) erro(409, 'Turma desativada.');
-      const maximo = materia && Object.hasOwn(t.matriz, materia) ? t.matriz[materia] : 0;
-      if (!maximo) erro(400, 'Escolha a disciplina.');
-      if (n > maximo) erro(400, materia + ' tem no máximo ' + maximo + ' aulas por semana em ' + t.codigo + '.');
+      conferirAulas(t, materia, n);
       await env.DB.prepare('INSERT INTO horario_aulas (usuario_id, turma_id, materia, aulas) VALUES (?, ?, ?, ?) ON CONFLICT (usuario_id, turma_id, materia) DO UPDATE SET aulas = excluded.aulas')
         .bind(usuario, turma, materia, n).run();
     }
