@@ -83,7 +83,8 @@ ok('53 turmas de 2027', r.data.turmas.length === 53, r.data.turmas.length);
 const t = (u, c) => r.data.turmas.find(x => x.unidade === u && x.codigo === c);
 const contam = r.data.turmas.filter(x => x.conta_ch).map(x => x.codigo);
 const foraDaCh = r.data.turmas.filter(x => !x.conta_ch).map(x => x.codigo);
-ok('contam MED e REG do Médio, 1MIL, 2MIL, 9MIL e 3EIXO', contam.every(c => /^([123](EM[AB]|MED)|[129]MIL|3EIXO)$/.test(c)) && foraDaCh.every(c => /^([6-9]EF[A-D]|9MED|3U|3AFACIA|3ITAIME)$/.test(c)) && ['1MIL', '2MIL', '9MIL', '3EIXO', '1EMB'].every(c => t('BC', c).conta_ch), contam.join() + ' | ' + foraDaCh.join());
+ok('contam MED e REG do Médio, 1MIL, 2MIL e 3EIXO; nada do Fundamental', contam.every(c => /^([123](EM[AB]|MED)|[12]MIL|3EIXO)$/.test(c)) && foraDaCh.every(c => /^([6-9]EF[A-D]|9MED|9MIL|3U|3AFACIA|3ITAIME)$/.test(c)) && ['1MIL', '2MIL', '3EIXO', '1EMB'].every(c => t('BC', c).conta_ch), contam.join() + ' | ' + foraDaCh.join());
+{ const id = t('BC', '9MIL').id, x = await api('/api/adm/horarios/turmas/' + id, 'PUT', { conta_ch: true }); ok('9MIL não entra na CH nem marcando', x.status === 400 && db.prepare('SELECT conta_ch c FROM horario_turmas WHERE id = ?').get(id).c === 0, x.status); }
 const { contaNaCh } = await import('../horarios.js'); ok('a regra e o banco dizem o mesmo', r.data.turmas.every(x => contaNaCh(x.segmento, x.codigo) === x.conta_ch));
 ok('professor começa sem CH pelos horários', r.data.professores.find(p => p.id === ana).ch_horarios === null);
 const med = t('BC', '1MED').id, ef = t('BC', '7EFA').id;

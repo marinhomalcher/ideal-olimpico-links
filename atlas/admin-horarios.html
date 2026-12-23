@@ -40,7 +40,7 @@
 <p class="lead">Cadastre as turmas e, para cada professor, quantas aulas por semana ele dá em cada uma.</p>
 <p class="status" id="app-status" role="status"></p>
 <div class="hor-grid">
-<section class="panel"><h2>1. Turmas</h2><p class="hint"><span id="resumo"></span> Em verde, as que contam na CH (MED, REG, 1MIL, 2MIL, 9MIL e EIXO). Clique numa turma para mudar.</p><div id="turmas"></div>
+<section class="panel"><h2>1. Turmas</h2><p class="hint"><span id="resumo"></span> Em verde, as que contam na CH (só do Médio: MED, REG, 1MIL, 2MIL e EIXO). Clique numa turma para mudar.</p><div id="turmas"></div>
 <div class="linha-add"><button type="button" class="primary" id="nova">+ Nova turma</button></div></section>
 <section class="panel"><h2>2. Turmas do professor</h2><label class="rot" for="prof">Professor</label><select id="prof"></select>
 <div class="table-wrap"><table id="aulas"><thead><tr><th>Turma</th><th>Disciplina</th><th>Aulas/semana</th><th></th></tr></thead><tbody></tbody></table></div>
@@ -142,10 +142,10 @@ async function gravarAulas(turmaId,materia,n){
   try{await enviar('/api/adm/horarios/aulas','PUT',{usuario_id:p.id,turma_id:turmaId,materia,aulas:n});msg('Salvo.')}
   catch(e){if(e.message!=='__sessao__'){msg(e.message,true);desenharProfessor()}}
 }
-const sugereConta=()=>{const c=$('#t-codigo').value.trim().toUpperCase().replace(/\s+/g,'');$('#t-conta').checked=$('#t-segmento').value==='EM'?/MED|^[123]EM|^[12]MIL|EIXO/.test(c):/^9MIL/.test(c)};
+const sugereConta=()=>{const c=$('#t-codigo').value.trim().toUpperCase().replace(/\s+/g,'');const em=$('#t-segmento').value==='EM';$('#t-conta').disabled=!em;$('#t-conta').checked=em&&/MED|^[123]EM|^[12]MIL|EIXO/.test(c)};
 function abrirTurma(t){
   editando=t||null;$('#t-erro').textContent='';$('#t-titulo').textContent=t?t.codigo+' · '+UNIDADES[t.unidade]:'Nova turma';
-  $('#t-campos').hidden=!!t;$('#t-codigo').value='';$('#t-conta').checked=t?t.conta_ch:false;$('#t-desativar').hidden=!t;$('#t-desativar').textContent=t&&!t.ativa?'Reativar':'Desativar';
+  $('#t-campos').hidden=!!t;$('#t-codigo').value='';$('#t-conta').checked=t?t.conta_ch:false;$('#t-conta').disabled=(t?t.segmento:$('#t-segmento').value)!=='EM';$('#t-desativar').hidden=!t;$('#t-desativar').textContent=t&&!t.ativa?'Reativar':'Desativar';
   $('#dlg-turma').showModal();
 }
 async function salvarTurma(extra){

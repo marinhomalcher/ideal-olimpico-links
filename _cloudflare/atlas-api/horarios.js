@@ -32,8 +32,8 @@ export function materiaPadrao(disciplina, matriz) {
 const erro = (status, mensagem) => { throw new RedacaoError(status, mensagem); };
 
 /* Turmas que contam na CH, porque fazem provas no modelo ENEM: MED e REG do Médio e, desde 22/12/2026 (decisão do
-   Marinho), 1MIL, 2MIL, 9MIL e EIXO. A mesma regra sugere a marca em admin-horarios.html. */
-export const contaNaCh = (segmento, codigo) => segmento === 'EM' ? /MED|^[123]EM|^[12]MIL|EIXO/.test(codigo) : /^9MIL/.test(codigo);
+   Marinho), 1MIL, 2MIL e EIXO. O Fundamental (9MED e 9MIL também) nunca conta: a CH é do Ensino Médio. A mesma regra sugere a marca em admin-horarios.html. */
+export const contaNaCh = (segmento, codigo) => segmento === 'EM' && /MED|^[123]EM|^[12]MIL|EIXO/.test(codigo);
 
 export async function retrato(env) {
   const turmas = (await env.DB.prepare(
@@ -74,7 +74,7 @@ export function lerTurma(b) {
   if (!/^[1-9][A-Z0-9-]{0,11}$/.test(codigo)) erro(400, 'Nome da turma: comece pelo ano ou série e use só letras e números (ex.: 7EFB, 2MED).');
   const serie = Number(codigo[0]);
   if (segmento === 'EM' ? serie > 3 : serie < 6) erro(400, segmento === 'EM' ? 'No Médio a turma começa com 1, 2 ou 3.' : 'No Fundamental a turma começa com 6, 7, 8 ou 9.');
-  return { unidade, segmento, serie, codigo, conta_ch: b.conta_ch === true && (segmento === 'EM' || serie === 9) ? 1 : 0 };
+  return { unidade, segmento, serie, codigo, conta_ch: segmento === 'EM' && b.conta_ch === true ? 1 : 0 };
 }
 
 /* Criar e alterar turma: as mesmas regras para o ADM e para a Coordenação (coordenacao.js). */
@@ -85,8 +85,9 @@ export async function criarTurma(env, t) {
   return t;
 }
 export async function alterarTurma(env, id, b) {
-  const t = await env.DB.prepare('SELECT id, conta_ch, ativa FROM horario_turmas WHERE id = ?').bind(id).first();
+  const t = await env.DB.prepare('SELECT id, segmento, conta_ch, ativa FROM horario_turmas WHERE id = ?').bind(id).first();
   if (!t) erro(404, 'Turma não encontrada.');
+  if (b.conta_ch === true && t.segmento !== 'EM') erro(400, 'Turma do Fundamental não entra na CH: ela é só do Ensino Médio.');
   const conta = typeof b.conta_ch === 'boolean' ? Number(b.conta_ch) : t.conta_ch;
   const ativa = typeof b.ativa === 'boolean' ? Number(b.ativa) : t.ativa;
   if (!ativa && await env.DB.prepare('SELECT 1 AS n FROM horario_aulas WHERE turma_id = ? LIMIT 1').bind(t.id).first()) {
