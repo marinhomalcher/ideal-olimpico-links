@@ -1,11 +1,11 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
-<script src="atlas-endereco.js?v=20261223b"></script><script src="atlas-ver-como.js?v=20261223b"></script>
-<meta name="atlas-versao" content="20261223b"><script src="atlas-versao.js?v=20261223b" defer></script><script src="atlas-botoes.js?v=20261223b"></script>
+<script src="atlas-endereco.js?v=20261223c"></script><script src="atlas-ver-como.js?v=20261223c"></script>
+<meta name="atlas-versao" content="20261223c"><script src="atlas-versao.js?v=20261223c" defer></script><script src="atlas-botoes.js?v=20261223c"></script>
 <meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ATLAS | Avaliar provas</title>
-<script src="atlas-ferias.js?v=20261223b"></script><script src="auth.js?v=20261223b"></script>
+<script src="atlas-ferias.js?v=20261223c"></script><script src="auth.js?v=20261223c"></script>
 <style>
 /* Avaliar provas (etapa B da aprovação das provas, 28/11/2026; mockups aprov-p-lista.png e aprov-p-ver.png aprovados em 27/11/2026).
    A questão é desenhada em IMAGEM (canvas) com marca-d'água "GRUPO IDEAL · uso interno" + código do professor: sem texto
@@ -53,17 +53,17 @@ textarea#pedido-texto{width:100%;min-height:120px;border:1px solid #d8cdd0;borde
 @media(max-width:740px){.shell{grid-template-columns:1fr}aside{border-right:0;border-bottom:1px solid var(--line)}.cartao{grid-template-columns:1fr}}
 </style>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css" integrity="sha384-WwGtaC6ywCHxA5cstpj/3+xIZvTez8dq2IcBQaXRkenHZ7FVVq1ZROtURwfbtTlG" crossorigin="anonymous">
-<link rel="icon" type="image/png" href="atlas-favicon.png"><link rel="stylesheet" href="atlas-marca.css?v=20261223b"><link rel="stylesheet" href="atlas-visual.css?v=20261223b"><link rel="stylesheet" href="./institucional-a.css?v=20261214d">
+<link rel="icon" type="image/png" href="atlas-favicon.png"><link rel="stylesheet" href="atlas-marca.css?v=20261223c"><link rel="stylesheet" href="atlas-visual.css?v=20261223c"><link rel="stylesheet" href="./institucional-a.css?v=20261214d">
 </head>
 <body class="vn vn-professor">
 <script>
-if(matchMedia('(pointer:coarse)').matches&&Math.min(screen.width,screen.height)<600){const m=document.createElement('main');m.id='celular-bloqueado';m.style.cssText='position:fixed;inset:0;z-index:2147483647;background:#fff;padding:15vh 24px 24px;text-align:center;font-family:system-ui,sans-serif;color:#2a2326;overflow:auto';m.innerHTML='<h1 style="font-size:22px;margin:0 0 10px">Área do professor só no tablet ou no computador</h1><p style="margin:0 0 20px;color:#6a5f63">No celular, só o perfil de supervisor pode entrar. Abra o ATLAS no tablet ou no computador.</p><a href="index.html" style="display:inline-block;background:#98151d;color:#fff;text-decoration:none;border-radius:999px;padding:12px 26px;font-weight:700">← Voltar ao início</a>';document.body.prepend(m)}
+if(matchMedia('(pointer:coarse)').matches&&Math.min(screen.width,screen.height)<600){const m=document.createElement('main');m.id='celular-bloqueado';m.style.cssText='position:fixed;inset:0;z-index:2147483647;background:#fff;padding:15vh 24px 24px;text-align:center;font-family:system-ui,sans-serif;color:#2a2326;overflow:auto';m.innerHTML='<h1 style="font-size:22px;margin:0 0 10px">Área do professor só no tablet ou no computador</h1><p style="margin:0 0 20px;color:#6a5f63">No celular, só o perfil de professor revisor pode entrar. Abra o ATLAS no tablet ou no computador.</p><a href="index.html" style="display:inline-block;background:#98151d;color:#fff;text-decoration:none;border-radius:999px;padding:12px 26px;font-weight:700">← Voltar ao início</a>';document.body.prepend(m)}
 </script>
 <header><div class="brand"><img class="marca-simbolo" src="simbolo-a.png" alt=""><b class="marca-nome">ATLAS</b><span class="area-marca">Banco de questões</span></div><div class="role"><a class="back-link" href="index.html">← Voltar ao início</a>Área do Professor · <strong id="professor-nome">Carregando…</strong> <button type="button" onclick="ATLAS_SAIR()" style="margin-left:12px;border:1px solid #cbaeb2;background:#fff;color:#98151d;border-radius:8px;padding:6px 10px;cursor:pointer">Sair</button></div><img class="ideal-dir" src="ideal-50-a.png" alt="Ideal 50 anos"></header>
 <div class="shell" id="lista-view">
 <aside class="menu-institucional"><small>ÁREA DO PROFESSOR</small><a id="aba-nova" href="professor.html#nova"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 32 32"><use href="icones-a.svg#lapis"/></svg>Inserir questão</a><a id="aba-avaliar" class="active" href="professor-avaliar.html"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 32 32"><use href="icones-a.svg#provas"/></svg>Avaliar provas <span class="badge" id="badge-n" hidden></span></a><a href="professor-conferir.html"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 32 32"><use href="icones-a.svg#buscar"/></svg>Catalogar questões</a><a id="aba-conteudo" href="professor-conteudo.html"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 32 32"><use href="icones-a.svg#calendario"/></svg>Conteúdo da prova</a><a id="aba-resumo" href="professor.html#resumo"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 32 32"><use href="icones-a.svg#resultados"/></svg>Meu resumo</a></aside>
 <main>
-<h1>Avaliar provas</h1><p class="lead" id="lead">Veja as questões que o supervisor escolheu e diga se concorda. Você tem 3 dias úteis.</p>
+<h1>Avaliar provas</h1><p class="lead" id="lead">Veja as questões que o professor revisor escolheu e diga se concorda. Você tem 3 dias úteis.</p>
 <p id="notice" class="notice" role="alert" hidden></p>
 <div id="lista"><div class="empty">Carregando…</div></div>
 </main></div>
@@ -79,8 +79,8 @@ if(matchMedia('(pointer:coarse)').matches&&Math.min(screen.width,screen.height)<
       <div class="panel" id="caixa-voto"><h2>O que você acha desta questão?</h2>
         <div class="opcoes"><button type="button" id="b-concordo" class="btn-concordo">✓ Concordo</button><button type="button" id="b-pedir" class="btn-pedir">Pedir mudança</button></div>
         <div id="pedido-form" hidden><div class="tipos"><button type="button" data-tipo="trocar">Trocar a questão</button><button type="button" data-tipo="corrigir">Corrigir texto ou gabarito</button></div>
-          <textarea id="pedido-texto" maxlength="2000" placeholder="Explique ao supervisor o que precisa mudar."></textarea>
-          <button type="button" id="b-enviar-pedido" class="btn-laranja">Enviar pedido ao supervisor</button></div>
+          <textarea id="pedido-texto" maxlength="2000" placeholder="Explique ao professor revisor o que precisa mudar."></textarea>
+          <button type="button" id="b-enviar-pedido" class="btn-laranja">Enviar pedido ao professor revisor</button></div>
         <div id="pedido-atual" class="pedido-atual" hidden></div>
       </div>
       <div class="panel"><h2>Sua avaliação</h2><p class="resumo-aval" id="resumo-aval"></p><button type="button" id="b-finalizar">Finalizar avaliação</button><div id="msg-final" class="msg-final" hidden></div></div>
@@ -92,7 +92,7 @@ if(matchMedia('(pointer:coarse)').matches&&Math.min(screen.width,screen.height)<
 <div id="forno-wrap" aria-hidden="true"><div id="forno"></div></div>
 <script src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js" integrity="sha384-a1WQdjRj162i159OYq041X6I4K8NenkrI09LlPmiHg0YOb7CR+wJOraXwK9abpnE" crossorigin="anonymous"></script>
 <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js" integrity="sha384-ZZ1pncU3bQe8y31yfZdMFdSpttDoPmOZg2wguVK9almUodir1PghgT0eY7Mrty8H" crossorigin="anonymous"></script>
-<script src="atlas-editor.js?v=20261223b"></script>
+<script src="atlas-editor.js?v=20261223c"></script>
 <script>
 const $=s=>document.querySelector(s);
 function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
@@ -103,14 +103,14 @@ let codigo='',aval=null,questoes=[],atual=0,total=0,renderToken=0,tipoPedido='';
 const editavel=()=>aval&&aval.fase==='avaliacao'&&aval.decisao==='pendente';
 
 // ---------- lista ----------
-function prazoTexto(a){if(a.pedidos_aguardando_voce)return['O supervisor respondeu','roxo','você tem 24 h para aceitar ou não'];if(a.decisao==='aprovou')return['Você aprovou','verde','em '+dataBR(a.decidido_em)];if(a.decisao==='dispensado')return['Dispensado','cinza','pelo administrador'];
-  if(a.decisao==='pediu_mudanca')return['Pedido enviado','amarelo',a.pedidos_em_aberto?'aguardando o supervisor':'encerrado'];
-  if(a.fase==='liberada')return['Aprovada por todos','verde',''];if(a.prazo_encerrado)return['Prazo encerrado','cinza','o supervisor foi liberado'];
+function prazoTexto(a){if(a.pedidos_aguardando_voce)return['O professor revisor respondeu','roxo','você tem 24 h para aceitar ou não'];if(a.decisao==='aprovou')return['Você aprovou','verde','em '+dataBR(a.decidido_em)];if(a.decisao==='dispensado')return['Dispensado','cinza','pelo administrador'];
+  if(a.decisao==='pediu_mudanca')return['Pedido enviado','amarelo',a.pedidos_em_aberto?'aguardando o professor revisor':'encerrado'];
+  if(a.fase==='liberada')return['Aprovada por todos','verde',''];if(a.prazo_encerrado)return['Prazo encerrado','cinza','o professor revisor foi liberado'];
   return['Aguardando você','',a.dias_uteis_restantes===0?'Hoje é o último dia':a.dias_uteis_restantes===1?'Falta 1 dia útil':'Faltam '+a.dias_uteis_restantes+' dias úteis']}
 async function carregarLista(){const box=$('#lista');box.innerHTML='<div class="empty">Carregando…</div>';let d;try{d=await ATLAS_API('/api/avaliacoes')}catch(e){box.innerHTML='';msg($('#notice'),e.message,true);return}
   codigo=d.codigo||'';const b=$('#badge-n');b.textContent=String(d.pendentes||'');b.hidden=!d.pendentes;
-  if(window.ATLAS_USER&&ATLAS_USER.disciplina)$('#lead').textContent='Veja as questões que o supervisor de '+ATLAS_USER.disciplina+' escolheu e diga se concorda. Você tem 3 dias úteis.';
-  box.replaceChildren();if(!d.avaliacoes.length){box.innerHTML='<div class="empty">Nenhuma prova para avaliar agora. Quando o supervisor finalizar uma seleção da sua disciplina e série, ela aparece aqui e você recebe um aviso por e-mail.</div>';return}
+  if(window.ATLAS_USER&&ATLAS_USER.disciplina)$('#lead').textContent='Veja as questões que o professor revisor de '+ATLAS_USER.disciplina+' escolheu e diga se concorda. Você tem 3 dias úteis.';
+  box.replaceChildren();if(!d.avaliacoes.length){box.innerHTML='<div class="empty">Nenhuma prova para avaliar agora. Quando o professor revisor finalizar uma seleção da sua disciplina e série, ela aparece aqui e você recebe um aviso por e-mail.</div>';return}
   for(const a of d.avaliacoes){const c=document.createElement('article');const [chip,cor,sub]=prazoTexto(a);const pend=a.decisao==='pendente'&&a.fase==='avaliacao'&&!a.prazo_encerrado;
     c.className='cartao '+(a.pedidos_aguardando_voce?'resp':a.decisao==='aprovou'?'aprovou':a.decisao==='pediu_mudanca'?'pediu':pend?'pendente':'encerrado');
     const feitas=a.concordo+a.pedidos;
@@ -159,28 +159,28 @@ function atualizarLado(){const q=questoes[atual-1]||{};const ed=editavel();
   $('#b-concordo').classList.toggle('on',!!q.concordo);$('#b-pedir').classList.toggle('on',!!q.pedido);$('#b-concordo').disabled=!ed;$('#b-pedir').disabled=!ed;
   const pa=$('#pedido-atual');if(q.pedido){const p=q.pedido;pa.className='pedido-atual '+p.estado;pa.innerHTML='<b class="pt"></b><div class="fios"></div><div class="aceite"></div>';
     pa.querySelector('.pt').textContent='Pedido: '+(p.tipo_nome||p.tipo)+' · '+(p.estado_nome||p.estado);
-    const fios=pa.querySelector('.fios');for(const m of p.mensagens||[]){const f=document.createElement('div');f.className='fio '+m.autor;f.innerHTML='<b></b><span></span>';f.querySelector('b').textContent=(m.autor==='professor'?'Você':m.autor==='supervisor'?'Supervisor':m.autor==='adm'?'Administrador':'ATLAS')+' · '+quando(m.criado_em)+' · '+(MSG_TIPO[m.tipo]||m.tipo);f.querySelector('span').textContent=m.texto;fios.append(f)}
+    const fios=pa.querySelector('.fios');for(const m of p.mensagens||[]){const f=document.createElement('div');f.className='fio '+m.autor;f.innerHTML='<b></b><span></span>';f.querySelector('b').textContent=(m.autor==='professor'?'Você':m.autor==='supervisor'?'Professor Revisor':m.autor==='adm'?'Administrador':'ATLAS')+' · '+quando(m.criado_em)+' · '+(MSG_TIPO[m.tipo]||m.tipo);f.querySelector('span').textContent=m.texto;fios.append(f)}
     const ac=pa.querySelector('.aceite');
-    if(p.estado==='respondido'){ac.innerHTML='<div class="opcoes"><button type="button" class="btn-aceito" id="b-aceito">✓ Aceito a resposta</button><button type="button" id="b-nao">Não aceito</button></div><div id="treplica-form" hidden><textarea id="treplica-texto" maxlength="2000" placeholder="Explique ao supervisor por que não aceita."></textarea><button type="button" class="btn-laranja" id="b-enviar-treplica">'+(p.rodada>=2?'Enviar ao administrador (impasse)':'Enviar a tréplica')+'</button></div><p class="hint">Sem resposta sua até <b>'+esc(quando(p.prazo_em))+'</b>, vale como aceite.'+(p.rodada>=2?' Esta é a última rodada: se não aceitar, o administrador decide.':' Se não aceitar, você escreve a tréplica e o supervisor tem mais 24 h; persistindo, o administrador decide.')+'</p>';
+    if(p.estado==='respondido'){ac.innerHTML='<div class="opcoes"><button type="button" class="btn-aceito" id="b-aceito">✓ Aceito a resposta</button><button type="button" id="b-nao">Não aceito</button></div><div id="treplica-form" hidden><textarea id="treplica-texto" maxlength="2000" placeholder="Explique ao professor revisor por que não aceita."></textarea><button type="button" class="btn-laranja" id="b-enviar-treplica">'+(p.rodada>=2?'Enviar ao administrador (impasse)':'Enviar a tréplica')+'</button></div><p class="hint">Sem resposta sua até <b>'+esc(quando(p.prazo_em))+'</b>, vale como aceite.'+(p.rodada>=2?' Esta é a última rodada: se não aceitar, o administrador decide.':' Se não aceitar, você escreve a tréplica e o professor revisor tem mais 24 h; persistindo, o administrador decide.')+'</p>';
       ac.querySelector('#b-aceito').addEventListener('click',()=>responderAceite(p,true));ac.querySelector('#b-nao').addEventListener('click',()=>{const f=ac.querySelector('#treplica-form');f.hidden=!f.hidden;if(!f.hidden)f.querySelector('textarea').focus()});ac.querySelector('#b-enviar-treplica').addEventListener('click',()=>responderAceite(p,false))}
-    else if(p.estado==='treplica'||p.estado==='adm'||p.estado==='aberto')ac.innerHTML='<p class="hint">'+(p.estado==='adm'?'O administrador vai decidir e avisar você.':'Aguardando a resposta do supervisor'+(p.prazo_em?' (até '+esc(quando(p.prazo_em))+')':'')+'.')+'</p>';
+    else if(p.estado==='treplica'||p.estado==='adm'||p.estado==='aberto')ac.innerHTML='<p class="hint">'+(p.estado==='adm'?'O administrador vai decidir e avisar você.':'Aguardando a resposta do professor revisor'+(p.prazo_em?' (até '+esc(quando(p.prazo_em))+')':'')+'.')+'</p>';
     pa.hidden=false}else pa.hidden=true;
   const conc=questoes.filter(x=>x&&x.concordo).length,ped=questoes.filter(x=>x&&x.pedido).length,porVer=total-conc-ped;
   $('#resumo-aval').textContent=conc+' concordo · '+ped+(ped===1?' pedido de mudança':' pedidos de mudança')+' · '+porVer+' por ver'+(ed?(porVer||aval.visto_ate<total?'. Você precisa passar por todas as questões para finalizar.':'. Tudo respondido: pode finalizar.'):'');
-  const f=$('#b-finalizar');if(aval.decisao!=='pendente'){f.hidden=true;$('#msg-final').textContent=aval.decisao==='aprovou'?'Você aprovou esta prova em '+quando(aval.decidido_em)+'.':aval.decisao==='pediu_mudanca'?(questoes.some(x=>x&&x.pedido&&x.pedido.estado==='respondido')?'O supervisor respondeu ao seu pedido: aceite a resposta ou faça a tréplica na questão marcada em roxo.':questoes.some(x=>x&&x.pedido&&x.pedido.aberto)?'Você pediu mudança em '+quando(aval.decidido_em)+'. O supervisor vai responder.':'Seu pedido foi encerrado.'):'Você foi dispensado desta avaliação.';$('#msg-final').hidden=false}
+  const f=$('#b-finalizar');if(aval.decisao!=='pendente'){f.hidden=true;$('#msg-final').textContent=aval.decisao==='aprovou'?'Você aprovou esta prova em '+quando(aval.decidido_em)+'.':aval.decisao==='pediu_mudanca'?(questoes.some(x=>x&&x.pedido&&x.pedido.estado==='respondido')?'O professor revisor respondeu ao seu pedido: aceite a resposta ou faça a tréplica na questão marcada em roxo.':questoes.some(x=>x&&x.pedido&&x.pedido.aberto)?'Você pediu mudança em '+quando(aval.decidido_em)+'. O professor revisor vai responder.':'Seu pedido foi encerrado.'):'Você foi dispensado desta avaliação.';$('#msg-final').hidden=false}
   else if(!ed){f.hidden=true;$('#msg-final').textContent=aval.prazo_encerrado?'O prazo desta avaliação terminou.':'Esta avaliação foi encerrada.';$('#msg-final').hidden=false}
   else{f.hidden=false;const pronto=porVer===0&&aval.visto_ate>=total;f.disabled=!pronto;f.classList.toggle('pronto',pronto);f.textContent=pronto?'Finalizar avaliação':'Finalizar avaliação (faltam '+Math.max(porVer,total-aval.visto_ate)+')'}}
 async function votar(){if(!editavel())return;const b=$('#b-concordo');b.disabled=true;try{await ATLAS_API('/api/avaliacoes/'+aval.id+'/questao/'+atual+'/voto',{method:'POST',body:{voto:'concordo'}});questoes[atual-1]={n:atual,concordo:true,pedido:null};desenharDots();atualizarLado();if(atual<total)irPara(atual+1)}catch(e){msg($('#v-notice'),e.message,true)}finally{b.disabled=!editavel()}}
 $('#b-concordo').addEventListener('click',votar);
 const MSG_TIPO={pedido:'pediu mudança',ajustei:'ajustou a seleção',mantido:'manteve com justificativa',aceite:'aceitou',aceite_auto:'aceite automático (sem resposta em 24 h)',treplica:'não aceitou (tréplica)',decisao_adm:'decisão do administrador'};
 /* Resposta do professor à resposta do supervisor: aceita (vale como "concordo" na questão) ou não aceita (tréplica; na segunda vez, impasse ao ADM). */
-async function responderAceite(p,aceito){let texto='';if(!aceito){texto=($('#treplica-texto')?.value||'').trim();if(texto.length<3){msg($('#v-notice'),'Explique ao supervisor por que não aceita.',true);return}}
+async function responderAceite(p,aceito){let texto='';if(!aceito){texto=($('#treplica-texto')?.value||'').trim();if(texto.length<3){msg($('#v-notice'),'Explique ao professor revisor por que não aceita.',true);return}}
   for(const b of document.querySelectorAll('#pedido-atual button'))b.disabled=true;
-  try{const r=await ATLAS_API('/api/avaliacoes/'+aval.id+'/pedido/'+p.id+'/aceite',{method:'POST',body:{aceito,texto}});await abrirAvaliacao(aval.id,atual);msg($('#v-notice'),aceito?(r.concluiu?'Resposta aceita. Sua avaliação foi concluída: você aprovou a prova.':'Resposta aceita.'):(r.pedido.estado==='adm'?'Enviado ao administrador, que vai decidir.':'Tréplica enviada: o supervisor tem 24 h para responder.'))}
+  try{const r=await ATLAS_API('/api/avaliacoes/'+aval.id+'/pedido/'+p.id+'/aceite',{method:'POST',body:{aceito,texto}});await abrirAvaliacao(aval.id,atual);msg($('#v-notice'),aceito?(r.concluiu?'Resposta aceita. Sua avaliação foi concluída: você aprovou a prova.':'Resposta aceita.'):(r.pedido.estado==='adm'?'Enviado ao administrador, que vai decidir.':'Tréplica enviada: o professor revisor tem 24 h para responder.'))}
   catch(e){msg($('#v-notice'),e.message,true);for(const b of document.querySelectorAll('#pedido-atual button'))b.disabled=false}}
 $('#b-pedir').addEventListener('click',()=>{if(!editavel())return;const f=$('#pedido-form');f.hidden=!f.hidden;if(!f.hidden){const q=questoes[atual-1]||{};if(q.pedido){tipoPedido=q.pedido.tipo;$('#pedido-texto').value=q.pedido.texto}for(const b of document.querySelectorAll('.tipos button'))b.classList.toggle('on',b.dataset.tipo===tipoPedido);$('#pedido-texto').focus()}});
 for(const b of document.querySelectorAll('.tipos button'))b.addEventListener('click',()=>{tipoPedido=b.dataset.tipo;for(const x of document.querySelectorAll('.tipos button'))x.classList.toggle('on',x===b)});
-$('#b-enviar-pedido').addEventListener('click',async()=>{if(!editavel())return;const texto=$('#pedido-texto').value.trim();if(!tipoPedido){msg($('#v-notice'),'Escolha o tipo do pedido: trocar a questão ou corrigir texto ou gabarito.',true);return}if(texto.length<3){msg($('#v-notice'),'Explique ao supervisor o que precisa mudar.',true);$('#pedido-texto').focus();return}
+$('#b-enviar-pedido').addEventListener('click',async()=>{if(!editavel())return;const texto=$('#pedido-texto').value.trim();if(!tipoPedido){msg($('#v-notice'),'Escolha o tipo do pedido: trocar a questão ou corrigir texto ou gabarito.',true);return}if(texto.length<3){msg($('#v-notice'),'Explique ao professor revisor o que precisa mudar.',true);$('#pedido-texto').focus();return}
   const b=$('#b-enviar-pedido');b.disabled=true;try{const r=await ATLAS_API('/api/avaliacoes/'+aval.id+'/questao/'+atual+'/pedido',{method:'POST',body:{tipo:tipoPedido,texto}});questoes[atual-1]={n:atual,concordo:false,pedido:r.pedido};$('#pedido-form').hidden=true;msg($('#v-notice'),'');desenharDots();atualizarLado()}catch(e){msg($('#v-notice'),e.message,true)}finally{b.disabled=false}});
 $('#b-finalizar').addEventListener('click',async()=>{if(!editavel())return;const b=$('#b-finalizar');b.disabled=true;try{const r=await ATLAS_API('/api/avaliacoes/'+aval.id+'/finalizar',{method:'POST',body:{}});aval.decisao=r.decisao;aval.decidido_em=r.decidido_em;aval.fase=r.fase;atualizarLado();const [chip,cor]=prazoTexto(aval);$('#v-prazo').textContent=chip;$('#v-prazo').className='prazo '+cor;msg($('#v-notice'),'')}catch(e){msg($('#v-notice'),e.message,true);b.disabled=false}});
 $('#ant').addEventListener('click',()=>irPara(atual-1));$('#prox').addEventListener('click',()=>irPara(atual+1));

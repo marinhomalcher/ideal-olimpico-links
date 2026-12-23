@@ -121,11 +121,15 @@ function voltaDasFerias(env) {
 }
 function bloquearFerias(env, digitador = false) {
   if (!emFerias(env, digitador)) return;
-  const e = new HttpError(423, 'FÉRIAS. O ATLAS está fechado para professores e supervisores e reabre em ' + voltaDasFerias(env) + '.');
+  const e = new HttpError(423, 'FÉRIAS. O ATLAS está fechado para professores e professores revisores e reabre em ' + voltaDasFerias(env) + '.');
   e.extra = { ferias: true, reabre: voltaDasFerias(env) };
   throw e;
 }
 
+// Função na equipe de Redação (null = nenhuma): a página inicial usa para levar a pessoa à tela dela.
+function funcaoRedacao(env, usuarioId) {
+  return env.DB.prepare('SELECT professor, digitalizador FROM redacao_equipe WHERE usuario_id = ? AND ativo = 1 AND (professor = 1 OR digitalizador = 1)').bind(usuarioId).first();
+}
 // No recesso de dezembro/janeiro só o digitador (ativo e no prazo) entra; por isso o login consulta o cadastro.
 async function bloquearFeriasLogin(env, email) {
   await bloquearManutencaoForaDaRedacao(env, 0, email);
@@ -640,11 +644,11 @@ async function verificarCodigoAcesso(request, env) {
   const lembrar = body.lembrar === true;
   const sessao = await criarSessao(env, request, 'usuario', user.email.toLowerCase(), user.id, lembrar ? 24 * 7 : 8);
   await registrar(env, 'login_codigo_confirmado', { papel: user.papel }, user.id);
-  const coordenador = await ehCoordenador(env, user.id);
+  const coordenador = await ehCoordenador(env, user.id), redacao = !!await funcaoRedacao(env, user.id);
   return {
     ok: true,
     ...sessao,
-    usuario: { id: user.id, nome: user.nome, email: user.email, disciplina: user.disciplina, papel: user.papel, coordenador }
+    usuario: { id: user.id, nome: user.nome, email: user.email, disciplina: user.disciplina, papel: user.papel, coordenador, redacao }
   };
 }
 
@@ -1691,7 +1695,7 @@ async function rotasItens(request, env, path) {
 
 async function rotasSupervisor(request, env, path, url) {
   const user = await usuarioDaSessao(request, env);
-  if (user.papel !== 'supervisor') throw new HttpError(403, 'Área restrita ao Supervisor da disciplina.');
+  if (user.papel !== 'supervisor') throw new HttpError(403, 'Área restrita ao Professor Revisor da disciplina.');
   const selecoes = await rotasSelecoesSupervisor(request, env, path, url, user);
   if (selecoes) return selecoes;
 
@@ -1856,11 +1860,11 @@ async function rotasSupervisor(request, env, path, url) {
         .bind(user.id, { aprovar: 'item_aprovado', ajuste: 'item_ajuste_solicitado', descartar: 'item_descartado' }[decisao], item.id, JSON.stringify({ codigo: item.codigo, versao: item.versao_atual, ...(repetidaDe ? { repetida_de: repetidaDe.codigo } : {}) }))
     ]);
     const autorInfo = await emailDoAutor(env, item.id);
-    const frase = repetidaDe ? 'foi descartada por repetição' : { aprovar: 'foi aprovada pelo Supervisor', ajuste: 'precisa de ajuste', descartar: 'foi descartada pelo Supervisor' }[decisao];
+    const frase = repetidaDe ? 'foi descartada por repetição' : { aprovar: 'foi aprovada pelo Professor Revisor', ajuste: 'precisa de ajuste', descartar: 'foi descartada pelo Professor Revisor' }[decisao];
     if (item.autor_tipo === 'professor') avisar(env, autorInfo.email, 'ATLAS: a questão ' + item.codigo + ' ' + frase,
       'Olá, ' + (autorInfo.nome || 'professor(a)') + '.\n\nA sua questão ' + item.codigo + ' ' + frase + '.' +
       (repetidaDe ? '\n\nEla já existe no banco como ' + repetidaDe.codigo + '. Envie outra questão no lugar desta: abra o ATLAS, vá em "Minhas questões" e clique em "Enviar outra questão".' +
-        (String(body.motivo).includes(' Observação: ') ? '\n\nObservação do Supervisor: ' + String(body.motivo).split(' Observação: ').slice(1).join(' Observação: ') : '')
+        (String(body.motivo).includes(' Observação: ') ? '\n\nObservação do Professor Revisor: ' + String(body.motivo).split(' Observação: ').slice(1).join(' Observação: ') : '')
         : (motivo ? '\n\nMotivo: ' + motivo : '')) + (decisao === 'ajuste' ? '\n\nAbra o ATLAS, vá em "Minhas questões" e clique em "Corrigir".' : '') +
       '\n\n' + LINK_ATLAS);
     return { ok: true, item: { codigo: item.codigo, situacao: nova } };
@@ -1950,7 +1954,7 @@ async function rotasClassificar(request, env, path) {
   if (!m || request.method !== 'POST') throw new HttpError(404, 'Rota indisponível.');
   const item = await itemPorCodigo(env, m[1]);
   if (item.disciplina !== user.disciplina || item.autor_tipo === 'professor') throw new HttpError(404, 'Questão não encontrada.');
-  if (item.situacao !== 'analise') throw new HttpError(409, 'Esta questão já foi analisada pelo supervisor.');
+  if (item.situacao !== 'analise') throw new HttpError(409, 'Esta questão já foi analisada pelo professor revisor.');
   const reserva = await env.DB.prepare('SELECT usuario_id, expira_em FROM reservas WHERE item_id = ?').bind(item.id).first();
   if (!reserva || reserva.usuario_id !== user.id || reserva.expira_em <= agora) throw new HttpError(409, 'A reserva desta questão venceu. Clique em "Próxima questão".');
   const body = await readJson(request, MAX_ITEM_BYTES + 64 * 1024);
@@ -2168,7 +2172,7 @@ async function rotasAdmItens(request, env, path, sessao) {
   if (recusa && request.method === 'POST') {
     const body = await readJson(request);
     const resposta = String(body.resposta ?? '').trim();
-    if (resposta.length < 3 || resposta.length > 2000) throw new HttpError(400, 'Explique ao Supervisor por que o conserto não será feito.');
+    if (resposta.length < 3 || resposta.length > 2000) throw new HttpError(400, 'Explique ao Professor Revisor por que o conserto não será feito.');
     const c = await env.DB.prepare(
       "UPDATE consertos SET situacao = 'recusado', resposta = ?, resolvido_em = strftime('%Y-%m-%dT%H:%M:%SZ','now') WHERE id = ? AND situacao = 'pendente' RETURNING item_id, solicitante_id"
     ).bind(resposta, Number(recusa[1])).first();
@@ -2793,7 +2797,7 @@ async function rotasSelecoesSupervisor(request, env, path, url, user) {
       const aberta = await abrirAvaliacao(env, sel, prova, ajudantesAvaliacao(env));
       if (aberta) {
         await avisoAdm(env, 'selecao', user.disciplina + ' finalizou a seleção da prova ' + NOME_SERIE(prova.serie) + ' ' + prova.tipo + ' (em avaliação pelos professores)',
-          user.nome + ' (Supervisor de ' + user.disciplina + ') finalizou a seleção #' + sel.id + ' com ' + itens.length + ' questões para a prova ' + NOME_SERIE(prova.serie) + ' ' + prova.tipo +
+          user.nome + ' (Professor Revisor de ' + user.disciplina + ') finalizou a seleção #' + sel.id + ' com ' + itens.length + ' questões para a prova ' + NOME_SERIE(prova.serie) + ' ' + prova.tipo +
           ' (' + prova.bimestre + 'º bimestre). ' + aberta.professores + ' professor(es) da ' + NOME_SERIE(prova.serie) + ' foram avisados; prazo até ' + aberta.prazo_em.slice(0, 10).split('-').reverse().join('/') + '.', 'admin-avaliacoes.html');
         return { ok: true, selecao: { id: sel.id, situacao: 'rascunho', fase: 'avaliacao' }, avaliacao: aberta };
       }
@@ -2810,13 +2814,13 @@ async function rotasSelecoesSupervisor(request, env, path, url, user) {
     if (prova) {
       await ligarSelecao(env, prova.id, user.disciplina, sel.id);
       await avisoAdm(env, 'selecao', user.disciplina + ' finalizou a seleção da prova ' + NOME_SERIE(prova.serie) + ' ' + prova.tipo,
-        user.nome + ' (Supervisor de ' + user.disciplina + ') finalizou a seleção #' + sel.id + ' com ' + itens.length + ' questões para a prova ' + NOME_SERIE(prova.serie) + ' ' + prova.tipo +
+        user.nome + ' (Professor Revisor de ' + user.disciplina + ') finalizou a seleção #' + sel.id + ' com ' + itens.length + ' questões para a prova ' + NOME_SERIE(prova.serie) + ' ' + prova.tipo +
         ' (' + prova.bimestre + 'º bimestre).', 'admin-avaliacoes.html');
       const f = await fecharProvaSeCompleta(env, prova.id, ajudantesProvas(env));
       return { ok: true, selecao: { id: sel.id, situacao: 'enviada' }, prova_fechada: !!f.fechada, prova_enviada: !!f.enviada, faltam: f.faltam || [] };
     }
     await avisoAdm(env, 'selecao', 'Seleção de ' + user.disciplina + ' recebida (' + NOME_SERIE(sel.serie) + ' ' + sel.tipo + ')',
-      user.nome + ' (Supervisor de ' + user.disciplina + ') enviou a seleção #' + sel.id + (sel.titulo ? ' — ' + sel.titulo : '') +
+      user.nome + ' (Professor Revisor de ' + user.disciplina + ') enviou a seleção #' + sel.id + (sel.titulo ? ' — ' + sel.titulo : '') +
       ', com ' + itens.length + ' questões para a ' + NOME_SERIE(sel.serie) + ' ' + sel.tipo + '.', 'admin-selecoes.html?id=' + sel.id);
     return { ok: true, selecao: { id: sel.id, situacao: 'enviada' } };
   }
@@ -2881,7 +2885,7 @@ async function aplicarSelecao(env, sel) {
   ).bind(sel.id, sel.tipo, ano, sel.serie, ano).all();
   if (conflitos.length) {
     throw new HttpError(409, 'Estas questões já foram aplicadas para esta turma (' + NOME_SERIE(sel.serie) + ' ' + sel.tipo + '): ' +
-      conflitos.map(c => c.codigo).join(', ') + '. Devolva a seleção ao Supervisor para trocá-las.');
+      conflitos.map(c => c.codigo).join(', ') + '. Devolva a seleção ao Professor Revisor para trocá-las.');
   }
   const ok = await env.DB.prepare(
     "UPDATE selecoes SET situacao = 'aplicada', ano = ?, aplicada_em = strftime('%Y-%m-%dT%H:%M:%SZ','now'), atualizado_em = strftime('%Y-%m-%dT%H:%M:%SZ','now') " +
@@ -2933,7 +2937,7 @@ async function rotasSelecoesAdm(request, env, path, url, sessao) {
   if (m[2] === '/devolver' && request.method === 'POST') {
     const body = await readJson(request);
     const motivo = String(body.motivo ?? '').trim();
-    if (motivo.length < 3 || motivo.length > 2000) throw new HttpError(400, 'Explique ao Supervisor o que precisa mudar.');
+    if (motivo.length < 3 || motivo.length > 2000) throw new HttpError(400, 'Explique ao Professor Revisor o que precisa mudar.');
     await aoDevolverSelecao(env, sel);
     // Devolvida: a fase de avaliação pelos professores é zerada; ao finalizar de novo, eles avaliam de novo.
     const ok = await env.DB.prepare(
@@ -3329,7 +3333,7 @@ async function rotasConferenciaAdm(request, env, path, sessao) {
     const body = await readJson(request);
     const disciplina = limparDisciplina(body.disciplina);
     const professores = await professoresDe(env, disciplina);
-    if (!professores.length) throw new HttpError(400, 'Esta disciplina não tem professor cadastrado; as questões seguem direto para o Supervisor.');
+    if (!professores.length) throw new HttpError(400, 'Esta disciplina não tem professor cadastrado; as questões seguem direto para o Professor Revisor.');
     const { results: itens } = await env.DB.prepare(SQL_A_DISTRIBUIR + 'AND i.disciplina = ? ORDER BY i.id').bind(disciplina).all();
     if (!itens.length) throw new HttpError(400, 'Não há questão esperando distribuição nesta disciplina.');
     const divisao = dividirEmRoda(itens, professores, await giroDe(env, disciplina), await filaDe(env, disciplina));
@@ -3468,7 +3472,7 @@ async function rotasConferenciaProfessor(request, env, path, user) {
     const estado = String(body.estado || '');
     if (!ESTADOS_CONFERENCIA.includes(estado)) throw new HttpError(400, 'Escolha o que fazer com a questão.');
     const motivo = String(body.motivo || '').replace(/\s+/g, ' ').trim().slice(0, MAX_MOTIVO_CONFERENCIA);
-    if (estado !== 'conferida' && !motivo) throw new HttpError(400, 'Escreva o motivo para o Supervisor.');
+    if (estado !== 'conferida' && !motivo) throw new HttpError(400, 'Escreva o motivo para o Professor Revisor.');
     // 16/12/2026: vale para os três estados (antes só "está certa"/"corrigir" conferiam a situação).
     if (item.situacao !== 'analise') { await limparConferenciasVencidas(env); throw new HttpError(409, 'A questão saiu da análise (foi descartada ou aprovada) e já não está na sua fila.'); }
     const ops = [];
@@ -3481,7 +3485,7 @@ async function rotasConferenciaProfessor(request, env, path, user) {
     if (entrada) await travarDificuldade(env, item.id, entrada);
     const finais = entrada || atual;
     if (estado === 'conferida') {
-      if (!classificacaoCompleta(finais) || (!entrada && item.classificar)) throw new HttpError(400, 'Catalogue a questão (assunto e nível cognitivo) antes de mandar ao supervisor.');
+      if (!classificacaoCompleta(finais) || (!entrada && item.classificar)) throw new HttpError(400, 'Catalogue a questão (assunto e nível cognitivo) antes de mandar ao professor revisor.');
       if (!['A', 'B', 'C', 'D', 'E'].includes(finais.gabarito)) throw new HttpError(400, 'A questão está sem gabarito. Use "Corrigir e mandar" e marque o gabarito.');
     }
     if (entrada) {          // "está certa" com catalogação ou "corrigir e mandar": nova versão
@@ -3917,11 +3921,11 @@ async function listarPendenciasAdm(env) {
   const { results: consertos } = await env.DB.prepare(
     "SELECT c.id, c.motivo, i.codigo, i.disciplina FROM consertos c JOIN itens i ON i.id = c.item_id WHERE c.situacao = 'pendente' ORDER BY c.id LIMIT 100").all();
   for (const c of consertos) pendencias.push({ chave: 'conserto:' + c.id, tipo: 'conserto', pede: 'acao', icone: 'conserto',
-    titulo: 'Pedido de conserto da questão ' + c.codigo, sub: 'Supervisor de ' + c.disciplina + ' · "' + umaLinha(c.motivo, 160) + '"', botao: 'Abrir', link: 'admin-questoes.html' });
+    titulo: 'Pedido de conserto da questão ' + c.codigo, sub: 'Professor Revisor de ' + c.disciplina + ' · "' + umaLinha(c.motivo, 160) + '"', botao: 'Abrir', link: 'admin-questoes.html' });
   const { results: impasses } = await env.DB.prepare(
     "SELECT p.id, i.codigo, s.disciplina, s.serie, s.tipo FROM avaliacao_pedidos p JOIN itens i ON i.id = p.item_id JOIN selecoes s ON s.id = p.selecao_id WHERE p.estado = 'adm' ORDER BY p.id LIMIT 100").all();
   for (const p of impasses) pendencias.push({ chave: 'impasse:' + p.id, tipo: 'impasse', pede: 'decisao', icone: 'impasse',
-    titulo: 'Impasse na avaliação da prova ' + NOME_SERIE(p.serie) + ' ' + p.tipo, sub: p.disciplina + ' · questão ' + p.codigo + ' · professor e supervisor discordam', botao: 'Decidir', link: 'admin-avaliacoes.html' });
+    titulo: 'Impasse na avaliação da prova ' + NOME_SERIE(p.serie) + ' ' + p.tipo, sub: p.disciplina + ' · questão ' + p.codigo + ' · professor e professor revisor discordam', botao: 'Decidir', link: 'admin-avaliacoes.html' });
   const { results: fechadas } = await env.DB.prepare("SELECT id, serie, tipo, aviso FROM provas WHERE situacao = 'fechada' ORDER BY id LIMIT 50").all();
   for (const p of fechadas) pendencias.push({ chave: 'prova:' + p.id, tipo: 'prova', pede: 'acao', icone: 'prova',
     titulo: 'Prova ' + NOME_SERIE(p.serie) + ' ' + p.tipo + ' fechada, mas o caderno NÃO foi ao Diagramador', sub: umaLinha(p.aviso, 200) || 'Reenvie em Avaliações.', botao: 'Abrir', link: 'admin-avaliacoes.html' });
@@ -4152,9 +4156,9 @@ async function rotasAdm(request, env, path) {
       const prof = await env.DB.prepare("SELECT id, disciplina, ativo, digitador FROM usuarios WHERE id = ? AND papel IN ('professor','supervisor')")
         .bind(usuarioId).first();
       if (!prof) throw new HttpError(404, 'Professor não encontrado.');
-      if (prof.digitador === 1) throw new HttpError(400, 'Digitador não pode ser supervisor.');
-      if (prof.disciplina !== disciplina) throw new HttpError(400, 'O supervisor precisa ser professor desta disciplina.');
-      if (prof.ativo !== 1) throw new HttpError(400, 'Ative o professor antes de torná-lo supervisor.');
+      if (prof.digitador === 1) throw new HttpError(400, 'Digitador não pode ser professor revisor.');
+      if (prof.disciplina !== disciplina) throw new HttpError(400, 'O professor revisor precisa ser professor desta disciplina.');
+      if (prof.ativo !== 1) throw new HttpError(400, 'Ative o professor antes de torná-lo professor revisor.');
     }
     // Um supervisor por disciplina: o anterior volta a ser professor.
     await env.DB.batch([
@@ -4249,11 +4253,10 @@ export default {
           "SELECT id, nome, email, disciplina, CASE WHEN digitador = 1 THEN 'digitador' ELSE papel END AS papel, classificador FROM usuarios WHERE id = ? AND ativo = 1 AND papel IN ('professor','supervisor') AND (acesso_ate IS NULL OR acesso_ate >= date('now','-3 hours'))"
         ).bind(sessao.usuario_id).first();
         if (!usuario) throw new HttpError(401, 'Acesso desativado. Entre novamente.');
-        const digRedacao = await env.DB.prepare(
-          "SELECT 1 AS ok FROM redacao_equipe WHERE usuario_id = ? AND digitalizador = 1 AND ativo = 1"
-        ).bind(usuario.id).first();
+        const naRedacao = await funcaoRedacao(env, usuario.id), digRedacao = naRedacao?.digitalizador === 1;
+        usuario.redacao = !!naRedacao;
         usuario.coordenador = await ehCoordenador(env, usuario.id);
-        bloquearFerias(env, usuario.papel === 'digitador' || !!digRedacao || usuario.coordenador);
+        bloquearFerias(env, usuario.papel === 'digitador' || digRedacao || usuario.coordenador);
         await bloquearManutencaoForaDaRedacao(env, usuario.id, '');
         return reply({ ok: true, usuario, expira_em: sessao.expira_em, ...(env.__verComo ? { ver_como: true } : {}) }, 200, origin);
       }
@@ -4321,7 +4324,7 @@ export default {
         // Supervisor: painel da avaliação pelos professores (por código) e resposta aos pedidos de mudança (etapa C).
         if (!ALLOWED_ORIGINS.includes(origin)) throw new HttpError(403, 'Origem não permitida.');
         const user = await usuarioDaSessao(request, env);
-        if (user.papel !== 'supervisor') throw new HttpError(403, 'Área restrita ao Supervisor da disciplina.');
+        if (user.papel !== 'supervisor') throw new HttpError(403, 'Área restrita ao Professor Revisor da disciplina.');
         return await replyAssinado(env, await rotaAvaliacoesSupervisor(request, env, url.pathname, user, ajudantesAvaliacao(env)), 200, origin);
       }
       if (url.pathname.startsWith('/api/supervisor/')) {

@@ -101,7 +101,7 @@ ok('Versão 2 registrada como do Supervisor; versão 1 preservada', v2.a!==v2.p 
 r=await call('/api/supervisor/itens/'+c1,{method:'PUT',token:tMarcio,body:{dados,versao:1}});
 ok('Edição com versão desatualizada recusada', r.status===409);
 r=await call('/api/itens/meus',{token:tEdi});
-ok('Professor vê "editada pelo Supervisor"', r.data.itens.find(i=>i.codigo===c1).editada_supervisor===1);
+ok('Professor vê "editada pelo Professor Revisor"', r.data.itens.find(i=>i.codigo===c1).editada_supervisor===1);
 r=await call('/api/itens/'+c1,{token:tMarcio});
 ok('Detalhe lista as versões', r.data.item.versoes.length===2 && r.data.item.versoes[1].pelo_supervisor===1);
 r=await call('/api/supervisor/itens/'+c2+'/decisao',{method:'POST',token:tMarcio,body:{decisao:'descartar',motivo:'',versao:1}});
@@ -138,8 +138,8 @@ ok('Tela: formulário de edição carrega a questão', (await page.textContent('
 await page.evaluate(()=>document.querySelector('#alt-b').replaceChildren());await paste('#alt-b','B com $x^2$');await page.selectOption('#gabarito','B');
 await page.click('#save-edit');await page.waitForFunction(()=>document.querySelector('#notice').textContent.includes('versão 2'));
 /* A tela mostra o aviso "versão 2" e só depois recarrega o conteúdo: espera o texto (sem isso o teste olhava cedo demais e oscilava). */
-await page.waitForFunction(()=>(document.querySelector('#item-content')?.textContent||'').includes('editada pelo Supervisor'),null,{timeout:8000}).catch(()=>{});
-ok('Tela: edição salva (versão 2) e histórico de versões aparece', (await page.textContent('#item-content')).includes('editada pelo Supervisor'));
+await page.waitForFunction(()=>(document.querySelector('#item-content')?.textContent||'').includes('editada pelo Professor Revisor'),null,{timeout:8000}).catch(()=>{});
+ok('Tela: edição salva (versão 2) e histórico de versões aparece', (await page.textContent('#item-content')).includes('editada pelo Professor Revisor'));
 const d3=JSON.parse(db.prepare('SELECT v.dados FROM item_versoes v JOIN itens i ON i.id=v.item_id WHERE i.codigo=? AND v.versao=2').get(c3).dados);
 ok('Edição gravada com fórmula e gabarito novo', d3['alt-b'].includes('atlas-equation') && d3.gabarito==='B' && d3.assunto==='Romantismo');
 await page.click('#discard-item');await page.fill('#discard-reason','Fora da matriz');await page.click('#discard-form button[type=submit]');
@@ -149,7 +149,7 @@ await page.click('[data-tab="descartado"]');await page.waitForFunction(()=>docum
 ok('Tela: aba Descartadas mostra o motivo', true);
 await login('Professor','edi.franco');await page.waitForURL(/professor\.html/);await page.waitForFunction(c=>document.querySelector('#meus-lista').textContent.includes(c),c3);
 const lista=await page.textContent('#meus-lista');
-ok('Tela Professor: vê "Descartada" com motivo e "Editada pelo Supervisor"', lista.includes('Descartada') && lista.includes('Fora da matriz') && lista.includes('Editada pelo Supervisor'));
+ok('Tela Professor: vê "Descartada" com motivo e "Editada pelo Professor Revisor"', lista.includes('Descartada') && lista.includes('Fora da matriz') && lista.includes('Editada pelo Professor Revisor'));
 ok('Nenhuma janela do navegador (confirm/alert) é usada', dialogs.length===0, dialogs.join(' | '));
 ok('Sem erros de JavaScript', errors.length===0, errors.join(' | '));
 await browser.close(); server.close();

@@ -310,7 +310,7 @@ ok('Professora não entra na tela do ADM', r.status === 401 || r.status === 403,
 const prof = fs.readFileSync(REPO + 'atlas/professor-conferir.html', 'utf8');
 ok('Tela do professor tem os quatro caminhos', ['b-certa', 'b-corrigir', 'b-problema', 'b-descarte'].every(id => prof.includes(id)));
 ok('Tela do professor pede o motivo na própria página, sem caixa do navegador', prof.includes('motivo-texto') && !/\b(alert|confirm|prompt)\(/.test(prof));
-ok('Tela do professor diz que só o supervisor descarta', prof.includes('Só o supervisor descarta'));
+ok('Tela do professor diz que só o supervisor descarta', prof.includes('Só o professor revisor descarta'));
 ok('Tela do professor tem a catalogação obrigatória', prof.includes('cl-classif') && prof.includes('tags-conf') && prof.includes('atlas-classificacao.js') && prof.includes('atlas-tags.js'));
 const adm = fs.readFileSync(REPO + 'atlas/admin-conferir.html', 'utf8');
 ok('Tela do ADM explica a divisão por CH e a regra da classificação', adm.includes('proporcional à CH') && adm.includes('sem classificação'));
@@ -384,7 +384,7 @@ await page.keyboard.press('Enter');
 await page.screenshot({ path: S + 'shot-conferir-catalogo.png', fullPage: true });
 await page.click('#b-certa');
 await page.waitForSelector('#lista-view:not([hidden])', { timeout: 15000 });
-ok('Tela: com a catalogação preenchida a questão vai ao supervisor', /enviada ao supervisor/i.test(await page.textContent('#notice')), await page.textContent('#notice'));
+ok('Tela: com a catalogação preenchida a questão vai ao supervisor', /enviada ao professor revisor/i.test(await page.textContent('#notice')), await page.textContent('#notice'));
 {
   const d = db.prepare("SELECT v.dados FROM conferencias c JOIN itens i ON i.id=c.item_id JOIN item_versoes v ON v.item_id=i.id AND v.versao=i.versao_atual WHERE c.estado='conferida' ORDER BY c.respondido_em DESC LIMIT 1").get();
   const j = JSON.parse(d.dados);

@@ -14,7 +14,7 @@ const ler = f => fs.readFileSync(RAIZ + f, 'utf8');
 // ---------- 1. Conferências estáticas ----------
 const atlasHome = ler('atlas/index.html');
 ok('Tela inicial do ATLAS não mostra mais o cartão Administrador', !/data-role="Administrador"/.test(atlasHome) && !/'Administrador'/.test(atlasHome));
-ok('Tela inicial do ATLAS mantém Professor, Supervisor e Redação', ['Professor', 'Supervisor', 'Redação'].every(r => atlasHome.includes('data-role="' + r + '"')));
+ok('Tela inicial do ATLAS mantém Professor, Professor Revisor e Coordenação', ['Professor', 'Supervisor', 'Coordenação'].every(r => atlasHome.includes('data-role="' + r + '"')));
 ok('Páginas de destino continuam existindo', ['atlas/admin.html', 'atlas/admin-questoes.html', 'atlas/redacao-admin.html', 'atlas/redacao-lotes-admin.html'].every(f => fs.existsSync(RAIZ + f)));
 ok('Alunos e Mapas de desempenho saíram do ATLAS (22/12/2026: são do ADM do Ideal Olímpico)', ['atlas/alunos-admin.html', 'atlas/desempenho-admin.html', 'atlas/atlas-cartao.js'].every(f => !fs.existsSync(RAIZ + f)));
 const admPaginas = ['admin', 'admin-questoes', 'admin-selecoes', 'admin-relatorio', 'admin-enviar', 'admin-enviar-lote', 'admin-conferir'];

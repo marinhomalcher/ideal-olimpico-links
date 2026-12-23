@@ -4,7 +4,7 @@
 (() => {
   if (window.AtlasVerComo) return;
   const API = 'https://atlas-api.marinhomalcher.workers.dev', CHAVE = 'atlas_user_auth', PREFIXO = 'ver_';
-  const NOMES = { professor: 'Professor', supervisor: 'Supervisor', redacao: 'Redação', coordenacao: 'Coordenação' };
+  const NOMES = { professor: 'Professor', supervisor: 'Professor Revisor', redacao: 'Redação', coordenacao: 'Coordenação' };
   const PAGINAS = { professor: 'professor-conferir.html', supervisor: 'supervisor.html', redacao: 'redacao.html', coordenacao: 'coordenacao.html' };
   const SEM_DISCIPLINA = ['redacao', 'coordenacao'];
   const ler = () => { try { const s = JSON.parse(sessionStorage.getItem(CHAVE) || 'null'); return s && String(s.token || '').startsWith(PREFIXO) ? s : null; } catch { return null; } };

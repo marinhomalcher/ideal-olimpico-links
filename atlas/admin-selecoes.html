@@ -1,9 +1,9 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
-<script src="atlas-sair-adm.js?v=20261223b"></script>
-<script src="atlas-endereco.js?v=20261223b"></script>
-<meta name="atlas-versao" content="20261223b"><script src="atlas-versao.js?v=20261223b" defer></script><script src="atlas-botoes.js?v=20261223b"></script>
+<script src="atlas-sair-adm.js?v=20261223c"></script>
+<script src="atlas-endereco.js?v=20261223c"></script>
+<meta name="atlas-versao" content="20261223c"><script src="atlas-versao.js?v=20261223c" defer></script><script src="atlas-botoes.js?v=20261223c"></script>
 <meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>ATLAS | Seleções recebidas</title>
@@ -64,7 +64,7 @@ dialog.preview-dialog{width:min(860px,calc(100% - 30px));max-height:88vh;overflo
 @media print{header,aside,.crumb,.lead,#app-status,.actions,.back,.adjust-form,.noprint{display:none!important}.shell{display:block}main{padding:0}.panel{border:0;box-shadow:none;padding:0}body{background:#fff}.qnum{break-inside:avoid}}
 </style>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css" integrity="sha384-WwGtaC6ywCHxA5cstpj/3+xIZvTez8dq2IcBQaXRkenHZ7FVVq1ZROtURwfbtTlG" crossorigin="anonymous">
-<link rel="icon" type="image/png" href="atlas-favicon.png"><link rel="stylesheet" href="atlas-marca.css?v=20261223b"><link rel="stylesheet" href="atlas-visual.css?v=20261223b"><link rel="stylesheet" href="./institucional-a.css?v=20261214d">
+<link rel="icon" type="image/png" href="atlas-favicon.png"><link rel="stylesheet" href="atlas-marca.css?v=20261223c"><link rel="stylesheet" href="atlas-visual.css?v=20261223c"><link rel="stylesheet" href="./institucional-a.css?v=20261214d">
 </head>
 <body class="vn vn-adm">
 <header><div class="brand"><img class="marca-simbolo" src="simbolo-a.png" alt=""><b class="marca-nome">ATLAS</b><span class="area-marca">Banco de questões</span></div><div class="role"><a class="back-link" href="adm/">← Voltar ao painel</a><span id="user-box" class="user" hidden><span id="user-email"></span><button type="button" class="secondary" id="logout">Sair</button></span><span id="role-label">Área do Administrador</span></div><img class="ideal-dir" src="ideal-50-a.png" alt="Ideal 50 anos"></header>
@@ -72,19 +72,19 @@ dialog.preview-dialog{width:min(860px,calc(100% - 30px));max-height:88vh;overflo
 <div class="panel"><h1>Área do Administrador</h1><p>Entre com a sua conta Google de administrador.</p><div id="google-button"></div><p class="status" id="login-status" role="status"></p></div>
 </section>
 <div class="shell" id="app-view" hidden><main>
-<div class="crumb">Administrador / <a href="admin-avaliacoes.html">Avaliações</a> / Seleção</div><h1>Seleção do supervisor</h1><p class="lead">As questões que o supervisor escolheu para uma prova. Daqui você pode imprimir, devolver ao supervisor (com o motivo) ou, numa seleção avulsa, marcar como aplicada. As provas são acompanhadas em <a href="admin-avaliacoes.html">Avaliações</a>.</p>
+<div class="crumb">Administrador / <a href="admin-avaliacoes.html">Avaliações</a> / Seleção</div><h1>Seleção do professor revisor</h1><p class="lead">As questões que o professor revisor escolheu para uma prova. Daqui você pode imprimir, devolver ao professor revisor (com o motivo) ou, numa seleção avulsa, marcar como aplicada. As provas são acompanhadas em <a href="admin-avaliacoes.html">Avaliações</a>.</p>
 <p class="status" id="app-status" role="status"></p>
 <section class="panel details" id="details" hidden><button type="button" class="back" id="voltar">← Voltar a Avaliações</button>
   <h2 id="det-titulo">Seleção</h2><div id="det-info"></div>
-  <div class="actions noprint"><button type="button" class="primary" id="aplicar" hidden>Marcar como aplicada</button><button type="button" class="secondary" id="devolver" hidden>Devolver ao Supervisor</button><button type="button" class="secondary" id="imprimir">Imprimir / salvar PDF</button></div>
+  <div class="actions noprint"><button type="button" class="primary" id="aplicar" hidden>Marcar como aplicada</button><button type="button" class="secondary" id="devolver" hidden>Devolver ao Professor Revisor</button><button type="button" class="secondary" id="imprimir">Imprimir / salvar PDF</button></div>
   <div id="aplicar-confirm" class="adjust-form" hidden role="alertdialog"><p><strong id="aplicar-texto">Marcar como aplicada?</strong> Faça isso só depois de enviar a prova aos alunos. As questões deixam de ser oferecidas para esta turma (mesma série e tipo neste ano e a mesma turma nos anos seguintes).</p><div class="actions"><button type="button" class="secondary" id="cancelar-aplicar">Cancelar</button><button type="button" class="primary" id="confirmar-aplicar">Confirmar: prova enviada</button></div></div>
-  <form id="devolver-form" class="adjust-form" hidden><label for="devolver-motivo">O que o Supervisor precisa mudar nesta seleção?</label><textarea id="devolver-motivo" required maxlength="2000"></textarea><div class="actions"><button type="button" class="secondary" id="cancelar-devolver">Cancelar</button><button type="submit" class="primary" id="enviar-devolver">Devolver</button></div></form>
+  <form id="devolver-form" class="adjust-form" hidden><label for="devolver-motivo">O que o Professor Revisor precisa mudar nesta seleção?</label><textarea id="devolver-motivo" required maxlength="2000"></textarea><div class="actions"><button type="button" class="secondary" id="cancelar-devolver">Cancelar</button><button type="submit" class="primary" id="enviar-devolver">Devolver</button></div></form>
   <div id="det-corpo"></div>
 </section>
 </main></div>
 <script src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js" integrity="sha384-a1WQdjRj162i159OYq041X6I4K8NenkrI09LlPmiHg0YOb7CR+wJOraXwK9abpnE" crossorigin="anonymous"></script>
-<script src="atlas-editor.js?v=20261223b"></script>
-<script src="atlas-tags.js?v=20261223b"></script>
+<script src="atlas-editor.js?v=20261223c"></script>
+<script src="atlas-tags.js?v=20261223c"></script>
 <script>
 const API='https://atlas-api.marinhomalcher.workers.dev',GOOGLE_CLIENT_ID='432003570373-cscu1nvoldack2luihm9lnlsi9q2p115.apps.googleusercontent.com',TOKEN_KEY='atlas_adm_token';
 const $=s=>document.querySelector(s);
@@ -132,7 +132,7 @@ async function showApp(email){
 async function abrir(id){let data;try{data=await api('/api/adm/selecoes/'+id)}catch(e){if(e.message!=='__sessao__')msg(e.message,true);return}
   atual=data.selecao;for(const f of ['#aplicar-confirm','#devolver-form'])$(f).hidden=true;history.replaceState(null,'','?id='+atual.id);
   $('#det-titulo').innerHTML='Seleção #'+atual.id+' — '+escapeHTML(atual.disciplina)+', '+escapeHTML(serieTipo(atual))+' <span class="sit '+atual.situacao+'">'+(atual.situacao==='enviada'?'Aguardando montagem':'Aplicada em '+atual.ano)+'</span>';
-  $('#det-info').innerHTML='<p class="hint">'+escapeHTML((atual.titulo?atual.titulo+' · ':'')+atual.itens.length+' questões · Supervisor: '+atual.supervisor+' · enviada em '+quando(atual.enviada_em)+(atual.aplicada_em?' · aplicada em '+quando(atual.aplicada_em):''))+'</p>';
+  $('#det-info').innerHTML='<p class="hint">'+escapeHTML((atual.titulo?atual.titulo+' · ':'')+atual.itens.length+' questões · Professor Revisor: '+atual.supervisor+' · enviada em '+quando(atual.enviada_em)+(atual.aplicada_em?' · aplicada em '+quando(atual.aplicada_em):''))+'</p>';
   let html='';atual.itens.forEach((i,k)=>{let d=i.dados||{};const g=i.grupo&&i.grupo.codigo,ant=k>0&&atual.itens[k-1].grupo&&atual.itens[k-1].grupo.codigo;if(g&&g!==ant){let n=0;for(let j=k;j<atual.itens.length&&atual.itens[j].grupo&&atual.itens[j].grupo.codigo===g;j++)n++;html+='<div class="qnum" style="border-top:2px solid #e8cdd1"><span><strong>Texto para as questões '+(k+1)+' a '+(k+n)+'</strong> · grupo '+escapeHTML(g)+'</span></div><div class="question"><div class="stem">'+AtlasRich.clean(d['texto-base']||'')+'</div>'+(d.referencia?'<p class="hint">'+escapeHTML(d.referencia)+'</p>':'')+'</div>'}if(g)d={...d,'texto-base':'',referencia:''};html+='<div class="qnum"><span><strong>Questão '+(k+1)+'</strong> · '+escapeHTML(i.codigo)+' · '+escapeHTML(d.assunto||'')+(d.subtema?' › '+escapeHTML(d.subtema):'')+'</span><span class="hint">'+escapeHTML([i.dificuldade,d.bloom,i.autor].filter(Boolean).join(' · '))+(i.versao_atual>i.versao?' · <b>há versão mais nova (v'+i.versao_atual+')</b>':'')+'</span></div>'+questaoHTML(d)});
   html+='<h3 style="color:#6e2026;margin-top:26px">Gabarito</h3><div class="table-wrap"><table class="gab-table"><thead><tr><th>Questão</th>'+atual.itens.map((_,k)=>'<th>'+(k+1)+'</th>').join('')+'</tr></thead><tbody><tr><td><b>Resposta</b></td>'+atual.itens.map(i=>'<td>'+escapeHTML(i.dados?.gabarito||'')+'</td>').join('')+'</tr><tr><td class="hint">Código</td>'+atual.itens.map(i=>'<td class="hint">'+escapeHTML(i.codigo)+'</td>').join('')+'</tr></tbody></table></div>';
   $('#det-corpo').innerHTML=html;const env=atual.situacao==='enviada';$('#aplicar').hidden=!env||!!atual.prova;$('#devolver').hidden=!env;
@@ -146,7 +146,7 @@ $('#confirmar-aplicar').addEventListener('click',async()=>{const b=$('#confirmar
 $('#devolver').addEventListener('click',()=>{$('#aplicar-confirm').hidden=true;$('#devolver-form').hidden=false;$('#devolver-motivo').focus()});
 $('#cancelar-devolver').addEventListener('click',()=>{$('#devolver-form').hidden=true});
 $('#devolver-form').addEventListener('submit',async e=>{e.preventDefault();const motivo=$('#devolver-motivo').value.trim();if(motivo.length<3){$('#devolver-motivo').focus();return}const b=$('#enviar-devolver');b.disabled=true;
-  try{await api('/api/adm/selecoes/'+atual.id+'/devolver',{method:'POST',body:{motivo}});const id=atual.id;$('#devolver-form').reset();atual=null;$('#details').hidden=true;msg('Seleção #'+id+' devolvida ao Supervisor. Volte a Avaliações para acompanhar a prova.')}
+  try{await api('/api/adm/selecoes/'+atual.id+'/devolver',{method:'POST',body:{motivo}});const id=atual.id;$('#devolver-form').reset();atual=null;$('#details').hidden=true;msg('Seleção #'+id+' devolvida ao Professor Revisor. Volte a Avaliações para acompanhar a prova.')}
   catch(e2){if(e2.message!=='__sessao__')msg(e2.message,true)}finally{b.disabled=false}});
 $('#logout').addEventListener('click',async()=>{if(!await window.atlasSairAdm()){$('#logout').textContent='Não saiu — tente de novo';return}setToken('');try{google.accounts.id.disableAutoSelect()}catch{}showLogin('Você saiu da Administração.',false)});
 (async()=>{if(!getToken()&&!await atlasRetomarAdm())return showLogin();try{const s=await api('/api/adm/sessao');await showApp(s.email)}catch(e){if(e.message!=='__sessao__')showLogin(e.message);else if(await atlasRetomarAdm())location.reload()}})();

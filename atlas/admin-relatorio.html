@@ -1,9 +1,9 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
-<script src="atlas-sair-adm.js?v=20261223b"></script>
-<script src="atlas-endereco.js?v=20261223b"></script>
-<meta name="atlas-versao" content="20261223b"><script src="atlas-versao.js?v=20261223b" defer></script><script src="atlas-botoes.js?v=20261223b"></script>
+<script src="atlas-sair-adm.js?v=20261223c"></script>
+<script src="atlas-endereco.js?v=20261223c"></script>
+<meta name="atlas-versao" content="20261223c"><script src="atlas-versao.js?v=20261223c" defer></script><script src="atlas-botoes.js?v=20261223c"></script>
 <meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>ATLAS | Relatório de produtividade</title>
@@ -32,7 +32,7 @@
 .cm{width:100%;border-collapse:collapse;font-size:14px}.cm th,.cm td{padding:9px 10px;border-bottom:1px solid #f0e8ea;text-align:left}.cm th{color:#6f6468;font-size:12px;text-transform:uppercase}.cm td.n,.cm th.n{text-align:center}
 .cm-mini{height:12px;border-radius:999px;background:#efe7e9;overflow:hidden;width:220px}.cm-mini i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#9b1b22 0%,#d0452c 22%,#ec8a2a 45%,#f2c230 62%,#9cc43c 82%,#1f8a45 100%);background-size:220px 100%}
 </style>
-<link rel="icon" type="image/png" href="atlas-favicon.png"><link rel="stylesheet" href="atlas-marca.css?v=20261223b"><link rel="stylesheet" href="atlas-visual.css?v=20261223b"><link rel="stylesheet" href="./institucional-a.css?v=20261214d">
+<link rel="icon" type="image/png" href="atlas-favicon.png"><link rel="stylesheet" href="atlas-marca.css?v=20261223c"><link rel="stylesheet" href="atlas-visual.css?v=20261223c"><link rel="stylesheet" href="./institucional-a.css?v=20261214d">
 </head>
 <body class="vn vn-adm">
 <header><div class="brand"><img class="marca-simbolo" src="simbolo-a.png" alt=""><b class="marca-nome">ATLAS</b><span class="area-marca">Banco de questões</span></div><div class="role"><a class="back-link" href="adm/">← Voltar ao painel</a><span id="user-box" class="user" hidden><span id="user-email"></span><button type="button" class="secondary" id="logout">Sair</button></span><span id="role-label">Área do Administrador</span></div><img class="ideal-dir" src="ideal-50-a.png" alt="Ideal 50 anos"></header>
@@ -141,7 +141,7 @@ function opcoesValor(){const r=$('#f-recorte').value,box=$('#f-valor-box'),sel=$
   else if(r==='professor'){$('#f-valor-label').textContent='Professor';const ps=professores.slice().sort((a,b)=>String(a.nome).localeCompare(String(b.nome),'pt-BR'));sel.replaceChildren(...ps.map(p=>new Option(p.nome+(p.digitador?' (digitador)':p.disciplina?' · '+p.disciplina:''),String(p.id))))}}
 $('#f-recorte').addEventListener('change',opcoesValor);
 function tituloRecorte(d){if(d.recorte==='area')return NOME_AREA[d.valor]||d.valor;if(d.recorte==='disciplina')return d.valor;if(d.recorte==='professor'){const l=d.linhas[0];return l?l.nome:'Professor'}return 'Todas as disciplinas'}
-const NOME_TIPO={digitador:'Colaborador',adm:'ADM',supervisor:'Supervisor'};
+const NOME_TIPO={digitador:'Colaborador',adm:'ADM',supervisor:'Professor Revisor'};
 async function gerar(){const b=$('#f-gerar');b.disabled=true;msg('Gerando relatório…');
   const p=new URLSearchParams({ano:$('#f-ano').value,recorte:$('#f-recorte').value});if($('#f-recorte').value!=='todos')p.set('valor',$('#f-valor').value);
   try{const d=await api('/api/adm/relatorio?'+p.toString());ultimo=d;desenhar(d);msg('');$('#f-excel').disabled=false}
@@ -202,7 +202,7 @@ $('#f-excel').addEventListener('click',async()=>{if(!ultimo)return;const b=$('#f
     ws.mergeCells(2,1,2,cab.length);ws.getCell(2,1).value='Gerado em '+new Date().toLocaleString('pt-BR');ws.getCell(2,1).font={italic:true,color:{argb:'FF70676B'}};
     const h=ws.getRow(4);h.values=cab;h.font={bold:true,color:{argb:'FFFFFFFF'}};h.alignment={horizontal:'center',vertical:'middle',wrapText:true};h.height=32;
     h.eachCell(c=>{c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF98151D'}}});
-    const tipoTxt={professor:'Professor',supervisor:'Supervisor',digitador:'Colaborador',adm:'ADM'};
+    const tipoTxt={professor:'Professor',supervisor:'Professor Revisor',digitador:'Colaborador',adm:'ADM'};
     const linha=(v)=>{const r=ws.addRow(v);for(let k=4;k<=cab.length;k++)r.getCell(k).alignment={horizontal:'center'};return r};
     for(const l of d.linhas)linha([l.nome,tipoTxt[l.tipo]||'',l.tipo==='adm'?'Todas':l.disciplina||'',...l.meses,l.total,l.aprovado,l.analise,l.ajustes,l.descartado,l.corrigidas,l.classificadas||0,l.conf_esperando||0,l.conf_conferida||0,l.conf_problema||0,l.conf_descarte||0]);
     const t=d.totais;const rt=linha(['Total','','',...t.meses,t.total,t.aprovado,t.analise,t.ajustes,t.descartado,t.corrigidas,t.classificadas||0,t.conf_esperando||0,t.conf_conferida||0,t.conf_problema||0,t.conf_descarte||0]);rt.font={bold:true};rt.eachCell(c=>{c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFFBECEF'}};c.border={top:{style:'medium',color:{argb:'FF98151D'}}}});

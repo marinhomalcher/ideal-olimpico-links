@@ -62,9 +62,15 @@ window.ATLAS_AUTH_READY = (async () => {
   // Professor que tentar abrir a área do Supervisor vai para a sua própria área (sem perder o login).
   if (perfil === 'Supervisor' && data.usuario.papel !== 'supervisor') {
     location.replace('professor.html');
-    throw new Error('Área restrita ao Supervisor');
+    throw new Error('Área restrita ao Professor Revisor');
   }
   window.ATLAS_USER = data.usuario;
+  // Quem dá aula de uma disciplina e também corrige redação acha a Redação no menu (22/12/2026: não há mais cartão dela no início).
+  if (data.usuario.redacao) {
+    const por = () => { const m = document.querySelector('aside.menu-institucional'); if (!m || m.querySelector('#aba-redacao')) return;
+      const a = document.createElement('a'); a.id = 'aba-redacao'; a.href = 'redacao.html'; a.textContent = 'Redação'; m.append(a); };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', por); else por();
+  }
   document.documentElement.style.visibility = '';
   return data.usuario;
 })();

@@ -125,7 +125,7 @@ ok('A ordem das duas linhas não importa: vale a que traz a disciplina',
   r.status === 200 && pessoa('bia.dupla@grupoideal.com.br')?.disciplina === 'Português', r.data.error);
 
 /* Planilha de três colunas: não diz nada sobre supervisor, logo não pode rebaixar quem já é. */
-await api('/api/adm/pessoas/importar', 'POST', { pessoas: [{ linha: 2, nome: 'Ana Supervisora', email: 'ana.sup', disciplina: 'Matemática', funcao: 'SUPERVISOR' }] });
+await api('/api/adm/pessoas/importar', 'POST', { pessoas: [{ linha: 2, nome: 'Ana Supervisora', email: 'ana.sup', disciplina: 'Matemática', funcao: 'Professor Revisor' }] });
 r = await api('/api/adm/pessoas/importar', 'POST', { pessoas: [
   { linha: 2, nome: 'Ana Supervisora', email: 'ana.sup', disciplina: 'Matemática' }
 ] });
@@ -169,7 +169,7 @@ ok('E-mail fora do domínio (gmail) é recusado', /grupoideal/.test(motivos[3] |
 ok('E-mail repetido e dois supervisores da mesma disciplina', /repetido/.test(motivos[5] || '') && /Duas pessoas/.test(motivos[5] || ''), motivos[5]);
 ok('Pessoa nova sem disciplina é recusada', /Informe a disciplina/.test(motivos[6] || ''), motivos[6]);
 ok('Mesma pessoa com duas disciplinas diferentes continua sendo erro', /repetido/.test(motivos[11] || ''), motivos[11]);
-ok('Função inválida é recusada', /PROFESSOR, SUPERVISOR, DIGITADOR, REDAÇÃO/.test(motivos[7] || ''), motivos[7]);
+ok('Função inválida é recusada', /PROFESSOR, PROFESSOR REVISOR, DIGITADOR, REDAÇÃO/.test(motivos[7] || ''), motivos[7]);
 ok('Supervisor sem disciplina é recusado', /Informe a disciplina/.test(motivos[8] || ''), motivos[8]);
 ok('Supervisor precisa estar ativo', /ativo/.test(motivos[9] || ''), motivos[9]);
 r = await api('/api/adm/pessoas/importar', 'POST', { pessoas: ruins });

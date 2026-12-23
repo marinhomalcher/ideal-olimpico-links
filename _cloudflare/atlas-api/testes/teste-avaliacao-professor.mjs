@@ -320,7 +320,7 @@ ok('Finalizar pela tela: pediu mudança (fica com o supervisor)', (await page.te
 await page.keyboard.press('ArrowLeft'); await page.waitForFunction(() => document.querySelector('#v-qn').textContent === 'Questão 1 de 2');
 ok('Setas do teclado voltam para a questão 1', true);
 await page.click('#v-voltar'); await page.waitForFunction(() => document.querySelector('#lista').textContent.includes('Pedido enviado'));
-ok('Voltar à lista: a MED aparece como "Pedido enviado", aguardando o supervisor', (await page.textContent('#lista')).includes('aguardando o supervisor'));
+ok('Voltar à lista: a MED aparece como "Pedido enviado", aguardando o supervisor', (await page.textContent('#lista')).includes('aguardando o professor revisor'));
 // --- supervisor: fase na lista e botão verde ---
 await login('Supervisor', 'marcio.alex'); await page.waitForURL(/supervisor\.html/);
 await page.goto('https://atlas.provasideal.com.br/atlas/supervisor-selecoes.html'); await page.waitForSelector('#lista table');
@@ -340,7 +340,7 @@ await page.addInitScript(t => { try { sessionStorage.setItem('atlas_adm_token', 
 await page.goto('https://atlas.provasideal.com.br/atlas/admin-avaliacoes.html'); await page.waitForSelector('.prova');
 txt = await page.textContent('#lista');
 ok('Tela ADM Avaliações: disciplina "Em avaliação pelos professores" com o prazo', txt.includes('Em avaliação pelos professores') && txt.includes('prazo '), txt.slice(0, 200));
-await browser.close(); server.close();
+await ctx.unrouteAll({ behavior: 'ignoreErrors' }); await browser.close(); server.close();
 ok('Telas: sem erros de JavaScript nem caixas do navegador', errors.length === 0 && dialogs.length === 0, errors.join(' ; ') + dialogs.join(';'));
 for (const x of results) console.log(x.join(' | '));
 const bad = results.filter(x => x[0] !== 'OK  ').length; console.log(bad ? `\n${bad} FALHA(S)` : `\nTODOS OS TESTES PASSARAM (${results.length})`); process.exit(0);

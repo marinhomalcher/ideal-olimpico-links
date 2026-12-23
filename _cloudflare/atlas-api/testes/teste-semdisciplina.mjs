@@ -230,7 +230,7 @@ ok('Tela Dig: mensagem diz que foi para o ADM', (await page.textContent('#es-ok'
 await page.selectOption('#es-disciplina','Matemática');
 await paste('#comando','Questão de Matemática digitada na tela');await paste('#alt-a','A) um\nB) dois\nC) três\nD) quatro\nE) cinco');await page.selectOption('#es-gabarito','A');
 await page.click('#es-enviar');await page.waitForSelector('#es-previa:not([hidden])');await page.click('#es-enviar');await page.waitForFunction(()=>/Matemática/.test(document.querySelector('#es-ok').textContent));
-ok('Tela Dig: com disciplina, vai para o supervisor (sem mostrar código)', (await page.textContent('#es-ok')).includes('Supervisor de Matemática')&&!/Código/.test(await page.textContent('#es-ok')));
+ok('Tela Dig: com disciplina, vai para o supervisor (sem mostrar código)', (await page.textContent('#es-ok')).includes('Professor Revisor de Matemática')&&!/Código/.test(await page.textContent('#es-ok')));
 const xTela=db.prepare("SELECT i.codigo FROM itens i JOIN item_versoes v ON v.item_id=i.id WHERE json_extract(v.dados,'$.comando') LIKE '%digitada na tela%'").get().codigo;
 // supervisor: devolver ao ADM
 await loginVia('Supervisor','sup.mat');await page.waitForURL(/supervisor\.html/);await page.waitForFunction(()=>typeof openItem==='function');
@@ -256,12 +256,12 @@ await page.waitForSelector('#sem-disc-aviso:not([hidden])');
 ok('Tela ADM: painel avisa quantas questões esperam disciplina', /3 questões sem disciplina/.test(await page.textContent('#sem-disc-aviso')), await page.textContent('#sem-disc-aviso'));
 await page.goto('https://atlas.provasideal.com.br/atlas/admin-questoes.html');await page.waitForSelector('#sem-disc-list table',{state:'attached'});
 ok('Tela ADM: quadro "Questões sem disciplina" lista 3', (await page.$$('#sem-disc-list tbody tr')).length===3&&(await page.textContent('#sem-disc-n'))==='3');
-ok('Tela ADM: mostra quem devolveu', (await page.textContent('#sem-disc-list')).includes('Devolvida pelo supervisor de Matemática (Sup Mat)'));
+ok('Tela ADM: mostra quem devolveu', (await page.textContent('#sem-disc-list')).includes('Devolvida pelo professor revisor de Matemática (Sup Mat)'));
 await page.click('#tab-pend');await page.locator('#sem-disc-list tbody tr',{hasText:'digitada na tela'}).locator('button').click();await page.waitForSelector('#definir-box:not([hidden])');
 ok('Tela ADM: abrir mostra a escolha da disciplina', await page.isVisible('#definir-disc'));
 await page.click('#definir-enviar');await page.waitForTimeout(150);
 ok('Tela ADM: sem escolher, pede a disciplina', /Escolha a disciplina/.test(await page.textContent('#app-status')));
-await page.selectOption('#definir-disc','Física');await page.click('#definir-enviar');await page.waitForFunction(()=>/Supervisor de Física/.test(document.querySelector('#app-status').textContent));
+await page.selectOption('#definir-disc','Física');await page.click('#definir-enviar');await page.waitForFunction(()=>/Professor Revisor de Física/.test(document.querySelector('#app-status').textContent));
 ok('Tela ADM: enviada ao supervisor certo e lista atualizada', db.prepare('SELECT disciplina FROM itens WHERE codigo=?').get(xTela).disciplina==='Física'&&(await page.$$('#sem-disc-list tbody tr')).length===2);
 await page.screenshot({path:S+'sem-disciplina.png',fullPage:true});
 r=await call('/api/supervisor/itens/'+xAv+'/decisao',{method:'POST',token:tSupMat,body:{decisao:'descartar',motivo:'Teste do aviso',versao:1}});

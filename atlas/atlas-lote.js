@@ -8,7 +8,7 @@ const HTML_DA_TELA=`<p class="status" id="app-status" role="status"></p>
 <div class="card" id="box-arquivo"><label class="arq"><input type="file" id="arquivo" accept=".json,application/json"><span class="hint">Escolha o arquivo <b>.lote.json</b> da prova (gerado pela rotina de importação).</span></label></div>
 <div id="box-previa" hidden>
 <div class="card arq"><div><div class="nome" id="l-nome"></div><small id="l-sub"></small></div><button type="button" class="btn" id="atualizar" title="Lê o arquivo de novo e confere outra vez com o banco">↻ Atualizar</button><button type="button" class="btn" id="trocar">Trocar arquivo</button></div><div class="leitura" id="leitura" hidden><span id="leitura-t">Conferindo com o banco…</span><div class="leitura-barra"><i id="leitura-i"></i></div><b id="leitura-p">0%</b></div>
-<div class="cont"><div class="v"><b id="c-direto">0</b>sobem direto, sem aviso</div><div class="a"><b id="c-aviso">0</b>sobem com aviso ao Supervisor</div><div class="r"><b id="c-manual">0</b><span id="t-manual">ficam para você inserir à mão</span></div><div class="b" id="box-repetidas" hidden><b id="c-repetida">0</b>já estão no banco</div></div>
+<div class="cont"><div class="v"><b id="c-direto">0</b>sobem direto, sem aviso</div><div class="a"><b id="c-aviso">0</b>sobem com aviso ao Professor Revisor</div><div class="r"><b id="c-manual">0</b><span id="t-manual">ficam para você inserir à mão</span></div><div class="b" id="box-repetidas" hidden><b id="c-repetida">0</b>já estão no banco</div></div>
 <p class="obs" id="obs-manual"></p>
 <div class="conf-topo"><div><b id="conf-n">0</b> de <b id="conf-total">0</b> conferidas</div><div class="barra"><i id="conf-barra"></i></div><button type="button" class="btn v" id="conferir">Conferir as questões, uma a uma</button></div>
 <div class="card insp" id="insp" hidden>
@@ -17,9 +17,9 @@ const HTML_DA_TELA=`<p class="status" id="app-status" role="status"></p>
   <div class="insp-avisos" id="i-avisos" hidden></div>
   <div class="insp-q"><div id="i-base"></div><div class="ref" id="i-ref"></div><div class="cmd" id="i-cmd"></div><ol class="alts" id="i-alts"></ol></div>
   <div class="insp-ress" id="i-ress" hidden>
-<label for="ress-texto">O que o supervisor precisa olhar nesta questão</label>
+<label for="ress-texto">O que o professor revisor precisa olhar nesta questão</label>
 <textarea id="ress-texto" rows="3" placeholder="Ex.: o enunciado parece incompleto; não consegui completar."></textarea>
-<p class="obs">A questão vai para o banco, em análise, com esta ressalva em destaque. O supervisor decide se conserta, aprova ou descarta.</p>
+<p class="obs">A questão vai para o banco, em análise, com esta ressalva em destaque. O professor revisor decide se conserta, aprova ou descarta.</p>
 <p class="status error" id="ress-erro" role="alert"></p>
 <div class="insp-acoes"><button type="button" class="btn r" id="ress-ok">Aprovar com esta ressalva</button><button type="button" class="btn" id="ress-cancelar">Cancelar</button></div>
 </div>
@@ -517,7 +517,7 @@ function confirmarRessalva(){
   const q=LOTE.questoes.find(x=>x.n===ATUAL);if(!q||!q.dados)return;
   if(bloqueadaPorIguais(q))return;
   const texto=$('#ress-texto').value.replace(/\s+/g,' ').trim();
-  if(!texto)return void($('#ress-erro').textContent='Escreva o que o supervisor precisa olhar nesta questão.');
+  if(!texto)return void($('#ress-erro').textContent='Escreva o que o professor revisor precisa olhar nesta questão.');
   if(texto.length>400)return void($('#ress-erro').textContent='Escreva uma ressalva mais curta (até 400 letras).');
   const foto=fotoDe(q);
   q.avisos=(q.avisos||[]).filter(a=>a.onde!==ONDE_RESSALVA_DE()).concat([{onde:ONDE_RESSALVA_DE(),problema:texto,sugestao:'',trecho:''}]);
@@ -710,7 +710,7 @@ function resumo(){
   const h=document.createElement('h3');h.textContent='Resultado do envio';box.append(h);
   const ul=document.createElement('ul');
   const pl=(n,um,varios)=>n+' '+(n===1?um:varios);
-  for(const t of [pl(ok,'questão enviada','questões enviadas')+', em análise, na fila do Supervisor de cada disciplina.',pl(rep,'repetida','repetidas')+' (já estava no banco; não foi enviada).',pl(er,'com erro','com erro')+' (ver a tabela).',pl(man,'para inserir à mão','para inserir à mão')+(CFG.adm?' (estão nas suas Pendências; baixe a lista se quiser).':' (já foram para o ADM).')]){const li=document.createElement('li');li.textContent=t;ul.append(li)}
+  for(const t of [pl(ok,'questão enviada','questões enviadas')+', em análise, na fila do Professor Revisor de cada disciplina.',pl(rep,'repetida','repetidas')+' (já estava no banco; não foi enviada).',pl(er,'com erro','com erro')+' (ver a tabela).',pl(man,'para inserir à mão','para inserir à mão')+(CFG.adm?' (estão nas suas Pendências; baixe a lista se quiser).':' (já foram para o ADM).')]){const li=document.createElement('li');li.textContent=t;ul.append(li)}
   box.append(ul);
   if(er||rep){const p=document.createElement('p');p.className='obs';p.textContent='Para tentar de novo só as que falharam, clique em "Enviar de novo as pendentes": as já enviadas não são repetidas.';box.append(p)}
   $('#enviar').disabled=false;$('#enviar').textContent='Enviar de novo as pendentes';
