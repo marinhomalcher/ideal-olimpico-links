@@ -240,11 +240,11 @@ export async function rotaProvasAdm(request, env, path, url, h) {
     if (prova.situacao !== 'aberta') erro(409, 'Esta prova já foi fechada: o formato não muda mais.');
     const f = validarFormato(await h.readJson(request), h, prova);
     const comSelecao = discs.filter(d => d.selecao);
-    if (comSelecao.length && (f.serie !== prova.serie || f.tipo !== prova.tipo || f.modalidade !== prova.modalidade)) erro(409, 'Série, turma e modalidade não mudam depois que um supervisor começou a seleção.');
+    if (comSelecao.length && (f.serie !== prova.serie || f.tipo !== prova.tipo || f.modalidade !== prova.modalidade)) erro(409, 'Série, turma e modalidade não mudam depois que um professor revisor começou a seleção.');
     for (const d of comSelecao) {
       const nova = f.disciplinas.find(x => x.disciplina === d.disciplina);
       if (!nova) erro(409, d.disciplina + ' já tem seleção (#' + d.selecao.id + ') e não pode sair da prova.');
-      if (d.selecao.situacao !== 'rascunho' && nova.quantidade !== d.quantidade) erro(409, d.disciplina + ' já finalizou com ' + d.quantidade + ' questões; devolva a seleção ao supervisor antes de mudar a quantidade.');
+      if (d.selecao.situacao !== 'rascunho' && nova.quantidade !== d.quantidade) erro(409, d.disciplina + ' já finalizou com ' + d.quantidade + ' questões; devolva a seleção ao professor revisor antes de mudar a quantidade.');
     }
     const ops = [env.DB.prepare('UPDATE provas SET ano = ?, bimestre = ?, serie = ?, tipo = ?, modalidade = ?, aplicacao = ?, atualizado_em = ? WHERE id = ?').bind(f.ano, f.bimestre, f.serie, f.tipo, f.modalidade, f.aplicacao, agora(), prova.id),
       env.DB.prepare('DELETE FROM prova_disciplinas WHERE prova_id = ?').bind(prova.id),
@@ -276,7 +276,7 @@ export async function rotaProvasAdm(request, env, path, url, h) {
     await env.DB.batch(ops);
     await h.registrar(env, 'prova_excluida', { adm: h.sessao.email, prova: prova.id, selecoes_apagadas: sels, avisados: avisados.map(x => x.email) });
     for (const sup of avisados) h.avisar(env, sup.email, 'ATLAS: a prova ' + nomeProva(prova) + ' foi excluída',
-      'Olá, ' + (sup.nome || 'supervisor(a)') + '.\n\nA Administração excluiu a prova ' + nomeProva(prova) + '. A seleção de questões de ' + sup.disciplina +
+      'Olá, ' + (sup.nome || 'professor(a) revisor(a)') + '.\n\nA Administração excluiu a prova ' + nomeProva(prova) + '. A seleção de questões de ' + sup.disciplina +
       ' que você tinha começado para ela também foi apagada, e as questões voltaram a ficar disponíveis no banco.\n\nNão é preciso fazer nada.\n\nhttps://atlas.provasideal.com.br/');
     return { ok: true, selecoes_apagadas: sels.length, avisados: avisados.length };
   }

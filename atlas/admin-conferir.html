@@ -1,9 +1,9 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
-<script src="atlas-sair-adm.js?v=20261223b"></script>
-<script src="atlas-endereco.js?v=20261223b"></script>
-<meta name="atlas-versao" content="20261223b"><script src="atlas-versao.js?v=20261223b" defer></script><script src="atlas-botoes.js?v=20261223b"></script>
+<script src="atlas-sair-adm.js?v=20261223c"></script>
+<script src="atlas-endereco.js?v=20261223c"></script>
+<meta name="atlas-versao" content="20261223c"><script src="atlas-versao.js?v=20261223c" defer></script><script src="atlas-botoes.js?v=20261223c"></script>
 <meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>ATLAS | Distribuir aos professores (Administração)</title>
@@ -70,7 +70,7 @@
 .lote .res h3{margin:0 0 6px}.lote .res ul{margin:4px 0 10px 18px;padding:0}
 </style>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css" integrity="sha384-WwGtaC6ywCHxA5cstpj/3+xIZvTez8dq2IcBQaXRkenHZ7FVVq1ZROtURwfbtTlG" crossorigin="anonymous">
-<link rel="icon" type="image/png" href="atlas-favicon.png"><link rel="stylesheet" href="atlas-marca.css?v=20261223b"><link rel="stylesheet" href="atlas-visual.css?v=20261223b"><link rel="stylesheet" href="./institucional-a.css?v=20261214d">
+<link rel="icon" type="image/png" href="atlas-favicon.png"><link rel="stylesheet" href="atlas-marca.css?v=20261223c"><link rel="stylesheet" href="atlas-visual.css?v=20261223c"><link rel="stylesheet" href="./institucional-a.css?v=20261214d">
 </head>
 <body class="vn vn-adm">
 <header><div class="brand"><img class="marca-simbolo" src="simbolo-a.png" alt=""><b class="marca-nome">ATLAS</b><span class="area-marca">Banco de questões</span></div><div class="role"><a class="back-link" href="adm/">← Voltar ao painel</a><span id="user-box" class="user" hidden><span id="user-email"></span><button type="button" class="secondary" id="logout">Sair</button></span><span id="role-label">Área do Administrador</span></div><img class="ideal-dir" src="ideal-50-a.png" alt="Ideal 50 anos"></header>
@@ -81,15 +81,15 @@
 
 <div class="shell" id="app-view" hidden><main>
 <div class="crumb">Administrador / Questões / Distribuir</div><h1>Catalogação pelos professores</h1>
-<p class="lead">Antes de ir ao supervisor, cada questão passa por um professor da disciplina. Desde 18/12/2026 a fila é <strong>automática</strong>: cada professor vê 10 questões por vez e, a cada uma catalogada, entra outra, até a <strong>cota do mês</strong> (CH × 5,25, de 30 a 150). Ordem: sem classificação, gabarito da IA, classificação automática e, por último, o ENEM.</p>
-<div class="nota">Só entram aqui as questões que chegaram <strong>sem classificação</strong> — as de provas antigas, enviadas por você ou pelos digitadores. Questão escrita por um professor continua indo direto ao supervisor, como sempre foi.</div>
+<p class="lead">Antes de ir ao professor revisor, cada questão passa por um professor da disciplina. Desde 18/12/2026 a fila é <strong>automática</strong>: cada professor vê 10 questões por vez e, a cada uma catalogada, entra outra, até a <strong>cota do mês</strong> (CH × 5,25, de 30 a 150). Ordem: sem classificação, gabarito da IA, classificação automática e, por último, o ENEM.</p>
+<div class="nota">Só entram aqui as questões que chegaram <strong>sem classificação</strong> — as de provas antigas, enviadas por você ou pelos digitadores. Questão escrita por um professor continua indo direto ao professor revisor, como sempre foi.</div>
 <p class="status" id="app-status" role="status"></p>
 <div class="lote">
 <div class="abas" role="tablist"><button type="button" class="aba on" id="aba-dist" role="tab">Fila por disciplina</button><button type="button" class="aba" id="aba-and" role="tab">Andamento dos professores</button></div>
 <div id="vista-and" hidden>
   <div class="resumo" id="and-resumo"></div>
   <div id="and-lista"></div>
-  <p class="hint">Em cada disciplina, de quem conferiu mais para quem conferiu menos. "Conferiu" = conferiu e classificou: a questão já seguiu para o supervisor.</p>
+  <p class="hint">Em cada disciplina, de quem conferiu mais para quem conferiu menos. "Conferiu" = conferiu e classificou: a questão já seguiu para o professor revisor.</p>
 </div>
 <div id="vista-dist">
 <div class="card"><table><thead><tr><th>Disciplina</th><th>Esperando divisão</th><th>Professores</th><th>Em andamento</th><th><button type="button" class="btn p" id="b-tudo" hidden></button></th></tr></thead><tbody id="tb-disc"></tbody></table></div>
@@ -152,7 +152,7 @@ function linhaDisciplina(nome,d){
   cel(andamento||'—','obs');
   const ta=document.createElement('td');
   if(!d.a_distribuir){ta.className='obs';ta.textContent='nada a distribuir'}
-  else if(!d.professores.length){const s=document.createElement('span');s.className='tag t-sup';s.textContent='sem professor: vai direto ao supervisor';ta.append(s)}
+  else if(!d.professores.length){const s=document.createElement('span');s.className='tag t-sup';s.textContent='sem professor: vai direto ao professor revisor';ta.append(s)}
   else{ta.className='obs';ta.textContent='fila automática'}
   tr.append(ta);return tr;
 }

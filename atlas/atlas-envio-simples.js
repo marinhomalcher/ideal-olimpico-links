@@ -35,7 +35,7 @@ window.AtlasEnvioSimples = (function () {
   const HTML = `
 <div id="es-ok" class="ok-box" role="status" hidden></div>
 <form id="es-form" novalidate>
-<section class="panel"><h2>1. Disciplina</h2><p class="description">Escolha só a disciplina. Assunto, subtema, nível cognitivo e tags são definidos depois pelo Supervisor da disciplina. A questão entra no banco como <strong>Acervo Ideal</strong> (prova antiga da escola).</p><div class="grid">
+<section class="panel"><h2>1. Disciplina</h2><p class="description">Escolha só a disciplina. Assunto, subtema, nível cognitivo e tags são definidos depois pelo Professor Revisor da disciplina. A questão entra no banco como <strong>Acervo Ideal</strong> (prova antiga da escola).</p><div class="grid">
 <div><label for="es-disciplina">Disciplina</label><select id="es-disciplina"><option value="">Selecione a disciplina</option>${DISCIPLINAS.map(d => `<option>${d}</option>`).join('')}</select></div>
 <div><label for="es-etapa">Etapa</label><select id="es-etapa"><option value="em">Ensino Médio</option><option value="ef2">Ensino Fundamental II</option></select></div>
 <div id="es-ano-row" hidden><label for="es-ano">Ano de referência</label><select id="es-ano"><option value="">Selecione</option><option>6º ano</option><option>7º ano</option><option>8º ano</option><option>9º ano</option></select></div>
@@ -53,8 +53,8 @@ ${'abcde'.split('').map(l => `<div class="alt"><strong>${l.toUpperCase()}</stron
 <div id="es-resumo" class="validation-summary" role="alert" hidden></div>
 <div id="es-repetida" class="repetida-box" hidden role="alertdialog"><strong>Esta questão parece já estar no banco</strong><p id="es-repetida-texto"></p><div id="es-repetida-comparar"></div><div class="actions"><button type="button" class="secondary" id="es-rep-cancelar">Não enviar</button><button type="button" class="primary" id="es-rep-enviar">Enviar mesmo assim</button></div></div>
 <div id="es-previa" class="preview" hidden></div>
-<div class="actions"><button type="button" class="secondary" id="es-visualizar">Visualizar questão</button><button type="submit" class="primary" id="es-enviar">Enviar para o Supervisor</button></div>
-<p class="status" id="es-status" role="status">A questão vai para o Supervisor da disciplina, que faz a classificação antes de aprovar.</p>
+<div class="actions"><button type="button" class="secondary" id="es-visualizar">Visualizar questão</button><button type="submit" class="primary" id="es-enviar">Enviar para o Professor Revisor</button></div>
+<p class="status" id="es-status" role="status">A questão vai para o Professor Revisor da disciplina, que faz a classificação antes de aprovar.</p>
 <div id="es-sessao" hidden><p class="hint" style="margin-top:14px"><strong>Enviadas nesta sessão:</strong> <span id="es-sessao-n">0</span></p><div class="sessao-lista" id="es-sessao-lista"></div></div>
 </section>
 </form>
@@ -97,13 +97,13 @@ ${'abcde'.split('').map(l => `<div class="alt"><strong>${l.toUpperCase()}</stron
     }
     function mostrarPrevia() {
       const d = coletar(), body = v => AtlasRich.clean(v);
-      let h = '<h2>Prévia da questão</h2><p class="hint">' + esc($('#es-disciplina').value === SEM_DISCIPLINA ? 'Disciplina a definir pelo ADM' : $('#es-disciplina').value) + ' · Acervo Ideal · sem classificação (o Supervisor classifica)</p>';
+      let h = '<h2>Prévia da questão</h2><p class="hint">' + esc($('#es-disciplina').value === SEM_DISCIPLINA ? 'Disciplina a definir pelo ADM' : $('#es-disciplina').value) + ' · Acervo Ideal · sem classificação (o Professor Revisor classifica)</p>';
       h += AtlasRich.textosHTML(d);
       h += '<div class="stem">' + body(d.comando) + '</div>';
       for (const l of 'abcde') h += '<div class="choice">' + l.toUpperCase() + ') ' + body(d['alt-' + l]) + '</div>' + AtlasRich.altRefHTML(d, l);
       h += '<p class="answer">Gabarito: ' + esc(d.gabarito) + '</p>';
       if (d.resolucao) h += '<div class="stem"><strong>Resolução:</strong><br>' + body(d.resolucao) + '</div>';
-      previa.innerHTML = h; AtlasRich.barraLargura(previa, d.layout); previa.hidden = false; previsto = true; status.textContent = 'Confira a prévia. Depois, clique em Enviar para o Supervisor.'; previa.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      previa.innerHTML = h; AtlasRich.barraLargura(previa, d.layout); previa.hidden = false; previsto = true; status.textContent = 'Confira a prévia. Depois, clique em Enviar para o Professor Revisor.'; previa.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     }
     function invalidar() { previsto = false; previa.hidden = true; if (tentou) marcar(faltando()); }
     form.addEventListener('input', invalidar); form.addEventListener('change', invalidar);
@@ -121,7 +121,7 @@ ${'abcde'.split('').map(l => `<div class="alt"><strong>${l.toUpperCase()}</stron
         rich.clear(); extrasCampo.escrever({}); $('#es-referencia').value = ''; $('#es-gabarito').value = ''; previa.hidden = true; previsto = false; tentou = false; marcar([]);
         enviadas.push(r.item.codigo); $('#es-sessao').hidden = false; $('#es-sessao-n').textContent = String(enviadas.length);
         const s = document.createElement('span'); s.textContent = r.item.codigo; $('#es-sessao-lista').append(s);
-        const ok = $('#es-ok'); ok.textContent = (disciplina === SEM_DISCIPLINA ? 'Questão enviada ao ADM, que vai definir a disciplina.' : 'Questão enviada para o Supervisor de ' + disciplina + '.') + ' Pode digitar a próxima.'; ok.hidden = false;
+        const ok = $('#es-ok'); ok.textContent = (disciplina === SEM_DISCIPLINA ? 'Questão enviada ao ADM, que vai definir a disciplina.' : 'Questão enviada para o Professor Revisor de ' + disciplina + '.') + ' Pode digitar a próxima.'; ok.hidden = false;
         status.textContent = 'Enviada: ' + r.item.codigo + '.';
         if (opcoes.aoEnviar) opcoes.aoEnviar(r);
         area.scrollIntoView({ behavior: 'smooth', block: 'start' });

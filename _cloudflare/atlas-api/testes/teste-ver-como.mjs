@@ -228,7 +228,7 @@ ok('Meu resumo abre', await page.isVisible('#resumo-mes-sel'));
 await page.click('#vc-trocar'); await page.waitForSelector('.vc-troca #vc-abrir:not([disabled])'); await page.click('.vc-troca [data-funcao="supervisor"]'); await page.waitForTimeout(50);
 await page.click('.vc-troca #vc-abrir'); await page.waitForURL(/supervisor\.html/);
 await page.waitForSelector('button:has-text("Analisar item")');
-ok('Troca de pessoa pela própria faixa', /Márcia Exemplo · Supervisor de Química/.test(await page.textContent('.vc-faixa')));
+ok('Troca de pessoa pela própria faixa', /Márcia Exemplo · Professor Revisor de Química/.test(await page.textContent('.vc-faixa')));
 await page.click('button:has-text("Analisar item")'); await page.waitForSelector('#approve');
 l = await trava(['#approve', '#edit-item', '#request-adjustment', '#discard-item']);
 ok('Supervisor: aprovar, editar, pedir ajuste e descartar travados', l.length === 0, l);

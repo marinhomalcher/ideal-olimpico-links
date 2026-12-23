@@ -246,15 +246,15 @@ ok('Tela Sup: respondeu "mantido"; o cartão mostra a conversa com a sua respost
 await login('Professor', 'edi.franco'); await page.waitForURL(/professor\.html/);
 await page.goto('https://atlas.provasideal.com.br/atlas/professor-avaliar.html'); await page.waitForSelector('.cartao');
 const cartao4 = page.locator('.cartao', { hasText: '3º bimestre' });
-ok('Tela Prof: cartão "O supervisor respondeu" com o botão "Ver resposta"', (await cartao4.textContent()).includes('O supervisor respondeu') && (await cartao4.locator('button').textContent()).includes('Ver resposta'));
+ok('Tela Prof: cartão "O supervisor respondeu" com o botão "Ver resposta"', (await cartao4.textContent()).includes('O professor revisor respondeu') && (await cartao4.locator('button').textContent()).includes('Ver resposta'));
 await cartao4.locator('button').click(); await page.waitForSelector('#pedido-atual:not([hidden]) #b-aceito', { timeout: 30000 });
 txt = await page.textContent('#pedido-atual');
-ok('Tela Prof: abre na questão 1 com a conversa (pedido + resposta do supervisor) e os botões Aceito / Não aceito', (await page.textContent('#v-qn')) === 'Questão 1 de 2' && txt.includes('Supervisor') && txt.includes('manteve com justificativa') && txt.includes('Aceito a resposta') && txt.includes('vale como aceite'), txt.slice(0, 300));
+ok('Tela Prof: abre na questão 1 com a conversa (pedido + resposta do supervisor) e os botões Aceito / Não aceito', (await page.textContent('#v-qn')) === 'Questão 1 de 2' && txt.includes('Professor Revisor') && txt.includes('manteve com justificativa') && txt.includes('Aceito a resposta') && txt.includes('vale como aceite'), txt.slice(0, 300));
 await page.screenshot({ path: S + 'aval-c-p-resposta.png', fullPage: true });
 await page.click('#b-nao'); await page.fill('#treplica-texto', 'Continuo achando ambíguo: duas alternativas cabem.'); await page.click('#b-enviar-treplica');
 await page.waitForFunction(() => document.querySelector('#v-notice').textContent.includes('Tréplica enviada'));
-await page.waitForFunction(() => (document.querySelector('#pedido-atual')?.textContent || '').includes('Aguardando a resposta do supervisor'), null, { timeout: 30000 }).catch(() => {});
-ok('Tela Prof: tréplica enviada (estado "treplica", rodada 2), aguardando o supervisor', db.prepare('SELECT estado, rodada FROM avaliacao_pedidos WHERE id = ?').get(ped4).estado === 'treplica' && (await page.textContent('#pedido-atual')).includes('Aguardando a resposta do supervisor'));
+await page.waitForFunction(() => (document.querySelector('#pedido-atual')?.textContent || '').includes('Aguardando a resposta do professor revisor'), null, { timeout: 30000 }).catch(() => {});
+ok('Tela Prof: tréplica enviada (estado "treplica", rodada 2), aguardando o supervisor', db.prepare('SELECT estado, rodada FROM avaliacao_pedidos WHERE id = ?').get(ped4).estado === 'treplica' && (await page.textContent('#pedido-atual')).includes('Aguardando a resposta do professor revisor'));
 // supervisor mantém de novo (pela API) e o professor recusa outra vez: impasse
 await responder(s4, ped4, 'mantido', 'Mantenho: só uma alternativa é correta.');
 await page.reload(); await page.waitForSelector('#pedido-atual:not([hidden]) #b-aceito', { timeout: 30000 });

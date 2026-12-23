@@ -190,9 +190,9 @@ await page.selectOption('#sup-Física', 'novo');
 await page.waitForSelector('#dialog[open]');
 ok('Tela: "+ Cadastrar novo" abre formulário com disciplina travada', (await page.inputValue('#subject')) === 'Física' && await page.isDisabled('#subject'));
 await page.fill('#name', 'Jorge Daniel'); await page.fill('#email', 'jorge.daniel'); await page.click('#save');
-await page.waitForFunction(() => document.querySelector('#app-status').textContent.includes('supervisor de Física'));
+await page.waitForFunction(() => document.querySelector('#app-status').textContent.includes('professor revisor de Física'));
 ok('Tela: novo professor já vira supervisor de Física', (await page.$eval('#sup-Física', s => s.options[s.selectedIndex].text)) === 'Jorge Daniel');
-ok('Tela: selo "Supervisor" na tabela', (await page.textContent('#list')).includes('Jorge DanielSupervisor'));
+ok('Tela: selo "Professor Revisor" na tabela', (await page.textContent('#list')).includes('Jorge DanielProfessor Revisor'));
 // recarregar mantém sessão
 await page.reload(); await page.waitForSelector('#app-view:not([hidden])');
 ok('Tela: recarregar mantém o login', await page.isVisible('#app-view'));

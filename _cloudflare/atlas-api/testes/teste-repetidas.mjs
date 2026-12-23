@@ -262,7 +262,7 @@ await page.click('#enviar');await tags();await page.click('#enviar');await page.
 const txtRep=await page.textContent('#repetida-texto');
 ok('Tela Prof: alerta diz com qual questão, a % e as alternativas', txtRep.includes(base2)&&/enunciado \d+% igual/.test(txtRep)&&txtRep.includes('5 de 5 alternativas'), txtRep);
 ok('Tela Prof: as duas questões lado a lado, com a diferença grifada', await page.$$eval('#repetida-comparar .atlas-rep-q',l=>l.length)===2 && (await page.$$eval('#repetida-comparar mark',l=>l.map(x=>x.textContent))).some(t=>/perante|diante/.test(t)));
-ok('Tela Prof: botões com o texto combinado', (await page.textContent('#repetida-cancelar')).includes('vou escrever outra')&&(await page.textContent('#repetida-enviar')).includes('o Supervisor decide'));
+ok('Tela Prof: botões com o texto combinado', (await page.textContent('#repetida-cancelar')).includes('vou escrever outra')&&(await page.textContent('#repetida-enviar')).includes('o Professor Revisor decide'));
 await page.locator('#repetida-box').screenshot({path:S+'repetida-professor.png',timeout:5000}).catch(()=>{});
 await page.click('#repetida-cancelar');
 ok('Tela Prof: "Não enviar" não envia nada', db.prepare('SELECT COUNT(*) n FROM itens').get().n===antes);

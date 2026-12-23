@@ -116,9 +116,9 @@ const page = await browser.newPage();
 const errors = [];
 page.on('pageerror', error => errors.push(error.message));
 await page.goto(base + '/index.html');
-ok('Página inicial mostra Redação', await page.locator('[data-role="Redação"]').isVisible());
-await page.locator('[data-role="Redação"]').click();
-ok('Redação abre login institucional', await page.locator('#overlay.open #email-step').isVisible());
+ok('Página inicial: três cartões, sem o da Redação', (await page.locator('[data-role]').evaluateAll(b => b.map(x => x.dataset.role))).join() === 'Professor,Supervisor,Coordenação');
+await page.goto(base + '/index.html?perfil=Reda%C3%A7%C3%A3o');
+ok('Link antigo da Redação abre o login do Professor', await page.locator('#overlay.open #email-step').isVisible());
 await page.route('https://atlas-api.marinhomalcher.workers.dev/**', async route => {
   const req = route.request(), u = new URL(req.url()), dados = req.postData();
   const r = u.pathname === '/api/adm/sessao' ? { status: 200, data: { ok: true, email: 'adm@example.com' } }

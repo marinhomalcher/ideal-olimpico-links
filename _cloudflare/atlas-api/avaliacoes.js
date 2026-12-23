@@ -49,7 +49,7 @@ export function emailAvisoAvaliacao({ nome, disciplina, prova, prazoEm, total })
   const link = LINK_ATLAS + 'professor-avaliar.html';
   const assunto = 'ATLAS: há uma avaliação aguardando a sua aprovação (' + nomeP + ')';
   const texto = 'Olá, ' + nome + '!\n\n' +
-    'O supervisor de ' + disciplina + ' escolheu as ' + total + ' questões de ' + disciplina + ' da prova ' + nomeP +
+    'O professor revisor de ' + disciplina + ' escolheu as ' + total + ' questões de ' + disciplina + ' da prova ' + nomeP +
     ' (' + prova.bimestre + 'º bimestre), que será aplicada em ' + dataBR(prova.aplicacao) + '.\n\n' +
     'Prazo: ' + PRAZO_DIAS_UTEIS + ' dias úteis, até ' + prazoTxt + '.\n\n' +
     'Avalie no ATLAS: ' + link + '\n\n' +
@@ -60,7 +60,7 @@ export function emailAvisoAvaliacao({ nome, disciplina, prova, prazoEm, total })
     '<tr><td style="background:#b71c2a;background-image:linear-gradient(90deg,#e8506a,#98151d);padding:26px 34px;color:#fff;font-size:22px;font-weight:bold;letter-spacing:.12em">ATLAS</td></tr>' +
     '<tr><td style="padding:26px 34px 10px;font-size:13px;color:#70676b">Para: ' + esc(nome) + '</td></tr>' +
     '<tr><td style="padding:0 34px 12px;font-size:24px;line-height:1.25;font-weight:bold;color:#98151d">Há uma avaliação aguardando a sua aprovação</td></tr>' +
-    '<tr><td style="padding:0 34px 18px;font-size:16px;line-height:1.5">O supervisor de ' + esc(disciplina) + ' escolheu as ' + total + ' questões de ' + esc(disciplina) + ' da prova <b>' + esc(nomeP) + '</b> (' + prova.bimestre + 'º bimestre), que será aplicada em <b>' + esc(dataBR(prova.aplicacao)) + '</b>.</td></tr>' +
+    '<tr><td style="padding:0 34px 18px;font-size:16px;line-height:1.5">O professor revisor de ' + esc(disciplina) + ' escolheu as ' + total + ' questões de ' + esc(disciplina) + ' da prova <b>' + esc(nomeP) + '</b> (' + prova.bimestre + 'º bimestre), que será aplicada em <b>' + esc(dataBR(prova.aplicacao)) + '</b>.</td></tr>' +
     '<tr><td style="padding:0 34px 22px"><div style="border:2px solid #f2a20c;background:#fff6e0;border-radius:12px;padding:14px 18px;font-size:16px;font-weight:bold;color:#7a5600">Prazo: ' + PRAZO_DIAS_UTEIS + ' dias úteis, até ' + esc(prazoTxt) + '</div></td></tr>' +
     '<tr><td style="padding:0 34px 20px" align="center"><a href="' + link + '" style="display:block;background:#e8690b;background-image:linear-gradient(90deg,#f2a20c,#e8500f);color:#fff;text-decoration:none;font-size:18px;font-weight:bold;letter-spacing:.04em;padding:18px 24px;border-radius:999px;text-align:center">AVALIAR AGORA →</a></td></tr>' +
     '<tr><td style="padding:0 34px 30px;font-size:13px;color:#70676b;line-height:1.5">Por segurança, a prova não vai neste e-mail: você a vê dentro do ATLAS, com o seu login.<br>Se o botão não abrir, copie este endereço: ' + link + '</td></tr>' +
@@ -190,7 +190,7 @@ function dadosParaVer(d) {
   for (const k of campos) if (d[k] !== undefined) o[k] = d[k];
   return o;
 }
-const ESTADO_NOME = Object.freeze({ aberto: 'Aguardando o supervisor', respondido: 'O supervisor respondeu', aceito: 'Aceito', aceito_auto: 'Aceito automaticamente', treplica: 'Tréplica: aguardando o supervisor', adm: 'Impasse: o ADM decide', decidido_adm: 'Decidido pelo ADM' });
+const ESTADO_NOME = Object.freeze({ aberto: 'Aguardando o professor revisor', respondido: 'O professor revisor respondeu', aceito: 'Aceito', aceito_auto: 'Aceito automaticamente', treplica: 'Tréplica: aguardando o professor revisor', adm: 'Impasse: o ADM decide', decidido_adm: 'Decidido pelo ADM' });
 const PEDIDO_ABERTO = p => !['aceito', 'aceito_auto', 'decidido_adm'].includes(p.estado);
 async function mensagensDoPedido(env, pedidoId) {
   const { results } = await env.DB.prepare('SELECT autor, tipo, texto, criado_em FROM avaliacao_mensagens WHERE pedido_id = ? ORDER BY id').bind(pedidoId).all();
@@ -377,7 +377,7 @@ export async function rotaAvaliacoesProfessor(request, env, path, user, h) {
     // Pedido já respondido pelo supervisor (etapa C): concordar com a questão vale como aceite da resposta.
     const respondido = await env.DB.prepare("SELECT id FROM avaliacao_pedidos WHERE selecao_id = ? AND professor_id = ? AND item_id = ? AND estado = 'respondido'").bind(av.selecao_id, user.id, q.id).first();
     const pendente = await env.DB.prepare("SELECT id FROM avaliacao_pedidos WHERE selecao_id = ? AND professor_id = ? AND item_id = ? AND estado IN ('treplica','adm')").bind(av.selecao_id, user.id, q.id).first();
-    if (pendente) erro(409, 'Este pedido está com o supervisor ou com o ADM: espere a resposta.');
+    if (pendente) erro(409, 'Este pedido está com o professor revisor ou com o ADM: espere a resposta.');
     await env.DB.batch([
       env.DB.prepare("DELETE FROM avaliacao_mensagens WHERE pedido_id IN (SELECT id FROM avaliacao_pedidos WHERE selecao_id = ? AND professor_id = ? AND item_id = ? AND estado = 'aberto')").bind(av.selecao_id, user.id, q.id),
       env.DB.prepare("DELETE FROM avaliacao_pedidos WHERE selecao_id = ? AND professor_id = ? AND item_id = ? AND estado = 'aberto'").bind(av.selecao_id, user.id, q.id),
@@ -397,9 +397,9 @@ export async function rotaAvaliacoesProfessor(request, env, path, user, h) {
     const tipo = String(body.tipo || '');
     if (!TIPOS_PEDIDO[tipo]) erro(400, 'Escolha o tipo do pedido: trocar a questão ou corrigir texto ou gabarito.');
     const texto = String(body.texto ?? '').replace(/\r\n?/g, '\n').trim();
-    if (texto.length < 3 || texto.length > 2000) erro(400, 'Explique ao supervisor o que precisa mudar (3 a 2000 caracteres).');
+    if (texto.length < 3 || texto.length > 2000) erro(400, 'Explique ao professor revisor o que precisa mudar (3 a 2000 caracteres).');
     const existente = await env.DB.prepare('SELECT id, estado FROM avaliacao_pedidos WHERE selecao_id = ? AND professor_id = ? AND item_id = ?').bind(av.selecao_id, user.id, q.id).first();
-    if (existente && existente.estado !== 'aberto') erro(409, existente.estado === 'respondido' ? 'O supervisor já respondeu a este pedido: aceite a resposta ou faça a tréplica.' : PEDIDO_ABERTO(existente) ? 'Este pedido está com o supervisor ou com o ADM: espere a resposta.' : 'Este pedido já foi encerrado.');
+    if (existente && existente.estado !== 'aberto') erro(409, existente.estado === 'respondido' ? 'O professor revisor já respondeu a este pedido: aceite a resposta ou faça a tréplica.' : PEDIDO_ABERTO(existente) ? 'Este pedido está com o professor revisor ou com o ADM: espere a resposta.' : 'Este pedido já foi encerrado.');
     const t = agora();
     const prazo = new Date(Date.parse(t) + PEDIDO_HORAS * 3600000).toISOString().replace(/\.\d{3}Z$/, 'Z');
     const ops = [env.DB.prepare('DELETE FROM avaliacao_votos WHERE selecao_id = ? AND professor_id = ? AND item_id = ?').bind(av.selecao_id, user.id, q.id)];
@@ -465,7 +465,7 @@ export async function reavaliarAposMudanca(env, selecaoId, h, motivo) {
     const s = await cabecalhoDaSelecao(env, selecaoId);
     for (const r of reabrir) {
       h.avisar(env, r.email, 'ATLAS: a prova ' + s.nome + ' mudou — reveja a sua aprovação',
-        'Olá, ' + r.nome + '!\n\nO supervisor de ' + s.disciplina + ' alterou a seleção da prova ' + s.nome + ' depois da sua aprovação' + (motivo ? ' (' + motivo + ')' : '') + '.\n\n' +
+        'Olá, ' + r.nome + '!\n\nO professor revisor de ' + s.disciplina + ' alterou a seleção da prova ' + s.nome + ' depois da sua aprovação' + (motivo ? ' (' + motivo + ')' : '') + '.\n\n' +
         'Abra a prova no ATLAS e aprove de novo só as questões que mudaram:\n' + LINK_ATLAS + 'professor-avaliar.html?id=' + s.id + '\n\nATLAS · Grupo Educacional Ideal');
     }
   }
@@ -512,8 +512,8 @@ export async function rotaAvaliacoesSupervisor(request, env, path, user, h) {
     await h.registrar(env, 'avaliacao_resposta', { selecao: sel.id, pedido: pedido.id, resposta, questao: q.codigo, rodada: pedido.rodada }, user.id);
     const prof = await env.DB.prepare('SELECT nome, email FROM usuarios WHERE id = ? AND ativo = 1').bind(pedido.professor_id).first();
     const s = await cabecalhoDaSelecao(env, sel.id);
-    if (prof) h.avisar(env, prof.email, 'ATLAS: o supervisor respondeu ao seu pedido na prova ' + s.nome + ' (questão ' + (q.n || q.codigo) + ')',
-      'Olá, ' + prof.nome + '!\n\nO supervisor de ' + s.disciplina + ' respondeu ao seu pedido de mudança da questão ' + (q.n || q.codigo) + ' da prova ' + s.nome + ': ' + (resposta === 'ajustei' ? 'ajustou a seleção' : 'manteve a questão, com justificativa') + '.\n\n' +
+    if (prof) h.avisar(env, prof.email, 'ATLAS: o professor revisor respondeu ao seu pedido na prova ' + s.nome + ' (questão ' + (q.n || q.codigo) + ')',
+      'Olá, ' + prof.nome + '!\n\nO professor revisor de ' + s.disciplina + ' respondeu ao seu pedido de mudança da questão ' + (q.n || q.codigo) + ' da prova ' + s.nome + ': ' + (resposta === 'ajustei' ? 'ajustou a seleção' : 'manteve a questão, com justificativa') + '.\n\n' +
       (fechaDireto ? 'Como o administrador já tinha decidido, o pedido está encerrado.' : 'Você tem 24 horas para aceitar ou fazer a tréplica; sem resposta, vale como aceite.') + '\n\n' + LINK_ATLAS + 'professor-avaliar.html?id=' + s.id + '\n\nATLAS · Grupo Educacional Ideal');
     if (fechaDireto) await concluirSePronto(env, sel.id, pedido.professor_id, h);
     return { ok: true, pedido: pedidoPublico({ ...pedido, estado: novoEstado, atualizado_em: t }, await mensagensDoPedido(env, pedido.id)), mudanca };
@@ -544,7 +544,7 @@ export async function rotaAvaliacoesAdm(request, env, path, h) {
     if (pedido.estado !== 'adm') erro(409, 'Este pedido não está aguardando a decisão do administrador.');
     const body = await h.readJson(request);
     const decisao = String(body.decisao || '');
-    if (!['manter', 'trocar'].includes(decisao)) erro(400, 'Decida: manter a questão ou trocar (o supervisor escolhe outra).');
+    if (!['manter', 'trocar'].includes(decisao)) erro(400, 'Decida: manter a questão ou trocar (o professor revisor escolhe outra).');
     const texto = String(body.texto ?? '').replace(/\r\n?/g, '\n').trim();
     if (texto.length < 3 || texto.length > 2000) erro(400, 'Escreva a justificativa da decisão (3 a 2000 caracteres).');
     const t = agora();
@@ -561,7 +561,7 @@ export async function rotaAvaliacoesAdm(request, env, path, h) {
     await h.registrar(env, 'avaliacao_decisao_adm', { selecao: pedido.selecao_id, pedido: pedido.id, decisao, questao: q.codigo, adm: h.sessao ? h.sessao.email : null }, null);
     const prof = await env.DB.prepare('SELECT nome, email FROM usuarios WHERE id = ? AND ativo = 1').bind(pedido.professor_id).first();
     const assunto = 'ATLAS: decisão do administrador sobre a questão ' + (q.n || q.codigo) + ' da prova ' + s.nome;
-    const corpo = 'O administrador decidiu o impasse da questão ' + (q.n || q.codigo) + ' da seleção #' + s.id + ' (' + s.nome + ', ' + s.disciplina + '): ' + (decisao === 'manter' ? 'a questão fica como está.' : 'a questão será trocada pelo supervisor.') + '\n\nJustificativa: ' + texto + '\n\n';
+    const corpo = 'O administrador decidiu o impasse da questão ' + (q.n || q.codigo) + ' da seleção #' + s.id + ' (' + s.nome + ', ' + s.disciplina + '): ' + (decisao === 'manter' ? 'a questão fica como está.' : 'a questão será trocada pelo professor revisor.') + '\n\nJustificativa: ' + texto + '\n\n';
     if (prof) h.avisar(env, prof.email, assunto, corpo + LINK_ATLAS + 'professor-avaliar.html?id=' + s.id);
     for (const para of await emailsDoSupervisor(env, s, h)) h.avisar(env, para, assunto, corpo + (decisao === 'trocar' ? 'Troque a questão na seleção e responda "ajustei" em até 24 horas.\n' : '') + LINK_ATLAS + 'supervisor-selecoes.html?id=' + s.id);
     if (decisao === 'manter') await concluirSePronto(env, pedido.selecao_id, pedido.professor_id, h);

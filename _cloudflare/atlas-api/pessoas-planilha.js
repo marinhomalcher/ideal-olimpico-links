@@ -37,9 +37,9 @@ function lerLinha(l, n, h, atual) {
   const supervisorHoje = !!atual && atual.papel === 'supervisor' && !!atual.disciplina;
   if (soCadastro) p.banco = undefined;                     // só cadastro: não mexe no banco de questões
   else if (['PROFESSOR', 'PROFESSORA', 'PROF'].includes(funcao)) p.banco = 'professor';
-  else if (['SUPERVISOR', 'SUPERVISORA'].includes(funcao)) p.banco = 'supervisor';
+  else if (['PROFESSOR REVISOR', 'PROFESSORA REVISORA', 'REVISOR', 'REVISORA', 'SUPERVISOR', 'SUPERVISORA'].includes(funcao)) p.banco = 'supervisor';
   else if (['DIGITADOR', 'DIGITADORA'].includes(funcao)) p.banco = 'digitador';
-  else if (funcao) falha('Função: use PROFESSOR, SUPERVISOR, DIGITADOR, REDAÇÃO ou deixe em branco (em branco com disciplina = professor).');
+  else if (funcao) falha('Função: use PROFESSOR, PROFESSOR REVISOR, DIGITADOR, REDAÇÃO ou deixe em branco (em branco com disciplina = professor).');
   // Sem a coluna FUNÇÃO a planilha não diz se a pessoa é professor ou supervisor: quem já é supervisor
   // da mesma disciplina continua supervisor. Para rebaixar alguém, escreva PROFESSOR na FUNÇÃO ou use a tela.
   else if (p.disciplina && supervisorHoje && p.disciplina === atual.disciplina) p.banco = 'supervisor';
@@ -100,9 +100,9 @@ export async function prepararPessoas(env, linhas, ano, h) {
       vistos.set(p.email, n);
     }
     if (p.banco === 'supervisor' && p.disciplina) {
-      if (supervisores.has(p.disciplina)) problemas.push('Duas pessoas marcadas como supervisor de ' + p.disciplina + ' (linha ' + supervisores.get(p.disciplina) + ').');
+      if (supervisores.has(p.disciplina)) problemas.push('Duas pessoas marcadas como professor revisor de ' + p.disciplina + ' (linha ' + supervisores.get(p.disciplina) + ').');
       supervisores.set(p.disciplina, n);
-      if (atual && !atual.ativo) problemas.push('Supervisor precisa estar ativo (ative a pessoa na tela).');
+      if (atual && !atual.ativo) problemas.push('Professor Revisor precisa estar ativo (ative a pessoa na tela).');
     }
     if (problemas.length) { erros.push({ linha: n, email: p.email || texto(l?.email, 60), nome: p.nome || texto(l?.nome, 60), motivo: problemas.join(' ') }); return; }
     p.id = atual ? atual.id : null;

@@ -157,12 +157,33 @@ r = await api('/api/adm/ver-como', 'POST', { usuario_id: coord, funcao: 'coorden
 r = await C('', 'GET', undefined, ghost.token); ok('modo ghost abre a área', r.status === 200 && r.data.turmas.length >= 5, r.status);
 r = await put(davi, [{ turma_id: med1, materia: 'Química', aulas: 2 }], ghost.token); ok('modo ghost não grava', r.status >= 400 && linhas(davi).length === 0, r.status);
 
+// ---------- entrada automática (sem cartão da Redação) ----------
+const irPara = async (token, cartao) => {
+  const p = await browser.newPage(); p.on('pageerror', e => errors.push(e.message));
+  await p.route('https://atlas-api.marinhomalcher.workers.dev/**', async route => { const q = route.request(), u = new URL(q.url()), x = await api(u.pathname + u.search, q.method(), undefined, (q.headers().authorization || '').slice(7)); await route.fulfill({ status: x.status, headers: { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'Authorization, Content-Type' }, contentType: 'application/json', body: JSON.stringify(x.data) }); });
+  await p.goto(base + '/index.html'); await p.evaluate(t => sessionStorage.setItem('atlas_user_auth', JSON.stringify({ token: t, expira_em: '2099-01-01T00:00:00Z' })), token);
+  await p.goto(base + '/index.html'); await p.waitForSelector('.sessao-ativa'); await p.click(`[data-role="${cartao}"]`); await p.waitForURL(/(redacao|coordenacao|professor[a-z-]*|supervisor)\.html/); return p;
+};
+const rita = db.prepare("SELECT id FROM usuarios WHERE email = 'rita.lima@grupoideal.com.br'").get().id, lia = pessoa('Lia Exemplo', 'lia', 'Português');
+db.prepare("INSERT INTO redacao_equipe (usuario_id, funcao, ativo, professor, digitalizador) VALUES (?, 'professor', 1, 1, 0)").run(lia);
+sessao('rita-t', 'usuario', 'rita.lima@grupoideal.com.br', rita); sessao('lia-t', 'usuario', 'lia@grupoideal.com.br', lia); sessao('bruno-t', 'usuario', 'bruno.reis@grupoideal.com.br', bruno);
+env.ATLAS_HOJE_TESTE = '2027-02-10'; env.ATLAS_MANUTENCAO = '0';
+let q = await irPara('rita-t', 'Professor'); ok('só Redação: Professor leva à tela da Redação', q.url().endsWith('/redacao.html'), q.url()); await q.close();
+q = await irPara('rita-t', 'Supervisor'); ok('só Redação: Professor Revisor também leva à Redação', q.url().endsWith('/redacao.html'), q.url()); await q.close();
+q = await irPara('bruno-t', 'Professor'); ok('professor comum vai para a tela de professor, sem Redação no menu', /professor/.test(q.url()) && !await q.$('#aba-redacao'), q.url()); await q.close();
+q = await irPara('coord-t', 'Professor'); ok('só coordenador: Professor leva à Coordenação', q.url().endsWith('/coordenacao.html'), q.url()); await q.close();
+q = await irPara('lia-t', 'Professor'); await q.waitForSelector('#aba-redacao'); ok('quem tem as duas funções acha a Redação no menu', /professor/.test(q.url())); await q.close();
+env.ATLAS_HOJE_TESTE = '2026-12-20'; env.ATLAS_MANUTENCAO = '1';
+q = await irPara('lia-t', 'Professor'); ok('com o ATLAS fechado, quem tem as duas vai direto à Redação', q.url().endsWith('/redacao.html'), q.url()); await q.close();
+env.ATLAS_HOJE_TESTE = '2026-12-28';
+
 // ---------- telas ----------
 run("INSERT INTO horario_aulas (usuario_id, turma_id, materia, aulas) VALUES (?, ?, 'Matemática', 5)", ana, med1);
 await page.goto(base + '/index.html'); await page.waitForSelector('#aviso-manutencao:not([hidden])'); await page.waitForTimeout(300);
 await page.screenshot({ path: S + 'coord-1-inicio.png', fullPage: true });
 await page.click('[data-role="Coordenação"]'); ok('no recesso o cartão pede o e-mail', (await page.textContent('#dialogTitle')) === 'Acesso da Coordenação' && await page.isVisible('#email')); await page.click('.close');
-await page.click('[data-role="Professor"]'); ok('o Professor continua vendo o recesso', await page.isVisible('#atlas-ferias'));
+await page.click('[data-role="Professor"]'); ok('no recesso o Professor lê que o acesso está restrito', (await page.textContent('#login-status')).includes('em recesso') && (await page.textContent('#dialogTitle')) === 'Acesso do Professor'); await page.click('.close');
+await page.click('[data-role="Supervisor"]'); ok('o Professor Revisor vê o recesso', await page.isVisible('#atlas-ferias'));
 await page.evaluate(() => sessionStorage.setItem('atlas_user_auth', JSON.stringify({ token: 'coord-t', expira_em: '2099-01-01T00:00:00Z' })));
 await page.goto(base + '/index.html'); await page.waitForSelector('.sessao-ativa'); ok('início diz (Coordenação)', (await page.textContent('.sessao-ativa')).includes('(Coordenação)'));
 await page.click('[data-role="Coordenação"]'); await page.waitForURL('**/coordenacao.html'); await page.waitForSelector('#lista tr');

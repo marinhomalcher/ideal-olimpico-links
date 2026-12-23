@@ -51,7 +51,7 @@ export async function resolverCodigos(pessoas, calcular) {
 export async function tabelaDeCodigos(env, { obrigatorio = true } = {}) {
   const secret = segredoDoCodigo(env);
   if (!secret) {
-    if (obrigatorio) { const e = new Error('Código do supervisor sem segredo (SUPERVISOR_CODIGO_SECRET).'); e.status = 500; throw e; }
+    if (obrigatorio) { const e = new Error('Código do professor revisor sem segredo (SUPERVISOR_CODIGO_SECRET).'); e.status = 500; throw e; }
     return { porId: new Map(), porNome: new Map(), async deNome() { return null; } };
   }
   const { results } = await env.DB.prepare('SELECT id, nome FROM usuarios ORDER BY id').all();
