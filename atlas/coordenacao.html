@@ -1,11 +1,11 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
-<script src="atlas-endereco.js?v=20261223d"></script><script src="atlas-ver-como.js?v=20261223d"></script>
-<meta name="atlas-versao" content="20261223d"><script src="atlas-versao.js?v=20261223d" defer></script><script src="atlas-botoes.js?v=20261223d"></script>
+<script src="atlas-endereco.js?v=20261223f"></script><script src="atlas-ver-como.js?v=20261223f"></script>
+<meta name="atlas-versao" content="20261223f"><script src="atlas-versao.js?v=20261223f" defer></script><script src="atlas-botoes.js?v=20261223f"></script>
 <meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ATLAS | Coordenação</title>
-<script src="atlas-ferias.js?v=20261223d"></script>
+<script src="atlas-ferias.js?v=20261223f"></script>
 <style>
 /* Área da Coordenação (22/12/2026, pedido do Marinho): ver e incluir professores, ligar às turmas e definir as aulas. */
 :root{--red:#98151d;--vinho:#640d23;--ouro:#c9a063;--ink:#2b2326;--muted:#6d6367;--line:#e4d9dc}
@@ -86,7 +86,7 @@ function padrao(disc){const m=materias();if(m.includes(disc))return disc;
 function areaTexto(){const g=new Map();for(const c of D.coordenacao){const k=[UNIDADES[c.unidade]||c.unidade,SEG[c.segmento]||c.segmento,...(c.turmas.length?[c.turmas.join(' e ')]:[])].join(' · ');g.set(k,1)}return [...g.keys()].join(' | ')}
 function receber(d){D=d;$('#cartao').hidden=$('#cartao-t').hidden=false;desenharTurmas();$('#titulo').textContent='Professores e turmas · '+d.ano;$('#eu-nome').textContent=d.usuario.nome;$('#eu-area').textContent=areaTexto();
   const fd=$('#f-disc').value,ft=$('#f-turma').value;
-  $('#f-disc').replaceChildren(new Option('Todas as disciplinas',''),...[...new Set(d.professores.map(p=>p.disciplina))].sort(cmp).map(x=>new Option(x,x)));$('#f-disc').value=fd;if($('#f-disc').selectedIndex<0)$('#f-disc').value='';
+  $('#f-disc').replaceChildren(new Option('Todas as disciplinas',''),...[...new Set(d.professores.flatMap(discs))].sort(cmp).map(x=>new Option(x,x)));$('#f-disc').value=fd;if($('#f-disc').selectedIndex<0)$('#f-disc').value='';
   $('#f-turma').replaceChildren(new Option('Todas as turmas',''),new Option('Sem turma minha','sem'),...d.turmas.map(t=>new Option(nomeTurma(t),t.id)));$('#f-turma').value=ft;if($('#f-turma').selectedIndex<0)$('#f-turma').value='';
   listar()}
 function desenharTurmas(){
@@ -101,27 +101,29 @@ function abrirTurma(t){edT=t;erroT('');$('#t-titulo').textContent=t?t.codigo+' �
   $('#t-salvar').hidden=!!t;$('#dlg-t').showModal();if(!t)$('#t-codigo').focus()}
 async function salvarTurma(extra){erroT('');const [unidade,segmento]=$('#t-area').value.split('|');
   try{const d=edT?await api('/api/coordenacao/turmas/'+edT.id,'PUT',extra):await api('/api/coordenacao/turmas','POST',{unidade,segmento,codigo:$('#t-codigo').value});$('#dlg-t').close();receber(d);avisar('Turma salva.')}catch(e){erroT(e.message)}}
+/* A do cadastro e as outras em que ele tem aula. */
+const discs=p=>[p.disciplina,...p.tambem];
 function listar(){
   const q=semAcento($('#busca').value.trim()),disc=$('#f-disc').value,tu=$('#f-turma').value;
-  const ps=D.professores.filter(p=>(!q||semAcento(p.nome).includes(q))&&(!disc||p.disciplina===disc)&&(!tu||(tu==='sem'?!p.aulas.length:p.aulas.some(a=>a.turma_id===Number(tu)))));
+  const ps=D.professores.filter(p=>(!q||semAcento(p.nome).includes(q))&&(!disc||discs(p).includes(disc))&&(!tu||(tu==='sem'?!p.aulas.length:p.aulas.some(a=>a.turma_id===Number(tu)))));
   $('#lista').replaceChildren(...ps.map(p=>{
     const tr=el('tr');tr.dataset.id=p.id;const n=el('td');n.append(el('b','',p.nome),el('small','',p.email));
     const c=el('td'),ch=el('div','chips');
     for(const t of D.turmas)for(const a of p.aulas.filter(x=>x.turma_id===t.id)){const x=el('span','chip',nomeTurma(t)+(a.materia===padrao(p.disciplina)?'':' '+a.materia)+' · ');x.append(el('b','',a.aulas));ch.append(x)}
     if(p.outras)ch.append(el('span','chip fora','outras coordenações: '+p.outras));if(!p.total)ch.append(el('span','sem','Sem turma'));c.append(ch);
     const f=el('td'),b=el('button','b menor editar','Editar turmas');b.type='button';b.setAttribute('aria-label','Editar turmas de '+p.nome);b.addEventListener('click',()=>abrir(p));f.append(b);
-    tr.append(n,el('td','',p.disciplina),c,el('td','total',p.total),f);return tr}));
+    tr.append(n,el('td','',discs(p).join(' e ')),c,el('td','total',p.total),f);return tr}));
   $('#vazio').hidden=ps.length>0;const sem=ps.filter(p=>!p.total).length;$('#conta').textContent=ps.length+(ps.length===1?' professor':' professores')+(sem?' · '+sem+' sem turma':'')}
 function blocosDe(p){const g=new Map();for(const a of p.aulas){if(!g.has(a.materia))g.set(a.materia,new Map());g.get(a.materia).set(a.turma_id,a.aulas)}
   const b=[...g].map(([materia,aulas])=>({materia,aulas}));return b.length?b:[{materia:padrao(p.disciplina),aulas:new Map()}]}
 /* Incluir começa pela lista de quem já existe, em ordem alfabética (pedido do Marinho em 22/12/2026). */
 function mostrar(passo){const lista=passo==='escolha';$('#escolha').hidden=!lista;$('#dados').hidden=passo!=='novo';for(const s of ['#blocos','#outra','#soma','#salvar'])$(s).hidden=lista}
 function existentes(){const q=semAcento($('#procura').value.trim()),ps=D.professores.filter(p=>!q||semAcento(p.nome).includes(q)).sort((a,b)=>cmp(a.nome,b.nome));
-  $('#existentes').replaceChildren(...ps.map(p=>{const b=el('button'),n=el('span');b.type='button';b.dataset.id=p.id;n.append(el('b','',p.nome),el('small','',p.email));b.append(n,el('span','',p.disciplina));b.addEventListener('click',()=>abrir(p));return b}));
+  $('#existentes').replaceChildren(...ps.map(p=>{const b=el('button'),n=el('span');b.type='button';b.dataset.id=p.id;n.append(el('b','',p.nome),el('small','',p.email));b.append(n,el('span','',discs(p).join(' e ')));b.addEventListener('click',()=>abrir(p));return b}));
   if(!ps.length)$('#existentes').append(el('p','vazio','Ninguém com esse nome no ATLAS.'));$('#existentes').scrollTop=0}
 function incluir(){ed=null;$('#dlg-titulo').textContent='Incluir professor';$('#quem').hidden=true;erroDlg('');$('#procura').value='';mostrar('escolha');$('#dlg').showModal();existentes();$('#procura').focus()}
 function abrir(p,texto){mostrar(p?'turmas':'novo');ed={id:p?p.id:null,blocos:p?blocosDe(p):[{materia:'',aulas:new Map()}]};
-  $('#dlg-titulo').textContent=p?p.nome:'Cadastrar novo professor';$('#quem').textContent=p?(texto||'')+p.disciplina+' · '+p.email+(p.outras?' · mais '+p.outras+' aulas em outras coordenações':''):'';$('#quem').hidden=!p;
+  $('#dlg-titulo').textContent=p?p.nome:'Cadastrar novo professor';$('#quem').textContent=p?(texto||'')+discs(p).join(' e ')+' · '+p.email+(p.outras?' · mais '+p.outras+' aulas em outras coordenações':''):'';$('#quem').hidden=!p;
   $('#salvar').textContent=p?'Salvar turmas':'Salvar professor';erroDlg('');if(!p)for(const c of ['#nome','#email','#disciplina'])$(c).value='';
   blocos();if(!$('#dlg').open)$('#dlg').showModal();if(!p)$('#nome').focus()}
 const erroDlg=t=>{$('#dlg-erro').textContent=t;$('#dlg-erro').hidden=!t};

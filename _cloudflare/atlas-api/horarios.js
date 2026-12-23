@@ -60,7 +60,10 @@ export async function retrato(env) {
     const minhas = aulas.filter(a => a.usuario_id === p.id).map(({ turma_id, materia, aulas: n }) => ({ turma_id, materia, aulas: n }));
     const total = minhas.reduce((s, a) => s + a.aulas, 0);
     const chHorarios = minhas.length ? minhas.reduce((s, a) => s + (porTurma.get(a.turma_id).conta_ch ? a.aulas : 0), 0) : null;
-    return { id: p.id, nome: p.nome, disciplina: p.disciplina || 'Redação', carga_horaria: p.carga_horaria ?? null, aulas: minhas, total, ch_horarios: chHorarios };
+    // Quem dá mais de uma disciplina (ex.: Português e Redação): as que não são a do cadastro, em qualquer turma.
+    const disciplina = p.disciplina || 'Redação';
+    const tambem = [...new Set(minhas.filter(a => a.materia !== materiaPadrao(disciplina, porTurma.get(a.turma_id).matriz)).map(a => a.materia))].filter(m => m !== disciplina).sort((a, b) => a.localeCompare(b, 'pt-BR'));
+    return { id: p.id, nome: p.nome, disciplina, tambem, carga_horaria: p.carga_horaria ?? null, aulas: minhas, total, ch_horarios: chHorarios };
   });
   return { ok: true, ano: ANO_HORARIOS, turmas, professores };
 }

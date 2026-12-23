@@ -226,6 +226,13 @@ await page.fill('#t-codigo', '3med'); ok('a tela não fala de CH', !/\bCH\b|Em v
 await page.screenshot({ path: S + 'coord-9-turmas.png', fullPage: true });
 await page.fill('#busca', 'pradó'); ok('busca sem ligar para acento', await page.locator('#lista tr').count() === 1); await page.fill('#busca', '');
 await page.selectOption('#f-turma', String(med1)); ok('filtro por turma', await page.locator('#lista tr').count() === 2); await page.selectOption('#f-turma', '');
+// Mesma pessoa em duas disciplinas (pedido do Marinho em 23/12/2026: Português e Redação).
+await page.click(`tr[data-id="${bruno}"] .editar`); await page.fill(`[data-turma="${med1}"]`, '4'); await page.click('#outra');
+await page.locator('#blocos select').last().selectOption('Redação'); await page.locator(`[data-turma="${med1}"]`).last().fill('2'); await page.screenshot({ path: S + 'coord-11-duas.png' });
+await page.click('#salvar'); await page.waitForFunction(() => document.querySelector('#aviso').textContent.includes('Bruno'));
+ok('duas disciplinas na mesma turma', linhas(bruno).length === 2 && (await page.textContent(`tr[data-id="${bruno}"]`)).includes('Português e Redação') && (await page.textContent(`tr[data-id="${bruno}"]`)).includes('1MED Redação · 2'), await page.textContent(`tr[data-id="${bruno}"]`));
+await page.selectOption('#f-disc', 'Redação'); ok('o filtro Redação acha quem dá as duas', await page.locator(`#lista tr[data-id="${bruno}"]`).count() === 1); await page.selectOption('#f-disc', ''); await page.screenshot({ path: S + 'coord-12-lista-duas.png' });
+await page.click(`tr[data-id="${bruno}"] .editar`); ok('ao reabrir, as duas aparecem', await page.locator('#blocos select').count() === 2); await page.click('#cancelar');
 await page.click(`tr[data-id="${davi}"] .editar`);
 await page.fill(`[data-turma="${med1}"]`, '99'); await page.click('#salvar'); ok('a tela avisa do máximo', (await page.textContent('#dlg-erro')).includes('de 1 a'), await page.textContent('#dlg-erro'));
 await page.fill(`[data-turma="${med1}"]`, '3'); await page.fill(`[data-turma="${mil1}"]`, '4'); ok('soma ao vivo', (await page.textContent('#soma')).includes(': 7 aulas'));
