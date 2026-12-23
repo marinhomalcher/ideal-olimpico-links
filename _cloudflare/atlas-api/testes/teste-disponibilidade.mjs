@@ -83,7 +83,7 @@ P.red = pessoa('Rui Redação', 'rui'); run("INSERT INTO redacao_equipe (usuario
 P.dig = pessoa('Dani Digitador', 'dani', null, 1); sessao('dani-t', 'usuario', 'dani@grupoideal.com.br', P.dig);
 P.coo = pessoa('Cora Coordenação', 'cora'); sessao('cora-t', 'usuario', 'cora@grupoideal.com.br', P.coo);
 const D = (t, m = 'GET', b) => api('/api/disponibilidade', m, b, t);
-const cheio = { intervalo: 1, horarios: { m: ['11111111', '11111111', '00000000', '11111000', '00000000'], t: ['00000', '11111', '00000', '00000', '00000'] }, obs: ' Não  posso às quartas ' };
+const cheio = { intervalo: 1, horarios: { m: ['BBBBBBBB', 'AAAAAAAA', '00000000', 'BBBAA000', '00000000'], t: ['00000', 'CCCCC', '00000', '00000', '00000'] }, obs: ' Não  posso às quartas ' };
 
 // ---------- entrada no recesso ----------
 const pedir = b => { db.exec('DELETE FROM login_rate_limits'); return api('/api/login/codigo', 'POST', b, ''); };
@@ -118,18 +118,18 @@ for (const [k, tipo, livres] of [['ana', 'varios', '0,1,2'], ['bia', 'ef', '0,1'
 }
 r = await D('bia-t', 'PUT', { ...cheio, intervalo: 2 }); ok('Fundamental não escolhe 10h30', r.status === 400, r.status);
 r = await D('duda-t', 'PUT', cheio); ok('Convênio não escolhe 9h45', r.status === 400, r.status);
-for (const [nome, b] of [['nada marcado', { ...cheio, horarios: { m: Array(5).fill('00000000'), t: Array(5).fill('00000') } }], ['dia a menos', { ...cheio, horarios: { m: cheio.horarios.m.slice(1), t: cheio.horarios.t } }], ['aula a mais', { ...cheio, horarios: { m: [...cheio.horarios.m.slice(1), '111111111'], t: cheio.horarios.t } }],
-  ['letra no lugar', { ...cheio, horarios: { m: [...cheio.horarios.m.slice(1), '1111111x'], t: cheio.horarios.t } }], ['sem horários', { intervalo: 1 }], ['aviso longo', { ...cheio, obs: 'x'.repeat(201) }], ['intervalo em texto', { ...cheio, intervalo: '1' }]])
+for (const [nome, b] of [['nada marcado', { ...cheio, horarios: { m: Array(5).fill('00000000'), t: Array(5).fill('00000') } }], ['dia a menos', { ...cheio, horarios: { m: cheio.horarios.m.slice(1), t: cheio.horarios.t } }], ['aula a mais', { ...cheio, horarios: { m: [...cheio.horarios.m.slice(1), 'BBBBBBBBB'], t: cheio.horarios.t } }],
+  ['letra no lugar', { ...cheio, horarios: { m: [...cheio.horarios.m.slice(1), 'BBBBBBBx'], t: cheio.horarios.t } }], ['formato antigo, sem unidade', { ...cheio, horarios: { m: [...cheio.horarios.m.slice(1), '11111111'], t: cheio.horarios.t } }], ['sem horários', { intervalo: 1 }], ['aviso longo', { ...cheio, obs: 'x'.repeat(201) }], ['intervalo em texto', { ...cheio, intervalo: '1' }]])
   ok('recusa: ' + nome, (await D('ana-t', 'PUT', b)).status === 400);
 ok('nada foi gravado nas recusas', db.prepare('SELECT COUNT(*) n FROM disponibilidades').get().n === 0);
 
 // ---------- envio e troca ----------
-r = await D('ana-t', 'PUT', cheio); ok('envia', r.status === 200 && r.data.enviada.intervalo === 1 && r.data.enviada.obs === 'Não posso às quartas' && r.data.enviada.horarios.m[3] === '11111000', JSON.stringify(r.data));
+r = await D('ana-t', 'PUT', cheio); ok('envia', r.status === 200 && r.data.enviada.intervalo === 1 && r.data.enviada.obs === 'Não posso às quartas' && r.data.enviada.horarios.m[3] === 'BBBAA000', JSON.stringify(r.data));
 r = await D('ana-t', 'PUT', { ...cheio, intervalo: 0, obs: '' }); ok('alterar substitui, sem duplicar', r.data.enviada?.intervalo === 0 && db.prepare('SELECT COUNT(*) n FROM disponibilidades').get().n === 1);
 ok('cada um só vê a sua', (await D('bia-t')).data.enviada === null);
 ok('fica no histórico', db.prepare("SELECT COUNT(*) n FROM eventos WHERE acao = 'disponibilidade_enviada'").get().n === 2);
 r = await api('/api/adm/horarios/disponibilidade'); const l = r.data.professores;
-ok('ADM vê quem enviou, quem falta e a unidade', l?.length === 7 && l.filter(p => p.enviada).length === 1 && l.find(p => p.id === P.ana).unidades.join() === 'AM,BC', JSON.stringify(l?.map(p => [p.nome, p.unidades])));
+ok('ADM vê quem enviou, quem falta e a unidade', l?.length === 7 && l.filter(p => p.enviada).length === 1 && l.find(p => p.id === P.ana).unidades.join() === 'AM,BC' && l.find(p => p.id === P.ana).marcadas.join() === 'AM,BC,CN' && l.find(p => p.id === P.bia).marcadas.length === 0, JSON.stringify(l?.map(p => [p.nome, p.unidades])));
 db.prepare('DELETE FROM disponibilidades').run();
 
 // ---------- telas ----------
@@ -145,7 +145,11 @@ ok('tela: entra pelo início com o código', (await page.textContent('#professor
 await entrar('ana-t'); await page.goto(base + '/disponibilidade.html'); await page.waitForSelector('#painel:not([hidden])');
 ok('tela: outras abas travadas no recesso', await page.evaluate(() => { const a = [...document.querySelectorAll('aside a:not(#aba-disponibilidade)')]; return a.length === 5 && a.every(x => !x.hidden && !x.hasAttribute('href') && getComputedStyle(x, '::after').content.includes('🔒')); }));
 ok('tela: sem nada marcado não envia', await page.isDisabled('#enviar'));
-for (const d of ['dm0', 'dm1']) await page.click(`[data-k="${d.replace('dm', 'diam')}"]`);
+ok('tela: começa na unidade das turmas dele', (await page.getAttribute('[data-k="unA"]', 'aria-pressed')) === 'true'); await page.click('[data-k="unB"]');
+await page.click('[data-k="diam0"]'); await page.click('[data-k="m-1-0"]'); await page.click('[data-k="unA"]');
+await page.click('[data-k="m-1-0"]'); ok('tela: o mesmo horário não entra em duas unidades', (await page.textContent('#choque')).includes('já marcado em Batista Campos') && (await page.textContent('[data-k="m-1-0"]')) === 'BC');
+await page.click('[data-k="diam1"]'); ok('tela: o dia inteiro respeita o que é da outra unidade', (await page.textContent('[data-k="m-1-0"]')) === 'BC' && (await page.textContent('[data-k="m-1-1"]')) === 'AM' && (await page.textContent('#choque')).includes('1 horário(s)'));
+await page.click('[data-k="diam1"]'); ok('tela: desmarcar o dia só tira os da unidade escolhida', (await page.textContent('[data-k="m-1-0"]')) === 'BC' && (await page.textContent('[data-k="m-1-1"]')) === ''); await page.click('[data-k="diam1"]');
 for (let p = 0; p < 5; p++) await page.click(`[data-k="m-3-${p}"]`);
 await page.click('[data-k="diat1"]'); await page.click('[data-k="iv1"]');
 ok('tela: conta e hora de sair', (await page.textContent('#conta')) === '26 horários marcados' && (await page.textContent('#tm .sai')).includes('11:35') && (await page.textContent('#tt .sai')).includes('18:40'), await page.textContent('#conta'));
@@ -156,7 +160,9 @@ ok('tela: os quadrados não se encostam', await page.evaluate(() => { const [a, 
 await page.click('#enviar'); await page.waitForSelector('#ok:not([hidden])'); ok('tela: enviada, com data', /Recebida em \d\d\/\d\d\/\d{4} às \d\d:\d\d/.test(await page.textContent('#ok')) && (await page.textContent('#enviar')) === 'Alterar');
 await page.screenshot({ path: S + 'disp-3-enviada.png', fullPage: true });
 await page.reload(); await page.waitForSelector('#ok:not([hidden])'); ok('tela: ao voltar, está tudo lá', (await page.textContent('#conta')) === '26 horários marcados' && (await page.inputValue('#obs')) === 'Prefiro não ficar na sexta');
-await page.click('#enviar'); await page.click('[data-k="m-4-0"]'); await page.click('#enviar'); await page.waitForSelector('#ok:not([hidden])'); ok('tela: altera e reenvia', JSON.parse(db.prepare('SELECT horarios FROM disponibilidades').get().horarios).m[4] === '10000000');
+await page.click('#enviar'); await page.click('[data-k="m-4-0"]'); await page.click('#enviar'); await page.waitForSelector('#ok:not([hidden])'); ok('tela: altera e reenvia', JSON.parse(db.prepare('SELECT horarios FROM disponibilidades').get().horarios).m.join() === 'BBBBBBBB,BAAAAAAA,00000000,AAAAA000,A0000000');
+{ const guardado = db.prepare('SELECT horarios h FROM disponibilidades').get().h; db.prepare('UPDATE disponibilidades SET horarios = ?').run(guardado.replace(/[BAC]/g, '1')); await page.reload(); await page.waitForSelector('#notice:not([hidden])');
+  ok('tela: envio antigo, sem unidade, pede para conferir e não se perde', (await page.textContent('#conta')) === '27 horários marcados' && (await page.textContent('#enviar')) === 'Enviar'); db.prepare('UPDATE disponibilidades SET horarios = ?').run(guardado); }
 await entrar('duda-t'); await page.goto(base + '/disponibilidade.html'); await page.waitForSelector('#painel:not([hidden])');
 ok('tela: Convênio com intervalo travado em 10h30', await page.isDisabled('[data-k="iv0"]') && await page.isDisabled('[data-k="iv1"]') && (await page.getAttribute('[data-k="iv2"]', 'aria-pressed')) === 'true');
 await entrar('edu-t'); await page.goto(base + '/disponibilidade.html'); await page.waitForSelector('#painel:not([hidden])');
@@ -172,7 +178,7 @@ await page.evaluate(() => { sessionStorage.clear(); sessionStorage.setItem('atla
 await page.waitForFunction(() => /já enviaram/.test(document.querySelector('#disp-resumo').textContent)); ok('ADM: 1 de 7 já enviaram', (await page.textContent('#disp-resumo')).startsWith('1 de 7'), await page.textContent('#disp-resumo'));
 await page.locator('#disp').screenshot({ path: S + 'disp-5-adm.png' });
 await page.selectOption('#disp-sit', 'nao'); ok('ADM: filtro de quem falta', (await page.$$('#disp-lista tr')).length === 6); await page.selectOption('#disp-sit', 'sim');
-await page.click('[data-disp]'); ok('ADM: abre os horários marcados', (await page.$$('#dd-corpo .pode')).length === 27 && (await page.textContent('#dd-obs')).includes('Prefiro não'), (await page.$$('#dd-corpo .pode')).length);
+await page.click('[data-disp]'); ok('ADM: abre os horários marcados', (await page.$$('#dd-corpo .pode')).length === 27 && (await page.textContent('#dd-corpo')).includes('BC') && (await page.textContent('#dd-corpo')).includes('AM') && (await page.textContent('#dd-obs')).includes('Prefiro não'), (await page.$$('#dd-corpo .pode')).length);
 await page.screenshot({ path: S + 'disp-6-adm-ver.png' }); await page.click('#dd-fechar');
 // modo ghost: vê e não grava
 r = await api('/api/adm/ver-como', 'POST', { usuario_id: P.ana, funcao: 'professor' });

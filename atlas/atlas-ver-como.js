@@ -114,7 +114,7 @@ body:has(>.vc-pilula){padding-bottom:72px}   /* o fim da página não fica escon
     '#incluir', '#dlg #salvar', '#nova-turma', '#t-salvar', '#t-desativar', '#outra',                                                                                                  // Coordenação
     '#b-certa', '#b-corrigir', '#b-problema', '#b-descarte', '#b-devolver', '#devolver-ok', '#motivo-ok', '#editar-ok',                 // Catalogar questões
     '#b-concordo', '#b-pedir', '#b-enviar-pedido', '#b-finalizar', '#b-aceito', '#b-nao', '#b-enviar-treplica', '[data-tipo]',           // Avaliar provas
-    '#ivs button', '.disp button',                                                                                                         // Disponibilidade
+    '#ivs button', '#uns button', '.disp button',                                                                                                         // Disponibilidade
     '#enviar', '#repetida-enviar', '#grupo-adicionar',                                                                                   // Inserir questão / Finalizar prova
     '#approve', '#edit-item', '#request-adjustment', '#discard-item', '#request-fix', '#devolver-adm', '#rep-descartar', '#rep-nao',      // Supervisor: análise
     '#nova', '#add', '#excluir', '#confirmar-envio', '#confirmar-exclusao', '#enviar-diagramador', '.pc-enviar', '.pc-ajustar', '[data-r]', '#escolhidas .btns button:not(:first-child)',   // Supervisor: provas
@@ -125,7 +125,7 @@ body:has(>.vc-pilula){padding-bottom:72px}   /* o fim da página não fica escon
   const CAMPOS = ['#dlg input', '#dlg select', '#dlg-t input', '#dlg-t select', '#q-catalogo input', '#q-catalogo select', '#q-catalogo textarea', '#q-catalogo button', '#sel-serie', '#sel-tipo', '#sel-nome',
     '#zero', '#obs', '#c5-motivo', '#pdf-file', '#turma-pilha', '#pedido-texto', '#treplica-texto', '.pc-texto', '#questao-form input', '#questao-form select', '#questao-form textarea', '#questao-form [contenteditable]'];
   const TRAVADOS = [...BOTOES, ...CAMPOS].join(',');
-  const semIcone = '#ivs button,.disp button,.notas button,.mt-dock button,#escolhidas .btns button:not(:first-child)';
+  const semIcone = '#ivs button,#uns button,.disp button,.notas button,.mt-dock button,#escolhidas .btns button:not(:first-child)';
   estilo(`:is(${TRAVADOS}){cursor:not-allowed!important;filter:grayscale(1)!important;opacity:.55!important}
 :is(${BOTOES.join(',')}):not(${semIcone})::before{content:"🔒 "!important;font-size:.9em}`);
   const alvoTravado = e => e.target && e.target.closest && e.target.closest(TRAVADOS);
