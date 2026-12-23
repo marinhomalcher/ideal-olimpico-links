@@ -1,9 +1,9 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
-<script src="atlas-sair-adm.js?v=20261222e"></script>
-<script src="atlas-endereco.js?v=20261222e"></script>
-<meta name="atlas-versao" content="20261222e"><script src="atlas-versao.js?v=20261222e" defer></script><script src="atlas-botoes.js?v=20261222e"></script>
+<script src="atlas-sair-adm.js?v=20261222f"></script>
+<script src="atlas-endereco.js?v=20261222f"></script>
+<meta name="atlas-versao" content="20261222f"><script src="atlas-versao.js?v=20261222f" defer></script><script src="atlas-botoes.js?v=20261222f"></script>
 <meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>ATLAS | Horários 2027</title>
@@ -26,7 +26,7 @@
 .tipo{display:inline-block;margin-left:6px;border-radius:999px;padding:1px 7px;font-size:10.5px;font-weight:bold;vertical-align:1px}.tipo.digitador{background:#eef1fb;color:#2e4b8f}.tipo.adm{background:#fff4dc;color:#7a5600}.tipo.supervisor{background:#fbecef;color:#98151d}
 .legenda{font-size:12px;color:var(--muted);margin:12px 0 0}
 </style>
-<link rel="icon" type="image/png" href="atlas-favicon.png"><link rel="stylesheet" href="atlas-marca.css?v=20261222e"><link rel="stylesheet" href="atlas-visual.css?v=20261222e"><link rel="stylesheet" href="./institucional-a.css?v=20261214d">
+<link rel="icon" type="image/png" href="atlas-favicon.png"><link rel="stylesheet" href="atlas-marca.css?v=20261222f"><link rel="stylesheet" href="atlas-visual.css?v=20261222f"><link rel="stylesheet" href="./institucional-a.css?v=20261214d">
 </head>
 <body class="vn vn-adm">
 <header><div class="brand"><img class="marca-simbolo" src="simbolo-a.png" alt=""><b class="marca-nome">ATLAS</b><span class="area-marca">Banco de questões</span></div><div class="role"><a class="back-link" href="adm/">← Voltar ao painel</a><span id="user-box" class="user" hidden><span id="user-email"></span><button type="button" class="secondary" id="logout">Sair</button></span><span id="role-label">Área do Administrador</span></div><img class="ideal-dir" src="ideal-50-a.png" alt="Ideal 50 anos"></header>
@@ -44,7 +44,7 @@
 <div class="linha-add"><button type="button" class="primary" id="nova">+ Nova turma</button></div></section>
 <section class="panel"><h2>2. Turmas do professor</h2><label class="rot" for="prof">Professor</label><select id="prof"></select>
 <div class="table-wrap"><table id="aulas"><thead><tr><th>Turma</th><th>Disciplina</th><th>Aulas/semana</th><th></th></tr></thead><tbody></tbody></table></div>
-<form class="linha-add" id="add"><div><label for="a-unidade">Unidade</label><select id="a-unidade"></select></div><div><label for="a-segmento">Segmento</label><select id="a-segmento"><option value="">Todos</option><option value="EF2">EFAF</option><option value="EM">EM</option></select></div><div><label for="a-tipo">Tipo</label><select id="a-tipo"><option value="">Todos</option><option>REG</option><option>MED</option><option>MIL</option><option>Outras</option></select></div><div><label for="a-turma">Turma</label><select id="a-turma" required></select></div><div><label for="a-materia">Disciplina</label><select id="a-materia" required></select></div><div><label for="a-aulas">Aulas</label><select id="a-aulas" required></select></div><button type="submit" class="primary">+ Adicionar</button></form>
+<form class="linha-add" id="add"><div><label for="a-unidade">Unidade</label><select id="a-unidade"></select></div><div><label for="a-segmento">Segmento</label><select id="a-segmento"><option value="">Todos</option><option value="EF2">EFAF</option><option value="EM">EM</option></select></div><div><label for="a-tipo">Tipo</label><select id="a-tipo"><option value="">Todos</option><option>REG</option><option>MED</option><option>MIL</option></select></div><div><label for="a-turma">Turma</label><select id="a-turma" required></select></div><div><label for="a-materia">Disciplina</label><select id="a-materia" required></select></div><div><label for="a-aulas">Aulas</label><select id="a-aulas" required></select></div><button type="submit" class="primary">+ Adicionar</button></form>
 <p class="tot" id="total"></p>
 <div class="novo">Professor novo? Cadastre em <a href="admin.html">Pessoas</a> (<b>Nova pessoa</b> ou <b>Cadastro por planilha</b>).</div></section>
 </div>
@@ -79,7 +79,7 @@ async function showLogin(message='',isError=true){
 }
 async function onCredential(resp){
   status($('#login-status'),'Confirmando login…');
-  try{const data=await api('/api/adm/login',{method:'POST',body:{credential:resp.credential}});setToken(data.token);await showApp(data.email)}
+  try{const data=await atlasEntrarAdm(resp.credential);setToken(data.token);await showApp(data.email)}
   catch(e){if(e.message!=='__sessao__')status($('#login-status'),e.message,true)}
 }
 
@@ -101,7 +101,7 @@ function desenharTurmas(){
       linha.append(s,chips);box.append(linha)}
   }
 }
-const tipoDe=c=>/MED/.test(c)?'MED':/MIL|AFA|ITA|IME/.test(c)?'MIL':/^\d(EF|EM)/.test(c)?'REG':'Outras';
+const tipoDe=c=>/MED/.test(c)?'MED':/MIL|AFA|ITA|IME/.test(c)?'MIL':/^\d(EF|EM)/.test(c)?'REG':'';
 const numeros=(n,atual)=>Array.from({length:Math.max(n||0,atual||0)},(_,k)=>new Option(k+1,k+1));
 function padrao(disc,matriz){return matriz[disc]?disc:['Biologia','Física','Química'].includes(disc)&&matriz['Ciências']?'Ciências':disc==='Literatura'&&matriz['Português']?'Português':''}
 function opcoesTurma(){
@@ -177,6 +177,6 @@ $('#f-turma').addEventListener('submit',ev=>{ev.preventDefault();salvarTurma({})
 $('#ver-ch').addEventListener('click',verCH);$('#ch-cancelar').addEventListener('click',()=>$('#dlg-ch').close());
 $('#ch-ok').addEventListener('click',async()=>{try{await enviar('/api/adm/horarios/ch','POST',{mudancas});$('#dlg-ch').close();msg('CH atualizada de '+mudancas.length+' professor(es).')}catch(e){$('#dlg-ch').close();if(e.message!=='__sessao__')msg(e.message,true)}});
 $('#logout').addEventListener('click',async()=>{if(!await window.atlasSairAdm()){$('#logout').textContent='Não saiu — tente de novo';return}setToken('');try{google.accounts.id.disableAutoSelect()}catch{}showLogin('Você saiu da Administração.',false)});
-(async()=>{if(!getToken())return showLogin();try{const s=await api('/api/adm/sessao');await showApp(s.email)}catch(e){if(e.message!=='__sessao__')showLogin(e.message)}})();
+(async()=>{if(!getToken()&&!await atlasRetomarAdm())return showLogin();try{const s=await api('/api/adm/sessao');await showApp(s.email)}catch(e){if(e.message!=='__sessao__')showLogin(e.message);else if(await atlasRetomarAdm())location.reload()}})();
 </script>
 </body></html>
