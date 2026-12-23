@@ -286,7 +286,7 @@ ok('faixa do modo ghost aparece', await page.isVisible('.vc-faixa,.vc-pilula'));
 await page.evaluate(() => sessionStorage.setItem('atlas_user_auth', JSON.stringify({ token: 'reg-t', expira_em: '2099-01-01T00:00:00Z' })));
 await page.goto(base + '/coordenacao.html'); await page.click(`.turma[data-id="${reg}"]`); await page.waitForSelector('#mapa table');
 { const t = await page.textContent('#mapa'), n = db.prepare('SELECT SUM(aulas) n FROM horario_aulas WHERE turma_id = ?').get(reg).n;
-  ok('mapa da 1EMA mostra X de 37 aulas (BC, com Laboratório) e os itinerários', t.includes(n + ' de 37 aulas') && t.includes('Educação Financeira') && t.includes('Raciocínio Lógico'), t.slice(0, 200)); }
+  ok('mapa da 1EMA mostra X de 39 aulas (BC, com Laboratório) e os itinerários', t.includes(n + ' de 39 aulas') && t.includes('Educação Financeira') && t.includes('Raciocínio Lógico'), t.slice(0, 200)); }
 await page.evaluate(() => { const d = document.querySelector('#dlg-t'); d.style.maxHeight = 'none'; }); await page.setViewportSize({ width: 1280, height: 1250 }); await page.screenshot({ path: S + 'coord-14-mapa-1ema.png' });
 ok('sem erros na página', errors.length === 0, errors.join(' | '));
 await browser.close(); server.close();
