@@ -1,8 +1,9 @@
 // Área da Coordenação (22/12/2026, pedido do Marinho): o coordenador vê e inclui professores, liga cada um às suas
 // turmas e define as aulas por semana. Usa as mesmas tabelas da aba Horários do ADM: o que ele lança aparece lá.
+// Também cria, altera e desativa turmas, como o ADM (pedido do Marinho em 22/12/2026: "as mesmas informações minhas").
 // Cada coordenador só mexe nas próprias turmas; as aulas do professor nas outras aparecem só como total.
 // A CH não muda aqui: continua mudando só quando o ADM confirma na aba Horários.
-import { retrato, conferirAulas } from './horarios.js';
+import { retrato, conferirAulas, lerTurma, criarTurma, alterarTurma } from './horarios.js';
 import { salvarPessoa } from './pessoas.js';
 import { RedacaoError } from './redacao-cadastros.js';
 
@@ -24,14 +25,14 @@ export async function ehCoordenador(env, usuarioId, email = '') {
 
 async function painel(env, eu) {
   const r = await retrato(env);
-  const turmas = r.turmas.filter(t => t.ativa && turmaDaCoordenacao(t, eu.linhas)).map(({ conta_ch, ativa, ...t }) => t);
+  const todas = r.turmas.filter(t => turmaDaCoordenacao(t, eu.linhas)), turmas = todas.filter(t => t.ativa);
   const minhas = new Set(turmas.map(t => t.id));
   const emails = new Map((await env.DB.prepare('SELECT id, email FROM usuarios').all()).results.map(u => [u.id, u.email]));
   const professores = r.professores.map(p => {
     const aulas = p.aulas.filter(a => minhas.has(a.turma_id));
     return { id: p.id, nome: p.nome, email: emails.get(p.id), disciplina: p.disciplina, aulas, total: p.total, outras: p.total - aulas.reduce((s, a) => s + a.aulas, 0) };
   });
-  return { ok: true, usuario: { id: eu.id, nome: eu.nome }, coordenacao: eu.linhas, ano: r.ano, turmas, professores };
+  return { ok: true, usuario: { id: eu.id, nome: eu.nome }, coordenacao: eu.linhas, ano: r.ano, turmas, desativadas: todas.filter(t => !t.ativa), professores };
 }
 
 /* [{ turma_id, materia, aulas }] conferido: só turmas dele, matéria da turma, dentro do máximo e sem repetir. */
@@ -76,6 +77,23 @@ export async function rotaCoordenacao(request, env, path, h) {
     const aulas = lerAulas(b.aulas, atual.turmas);
     if (atual.turmas.length) await gravarAulas(env, p.id, aulas, atual.turmas);
     await h.registrar(env, 'coordenacao_aulas', { usuario_id: p.id, antes: p.aulas, aulas }, u.id);
+    return await painel(env, eu);
+  }
+
+  if (path === '/api/coordenacao/turmas' && request.method === 'POST') {
+    const t = lerTurma(await h.readJson(request));
+    if (!turmaDaCoordenacao(t, linhas)) erro(403, 'A turma ' + t.codigo + ' não é da sua coordenação. Confira a unidade, a série e o tipo (MED, MIL ou regular).');
+    await criarTurma(env, t);
+    await h.registrar(env, 'coordenacao_turma_criada', { turma: t }, u.id);
+    return await painel(env, eu);
+  }
+  const m = path.match(/^\/api\/coordenacao\/turmas\/(\d+)$/);
+  if (m && request.method === 'PUT') {
+    const b = await h.readJson(request), atual = await painel(env, eu), id = Number(m[1]);
+    const t = [...atual.turmas, ...atual.desativadas].find(x => x.id === id);
+    if (!t) erro(403, 'Esta turma não é da sua coordenação.');
+    if (b.conta_ch === true && t.segmento !== 'EM') erro(400, 'Só turmas do Médio contam na CH.');
+    await h.registrar(env, 'coordenacao_turma_alterada', await alterarTurma(env, id, b), u.id);
     return await painel(env, eu);
   }
 

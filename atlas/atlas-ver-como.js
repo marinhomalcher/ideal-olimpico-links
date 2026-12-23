@@ -111,7 +111,7 @@ body:has(>.vc-pilula){padding-bottom:72px}   /* o fim da página não fica escon
 
   // O que fica travado em cada tela. Todo o resto (menus, abas, filtros, rolar, avançar e voltar, zoom, ver) continua livre.
   const BOTOES = [
-    '#incluir', '#dlg #salvar', '#outra',                                                                                                  // Coordenação
+    '#incluir', '#dlg #salvar', '#nova-turma', '#t-salvar', '#t-desativar', '#outra',                                                                                                  // Coordenação
     '#b-certa', '#b-corrigir', '#b-problema', '#b-descarte', '#b-devolver', '#devolver-ok', '#motivo-ok', '#editar-ok',                 // Catalogar questões
     '#b-concordo', '#b-pedir', '#b-enviar-pedido', '#b-finalizar', '#b-aceito', '#b-nao', '#b-enviar-treplica', '[data-tipo]',           // Avaliar provas
     '#enviar', '#repetida-enviar', '#grupo-adicionar',                                                                                   // Inserir questão / Finalizar prova
@@ -121,7 +121,7 @@ body:has(>.vc-pilula){padding-bottom:72px}   /* o fim da página não fica escon
     '#send-file', '#lot-list .danger',                                                                                                        // Redação: digitalização
     '#btn-concluir', '#btn-condenar', '#cond-ok', '.notas button', '.mt-dock button'                                                     // Redação: correção
   ];
-  const CAMPOS = ['#dlg input', '#dlg select', '#q-catalogo input', '#q-catalogo select', '#q-catalogo textarea', '#q-catalogo button', '#sel-serie', '#sel-tipo', '#sel-nome',
+  const CAMPOS = ['#dlg input', '#dlg select', '#dlg-t input', '#dlg-t select', '#q-catalogo input', '#q-catalogo select', '#q-catalogo textarea', '#q-catalogo button', '#sel-serie', '#sel-tipo', '#sel-nome',
     '#zero', '#obs', '#c5-motivo', '#pdf-file', '#turma-pilha', '#pedido-texto', '#treplica-texto', '.pc-texto', '#questao-form input', '#questao-form select', '#questao-form textarea', '#questao-form [contenteditable]'];
   const TRAVADOS = [...BOTOES, ...CAMPOS].join(',');
   const semIcone = '.notas button,.mt-dock button,#escolhidas .btns button:not(:first-child)';

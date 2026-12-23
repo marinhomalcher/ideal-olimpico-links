@@ -62,7 +62,7 @@ export function conferirAulas(t, materia, n) {
   if (n > maximo) erro(400, materia + ' tem no máximo ' + maximo + ' aulas por semana em ' + t.codigo + '.');
 }
 
-function lerTurma(b) {
+export function lerTurma(b) {
   const unidade = String(b.unidade || ''), segmento = String(b.segmento || '');
   const codigo = String(b.codigo || '').trim().toUpperCase().replace(/\s+/g, '');
   if (!['BC', 'AM', 'CN'].includes(unidade)) erro(400, 'Escolha a unidade.');
@@ -73,31 +73,39 @@ function lerTurma(b) {
   return { unidade, segmento, serie, codigo, conta_ch: segmento === 'EM' && b.conta_ch === true ? 1 : 0 };
 }
 
+/* Criar e alterar turma: as mesmas regras para o ADM e para a Coordenação (coordenacao.js). */
+export async function criarTurma(env, t) {
+  const r = await env.DB.prepare('INSERT OR IGNORE INTO horario_turmas (ano, unidade, segmento, serie, codigo, conta_ch) VALUES (?, ?, ?, ?, ?, ?)')
+    .bind(ANO_HORARIOS, t.unidade, t.segmento, t.serie, t.codigo, t.conta_ch).run();
+  if (!r.meta?.changes) erro(409, 'Esta turma já existe nesta unidade. Se estiver desativada, reative.');
+  return t;
+}
+export async function alterarTurma(env, id, b) {
+  const t = await env.DB.prepare('SELECT id, conta_ch, ativa FROM horario_turmas WHERE id = ?').bind(id).first();
+  if (!t) erro(404, 'Turma não encontrada.');
+  const conta = typeof b.conta_ch === 'boolean' ? Number(b.conta_ch) : t.conta_ch;
+  const ativa = typeof b.ativa === 'boolean' ? Number(b.ativa) : t.ativa;
+  if (!ativa && await env.DB.prepare('SELECT 1 AS n FROM horario_aulas WHERE turma_id = ? LIMIT 1').bind(t.id).first()) {
+    erro(409, 'Há professores nesta turma. Retire as aulas deles antes de desativar.');
+  }
+  await env.DB.prepare('UPDATE horario_turmas SET conta_ch = ?, ativa = ? WHERE id = ?').bind(conta, ativa, t.id).run();
+  return { turma_id: t.id, conta_ch: conta, ativa };
+}
+
 export async function rotaHorariosAdm(request, env, path, { readJson, registrar, sessao }) {
   if (path !== '/api/adm/horarios' && !path.startsWith('/api/adm/horarios/')) return null;
   const metodo = request.method;
   if (path === '/api/adm/horarios' && metodo === 'GET') return await retrato(env);
 
   if (path === '/api/adm/horarios/turmas' && metodo === 'POST') {
-    const t = lerTurma(await readJson(request));
-    const r = await env.DB.prepare('INSERT OR IGNORE INTO horario_turmas (ano, unidade, segmento, serie, codigo, conta_ch) VALUES (?, ?, ?, ?, ?, ?)')
-      .bind(ANO_HORARIOS, t.unidade, t.segmento, t.serie, t.codigo, t.conta_ch).run();
-    if (!r.meta?.changes) erro(409, 'Esta turma já existe nesta unidade. Se estiver desativada, reative.');
-    await registrar(env, 'horario_turma_criada', { adm: sessao.email, turma: t });
+    const turma = await criarTurma(env, lerTurma(await readJson(request)));
+    await registrar(env, 'horario_turma_criada', { adm: sessao.email, turma });
     return await retrato(env);
   }
   const m = path.match(/^\/api\/adm\/horarios\/turmas\/(\d+)$/);
   if (m && metodo === 'PUT') {
-    const b = await readJson(request);
-    const t = await env.DB.prepare('SELECT id, conta_ch, ativa FROM horario_turmas WHERE id = ?').bind(Number(m[1])).first();
-    if (!t) erro(404, 'Turma não encontrada.');
-    const conta = typeof b.conta_ch === 'boolean' ? Number(b.conta_ch) : t.conta_ch;
-    const ativa = typeof b.ativa === 'boolean' ? Number(b.ativa) : t.ativa;
-    if (!ativa && await env.DB.prepare('SELECT 1 AS n FROM horario_aulas WHERE turma_id = ? LIMIT 1').bind(t.id).first()) {
-      erro(409, 'Há professores nesta turma. Retire as aulas deles antes de desativar.');
-    }
-    await env.DB.prepare('UPDATE horario_turmas SET conta_ch = ?, ativa = ? WHERE id = ?').bind(conta, ativa, t.id).run();
-    await registrar(env, 'horario_turma_alterada', { adm: sessao.email, turma_id: t.id, conta_ch: conta, ativa });
+    const mudanca = await alterarTurma(env, Number(m[1]), await readJson(request));
+    await registrar(env, 'horario_turma_alterada', { adm: sessao.email, ...mudanca });
     return await retrato(env);
   }
 

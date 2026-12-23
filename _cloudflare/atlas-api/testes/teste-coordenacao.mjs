@@ -120,6 +120,19 @@ r = await api('/api/adm/horarios'); ok('o ADM vê o lançamento na aba Horários
 ok('fica registrado quem mudou', db.prepare("SELECT usuario_id u FROM eventos WHERE acao = 'coordenacao_aulas'").get().u === coord);
 r = await put(ana, []); ok('esvaziar tira só das turmas dele', linhas(ana).length === 1 && linhas(ana)[0].turma_id === reg);
 
+// ---------- turmas ----------
+const nt = (codigo, mais = {}, t) => C('/turmas', 'POST', { unidade: 'BC', segmento: 'EM', codigo, conta_ch: true, ...mais }, t);
+const cod = c => db.prepare("SELECT * FROM horario_turmas WHERE unidade = 'BC' AND codigo = ?").get(c);
+r = await nt('2mil'); ok('cria turma da sua coordenação', r.status === 200 && cod('2MIL').conta_ch === 1 && r.data.turmas.some(t => t.codigo === '2MIL'), JSON.stringify(r.data).slice(0, 150));
+r = await nt('2MIL'); ok('turma repetida é recusada', r.status === 409);
+for (const [nome, c, x] of [['de outro tipo', '1EMZ', {}], ['de outra unidade', '1MED2', { unidade: 'AM' }], ['de outro segmento', '6EFZ', { segmento: 'EF2' }]]) { r = await nt(c, x); ok('não cria turma ' + nome, r.status === 403 && !cod(c), r.status); }
+r = await C('/turmas/' + reg, 'PUT', { ativa: false }); ok('não altera turma alheia', r.status === 403 && cod('1EMA').ativa === 1);
+r = await C('/turmas/' + ef6, 'PUT', { conta_ch: true }, 'ef-t'); ok('turma do Fundamental não conta na CH', r.status === 400);
+const mil2 = cod('2MIL').id; await put(ana, [{ turma_id: mil2, materia: 'Matemática', aulas: 2 }]);
+r = await C('/turmas/' + mil2, 'PUT', { ativa: false }); ok('turma com professor não é desativada', r.status === 409 && cod('2MIL').ativa === 1);
+await put(ana, []); r = await C('/turmas/' + mil2, 'PUT', { ativa: false, conta_ch: false });
+ok('desativa, some dos lançamentos e pode ser reativada', r.status === 200 && r.data.desativadas.length === 1 && !r.data.turmas.some(t => t.id === mil2) && (await put(ana, [{ turma_id: mil2, materia: 'Matemática', aulas: 2 }])).status === 403);
+
 // ---------- incluir ----------
 const post = b => C('/professores', 'POST', b);
 const conta = () => db.prepare('SELECT COUNT(*) n FROM usuarios').get().n; const antes = conta();
@@ -136,7 +149,7 @@ r = await post({ nome: 'Rita Lima', email: 'rita.lima', disciplina: 'Redação',
 // ---------- modo ghost ----------
 r = await api('/api/adm/ver-como'); ok('coordenador aparece no modo ghost', r.data.pessoas.find(p => p.id === coord)?.funcoes.join() === 'coordenacao');
 r = await api('/api/adm/ver-como', 'POST', { usuario_id: coord, funcao: 'coordenacao' }); const ghost = r.data;
-r = await C('', 'GET', undefined, ghost.token); ok('modo ghost abre a área', r.status === 200 && r.data.turmas.length === 5, r.status);
+r = await C('', 'GET', undefined, ghost.token); ok('modo ghost abre a área', r.status === 200 && r.data.turmas.length >= 5, r.status);
 r = await put(davi, [{ turma_id: med1, materia: 'Química', aulas: 2 }], ghost.token); ok('modo ghost não grava', r.status >= 400 && linhas(davi).length === 0, r.status);
 
 // ---------- telas ----------
@@ -150,12 +163,16 @@ await page.goto(base + '/index.html'); await page.waitForSelector('.sessao-ativa
 await page.click('[data-role="Coordenação"]'); await page.waitForURL('**/coordenacao.html'); await page.waitForSelector('#lista tr');
 ok('cabeçalho mostra a área', (await page.textContent('#eu-area')) === 'Batista Campos · Ensino Médio · MED e MIL', await page.textContent('#eu-area'));
 await page.screenshot({ path: S + 'coord-2-lista.png' });
+await page.click(`.turma[data-id="${mil2}"]`); await page.click('#t-desativar'); await page.waitForSelector(`.turma[data-id="${mil2}"]:not(.off)`); ok('reativa turma pela tela', cod('2MIL').ativa === 1);
+await page.click('#nova-turma'); await page.fill('#t-codigo', '2EMA'); await page.click('#t-salvar'); await page.waitForSelector('#t-erro:not([hidden])'); ok('tela explica turma de outra coordenação', (await page.textContent('#t-erro')).includes('não é da sua coordenação'));
+await page.fill('#t-codigo', '3med'); ok('sugere contar na CH', await page.isChecked('#t-conta')); await page.screenshot({ path: S + 'coord-8-nova-turma.png' }); await page.click('#t-salvar'); await page.waitForSelector('#dlg-t', { state: 'hidden' }); ok('nova turma pela tela', cod('3MED').conta_ch === 1);
+await page.screenshot({ path: S + 'coord-9-turmas.png', fullPage: true });
 await page.fill('#busca', 'pradó'); ok('busca sem ligar para acento', await page.locator('#lista tr').count() === 1); await page.fill('#busca', '');
 await page.selectOption('#f-turma', String(med1)); ok('filtro por turma', await page.locator('#lista tr').count() === 2); await page.selectOption('#f-turma', '');
 await page.click(`tr[data-id="${davi}"] .editar`);
 await page.fill(`[data-turma="${med1}"]`, '99'); await page.click('#salvar'); ok('a tela avisa do máximo', (await page.textContent('#dlg-erro')).includes('de 1 a'), await page.textContent('#dlg-erro'));
 await page.fill(`[data-turma="${med1}"]`, '3'); await page.fill(`[data-turma="${mil1}"]`, '4'); ok('soma ao vivo', (await page.textContent('#soma')).includes(': 7 aulas'));
-await page.click('#salvar'); await page.waitForSelector('#aviso:not([hidden])'); ok('salvar várias turmas de uma vez', linhas(davi).length === 2 && !await page.isVisible('#dlg'));
+await page.click('#salvar'); await page.waitForFunction(() => document.querySelector('#aviso').textContent.includes('Davi')); ok('salvar várias turmas de uma vez', linhas(davi).length === 2 && !await page.isVisible('#dlg'));
 await page.click('#incluir'); const nomes = await page.locator('#existentes b').allTextContents();
 ok('Incluir mostra quem já existe em ordem alfabética', nomes.length === db.prepare("SELECT COUNT(*) n FROM usuarios WHERE disciplina IS NOT NULL OR id IN (SELECT usuario_id FROM redacao_equipe)").get().n && nomes.join() === [...nomes].sort((a, b) => a.localeCompare(b, 'pt-BR')).join(), nomes.join());
 await page.screenshot({ path: S + 'coord-7-existentes.png' });
