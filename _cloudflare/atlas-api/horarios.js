@@ -45,11 +45,15 @@ const ITINERARIOS_1 = { 'Raciocínio Lógico': 1, 'Aprofundamento em Humanas': M
    O mapa da turma (coordenacao.html) desconta isso no total (Marinho, 23/12/2026). */
 const labMedio = t => t.unidade === 'BC' && t.serie <= 2 ? { 'Laboratório de Física': 2, 'Laboratório de Química': 2 } : {};
 
+/* Socioemocional nas turmas especiais do Médio: 1 aula em todo MED e no MIL da 1ª e da 2ª série. AFA/CIA e ITA/IME não têm;
+   a 3U ainda não foi decidida e fica sem (Marinho, 23/12/2026). */
+const temSocio = t => /^[123]MED|^[12]MIL/.test(t.codigo);
+
 /* { matéria: máximo de aulas } da turma. */
 export function matrizDaTurma(t) {
   if (t.segmento === 'EM' && !semMatriz(t)) return { ...EM_REGULAR[t.serie], ...labMedio(t) };
   // Convênio (3ª série) não tem Educação Física em nenhuma unidade (Marinho, 23/12/2026).
-  if (t.segmento === 'EM') return { ...Object.fromEntries(MATERIAS_EM.filter(m => t.serie !== 3 || m !== 'Educação Física').map(m => [m, MAX_SEM_MATRIZ])), ...(/^3MED/.test(t.codigo) ? CONVENIO : {}), ...(t.serie === 1 ? ITINERARIOS_1 : {}), ...(t.serie <= 2 ? { 'Educação Financeira': 1 } : {}), ...labMedio(t) };
+  if (t.segmento === 'EM') return { ...Object.fromEntries(MATERIAS_EM.filter(m => t.serie !== 3 || m !== 'Educação Física').map(m => [m, MAX_SEM_MATRIZ])), ...(/^3MED/.test(t.codigo) ? CONVENIO : {}), ...(t.serie === 1 ? ITINERARIOS_1 : {}), ...(t.serie <= 2 ? { 'Educação Financeira': 1 } : {}), ...(temSocio(t) ? { 'Socioemocional': 1 } : {}), ...labMedio(t) };
   if (t.serie <= 8) return EF6A8;
   if (/MIL/.test(t.codigo)) return EF9_MIL;
   if (/MED/.test(t.codigo)) return EF9_MED;

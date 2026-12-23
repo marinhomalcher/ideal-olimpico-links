@@ -110,6 +110,7 @@ ok('Educação Financeira: 1 aula em toda 1ª e 2ª série, nenhuma na 3ª', r.d
 ok('1ª série regular: 1 de Raciocínio Lógico, 1 de Educação Financeira e sem Minhas Finanças', ['BC', 'AM', 'CN'].every(u => mz(u, '1EMA')['Raciocínio Lógico'] === 1 && !('Minhas Finanças' in mz(u, '1EMA'))));
 ok('Raciocínio Lógico: 1 aula em toda turma de 1ª série', r.data.turmas.filter(t => t.segmento === 'EM').every(t => t.matriz['Raciocínio Lógico'] === (t.serie === 1 ? 1 : undefined)));
 ok('Laboratório no Médio: 2 aulas de Física e 2 de Química na 1ª e 2ª série da BC; nada no convênio, na AM e na CN', r.data.turmas.filter(t => t.segmento === 'EM').every(t => ['Laboratório de Física', 'Laboratório de Química'].every(m => t.matriz[m] === (t.unidade === 'BC' && t.serie <= 2 ? 2 : undefined))));
+ok('Socioemocional: 1 aula no Regular, em todo MED e em 1MIL e 2MIL; nada em AFA/CIA, ITA/IME, 3U e EIXO', r.data.turmas.filter(t => t.segmento === 'EM').every(t => t.matriz['Socioemocional'] === (/^([123](EM|MED)|[12]MIL)/.test(t.codigo) ? 1 : undefined)) && ['1MED', '2MED', '3MED', '1MIL', '2MIL', '3AFACIA', '3ITAIME', '3U'].every(c => r.data.turmas.some(t => t.codigo === c)));
 ok('só as turmas especiais do Médio ficam sem matriz', r.data.turmas.every(t => t.sem_matriz === (t.segmento === 'EM' && !/^[123]EM/.test(t.codigo))));
 r = await api('/api/adm/horarios/aulas', 'PUT', { usuario_id: bruno, turma_id: ef, materia: 'Redação', aulas: 0 });
 r = await api('/api/adm/horarios/aulas', 'PUT', { usuario_id: bruno, turma_id: ef, aulas: 0 });
