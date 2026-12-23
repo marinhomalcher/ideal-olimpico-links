@@ -160,7 +160,7 @@ function somar(){let n=0;for(const b of ed.blocos)for(const v of b.aulas.values(
 $('#outra').addEventListener('click',()=>{ed.blocos.push({materia:'',aulas:new Map()});blocos()});
 /* Cadastro novo: cada disciplina marcada tem o seu bloco de turmas; a mesma turma pode estar em mais de um. */
 const caixas=()=>[...document.querySelectorAll('#disciplinas input')];
-$('#disciplinas').addEventListener('change',ev=>{const d=ev.target.value;
+$('#disciplinas').addEventListener('change',ev=>{const d=ev.target.value;erroDlg('');
   if(ev.target.checked){ed.discs.push(d);const m=padrao(d);if(!m||!ed.blocos.some(b=>b.materia===m))ed.blocos.push({materia:m,aulas:new Map(),de:d})}
   else{ed.discs=ed.discs.filter(x=>x!==d);ed.blocos=ed.blocos.filter(b=>b.de!==d);for(const x of ed.discs){const m=padrao(x);if(m&&!ed.blocos.some(b=>b.materia===m))ed.blocos.push({materia:m,aulas:new Map(),de:x})}}
   blocos()});
