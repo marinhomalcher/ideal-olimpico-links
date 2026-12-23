@@ -1,19 +1,29 @@
 // Conteúdo da prova (pedido do Marinho em 17/12/2026; mockups mockup-conteudo-da-prova*.png aprovados no mesmo dia).
 // Antes de cada prova, o professor marca até onde do livro do Poliedro vai cobrar (um ponto futuro: o que ele terá dado
-// até a data da prova). A árvore do livro fica em atlas/conteudo-poliedro.json (série → frente → capítulo → subtópico),
+// até a data da prova). A árvore de cada livro fica em atlas/conteudo-poliedro*.json (série → frente → capítulo → subtópico),
 // e cada marcação guarda o item, a posição na sequência do livro ("ordem") e o rótulo para os relatórios.
 // Por série e frente, vale o professor mais atrasado (menor ordem): nenhum aluno é cobrado no que a turma ainda não viu.
 // O conteúdo só cresce ao longo do ano (pedido do Marinho em 17/12/2026): o que ele marcou num bimestre vira conteúdo dado
 // e fica travado; no bimestre seguinte ele só marca daí para a frente. Depois que existe marcação num bimestre posterior,
 // a do anterior não muda nem é apagada.
-// Por enquanto só Matemática (é a única disciplina com o livro cadastrado). O ADM baixa tudo em Excel.
+// Matemática desde 17/12/2026; as outras disciplinas entraram com os sumários de 22/12/2026. Ficam fora, por decisão do
+// Marinho: Educação Física, Espanhol e Produção de Texto. Artes não existe na 2ª série: o livro dela vale na 3ª.
 // Ainda não feito (combinado para depois): ligar ao formato da prova em Avaliações, travar o supervisor nos assuntos
 // marcados e pintar o planejamento oficial (modelo de 2027) com o que cada professor marcou.
 import { RedacaoError } from './redacao-cadastros.js';
 
 const erro = (status, mensagem) => { throw new RedacaoError(status, mensagem); };
-export const DISCIPLINAS_CONTEUDO = Object.freeze(['Matemática']);
-const FRENTES = Object.freeze({ 1: ['A', 'B', 'C', 'D'], 2: ['A', 'B', 'C', 'D'], 3: ['1', '2', '3', '4'] });
+/* Frentes de cada livro, por série (as mesmas dos arquivos em atlas/; o teste confere). */
+const AB12 = { 1: ['A', 'B'], 2: ['A', 'B'], 3: ['1', '2'] }, AB123 = { ...AB12, 3: ['1', '2', '3'] }, UNICA = { 1: ['U'], 2: ['U'], 3: ['U'] };
+export const FRENTES = Object.freeze({
+  'Artes': { 1: ['U'], 3: ['U'] },
+  'Biologia': AB123, 'Filosofia': UNICA, 'Física': AB123, 'Geografia': AB12, 'História': AB12, 'Inglês': UNICA,
+  'Literatura': { 1: ['B'], 2: ['B'], 3: ['U'] },
+  'Matemática': { 1: ['A', 'B', 'C', 'D'], 2: ['A', 'B', 'C', 'D'], 3: ['1', '2', '3', '4'] },
+  'Português': { 1: ['A'], 2: ['A'], 3: ['G', 'T'] },
+  'Química': AB123, 'Sociologia': UNICA
+});
+export const DISCIPLINAS_CONTEUDO = Object.freeze(Object.keys(FRENTES));
 const agora = () => new Date().toISOString().replace(/\.\d{3}Z$/, 'Z');
 
 function periodo(src, hojeSP) {
@@ -62,13 +72,14 @@ export async function rotaConteudoProfessor(request, env, path, user, h) {
       minhas: results.filter(r => r.usuario_id === user.id).map(({ usuario_id, nome, ...r }) => r),
       outros: results.filter(r => r.usuario_id !== user.id).map(({ usuario_id, ...r }) => r) };
   }
-  if (!liberada) erro(403, 'Por enquanto só Matemática tem o conteúdo do livro no ATLAS.');
+  if (!liberada) erro(403, 'Esta disciplina não marca o conteúdo da prova no ATLAS.');
   if (request.method === 'PUT') {
     const body = await h.readJson(request);
     const { ano, bimestre } = periodo(body, h.hojeSP());
     const serie = Number(body.serie), frente = String(body.frente || '');
-    if (!FRENTES[serie]) erro(400, 'Escolha a série.');
-    if (!FRENTES[serie].includes(frente)) erro(400, 'Escolha a frente.');
+    const frentes = FRENTES[user.disciplina][serie];
+    if (!frentes) erro(400, 'Escolha a série.');
+    if (!frentes.includes(frente)) erro(400, 'Escolha a frente.');
     const item = String(body.item || ''), ordem = Number(body.ordem), rotulo = String(body.rotulo || '').replace(/\s+/g, ' ').trim();
     if (!new RegExp('^' + serie + frente + '-\\d{2}(-\\d{1,2})?$').test(item)) erro(400, 'Item do livro inválido.');
     if (!Number.isInteger(ordem) || ordem < 1 || ordem > 999) erro(400, 'Posição no livro inválida.');
@@ -86,7 +97,7 @@ export async function rotaConteudoProfessor(request, env, path, user, h) {
   if (request.method === 'DELETE') {
     const { ano, bimestre } = periodo(Object.fromEntries(url.searchParams), h.hojeSP());
     const serie = Number(url.searchParams.get('serie')), frente = String(url.searchParams.get('frente') || '');
-    if (!FRENTES[serie] || !FRENTES[serie].includes(frente)) erro(400, 'Escolha a série e a frente.');
+    if (!FRENTES[user.disciplina][serie]?.includes(frente)) erro(400, 'Escolha a série e a frente.');
     const t = await travas(env, user.id, ano, bimestre, user.disciplina, serie, frente);
     if (t.depois) erro(409, 'Este bimestre já fechou: você já marcou o ' + t.depois.bimestre + 'º bimestre desta frente. O conteúdo dado não muda mais.');
     await env.DB.prepare('DELETE FROM conteudo_marcacoes WHERE usuario_id = ? AND ano = ? AND bimestre = ? AND disciplina = ? AND serie = ? AND frente = ?')
