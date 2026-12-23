@@ -275,6 +275,15 @@ d = mudou(antes, foto());
 ok('Depois de todo o passeio pelas telas: nenhuma tabela mudou, nenhum arquivo, nenhum e-mail', d.length === 0 && [...r2.keys()].join() === r2antes && caixaSaida.length === emailsAntes, d);
 ok('O navegador nem chegou a mandar pedido de gravação', gravacoesDoNavegador.length === 0, gravacoesDoNavegador);
 ok('Sem erros de página', erros.length === 0, erros);
+// Coordenação (22/12/2026): o ADM escolhe a função e abre a tela da coordenação, só leitura
+const CO = novo('Cora Exemplo', 'cora.exemplo', null); db.prepare("INSERT INTO coordenadores (usuario_id, unidade, segmento, serie, turmas) VALUES (?, 'BC', 'EM', '1ª Série', 'MED')").run(CO);
+await page.evaluate(() => { sessionStorage.clear(); sessionStorage.setItem('atlas_adm_token', 'adm'); }); await page.goto(ORIGEM + '/adm/index.html?a=2#pessoas'); await page.waitForSelector('#vc-abrir:not([disabled])');
+await page.click('.vc-op[data-funcao="coordenacao"]'); await page.waitForSelector('#vc-abrir:not([disabled])');
+ok('Coordenação: o ADM vê o botão e a pessoa, sem pedir disciplina', (await page.locator('#vc-pessoa option').allTextContents()).join() === 'Cora Exemplo' && !await page.isVisible('#vc-disciplina'));
+await page.locator('#ver-como').screenshot({ path: S + 'vc-7-adm-coordenacao.png' });
+await page.click('#vc-abrir'); await page.waitForURL('**/coordenacao.html'); await page.waitForSelector('#turmas .turma');
+ok('Coordenação: abre a tela com a faixa e os botões travados', await page.isVisible('.vc-faixa') && (await page.textContent('#turmas')).includes('1MED'));
+
 await browser.close();
 mostrar();
 const f = results.filter(x => x[0] === 'FALHOU').length; console.log(f ? f + ' FALHA(S)' : 'TODOS OS ' + results.length + ' TESTES OK'); process.exit(f ? 1 : 0);
