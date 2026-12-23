@@ -34,7 +34,8 @@ const MAX_SEM_MATRIZ = 10;
 /* { matéria: máximo de aulas } da turma. */
 export function matrizDaTurma(t) {
   if (t.segmento === 'EM' && !semMatriz(t)) return EM_REGULAR[t.serie];
-  if (t.segmento === 'EM') return Object.fromEntries(MATERIAS_EM.map(m => [m, MAX_SEM_MATRIZ]));
+  // Convênio (3ª série) não tem Educação Física em nenhuma unidade (Marinho, 23/12/2026).
+  if (t.segmento === 'EM') return Object.fromEntries(MATERIAS_EM.filter(m => t.serie !== 3 || m !== 'Educação Física').map(m => [m, MAX_SEM_MATRIZ]));
   if (t.serie <= 8) return EF6A8;
   if (/MIL/.test(t.codigo)) return EF9_MIL;
   if (/MED/.test(t.codigo)) return EF9_MED;
