@@ -103,6 +103,22 @@ db.exec("INSERT INTO usuarios (nome,email,disciplina,papel) VALUES ('Prof Mat Do
 const tMat2=await tok('mat.dois@grupoideal.com.br'), tSupMat=await tok('sup.mat@grupoideal.com.br');
 const ARV=JSON.parse(fs.readFileSync(REPO+'atlas/conteudo-poliedro.json','utf8'));
 const folhas=(s,f)=>{const out=[];for(const it of ARV.series[s].frentes.find(x=>x.id===f).itens){if(it.subs)for(const x of it.subs)out.push({id:x.id,ordem:x.ordem,rotulo:'Cap. '+it.cap+' · '+it.nome+' › '+x.nome});else out.push({id:it.id,ordem:it.ordem,rotulo:'Cap. '+it.cap+' · '+it.nome})}return out};
+const { FRENTES } = await import(pathToFileURL(REPO + '_cloudflare/atlas-api/conteudo.js').href);
+{ // Os livros das outras disciplinas (22/12/2026): arquivo x servidor x catálogo de assuntos
+  const cat={...JSON.parse(fs.readFileSync(REPO+'atlas/catalogo-assuntos.json','utf8')).disciplines,...JSON.parse(fs.readFileSync(REPO+'atlas/catalogo-literatura.json','utf8')).disciplines};
+  const caminhos=(o,p='')=>Object.entries(o).flatMap(([k,v])=>[p+k,...caminhos(v,p+k+' › ')]);
+  let caps=0;const ruins=[];
+  for(const d of Object.keys(FRENTES).filter(x=>x!=='Matemática')){
+    const a=JSON.parse(fs.readFileSync(REPO+'atlas/conteudo-poliedro-'+d.normalize('NFD').replace(/[^a-z]/gi,'').toLowerCase()+'.json','utf8')),validos=new Set(caminhos(cat[d]));
+    if(a.disciplina!==d)ruins.push(d+': disciplina');
+    if(JSON.stringify(Object.fromEntries(Object.entries(a.series).map(([k,v])=>[k,v.frentes.map(f=>f.id)])))!==JSON.stringify(FRENTES[d]))ruins.push(d+': frentes');
+    for(const [k,v] of Object.entries(a.series))for(const f of v.frentes)f.itens.forEach((it,i)=>{caps++;
+      if(it.ordem!==i+1||!new RegExp('^'+k+f.id+'-\\d{2}$').test(it.id)||!it.nome||!v.livros.includes(it.livro))ruins.push(d+' '+it.id);
+      for(const x of it.atlas)if(!validos.has(x))ruins.push(d+' '+it.id+': '+x)});
+  }
+  ok('Livros das outras 11 disciplinas: 984 capítulos, frentes iguais às do servidor, assuntos do catálogo',Object.keys(FRENTES).length===12&&caps===984&&!ruins.length,caps+' '+ruins.join(' ; '));
+  ok('Fora: Educação Física, Espanhol e Redação; Artes sem 2ª série',!FRENTES['Educação Física']&&!FRENTES['Espanhol']&&!FRENTES['Redação']&&!FRENTES['Artes'][2]);
+}
 const ANO_P=2026;   // env.ATLAS_HOJE_TESTE é 2026-11-13: vale de 2025 a 2027
 let r=await call('/api/saude');
 ok('Schema 42', r.data.schema==='42', r.data.schema);
@@ -116,9 +132,15 @@ const FA=folhas('1','A');
 r=await call('/api/conteudo?ano='+ANO_P+'&bimestre=1');
 ok('Sem login é recusado', r.status===401, r.status);
 r=await call('/api/conteudo?ano='+ANO_P+'&bimestre=1',{token:tEdi});
-ok('Professor de Literatura vê que ainda não está liberado', r.status===200 && r.data.liberada===false, JSON.stringify(r.data));
+ok('Professor de Literatura já marca o conteúdo', r.status===200 && r.data.liberada===true, JSON.stringify(r.data));
 r=await call('/api/conteudo',{method:'PUT',token:tEdi,body:{ano:ANO_P,bimestre:1,serie:1,frente:'A',item:FA[3].id,ordem:FA[3].ordem,rotulo:FA[3].rotulo}});
-ok('Professor de Literatura não grava', r.status===403, r.status);
+ok('Literatura não aceita a frente de Português', r.status===400, r.status);
+db.exec("INSERT INTO usuarios (nome,email,disciplina,papel) VALUES ('Prof Artes','prof.artes@grupoideal.com.br','Artes','professor'),('Prof Edf','prof.edf@grupoideal.com.br','Educação Física','professor')");
+const tArt=await tok('prof.artes@grupoideal.com.br'),tEdf=await tok('prof.edf@grupoideal.com.br');
+r=await call('/api/conteudo',{method:'PUT',token:tArt,body:{ano:ANO_P,bimestre:4,serie:2,frente:'U',item:'2U-01',ordem:1,rotulo:'x'}});
+ok('Artes não tem 2ª série', r.status===400, r.data?.error);
+r=await call('/api/conteudo',{method:'PUT',token:tEdf,body:{ano:ANO_P,bimestre:4,serie:1,frente:'U',item:'1U-01',ordem:1,rotulo:'x'}});
+ok('Educação Física não marca conteúdo', r.status===403, r.status);
 r=await call('/api/conteudo',{method:'PUT',token:tAndrey,body:{ano:ANO_P,bimestre:1,serie:1,frente:'E',item:'1E-01',ordem:1,rotulo:'x'}});
 ok('Frente inválida recusada', r.status===400, r.data?.error);
 r=await call('/api/conteudo',{method:'PUT',token:tAndrey,body:{ano:ANO_P,bimestre:1,serie:3,frente:'A',item:'3A-01',ordem:1,rotulo:'x'}});
@@ -138,7 +160,7 @@ ok('GET traz as minhas e as dos colegas de Matemática', r.data.minhas.length===
 r=await call('/api/conteudo?ano='+ANO_P+'&bimestre=2',{token:tAndrey});
 ok('Outro bimestre começa vazio', r.data.minhas.length===0 && r.data.outros.length===0);
 r=await call('/api/adm/conteudo?ano='+ANO_P+'&bimestre=1',{token:tAdm});
-ok('ADM recebe todas as marcações e os professores de Matemática', r.status===200 && r.data.marcacoes.length===3 && r.data.professores.some(p=>p.nome==='Andrey Uchôa') && !r.data.professores.some(p=>p.nome==='Edi Franco'), JSON.stringify(r.data).slice(0,200));
+ok('ADM recebe todas as marcações e os professores das disciplinas com livro', r.status===200 && r.data.marcacoes.length===3 && r.data.professores.some(p=>p.nome==='Andrey Uchôa') && r.data.professores.some(p=>p.nome==='Edi Franco') && !r.data.professores.some(p=>p.nome==='Prof Edf'), JSON.stringify(r.data).slice(0,200));
 r=await call('/api/adm/conteudo?ano='+ANO_P+'&bimestre=1',{token:tAndrey});
 ok('Professor não usa a rota do ADM', r.status===401||r.status===403, r.status);
 r=await call('/api/conteudo?ano='+ANO_P+'&bimestre=1&serie=1&frente=B',{method:'DELETE',token:tSupMat});
@@ -198,11 +220,16 @@ ok('Tela: Salvar grava no banco com o rótulo do capítulo e do subtópico', gra
 await page.click('#ch-serie button:nth-child(3)');await page.waitForFunction(()=>document.querySelector('#tit-frente').textContent.includes('3ª série'));
 ok('Tela: 3ª série mostra Livro 1 a 6 e Frentes 1 a 4', (await page.textContent('#ch-livro')).includes('Livro 6') && (await page.textContent('#ch-frente')).includes('Frente 4'));
 await page.screenshot({path:S+'conteudo-prof.png',fullPage:true});
-// Outra disciplina: "Em breve" no meio da tela (17/12/2026)
-{const p2=await ctx.newPage();await p2.addInitScript(t=>{try{sessionStorage.setItem('atlas_user_auth',JSON.stringify({token:t,expira_em:'2099-01-01T00:00:00Z'}))}catch{}},tEdi);
-await p2.goto('https://atlas.provasideal.com.br/professor-conteudo.html');await p2.waitForSelector('#em-breve',{timeout:8000}).catch(()=>{});
-ok('Tela: outra disciplina vê "Em breve" no meio da tela, sem a lista', await p2.isVisible('#em-breve') && (await p2.textContent('#em-breve')).includes('Em breve') && await p2.isHidden('#app'));
-await p2.close();}
+// Outras disciplinas (22/12/2026): cada uma com o seu livro; sem livro, "Não se aplica"
+const abrir=async tk=>{const p=await ctx.newPage();p.on('pageerror',e=>errors.push(e.message));await p.addInitScript(t=>{try{sessionStorage.setItem('atlas_user_auth',JSON.stringify({token:t,expira_em:'2099-01-01T00:00:00Z'}))}catch{}},tk);await p.goto('https://atlas.provasideal.com.br/professor-conteudo.html');await p.waitForSelector('#app:not([hidden]) .cap, #em-breve',{timeout:8000}).catch(()=>{});return p};
+{const p=await abrir(tEdi);
+await p.selectOption('#sel-ano',String(ANO_P));await p.selectOption('#sel-bimestre','1');await p.click('#ch-serie button:nth-child(1)');
+ok('Tela: Literatura vê o próprio livro, sem os capítulos de Português', (await p.textContent('#tit-frente')).includes('1ª série · Frente B') && (await p.textContent('#lista')).includes('Gêneros literários') && !(await p.textContent('#lista')).includes('funções da linguagem'));
+await p.locator('.cap button',{hasText:'Gêneros literários'}).click();await p.click('#b-salvar');await p.waitForFunction(()=>document.querySelector('#notice').textContent.includes('salva'));
+ok('Tela: Literatura grava a marcação', db.prepare("SELECT item FROM conteudo_marcacoes WHERE disciplina='Literatura'").get()?.item==='1B-02');await p.screenshot({path:S+'conteudo-literatura.png'});await p.close();}
+{const p=await abrir(tArt);ok('Tela: Artes mostra só 1ª e 3ª séries', (await p.locator('#ch-serie button').allTextContents()).join()==='1ª série,3ª série', (await p.locator('#ch-serie button').allTextContents()).join());
+await p.click('#ch-serie button:nth-child(2)');ok('Tela: a 3ª série de Artes usa o livro da 2ª', (await p.textContent('#lista')).includes('O sono da razão'));await p.screenshot({path:S+'conteudo-artes.png'});await p.close();}
+{const p=await abrir(tEdf);ok('Tela: disciplina sem livro vê "Não se aplica", sem a lista', await p.isVisible('#em-breve') && (await p.textContent('#em-breve')).includes('Não se aplica') && await p.isHidden('#app'));await p.close();}
 // ADM: Excel
 await page.evaluate(()=>sessionStorage.clear());await page.addInitScript(t=>{try{sessionStorage.setItem('atlas_adm_token',t)}catch{}},tAdm);
 await page.goto('https://atlas.provasideal.com.br/admin-avaliacoes.html');await page.waitForSelector('#b-conteudo');
@@ -212,12 +239,13 @@ const arq=S+'conteudo.xlsx';await down.saveAs(arq);
 // lê o Excel baixado dentro da própria página (o ExcelJS já está carregado nela)
 const lido=await page.evaluate(async b64=>{const bin=atob(b64),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);const wb=new ExcelJS.Workbook();await wb.xlsx.load(u.buffer);
   const out={nomes:wb.worksheets.map(w=>w.name),cons:[],supmat:String(wb.getWorksheet('Sup Mat')?.getCell('C5').value||'')};wb.getWorksheet('Consolidado').eachRow((row,n)=>{if(n>4)out.cons.push(row.values.slice(1).map(v=>v==null?'':String(v)))});return out},fs.readFileSync(arq).toString('base64'));
-ok('Excel: abas Consolidado, Todas as marcações e uma por professor de Matemática', lido.nomes[0]==='Consolidado' && lido.nomes[1]==='Todas as marcações' && lido.nomes.includes('Andrey Uchôa') && lido.nomes.includes('Prof Mat Dois') && lido.nomes.includes('Sup Mat'), lido.nomes.join('|'));
-const linhaA=lido.cons.find(r=>r[0]==='1ª série'&&r[1]==='Frente A');
+ok('Excel: abas Consolidado, Todas as marcações e uma por professor', lido.nomes[0]==='Consolidado' && lido.nomes[1]==='Todas as marcações' && lido.nomes.includes('Andrey Uchôa') && lido.nomes.includes('Prof Mat Dois') && lido.nomes.includes('Sup Mat') && lido.nomes.includes('Edi Franco') && !lido.nomes.includes('Prof Edf'), lido.nomes.join('|'));
+const linhaA=lido.cons.find(r=>r[0]==='Matemática'&&r[1]==='1ª série'&&r[2]==='Frente A');
 const ordInv=FA.find(x=>x.rotulo.endsWith('Função inversa')).ordem;
-ok('Excel: consolidado da 1ª série · Frente A vale o mais atrasado', linhaA && linhaA[3]==='2' && linhaA[6]===(FA[12].ordem<ordInv?'Andrey Uchôa':'Prof Mat Dois'), JSON.stringify(linhaA));
+ok('Excel: consolidado da 1ª série · Frente A vale o mais atrasado', linhaA && linhaA[4]==='2' && linhaA[7]===(FA[12].ordem<ordInv?'Andrey Uchôa':'Prof Mat Dois'), JSON.stringify(linhaA));
+ok('Excel: consolidado traz as outras disciplinas, e Literatura com a marcação', lido.cons.some(r=>r[0]==='Biologia'&&r[2]==='Frente 3') && lido.cons.some(r=>r[0]==='Literatura'&&r[1]==='1ª série'&&r[6].includes('Gêneros literários')) && !lido.cons.some(r=>r[0]==='Artes'&&r[1]==='2ª série'));
 ok('Excel: professor sem marcação aparece com "ainda não marcou"', lido.supmat.includes('ainda não marcou'), lido.supmat);
-ok('Excel: nome do arquivo', down.suggestedFilename()==='Conteudo_da_prova_MAT_1BIM_'+ANO_P+'.xlsx', down.suggestedFilename());
+ok('Excel: nome do arquivo', down.suggestedFilename()==='Conteudo_da_prova_1BIM_'+ANO_P+'.xlsx', down.suggestedFilename());
 await browser.close(); server.close();
 ok('Telas: sem erros de JavaScript nem caixas do navegador', errors.length===0 && dialogs.length===0, errors.join(' ; ')+dialogs.join(';'));
 for (const x of results) console.log(x.join(' | '));

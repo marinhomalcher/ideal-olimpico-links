@@ -1,11 +1,11 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
-<script src="atlas-endereco.js?v=20261222f"></script><script src="atlas-ver-como.js?v=20261222f"></script>
-<meta name="atlas-versao" content="20261222f"><script src="atlas-versao.js?v=20261222f" defer></script><script src="atlas-botoes.js?v=20261222f"></script>
+<script src="atlas-endereco.js?v=20261223a"></script><script src="atlas-ver-como.js?v=20261223a"></script>
+<meta name="atlas-versao" content="20261223a"><script src="atlas-versao.js?v=20261223a" defer></script><script src="atlas-botoes.js?v=20261223a"></script>
 <meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ATLAS | Conteúdo da prova</title>
-<script src="atlas-ferias.js?v=20261222f"></script><script src="auth.js?v=20261222f"></script>
+<script src="atlas-ferias.js?v=20261223a"></script><script src="auth.js?v=20261223a"></script>
 <style>
 /* Conteúdo da prova (pedido do Marinho em 17/12/2026; mockups mockup-conteudo-da-prova.png e …-3serie.png aprovados no mesmo dia).
    O professor marca até onde do livro do Poliedro vai cobrar na prova do bimestre (um ponto futuro). Vale o mais atrasado. */
@@ -51,7 +51,7 @@ main{min-width:0;padding:31px clamp(18px,3.5vw,42px) 70px}h1{font-size:29px;marg
 .aviso-lado{margin-top:12px;border:1px dashed #d8a0a6;border-radius:10px;padding:10px 12px;font-size:12.5px;color:#7a1219}
 [hidden]{display:none!important}
 #em-breve{margin:60px auto;max-width:560px;text-align:center;padding:44px 32px;border-radius:18px;background:#fff;border:1px solid #e6dcd5;box-shadow:0 10px 30px #6b0f2a14}#em-breve strong{display:block;font-size:34px;color:#7a1430;margin-bottom:12px}#em-breve span{font-size:17px;color:#5c4b50;line-height:1.5}</style>
-<link rel="icon" type="image/png" href="atlas-favicon.png"><link rel="stylesheet" href="atlas-marca.css?v=20261222f"><link rel="stylesheet" href="atlas-visual.css?v=20261222f"><link rel="stylesheet" href="./institucional-a.css?v=20261214d">
+<link rel="icon" type="image/png" href="atlas-favicon.png"><link rel="stylesheet" href="atlas-marca.css?v=20261223a"><link rel="stylesheet" href="atlas-visual.css?v=20261223a"><link rel="stylesheet" href="./institucional-a.css?v=20261214d">
 </head>
 <body class="vn vn-professor">
 <script>
@@ -84,6 +84,8 @@ if(matchMedia('(pointer:coarse)').matches&&Math.min(screen.width,screen.height)<
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let ARV=null,EU=null,dados=null,serie='1',frente=null,escolha=null;
+// Um arquivo por livro; o de Matemática, o primeiro, ficou com o nome antigo
+const arquivoLivro=d=>'conteudo-poliedro'+(d==='Matemática'?'':'-'+d.normalize('NFD').replace(/[^a-z]/gi,'').toLowerCase())+'.json?v=20261223a';
 function aviso(t,erro=false){const n=$('#notice');n.textContent=t||'';n.hidden=!t;n.classList.toggle('erro',!!erro)}
 // Prova padrão: em dezembro já se prepara o 1º bimestre do ano seguinte; nos outros meses, o bimestre corrente.
 function periodoPadrao(){const d=new Date(Date.now()-3*3600e3),m=d.getUTCMonth()+1,a=d.getUTCFullYear();if(m===12)return{ano:a+1,bimestre:1};return{ano:a,bimestre:m<=4?1:m<=6?2:m<=9?3:4}}
@@ -93,7 +95,7 @@ function minha(s,f){return (dados?.minhas||[]).find(m=>String(m.serie)===String(
 function serieObj(){return ARV.series[serie]}
 function frenteObj(){return serieObj().frentes.find(f=>f.id===frente)}
 function chips(){
-  $('#ch-serie').replaceChildren(...['1','2','3'].map(s=>{const b=document.createElement('button');b.type='button';b.innerHTML=s+'ª série'+(serieObj&&ARV.series[s].frentes.some(f=>minha(s,f.id))?'<span class="ok"></span>':'');b.className=s===serie?'on':'';b.addEventListener('click',()=>{serie=s;frente=serieObj().frentes[0].id;escolha=null;desenhar()});return b}));
+  $('#ch-serie').replaceChildren(...Object.keys(ARV.series).sort().map(s=>{const b=document.createElement('button');b.type='button';b.innerHTML=s+'ª série'+(serieObj&&ARV.series[s].frentes.some(f=>minha(s,f.id))?'<span class="ok"></span>':'');b.className=s===serie?'on':'';b.addEventListener('click',()=>{serie=s;frente=serieObj().frentes[0].id;escolha=null;desenhar()});return b}));
   $('#ch-livro').replaceChildren(...serieObj().livros.map(l=>{const b=document.createElement('button');b.type='button';b.textContent=l;b.addEventListener('click',()=>{const alvo=[...document.querySelectorAll('.vol')].find(v=>v.dataset.livros.split('|').includes(l));if(alvo)alvo.scrollIntoView({behavior:'smooth',block:'start'});document.querySelectorAll('#ch-livro button').forEach(x=>x.classList.toggle('on',x===b))});return b}));
   $('#ch-frente').replaceChildren(...serieObj().frentes.map(f=>{const b=document.createElement('button');b.type='button';b.innerHTML=esc(f.nome)+(minha(serie,f.id)?'<span class="ok"></span>':'');b.className=f.id===frente?'on':'';b.addEventListener('click',()=>{frente=f.id;escolha=null;desenhar()});return b}));
 }
@@ -130,9 +132,10 @@ function lado(){const box=$('#lado');box.replaceChildren();const m=minha(serie,f
   box.append(v);const a=document.createElement('p');a.className='aviso-lado';a.textContent='Por série e frente, vale o professor mais atrasado: nenhum aluno é cobrado no que a turma dele ainda não viu.';box.append(a)}
 async function carregar(){const ano=$('#sel-ano').value,bim=$('#sel-bimestre').value;
   try{dados=await ATLAS_API('/api/conteudo?ano='+ano+'&bimestre='+bim)}catch(e){aviso(e.message,true);return}
-  if(!dados.liberada){$('#app').hidden=true;aviso('');let eb=$('#em-breve');if(!eb){eb=document.createElement('section');eb.id='em-breve';eb.setAttribute('role','status');eb.innerHTML='<strong>Em breve</strong><span>Por enquanto, só Matemática marca o conteúdo da prova. As outras disciplinas entram assim que os livros forem liberados.</span>';$('#app').after(eb)}return}
+  if(!dados.liberada){$('#app').hidden=true;aviso('');let eb=$('#em-breve');if(!eb){eb=document.createElement('section');eb.id='em-breve';eb.setAttribute('role','status');eb.innerHTML='<strong>Não se aplica</strong><span>A sua disciplina não marca o conteúdo da prova no ATLAS.</span>';$('#app').after(eb)}return}
+  if(!ARV){try{ARV=await fetch(arquivoLivro(dados.disciplina),{cache:'no-store'}).then(r=>{if(!r.ok)throw Error();return r.json()})}catch{aviso('Não foi possível carregar o conteúdo do livro. Recarregue a página.',true);return}}
   aviso('');$('#app').hidden=false;$('#prova-disc').innerHTML='· <b>'+esc(dados.disciplina)+'</b>';
-  if(!frente){const s=(dados.series||[])[0];if(s)serie=String(s);frente=serieObj().frentes[0].id}escolha=null;desenhar()}
+  if(!frente){const s=(dados.series||[]).find(x=>ARV.series[x])||Object.keys(ARV.series).sort()[0];serie=String(s);frente=serieObj().frentes[0].id}escolha=null;desenhar()}
 $('#b-salvar').addEventListener('click',async()=>{if(!escolha)return;const b=$('#b-salvar');b.disabled=true;
   try{await ATLAS_API('/api/conteudo',{method:'PUT',body:{ano:+$('#sel-ano').value,bimestre:+$('#sel-bimestre').value,serie:+serie,frente,item:escolha.id,ordem:escolha.ordem,rotulo:rotulo(escolha)}});await carregar();aviso('Marcação salva.')}
   catch(e){aviso(e.message,true);b.disabled=false}});
@@ -141,7 +144,6 @@ $('#b-limpar').addEventListener('click',async()=>{if(escolha&&!minha(serie,frent
   catch(e){aviso(e.message,true);b.disabled=false}});
 for(const id of ['#sel-ano','#sel-bimestre'])$(id).addEventListener('change',carregar);
 window.ATLAS_AUTH_READY.then(async u=>{EU=u;$('#professor-nome').textContent=u.nome;
-  try{ARV=await fetch('conteudo-poliedro.json?v=20261217e',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error();return r.json()})}catch{aviso('Não foi possível carregar o conteúdo do livro. Recarregue a página.',true);return}
   const p=periodoPadrao(),sa=$('#sel-ano');for(const a of [p.ano-1,p.ano,p.ano+1])sa.append(new Option(String(a),String(a)));sa.value=String(p.ano);$('#sel-bimestre').value=String(p.bimestre);
   await carregar()}).catch(()=>{});
 </script>

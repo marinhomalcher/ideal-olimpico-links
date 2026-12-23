@@ -23,6 +23,7 @@ async function abrir(pagina, { cookie, tokenVelho }) {
       if (u.pathname === '/api/adm/retomar') return cookie ? json(200, { ok: true, token: 'novo', email: 'adm@example.com' }) : json(401, { ok: false, error: 'Faça login para continuar.' });
       if ((req.headers().authorization || '') !== 'Bearer novo') return json(401, { ok: false, error: 'Sessão expirada.' });
       if (u.pathname === '/api/adm/sessao') return json(200, { ok: true, email: 'adm@example.com' });
+      if (['/api/adm/pessoas', '/api/adm/pendencias'].includes(u.pathname)) return json(200, { ok: true, pessoas: [], turmas: [], usuarios: [], pendencias: [] });   // sem isto, o admin.html volta ao login
       return json(400, { ok: false, error: 'simulado' });
     }
     const f = atlas + u.pathname.slice(1);
