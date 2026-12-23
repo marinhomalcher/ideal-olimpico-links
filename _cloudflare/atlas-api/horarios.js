@@ -11,17 +11,29 @@ export const ANO_HORARIOS = 2027;
 export const DISCIPLINAS_SO_HORARIO = Object.freeze(['Ciências', 'Laboratório de Física', 'Laboratório de Química']);
 export const soHorario = disciplina => DISCIPLINAS_SO_HORARIO.includes(disciplina);
 
-/* Aulas por semana de cada matéria no Fundamental (matrizes de 2026 de AM, BC e CN). O Médio ainda não tem matriz. */
+/* Aulas por semana de cada matéria. A matriz é a mesma nas três unidades, no Fundamental e no Médio (Marinho, 23/12/2026);
+   a exceção é o Laboratório do 9º ano regular, que só existe na BC (AM e CN ainda não têm nome para uma aula equivalente). */
 const EF6A8 = { 'Português': 4, 'Matemática': 6, 'História': 3, 'Geografia': 3, 'Ciências': 3, 'Inglês': 2, 'Artes': 2, 'Educação Física': 2, 'Redação': 2, 'Socioemocional': 1 };
 const EF9 = { 'Português': 4, 'Matemática': 6, 'História': 3, 'Geografia': 3, 'Biologia': 2, 'Física': 2, 'Química': 2, 'Inglês': 2, 'Artes': 2, 'Educação Física': 2, 'Redação': 2, 'Socioemocional': 1 };
 const LAB = { 'Laboratório Física/Química': 1 };
 const EF9_MIL = { ...EF9, 'Português': 5, 'Matemática': 8, 'Biologia': 3, 'Física': 4, 'Química': 3, ...LAB };   // só a BC tem matriz; vale para AM e CN
 const EF9_MED = { ...EF9, 'Português': 5, 'Matemática': 7, 'Biologia': 3, 'Física': 3, 'Química': 3, 'Redação': 4, ...LAB };   // 9º regular + retorno do 9MED
+/* Médio regular (1EM, 2EM, 3EM): 35, 37 e 39 aulas. As aulas dos itinerários têm linha própria, porque a matriz não diz
+   qual professor as dá. Redação é a Produção Textual; Socioemocional inclui o Projeto de Vida. */
+const EM_COMUM = { 'Português': 2, 'Redação': 3, 'Inglês': 1, 'História': 2, 'Geografia': 2, 'Sociologia': 1, 'Filosofia': 1, 'Biologia': 3, 'Física': 3, 'Química': 3, 'Socioemocional': 1 };
+const EM_REGULAR = {
+  1: { ...EM_COMUM, 'Literatura': 1, 'Matemática': 3, 'Artes': 1, 'Educação Física': 1, 'Raciocínio Lógico': 1, 'Minhas Finanças': 2, 'Explorando a Física': 1, 'Caminhos Humanísticos': 2, 'Sustentabilidade': 1 },
+  2: { ...EM_COMUM, 'Literatura': 2, 'Matemática': 4, 'Práticas Esportivas': 1, 'Aprofundamento em Humanas': 4, 'Aprofundamento em Natureza': 2, 'Aprofundamento em Matemática': 1, 'Aprofundamento em Linguagens': 1 },
+  3: { ...EM_COMUM, 'Literatura': 1, 'Matemática': 5, 'Aprofundamento em Humanas': 4, 'Aprofundamento em Natureza': 5, 'Aprofundamento em Matemática': 1, 'Aprofundamento em Linguagens': 1 }
+};
+/* MED, MIL, EIXO e as outras turmas especiais do Médio ainda não têm matriz: lista geral, sem o número certo de aulas. */
+export const semMatriz = t => t.segmento === 'EM' && !/^[123]EM/.test(t.codigo);
 const MATERIAS_EM = ['Artes', 'Biologia', 'Educação Física', 'Filosofia', 'Física', 'Geografia', 'História', 'Inglês', 'Literatura', 'Matemática', 'Português', 'Química', 'Redação', 'Sociologia'];
 const MAX_SEM_MATRIZ = 10;
 
 /* { matéria: máximo de aulas } da turma. */
 export function matrizDaTurma(t) {
+  if (t.segmento === 'EM' && !semMatriz(t)) return EM_REGULAR[t.serie];
   if (t.segmento === 'EM') return Object.fromEntries(MATERIAS_EM.map(m => [m, MAX_SEM_MATRIZ]));
   if (t.serie <= 8) return EF6A8;
   if (/MIL/.test(t.codigo)) return EF9_MIL;
@@ -33,6 +45,7 @@ export function materiaPadrao(disciplina, matriz) {
   if (matriz[disciplina]) return disciplina;
   if (['Biologia', 'Física', 'Química'].includes(disciplina) && matriz['Ciências']) return 'Ciências';
   if (disciplina === 'Literatura' && matriz['Português']) return 'Português';
+  if (disciplina === 'Educação Física' && matriz['Práticas Esportivas']) return 'Práticas Esportivas';
   if (/^Laboratório/.test(disciplina) && matriz['Laboratório Física/Química']) return 'Laboratório Física/Química';
   return null;
 }
@@ -45,7 +58,7 @@ export const contaNaCh = (segmento, codigo) => segmento === 'EM' && /MED|^[123]E
 export async function retrato(env) {
   const turmas = (await env.DB.prepare(
     'SELECT id, unidade, segmento, serie, codigo, conta_ch, ativa FROM horario_turmas WHERE ano = ? ORDER BY unidade, segmento DESC, serie, codigo'
-  ).bind(ANO_HORARIOS).all()).results.map(t => ({ ...t, conta_ch: t.conta_ch === 1, ativa: t.ativa === 1, matriz: matrizDaTurma(t) }));
+  ).bind(ANO_HORARIOS).all()).results.map(t => ({ ...t, conta_ch: t.conta_ch === 1, ativa: t.ativa === 1, matriz: matrizDaTurma(t), sem_matriz: semMatriz(t) }));
   const pessoas = (await env.DB.prepare(
     `SELECT u.id, u.nome, u.disciplina, u.carga_horaria FROM usuarios u
       WHERE u.papel IN ('professor','supervisor') AND u.ativo = 1
@@ -72,7 +85,8 @@ export async function retrato(env) {
 export function conferirAulas(t, materia, n) {
   if (!Number.isInteger(n) || n < 1 || n > 40) erro(400, 'Aulas por semana: número inteiro de 1 a 40.');
   const maximo = materia && Object.hasOwn(t.matriz, materia) ? t.matriz[materia] : 0;
-  if (!maximo) erro(400, 'Escolha a disciplina.');
+  if (!materia) erro(400, 'Escolha a disciplina.');
+  if (!maximo) erro(400, materia + ' não está na matriz de ' + t.codigo + '.');
   if (n > maximo) erro(400, materia + ' tem no máximo ' + maximo + ' aulas por semana em ' + t.codigo + '.');
 }
 
