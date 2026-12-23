@@ -1,9 +1,9 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
-<script src="atlas-sair-adm.js?v=20261223j"></script>
-<script src="atlas-endereco.js?v=20261223j"></script>
-<meta name="atlas-versao" content="20261223j"><script src="atlas-versao.js?v=20261223j" defer></script><script src="atlas-botoes.js?v=20261223j"></script>
+<script src="atlas-sair-adm.js?v=20261223k"></script>
+<script src="atlas-endereco.js?v=20261223k"></script>
+<meta name="atlas-versao" content="20261223k"><script src="atlas-versao.js?v=20261223k" defer></script><script src="atlas-botoes.js?v=20261223k"></script>
 <meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>ATLAS | Horários 2027</title>
@@ -17,7 +17,7 @@
 .chips button{border:1px solid #cbaeb2;background:#fff;border-radius:999px;padding:5px 11px;font-size:13px;color:#30282b}.chips button.conta{border-color:#2f7d4a;background:#eef7f0;font-weight:700}.chips button.off{opacity:.45;text-decoration:line-through}
 .linha-add{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin-top:12px}.linha-add>div{flex:1 1 96px}.linha-add>div:first-child{flex-basis:190px}.linha-add label,.rot{display:block;font-size:12px;font-weight:700;color:#70676b;margin:0 0 4px}
 #aulas{min-width:0}#aulas select{width:84px;min-width:0}.tot{font-weight:700;margin:12px 0 0}.novo{border:1px dashed #cbaeb2;border-radius:10px;padding:12px 14px;font-size:13.5px;margin-top:16px}.novo a{color:#98151d;font-weight:700}
-.dd{min-width:0!important}.dd th,.dd td{text-align:center!important;padding:5px 8px!important}.dd td.pode{background:#2f7d4a;color:#fff;font-weight:700}.dd tr.t td{border-top:2px solid #a07736}#dlg-disp{max-height:94vh;overflow:auto}#disp .falta{color:#a21923}
+.dd{min-width:0!important}.dd th,.dd td{text-align:center!important;padding:5px 8px!important}.dd td.pode{background:#6b6266;color:#fff;font-weight:700}.dd td.B{background:#2f7d4a}.dd td.A{background:#1f5f99}.dd td.C{background:#8a4b08}.dd tr.t td{border-top:2px solid #a07736}#dlg-disp{max-height:94vh;overflow:auto}#disp .falta{color:#a21923}
 .zera{color:#a21923;font-weight:700}
 </style>
 <style>.status.error{color:#a21923}</style>
@@ -27,7 +27,7 @@
 .tipo{display:inline-block;margin-left:6px;border-radius:999px;padding:1px 7px;font-size:10.5px;font-weight:bold;vertical-align:1px}.tipo.digitador{background:#eef1fb;color:#2e4b8f}.tipo.adm{background:#fff4dc;color:#7a5600}.tipo.supervisor{background:#fbecef;color:#98151d}
 .legenda{font-size:12px;color:var(--muted);margin:12px 0 0}
 </style>
-<link rel="icon" type="image/png" href="atlas-favicon.png"><link rel="stylesheet" href="atlas-marca.css?v=20261223j"><link rel="stylesheet" href="atlas-visual.css?v=20261223j"><link rel="stylesheet" href="./institucional-a.css?v=20261214d">
+<link rel="icon" type="image/png" href="atlas-favicon.png"><link rel="stylesheet" href="atlas-marca.css?v=20261223k"><link rel="stylesheet" href="atlas-visual.css?v=20261223k"><link rel="stylesheet" href="./institucional-a.css?v=20261214d">
 </head>
 <body class="vn vn-adm">
 <header><div class="brand"><img class="marca-simbolo" src="simbolo-a.png" alt=""><b class="marca-nome">ATLAS</b><span class="area-marca">Banco de questões</span></div><div class="role"><a class="back-link" href="adm/">← Voltar ao painel</a><span id="user-box" class="user" hidden><span id="user-email"></span><button type="button" class="secondary" id="logout">Sair</button></span><span id="role-label">Área do Administrador</span></div><img class="ideal-dir" src="ideal-50-a.png" alt="Ideal 50 anos"></header>
@@ -171,17 +171,17 @@ function verCH(){
 /* Disponibilidade enviada pelos professores (disponibilidade.html). Os horários da manhã mudam com o intervalo escolhido. */
 let disp=[];const IVS=['09h00–09h20','09h45–10h05','10h30–10h50'];
 const AULAS_M=[['07:30','08:15','09:20','10:05'],['07:30','08:15','09:00','10:05'],['07:30','08:15','09:00','09:45']],AULAS_FIM=['10:50','11:35','12:20','13:05'],AULAS_T=['14:35','15:20','16:25','17:10','17:55'];
-const quantos=h=>[...h.m,...h.t].join('').split('1').length-1,quandoFoi=s=>new Date(s).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+const LETRA={B:'BC',A:'AM',C:'CN'},unidadesDe=p=>p.marcadas.length?p.marcadas:p.unidades,quantos=h=>[...h.m,...h.t].join('').replaceAll('0','').length,quandoFoi=s=>new Date(s).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
 const semAcento=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 function desenharDisp(){
   const sit=$('#disp-sit').value,un=$('#disp-un').value,b=semAcento($('#disp-busca').value.trim()),n=disp.filter(p=>p.enviada).length;
-  $('#disp-resumo').textContent=n+' de '+disp.length+' professores já enviaram. As unidades vêm das turmas lançadas pela coordenação.';
-  const lista=disp.filter(p=>(!sit||(sit==='sim')===!!p.enviada)&&(!un||p.unidades.includes(un))&&(!b||semAcento(p.nome).includes(b)));
-  $('#disp-lista').innerHTML=lista.map(p=>{const e=p.enviada;return '<tr><td><b>'+escapeHTML(p.nome)+'</b><small>'+escapeHTML(p.disciplina)+'</small></td><td>'+(p.unidades.join(', ')||'—')+'</td>'+(e?'<td>'+IVS[e.intervalo]+'</td><td>'+quantos(e.horarios)+'</td><td>'+quandoFoi(e.enviado_em)+'</td><td><button type="button" class="secondary" data-disp="'+p.id+'">Ver</button></td>':'<td>—</td><td>—</td><td class="falta">Falta enviar</td><td></td>')+'</tr>'}).join('')||'<tr><td colspan="6">Ninguém com esses filtros.</td></tr>';
+  $('#disp-resumo').textContent=n+' de '+disp.length+' professores já enviaram. A unidade é a que o professor marcou; antes do envio, a das turmas lançadas pela coordenação.';
+  const lista=disp.filter(p=>(!sit||(sit==='sim')===!!p.enviada)&&(!un||unidadesDe(p).includes(un))&&(!b||semAcento(p.nome).includes(b)));
+  $('#disp-lista').innerHTML=lista.map(p=>{const e=p.enviada;return '<tr><td><b>'+escapeHTML(p.nome)+'</b><small>'+escapeHTML(p.disciplina)+'</small></td><td>'+(unidadesDe(p).join(', ')||'—')+'</td>'+(e?'<td>'+IVS[e.intervalo]+'</td><td>'+quantos(e.horarios)+'</td><td>'+quandoFoi(e.enviado_em)+'</td><td><button type="button" class="secondary" data-disp="'+p.id+'">Ver</button></td>':'<td>—</td><td>—</td><td class="falta">Falta enviar</td><td></td>')+'</tr>'}).join('')||'<tr><td colspan="6">Ninguém com esses filtros.</td></tr>';
 }
 function verDisp(p){
-  const e=p.enviada;$('#dd-nome').textContent=p.nome;$('#dd-sub').textContent=p.disciplina+' · '+(p.unidades.map(u=>UNIDADES[u]).join(', ')||'sem turma lançada')+' · intervalo '+IVS[e.intervalo]+' · enviada em '+quandoFoi(e.enviado_em);
-  const linhas=(s,H)=>H.map((h,i)=>'<tr'+(s==='t'&&!i?' class="t"':'')+'><td>'+h+'</td>'+e.horarios[s].map(d=>d[i]==='1'?'<td class="pode">✓</td>':'<td></td>').join('')+'</tr>').join('');
+  const e=p.enviada;$('#dd-nome').textContent=p.nome;$('#dd-sub').textContent=p.disciplina+' · '+(unidadesDe(p).map(u=>UNIDADES[u]).join(', ')||'sem unidade')+' · intervalo '+IVS[e.intervalo]+' · enviada em '+quandoFoi(e.enviado_em);
+  const linhas=(s,H)=>H.map((h,i)=>'<tr'+(s==='t'&&!i?' class="t"':'')+'><td>'+h+'</td>'+e.horarios[s].map(d=>d[i]==='0'?'<td></td>':'<td class="pode '+(LETRA[d[i]]?d[i]:'')+'">'+(LETRA[d[i]]||'✓')+'</td>').join('')+'</tr>').join('');
   $('#dd-corpo').innerHTML=linhas('m',[...AULAS_M[e.intervalo],...AULAS_FIM])+linhas('t',AULAS_T);
   $('#dd-obs').textContent=e.obs?'Aviso: '+e.obs:'';$('#dlg-disp').showModal();
 }
