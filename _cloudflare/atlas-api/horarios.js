@@ -39,8 +39,8 @@ async function retrato(env) {
     `SELECT u.id, u.nome, u.disciplina, u.carga_horaria FROM usuarios u
       WHERE u.papel IN ('professor','supervisor') AND u.ativo = 1
         AND (u.disciplina IS NOT NULL OR EXISTS (SELECT 1 FROM redacao_equipe e WHERE e.usuario_id = u.id AND e.professor = 1))
-      ORDER BY u.nome COLLATE NOCASE`
-  ).all()).results;
+      `
+  ).all()).results.sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR', { sensitivity: 'base' }));   // o banco poria Álvaro depois do Z
   const aulas = (await env.DB.prepare(
     'SELECT a.usuario_id, a.turma_id, a.materia, a.aulas FROM horario_aulas a JOIN horario_turmas t ON t.id = a.turma_id WHERE t.ano = ?'
   ).bind(ANO_HORARIOS).all()).results;

@@ -1,9 +1,9 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
-<script src="atlas-sair-adm.js?v=20261222e"></script>
-<script src="atlas-endereco.js?v=20261222e"></script>
-<meta name="atlas-versao" content="20261222e"><script src="atlas-versao.js?v=20261222e" defer></script><script src="atlas-botoes.js?v=20261222e"></script>
+<script src="atlas-sair-adm.js?v=20261222f"></script>
+<script src="atlas-endereco.js?v=20261222f"></script>
+<meta name="atlas-versao" content="20261222f"><script src="atlas-versao.js?v=20261222f" defer></script><script src="atlas-botoes.js?v=20261222f"></script>
 <meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ATLAS | Avaliações</title>
 <style>
@@ -22,7 +22,7 @@
 .decisao{background:var(--soft);border-radius:12px;padding:12px 14px}.decisao .tabs2{display:flex;gap:8px;margin:8px 0}.decisao .tabs2 button{border:1.5px solid #e4d9dc;background:#fff;border-radius:999px;padding:7px 14px;font-weight:bold;font-size:13px;cursor:pointer}.decisao .tabs2 button.on{background:var(--red);color:#fff;border-color:var(--red)}.decisao textarea{width:100%;min-height:80px;border:1px solid #d8cdd0;border-radius:10px;padding:9px 11px;font:inherit;resize:vertical}
 .painel-aval{margin-top:10px;border:1px dashed #cbaeb2;border-radius:10px;padding:10px 12px;background:#fffafa}.painel-aval table{min-width:0;width:100%}.painel-aval .disp{border:1px solid #cbaeb2;background:#fff;color:var(--red);border-radius:8px;padding:4px 9px;font-size:12px;font-weight:bold;cursor:pointer}
 </style>
-<link rel="icon" type="image/png" href="atlas-favicon.png"><link rel="stylesheet" href="atlas-marca.css?v=20261222e"><link rel="stylesheet" href="atlas-visual.css?v=20261222e"><link rel="stylesheet" href="./institucional-a.css?v=20261214d">
+<link rel="icon" type="image/png" href="atlas-favicon.png"><link rel="stylesheet" href="atlas-marca.css?v=20261222f"><link rel="stylesheet" href="atlas-visual.css?v=20261222f"><link rel="stylesheet" href="./institucional-a.css?v=20261214d">
 </head>
 <body class="vn vn-adm">
 <header><div class="brand"><img class="marca-simbolo" src="simbolo-a.png" alt=""><b class="marca-nome">ATLAS</b><span class="area-marca">Banco de questões</span></div><div class="role"><a class="back-link" href="adm/">← Voltar ao painel</a><span id="user-box" class="user" hidden><span id="user-email"></span><button type="button" class="secondary" id="logout">Sair</button></span><span id="role-label">Área do Administrador</span></div><img class="ideal-dir" src="ideal-50-a.png" alt="Ideal 50 anos"></header>
@@ -74,7 +74,7 @@ async function showLogin(message='',isError=true){
 }
 async function onCredential(resp){
   status($('#login-status'),'Confirmando login…');
-  try{const data=await api('/api/adm/login',{method:'POST',body:{credential:resp.credential}});setToken(data.token);await showApp(data.email)}
+  try{const data=await atlasEntrarAdm(resp.credential);setToken(data.token);await showApp(data.email)}
   catch(e){if(e.message!=='__sessao__')status($('#login-status'),e.message,true)}
 }
 
@@ -180,7 +180,7 @@ async function baixarWord(p){msg('Preparando o Word…');try{const r=await fetch
   const nome=(r.headers.get('Content-Disposition')||'').match(/filename="([^"]+)"/)?.[1]||'prova.docx';const blob=await r.blob();const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=nome;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);msg('Word baixado: '+nome)}catch(e){msg(e.message,true)}}
 $('#logout').addEventListener('click',async()=>{if(!await window.atlasSairAdm()){$('#logout').textContent='Não saiu — tente de novo';return}setToken('');try{google.accounts.id.disableAutoSelect()}catch{}showLogin('Você saiu da Administração.',false)});
 montarDiscs();
-(async()=>{if(!getToken())return showLogin();try{const s=await api('/api/adm/sessao');await showApp(s.email)}catch(e){if(e.message!=='__sessao__')showLogin(e.message)}})();
+(async()=>{if(!getToken()&&!await atlasRetomarAdm())return showLogin();try{const s=await api('/api/adm/sessao');await showApp(s.email)}catch(e){if(e.message!=='__sessao__')showLogin(e.message);else if(await atlasRetomarAdm())location.reload()}})();
 
 /* ---------- Conteúdo da prova (17/12/2026): Excel com o que cada professor marcou ---------- */
 function carregarExcelJS(){return new Promise((resolve,reject)=>{if(window.ExcelJS)return resolve();const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js';s.integrity='sha384-Pqp51FUN2/qzfxZxBCtF0stpc9ONI6MYZpVqmo8m20SoaQCzf+arZvACkLkirlPz';s.crossOrigin='anonymous';s.onload=resolve;s.onerror=()=>reject(Error('Não foi possível carregar o gerador de Excel.'));document.head.append(s)})}

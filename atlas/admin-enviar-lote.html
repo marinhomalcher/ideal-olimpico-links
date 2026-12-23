@@ -1,9 +1,9 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
-<script src="atlas-sair-adm.js?v=20261222e"></script>
-<script src="atlas-endereco.js?v=20261222e"></script>
-<meta name="atlas-versao" content="20261222e"><script src="atlas-versao.js?v=20261222e" defer></script><script src="atlas-botoes.js?v=20261222e"></script>
+<script src="atlas-sair-adm.js?v=20261222f"></script>
+<script src="atlas-endereco.js?v=20261222f"></script>
+<meta name="atlas-versao" content="20261222f"><script src="atlas-versao.js?v=20261222f" defer></script><script src="atlas-botoes.js?v=20261222f"></script>
 <meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>ATLAS | Enviar lote de provas antigas (Administração)</title>
@@ -14,7 +14,7 @@
 </style>
 <style>.status.error{color:#a21923}</style>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css" integrity="sha384-WwGtaC6ywCHxA5cstpj/3+xIZvTez8dq2IcBQaXRkenHZ7FVVq1ZROtURwfbtTlG" crossorigin="anonymous">
-<link rel="icon" type="image/png" href="atlas-favicon.png"><link rel="stylesheet" href="atlas-marca.css?v=20261222e"><link rel="stylesheet" href="atlas-visual.css?v=20261222e"><link rel="stylesheet" href="atlas-lote.css?v=20261222e"><link rel="stylesheet" href="./institucional-a.css?v=20261214d">
+<link rel="icon" type="image/png" href="atlas-favicon.png"><link rel="stylesheet" href="atlas-marca.css?v=20261222f"><link rel="stylesheet" href="atlas-visual.css?v=20261222f"><link rel="stylesheet" href="atlas-lote.css?v=20261222f"><link rel="stylesheet" href="./institucional-a.css?v=20261214d">
 </head>
 <body class="vn vn-adm">
 <header><div class="brand"><img class="marca-simbolo" src="simbolo-a.png" alt=""><b class="marca-nome">ATLAS</b><span class="area-marca">Banco de questões</span></div><div class="role"><a class="back-link" href="adm/">← Voltar ao painel</a><span id="user-box" class="user" hidden><span id="user-email"></span><button type="button" class="secondary" id="logout">Sair</button></span><span id="role-label">Área do Administrador</span></div><img class="ideal-dir" src="ideal-50-a.png" alt="Ideal 50 anos"></header>
@@ -33,9 +33,9 @@
 </section>
 </main></div>
 <script src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js" integrity="sha384-a1WQdjRj162i159OYq041X6I4K8NenkrI09LlPmiHg0YOb7CR+wJOraXwK9abpnE" crossorigin="anonymous"></script>
-<script src="atlas-editor.js?v=20261222e"></script>
-<script src="atlas-repetidas.js?v=20261222e"></script>
-<script src="atlas-lote.js?v=20261222e"></script>
+<script src="atlas-editor.js?v=20261222f"></script>
+<script src="atlas-repetidas.js?v=20261222f"></script>
+<script src="atlas-lote.js?v=20261222f"></script>
 <script>
 const API='https://atlas-api.marinhomalcher.workers.dev',GOOGLE_CLIENT_ID='432003570373-cscu1nvoldack2luihm9lnlsi9q2p115.apps.googleusercontent.com',TOKEN_KEY='atlas_adm_token';
 const $=s=>document.querySelector(s);
@@ -67,7 +67,7 @@ async function enviarImagemAdm(blob){
 }
 async function onCredential(resp){
   status($('#login-status'),'Confirmando login…');
-  try{const data=await api('/api/adm/login',{method:'POST',body:{credential:resp.credential}});setToken(data.token);await showApp(data.email)}
+  try{const data=await atlasEntrarAdm(resp.credential);setToken(data.token);await showApp(data.email)}
   catch(e){if(e.message!=='__sessao__')status($('#login-status'),e.message,true)}
 }
 
@@ -79,6 +79,6 @@ async function showApp(email){
     conserto:Number(new URLSearchParams(location.search).get('consertar'))||0})}   // questão que veio das Pendências ("Editar e enviar ao banco")
 }
 $('#logout').addEventListener('click',async()=>{if(!await window.atlasSairAdm()){$('#logout').textContent='Não saiu — tente de novo';return}setToken('');try{google.accounts.id.disableAutoSelect()}catch{}showLogin('Você saiu da Administração.',false)});
-(async()=>{if(!getToken())return showLogin();try{const s=await api('/api/adm/sessao');await showApp(s.email)}catch(e){if(e.message!=='__sessao__')showLogin(e.message)}})();
+(async()=>{if(!getToken()&&!await atlasRetomarAdm())return showLogin();try{const s=await api('/api/adm/sessao');await showApp(s.email)}catch(e){if(e.message!=='__sessao__')showLogin(e.message);else if(await atlasRetomarAdm())location.reload()}})();
 </script>
 </body></html>
