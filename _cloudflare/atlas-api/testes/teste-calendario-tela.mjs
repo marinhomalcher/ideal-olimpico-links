@@ -52,24 +52,26 @@ await page.goto(base + '/atlas/admin-calendario.html', { waitUntil: 'load' });
 await page.waitForSelector('#mes-grade button.dia');
 // vai para outubro de 2026
 for (let i = 0; i < 24; i++) { const t = await page.textContent('#mes-titulo'); if (t === 'Outubro de 2026') break; await page.click(['Novembro', 'Dezembro'].includes(t.split(' ')[0]) && t.endsWith('2026') ? '#mes-ant' : '#mes-prox'); await page.waitForTimeout(120); }
+// Espera o resultado aparecer (até 8 s) em vez de um tempo fixo: o GitHub às vezes é lento.
+const ate = async f => { for (let i = 0; i < 80 && !await f(); i++) await page.waitForTimeout(100); };
 const cls = d => page.evaluate(x => document.querySelector('#mes-grade button[data-data="' + x + '"]').className, d);
 ok('Mostra outubro de 2026 com 31 dias e a semana começando na segunda', (await page.textContent('#mes-titulo')) === 'Outubro de 2026' && (await page.locator('#mes-grade button.dia').count()) === 31 && (await page.locator('#mes-grade .sem').first().textContent()) === 'seg');
 ok('Dias não úteis em vinho (12/10 e 26/10), ponto facultativo em amarelo (28/10), sábado em cinza (03/10)', /nu/.test(await cls('2026-10-12')) && /nu/.test(await cls('2026-10-26')) && /fac/.test(await cls('2026-10-28')) && /fds/.test(await cls('2026-10-03')), await cls('2026-10-28'));
 ok('A lista mostra o ano e o botão de carregar o seguinte', /2026/.test(await page.textContent('#lista-titulo')) && (await page.textContent('#btn-carregar')) === 'Carregar 2027');
-await page.locator('#lista tr', { hasText: 'Servidor' }).locator('.sw input').click(); await page.waitForTimeout(250);
+await page.locator('#lista tr', { hasText: 'Servidor' }).locator('.sw input').click(); await ate(async () => /nu/.test(await cls('2026-10-28')) && banco.get('2026-10-28').ativo === 1);
 ok('O interruptor liga o 28/10 (vira vinho na grade) e o servidor foi avisado', /nu/.test(await cls('2026-10-28')) && banco.get('2026-10-28').ativo === 1);
 await page.click('#mes-grade button[data-data="2026-10-30"]');
 ok('Clicar num dia sem registro abre o formulário com a data preenchida', await page.isVisible('#form-dia') && (await page.inputValue('#f-data')) === '2026-10-30');
 await page.click('#f-salvar'); await page.waitForTimeout(150);
 ok('Sem motivo, não salva (o campo é obrigatório)', !banco.has('2026-10-30') && await page.evaluate(() => document.querySelector('#f-motivo').validity.valueMissing));
-await page.fill('#f-motivo', 'Recesso da escola'); await page.click('#f-salvar'); await page.waitForTimeout(350);
+await page.fill('#f-motivo', 'Recesso da escola'); await page.click('#f-salvar'); await ate(async () => banco.has('2026-10-30') && /nu/.test(await cls('2026-10-30')));
 ok('Com motivo, o dia é criado e fica em vinho', banco.get('2026-10-30')?.motivo === 'Recesso da escola' && /nu/.test(await cls('2026-10-30')));
 await page.click('#mes-grade button[data-data="2026-10-30"]');
 await page.click('#f-apagar');
 ok('Apagar pede um segundo clique (sem caixa do navegador)', banco.has('2026-10-30') && /de novo/.test(await page.textContent('#f-apagar')) && caixas.length === 0);
-await page.click('#f-apagar'); await page.waitForTimeout(350);
+await page.click('#f-apagar'); await ate(async () => !banco.has('2026-10-30') && !/nu|fac/.test(await cls('2026-10-30')));
 ok('No segundo clique o dia é apagado', !banco.has('2026-10-30') && !/nu|fac/.test(await cls('2026-10-30')));
-await page.click('#btn-carregar'); await page.waitForTimeout(450);
+await page.click('#btn-carregar'); await ate(async () => (await page.textContent('#mes-titulo')) === 'Janeiro de 2027' && /2027/.test(await page.textContent('#lista-titulo')));
 ok('"Carregar 2027" cria os dias e mostra janeiro de 2027', (await page.textContent('#mes-titulo')) === 'Janeiro de 2027' && /2027/.test(await page.textContent('#lista-titulo')));
 await page.setViewportSize({ width: 390, height: 844 });
 ok('No celular a página cabe na largura', await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), await page.evaluate(() => document.documentElement.scrollWidth + ' x ' + innerWidth));
