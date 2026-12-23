@@ -7,6 +7,7 @@
 //      nesse modo essa gravação é ignorada e a leitura segue;
 //   3. arquivos e e-mails: nada é gravado no R2 e nenhum aviso sai.
 // Não fica registro de quem olhou (decisão do Marinho em 29/11/2026).
+import { soHorario } from './horarios.js';
 export const PREFIXO_VER = 'ver_';
 export const VER_COMO_HORAS = 1;
 
@@ -69,7 +70,7 @@ const SQL_PESSOAS =
   "AND (u.disciplina IS NOT NULL OR e.professor = 1 OR e.digitalizador = 1 OR EXISTS (SELECT 1 FROM coordenadores c WHERE c.usuario_id = u.id)) ";
 function publica(p) {
   const funcoes = [];
-  if (p.disciplina) funcoes.push(p.papel);
+  if (p.disciplina && !soHorario(p.disciplina)) funcoes.push(p.papel);
   if (p.red_professor || p.red_digitalizador) funcoes.push('redacao');
   if (p.coordenador) funcoes.push('coordenacao');
   return { id: p.id, nome: p.nome, disciplina: p.disciplina, funcoes,
@@ -79,7 +80,7 @@ export async function rotaVerComoAdm(request, env, path, { sessao, readJson, cri
   if (path !== '/api/adm/ver-como') return null;
   if (request.method === 'GET') {
     const { results } = await env.DB.prepare(SQL_PESSOAS + 'ORDER BY u.nome COLLATE NOCASE').all();
-    return { ok: true, pessoas: results.map(publica) };
+    return { ok: true, pessoas: results.map(publica).filter(p => p.funcoes.length) };   // só nos horários (Ciências, laboratórios) não tem tela para ver
   }
   if (request.method === 'POST') {
     const body = await readJson(request, 1024);

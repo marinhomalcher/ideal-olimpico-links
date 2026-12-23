@@ -5,6 +5,12 @@ import { RedacaoError } from './redacao-cadastros.js';
 
 export const ANO_HORARIOS = 2027;
 
+/* Disciplinas que existem na escola, mas não no banco de questões (pedido do Marinho em 23/12/2026): Ciências é do 6º ao
+   8º ano (no 9º vira Biologia, Física e Química) e os laboratórios têm professor próprio. Valem no cadastro de pessoas,
+   na Coordenação e nos Horários; quem é só delas não entra no banco de questões. */
+export const DISCIPLINAS_SO_HORARIO = Object.freeze(['Ciências', 'Laboratório de Física', 'Laboratório de Química']);
+export const soHorario = disciplina => DISCIPLINAS_SO_HORARIO.includes(disciplina);
+
 /* Aulas por semana de cada matéria no Fundamental (matrizes de 2026 de AM, BC e CN). O Médio ainda não tem matriz. */
 const EF6A8 = { 'Português': 4, 'Matemática': 6, 'História': 3, 'Geografia': 3, 'Ciências': 3, 'Inglês': 2, 'Artes': 2, 'Educação Física': 2, 'Redação': 2, 'Socioemocional': 1 };
 const EF9 = { 'Português': 4, 'Matemática': 6, 'História': 3, 'Geografia': 3, 'Biologia': 2, 'Física': 2, 'Química': 2, 'Inglês': 2, 'Artes': 2, 'Educação Física': 2, 'Redação': 2, 'Socioemocional': 1 };
@@ -27,6 +33,7 @@ export function materiaPadrao(disciplina, matriz) {
   if (matriz[disciplina]) return disciplina;
   if (['Biologia', 'Física', 'Química'].includes(disciplina) && matriz['Ciências']) return 'Ciências';
   if (disciplina === 'Literatura' && matriz['Português']) return 'Português';
+  if (/^Laboratório/.test(disciplina) && matriz['Laboratório Física/Química']) return 'Laboratório Física/Química';
   return null;
 }
 const erro = (status, mensagem) => { throw new RedacaoError(status, mensagem); };

@@ -12,7 +12,7 @@ import { rotaProvasAdm, provaDaSelecao, provasAbertasDaDisciplina, provaParaNova
 import { indiceDe, procurar } from './semelhanca.js';
 import { abrirAvaliacao, resumoAvaliacao, rotaAvaliacoesProfessor, rotaAvaliacoesSupervisor, rotaAvaliacoesAdm } from './avaliacoes.js';
 import { rotaConteudoProfessor, rotaConteudoAdm } from './conteudo.js';
-import { rotaHorariosAdm } from './horarios.js';
+import { rotaHorariosAdm, DISCIPLINAS_SO_HORARIO, soHorario } from './horarios.js';
 import { rotaCoordenacao, ehCoordenador } from './coordenacao.js';
 import { motivoHtmlRecusado } from './html-permitido.js';
 import { cotaDe, cicloDe, cicloAnterior, cicloPorMes, linhasDoCiclo, fecharMes, fotoDoMes, mesesDoAno, fimDoAno, gerarXlsx, nomeXlsx, TIPO_XLSX, htmlDoEmail } from './catalogacao-mensal.js';
@@ -25,6 +25,8 @@ import { cotaDe, cicloDe, cicloAnterior, cicloPorMes, linhasDoCiclo, fecharMes, 
 const ALLOWED_ORIGINS = Object.freeze(['https://atlas.provasideal.com.br']);
 const DISCIPLINAS = Object.freeze(['Artes', 'Biologia', 'Educação Física', 'Filosofia', 'Física', 'Geografia', 'História',
   'Inglês', 'Literatura', 'Matemática', 'Português', 'Química', 'Sociologia']);   // Educação Física desde 12/12/2026 (ENEM: H9 a H11)
+/* Cadastro de pessoas: as do banco de questões e as que só existem nos horários (horarios.js). */
+const DISCIPLINAS_PESSOA = Object.freeze([...DISCIPLINAS, ...DISCIPLINAS_SO_HORARIO].sort((a, b) => a.localeCompare(b, 'pt-BR')));
 // Regra da escola: somente @grupoideal.com.br (sem subdomínios, sem exceções).
 const EMAIL_INSTITUCIONAL = /^[a-z0-9._-]+@grupoideal\.com\.br$/;
 const EMAIL_LOGIN_ATLAS = /^[a-z0-9._+-]+@grupoideal\.com\.br$/;
@@ -577,6 +579,10 @@ async function solicitarCodigoAcesso(request, env) {
   if (user.diagramador === 1 && !user.disciplina && user.digitador !== 1 && !user.redacao) {
     throw new HttpError(403, 'O Diagramador não entra no ATLAS: ele recebe os cadernos das provas por e-mail.');
   }
+  // Ciências e laboratórios: cadastro só para os horários. Entra apenas quem também é da Coordenação ou da Redação.
+  if (soHorario(user.disciplina) && !user.redacao && !await ehCoordenador(env, user.id)) {
+    throw new HttpError(403, 'Seu cadastro é só para a montagem dos horários. Ainda não há nada para você fazer no ATLAS.');
+  }
 
   const codigo = gerarCodigoAcesso();
   const codigoHash = await hmacHex(env.ATLAS_LOGIN_SECRET, 'codigo:' + user.id + ':' + codigo);
@@ -652,7 +658,7 @@ async function verificarCodigoAcesso(request, env) {
   return {
     ok: true,
     ...sessao,
-    usuario: { id: user.id, nome: user.nome, email: user.email, disciplina: user.disciplina, papel: user.papel, coordenador, redacao }
+    usuario: { id: user.id, nome: user.nome, email: user.email, disciplina: soHorario(user.disciplina) ? null : user.disciplina, papel: user.papel, coordenador, redacao }
   };
 }
 
@@ -1014,6 +1020,7 @@ async function usuarioDaSessao(request, env) {
     "SELECT id, nome, email, disciplina, CASE WHEN digitador = 1 THEN 'digitador' ELSE papel END AS papel, classificador FROM usuarios WHERE id = ? AND ativo = 1 AND papel IN ('professor','supervisor') AND (acesso_ate IS NULL OR acesso_ate >= date('now','-3 hours'))"
   ).bind(sessao.usuario_id).first();
   if (!user) throw new HttpError(401, 'Acesso desativado. Entre novamente.');
+  if (soHorario(user.disciplina)) throw new HttpError(403, 'Seu cadastro não é do banco de questões.');
   if (!user.disciplina && user.papel !== 'digitador') throw new HttpError(403, 'Seu acesso é apenas ao portal de Redação.');
   bloquearFerias(env, user.papel === 'digitador');
   bloquearManutencao(env);
@@ -4094,12 +4101,12 @@ async function rotasAdm(request, env, path) {
   }
   /* Cadastros e funções: cadastro único de pessoas (várias funções por pessoa). */
   if (path === '/api/adm/pessoas' && request.method === 'GET') {
-    return { ok: true, disciplinas: DISCIPLINAS, pessoas: await listarPessoas(env) };
+    return { ok: true, disciplinas: DISCIPLINAS, disciplinas_pessoa: DISCIPLINAS_PESSOA, pessoas: await listarPessoas(env) };
   }
   /* Pessoas pela planilha: prévia (só confere) e importação (grava pelo mesmo salvarPessoa). */
   if ((path === '/api/adm/pessoas/previa' || path === '/api/adm/pessoas/importar') && request.method === 'POST') {
     const body = await readJson(request, 2 * 1024 * 1024);
-    return await rotaPessoasPlanilha(env, path, body, { limparNome, limparEmail, limparAcessoAte, emailEmUso, DISCIPLINAS, registrar, sessao, hojeSP });
+    return await rotaPessoasPlanilha(env, path, body, { limparNome, limparEmail, limparAcessoAte, emailEmUso, DISCIPLINAS: DISCIPLINAS_PESSOA, registrar, sessao, hojeSP });
   }
   const pessoaMatch = path.match(/^\/api\/adm\/pessoas(?:\/(\d+))?$/);
   if (pessoaMatch && pessoaMatch[1] && request.method === 'DELETE') {
@@ -4108,7 +4115,7 @@ async function rotasAdm(request, env, path) {
   }
   if (pessoaMatch && ((request.method === 'POST' && !pessoaMatch[1]) || (request.method === 'PUT' && pessoaMatch[1]))) {
     const id = await salvarPessoa(env, pessoaMatch[1] ? Number(pessoaMatch[1]) : null, await readJson(request),
-      { limparNome, limparEmail, limparAcessoAte, emailEmUso, DISCIPLINAS, registrar, sessao });
+      { limparNome, limparEmail, limparAcessoAte, emailEmUso, DISCIPLINAS: DISCIPLINAS_PESSOA, registrar, sessao });
     return { ok: true, id, pessoas: await listarPessoas(env), professores: await listarProfessores(env) };
   }
   if (path === '/api/adm/professores' && request.method === 'POST') {
@@ -4256,6 +4263,7 @@ export default {
           "SELECT id, nome, email, disciplina, CASE WHEN digitador = 1 THEN 'digitador' ELSE papel END AS papel, classificador FROM usuarios WHERE id = ? AND ativo = 1 AND papel IN ('professor','supervisor') AND (acesso_ate IS NULL OR acesso_ate >= date('now','-3 hours'))"
         ).bind(sessao.usuario_id).first();
         if (!usuario) { if (emFerias(env, true)) bloquearFerias(env); throw new HttpError(401, 'Acesso desativado. Entre novamente.'); }
+        if (soHorario(usuario.disciplina)) usuario.disciplina = null;   // não é do banco de questões: a tela leva à Coordenação ou à Redação
         const naRedacao = await funcaoRedacao(env, usuario.id), digRedacao = naRedacao?.digitalizador === 1;
         usuario.redacao = !!naRedacao;
         usuario.coordenador = await ehCoordenador(env, usuario.id);
@@ -4362,7 +4370,7 @@ export default {
       if (url.pathname === '/api/coordenacao' || url.pathname.startsWith('/api/coordenacao/')) {
         if (!ALLOWED_ORIGINS.includes(origin)) throw new HttpError(403, 'Origem não permitida.');
         if (manutencaoTotal(env)) bloquearManutencao(env);
-        return reply(await rotaCoordenacao(request, env, url.pathname, { sessaoAtual, readJson, registrar, limparNome, limparEmail, limparAcessoAte, emailEmUso, DISCIPLINAS }), 200, origin);
+        return reply(await rotaCoordenacao(request, env, url.pathname, { sessaoAtual, readJson, registrar, limparNome, limparEmail, limparAcessoAte, emailEmUso, DISCIPLINAS: DISCIPLINAS_PESSOA }), 200, origin);
       }
       if (url.pathname.startsWith('/api/redacao/')) {
         if (!ALLOWED_ORIGINS.includes(origin)) throw new HttpError(403, 'Origem não permitida.');

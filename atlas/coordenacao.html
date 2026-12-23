@@ -81,7 +81,8 @@ const turmaDe=id=>D.turmas.find(t=>t.id===id);
 const materias=()=>[...new Set(D.turmas.flatMap(t=>Object.keys(t.matriz)))].sort(cmp);
 function padrao(disc){const m=materias();if(m.includes(disc))return disc;
   if(['Biologia','Física','Química'].includes(disc)&&m.includes('Ciências'))return 'Ciências';
-  if(disc==='Literatura'&&m.includes('Português'))return 'Português';return ''}
+  if(disc==='Literatura'&&m.includes('Português'))return 'Português';
+  if(/^Laboratório/.test(disc)&&m.includes('Laboratório Física/Química'))return 'Laboratório Física/Química';return ''}
 function areaTexto(){const g=new Map();for(const c of D.coordenacao){const k=[UNIDADES[c.unidade]||c.unidade,SEG[c.segmento]||c.segmento,...(c.turmas.length?[c.turmas.join(' e ')]:[])].join(' · ');g.set(k,1)}return [...g.keys()].join(' | ')}
 function receber(d){D=d;$('#cartao').hidden=$('#cartao-t').hidden=false;desenharTurmas();$('#titulo').textContent='Professores e turmas · '+d.ano;$('#eu-nome').textContent=d.usuario.nome;$('#eu-area').textContent=areaTexto();
   const fd=$('#f-disc').value,ft=$('#f-turma').value;
@@ -153,7 +154,7 @@ $('#nova-turma').addEventListener('click',()=>abrirTurma(null));$('#t-cancelar')
 $('#cancelar').addEventListener('click',()=>$('#dlg').close());$('#incluir').addEventListener('click',incluir);$('#procura').addEventListener('input',existentes);$('#novo').addEventListener('click',()=>{const n=$('#procura').value.trim();abrir(null);$('#nome').value=n});
 for(const id of ['#busca','#f-disc','#f-turma'])$(id).addEventListener('input',listar);
 $('#sair').addEventListener('click',async()=>{try{await api('/api/login/sair','POST',{})}catch{}esquecer();location.href='index.html'});
-$('#disciplina').append(new Option('Escolha',''),...['Artes','Biologia','Educação Física','Filosofia','Física','Geografia','História','Inglês','Literatura','Matemática','Português','Química','Redação','Sociologia'].map(x=>new Option(x,x)));
+$('#disciplina').append(new Option('Escolha',''),...['Artes','Biologia','Ciências','Educação Física','Filosofia','Física','Geografia','História','Inglês','Laboratório de Física','Laboratório de Química','Literatura','Matemática','Português','Química','Redação','Sociologia'].map(x=>new Option(x,x)));
 api('/api/coordenacao').then(receber).catch(e=>avisar(e.message,true));
 </script>
 </body>
