@@ -1,11 +1,11 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
-<script src="atlas-endereco.js?v=20261223d"></script><script src="atlas-ver-como.js?v=20261223d"></script>
-<meta name="atlas-versao" content="20261223d"><script src="atlas-versao.js?v=20261223d" defer></script><script src="atlas-botoes.js?v=20261223d"></script>
+<script src="atlas-endereco.js?v=20261223f"></script><script src="atlas-ver-como.js?v=20261223f"></script>
+<meta name="atlas-versao" content="20261223f"><script src="atlas-versao.js?v=20261223f" defer></script><script src="atlas-botoes.js?v=20261223f"></script>
 <meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ATLAS | Coordenação</title>
-<script src="atlas-ferias.js?v=20261223d"></script>
+<script src="atlas-ferias.js?v=20261223f"></script>
 <style>
 /* Área da Coordenação (22/12/2026, pedido do Marinho): ver e incluir professores, ligar às turmas e definir as aulas. */
 :root{--red:#98151d;--vinho:#640d23;--ouro:#c9a063;--ink:#2b2326;--muted:#6d6367;--line:#e4d9dc}
@@ -32,7 +32,9 @@ dialog h2{color:var(--red);font-size:23px;margin:0 0 4px}.quem{color:var(--muted
 #existentes{border:1px solid var(--line);border-radius:10px;height:min(380px,42vh);overflow:auto;margin-bottom:14px}#existentes button{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;min-height:46px;text-align:left;background:#fff;border:0;border-bottom:1px solid #eee5e7;padding:8px 14px;box-shadow:none}#existentes button:hover,#existentes button:focus-visible{background:#fdf3f5;outline-offset:-3px}#existentes small{display:block;color:var(--muted);font-size:13px}#existentes span:last-child{color:var(--muted);font-size:14px;text-align:right}
 .bloco{border-top:1px solid var(--line);padding-top:14px;margin-top:14px}.topo{display:flex;gap:10px;align-items:end;margin-bottom:10px}.topo>div{flex:1}.topo select{width:100%}
 .grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(195px,1fr));gap:9px}.t{display:flex;justify-content:space-between;align-items:center;gap:8px;border:1px solid var(--line);border-radius:10px;padding:8px 11px;margin:0;font-weight:600}.t small{display:block;font-weight:400;color:var(--muted);font-size:12px}.t input{width:62px;min-height:36px;padding:4px;text-align:center;font-weight:700}.t.sim{border:2px solid var(--red);background:#fdf3f5;padding:7px 10px}
-.soma{font-weight:700;margin:14px 0 0}.erro-dialogo{border-radius:9px;padding:10px 14px;margin:14px 0 0;font-weight:600}.acoes{display:flex;justify-content:flex-end;gap:10px;margin-top:18px}
+.soma{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:14px;margin:0 0 14px;padding:10px 16px;border-radius:10px;background:#fff4e0;border:1px solid var(--ouro)}.soma b{font-size:30px;line-height:1;color:var(--vinho)}.soma strong{display:block}.soma small{color:var(--muted);font-size:13px}
+#mapa table{margin:0}#mapa td:last-child,#mapa th:last-child{text-align:right;white-space:nowrap}#mapa td{padding:9px 10px;vertical-align:top}#mapa .prof{display:flex;justify-content:space-between;gap:12px;padding:1px 0}#mapa .prof b{white-space:nowrap}#mapa tr.falta td{background:#fbe3e5;color:#8c1019;font-weight:700}#mapa tr.parte td{background:#fff4d6}#mapa tr.parte .st{color:#7a4a00;font-weight:700}#mapa .st{font-size:14px}#mapa .ok{color:#1d5a33;font-weight:700}
+.resumo{display:flex;gap:12px;flex-wrap:wrap;margin:12px 0 14px}.resumo>div{flex:1 1 200px;border:1px solid var(--ouro);background:#fff4e0;border-radius:10px;padding:10px 16px}.resumo b{display:block;font-size:26px;line-height:1.15;color:var(--vinho)}.resumo .alerta{border-color:#d9808a;background:#fbe3e5}.resumo .alerta b,.resumo .alerta span{color:#8c1019}.resumo .certo{border-color:#a8d3b5;background:#e8f5ec}.resumo .certo b{color:#1d5a33}.erro-dialogo{border-radius:9px;padding:10px 14px;margin:14px 0 0;font-weight:600}.acoes{display:flex;justify-content:flex-end;gap:10px;margin-top:18px}
 @media(max-width:900px){.shell{display:block}aside{padding:10px 12px}aside small{display:none}main{padding-top:22px}}
 @media(max-width:720px){.serie{grid-template-columns:1fr;gap:4px}.eu div{display:none}.brand b{font-size:26px}.card{padding:16px}thead{display:none}tr{display:block;border-bottom:1px solid #d8cdd0;padding:10px 0}td,td:last-child{display:block;border:0;padding:4px 0;text-align:left}td.total::before{content:"Total: "}dialog form{padding:20px 16px}}
 </style>
@@ -49,16 +51,16 @@ dialog h2{color:var(--red);font-size:23px;margin:0 0 4px}.quem{color:var(--muted
 <table><thead><tr><th>Professor</th><th>Disciplina</th><th>Turmas · aulas por semana</th><th>Total</th><th><span hidden>Ações</span></th></tr></thead><tbody id="lista"></tbody></table>
 <p class="vazio" id="vazio" hidden>Nenhum professor com esses filtros.</p><p class="conta" id="conta"></p></section></main></div>
 <dialog id="dlg-t" aria-labelledby="t-titulo"><form id="form-t" novalidate><h2 id="t-titulo"></h2>
-<div id="t-campos"><div class="campo"><label for="t-area">Unidade</label><select id="t-area"></select></div><div class="campo"><label for="t-codigo">Nome da turma</label><input id="t-codigo" maxlength="12" autocomplete="off" placeholder="Ex.: 2MED ou 7EFB"></div></div>
+<div id="mapa" hidden></div><div id="t-campos"><div class="campo"><label for="t-area">Unidade</label><select id="t-area"></select></div><div class="campo"><label for="t-codigo">Nome da turma</label><input id="t-codigo" maxlength="12" autocomplete="off" placeholder="Ex.: 2MED ou 7EFB"></div></div>
 <p class="erro-dialogo" id="t-erro" role="alert" hidden></p>
 <div class="acoes"><button class="b" id="t-desativar" type="button">Desativar turma</button><button class="b" id="t-cancelar" type="button">Cancelar</button><button class="b cheio" id="t-salvar" type="submit">Salvar turma</button></div></form></dialog>
-<dialog id="dlg" aria-labelledby="dlg-titulo"><form id="form" novalidate><h2 id="dlg-titulo"></h2><p class="quem" id="quem"></p>
+<dialog id="dlg" aria-labelledby="dlg-titulo"><form id="form" novalidate><h2 id="dlg-titulo"></h2><p class="quem" id="quem"></p><div class="soma" id="soma" role="status"></div>
 <div id="escolha"><div class="campo"><label for="procura">Professores que já estão no ATLAS</label><input id="procura" type="search" autocomplete="off" placeholder="Buscar pelo nome"><p class="dica">Clique no nome para escolher as turmas.</p></div><div id="existentes"></div><button class="b" id="novo" type="button">Cadastrar novo professor</button></div>
 <div id="dados"><div class="campo"><label for="nome">Nome completo</label><input id="nome" maxlength="120" autocomplete="off"></div>
 <div class="campo"><label for="email">E-mail institucional</label><input id="email" maxlength="120" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="nome.sobrenome@grupoideal.com.br"><p class="dica">Se a pessoa já estiver no ATLAS, o cadastro dela aparece aqui e você só liga às turmas.</p></div>
 <div class="campo"><label for="disciplina">Disciplina</label><select id="disciplina"></select></div></div>
 <div id="blocos"></div><button class="b menor" id="outra" type="button" style="margin-top:12px">+ Outra disciplina</button>
-<p class="soma" id="soma"></p><p class="erro-dialogo" id="dlg-erro" role="alert" hidden></p>
+<p class="erro-dialogo" id="dlg-erro" role="alert" hidden></p>
 <div class="acoes"><button class="b" id="cancelar" type="button">Cancelar</button><button class="b cheio" id="salvar" type="submit">Salvar</button></div></form></dialog>
 <script>
 const API='https://atlas-api.marinhomalcher.workers.dev',$=s=>document.querySelector(s);
@@ -86,7 +88,7 @@ function padrao(disc){const m=materias();if(m.includes(disc))return disc;
 function areaTexto(){const g=new Map();for(const c of D.coordenacao){const k=[UNIDADES[c.unidade]||c.unidade,SEG[c.segmento]||c.segmento,...(c.turmas.length?[c.turmas.join(' e ')]:[])].join(' · ');g.set(k,1)}return [...g.keys()].join(' | ')}
 function receber(d){D=d;$('#cartao').hidden=$('#cartao-t').hidden=false;desenharTurmas();$('#titulo').textContent='Professores e turmas · '+d.ano;$('#eu-nome').textContent=d.usuario.nome;$('#eu-area').textContent=areaTexto();
   const fd=$('#f-disc').value,ft=$('#f-turma').value;
-  $('#f-disc').replaceChildren(new Option('Todas as disciplinas',''),...[...new Set(d.professores.map(p=>p.disciplina))].sort(cmp).map(x=>new Option(x,x)));$('#f-disc').value=fd;if($('#f-disc').selectedIndex<0)$('#f-disc').value='';
+  $('#f-disc').replaceChildren(new Option('Todas as disciplinas',''),...[...new Set(d.professores.flatMap(discs))].sort(cmp).map(x=>new Option(x,x)));$('#f-disc').value=fd;if($('#f-disc').selectedIndex<0)$('#f-disc').value='';
   $('#f-turma').replaceChildren(new Option('Todas as turmas',''),new Option('Sem turma minha','sem'),...d.turmas.map(t=>new Option(nomeTurma(t),t.id)));$('#f-turma').value=ft;if($('#f-turma').selectedIndex<0)$('#f-turma').value='';
   listar()}
 function desenharTurmas(){
@@ -96,32 +98,45 @@ function desenharTurmas(){
   $('#turmas').replaceChildren(...[...g].map(([k,ts])=>{const l=el('div','serie'),c=el('div','chips');l.append(el('span','',uma?k.split(' · ')[1]:k),c);
     for(const t of ts){const b=el('button','turma'+(t.ativa?'':' off'),t.codigo);b.type='button';b.dataset.id=t.id;if(!t.ativa)b.title='Desativada';b.addEventListener('click',()=>abrirTurma(t));c.append(b)}return l}))}
 const erroT=t=>{$('#t-erro').textContent=t;$('#t-erro').hidden=!t};
-function abrirTurma(t){edT=t;erroT('');$('#t-titulo').textContent=t?t.codigo+' · '+UNIDADES[t.unidade]:'Nova turma';$('#t-campos').hidden=!!t;$('#t-desativar').hidden=!t;$('#t-desativar').textContent=t&&!t.ativa?'Reativar turma':'Desativar turma';$('#t-codigo').value='';
+function abrirTurma(t){edT=t;erroT('');$('#t-titulo').textContent=t?t.codigo+' · '+UNIDADES[t.unidade]:'Nova turma';$('#t-campos').hidden=!!t;desenharMapa(t);$('#t-desativar').hidden=!t;$('#t-desativar').textContent=t&&!t.ativa?'Reativar turma':'Desativar turma';$('#t-codigo').value='';
   $('#t-area').replaceChildren(...[...new Set(D.coordenacao.map(c=>c.unidade+'|'+c.segmento))].map(a=>{const [u,s]=a.split('|');return new Option(UNIDADES[u]+' · '+SEG[s],a)}));
-  $('#t-salvar').hidden=!!t;$('#dlg-t').showModal();if(!t)$('#t-codigo').focus()}
+  $('#t-cancelar').textContent=t?'Fechar':'Cancelar';$('#t-salvar').hidden=!!t;$('#dlg-t').showModal();if(t){$('#t-cancelar').focus({preventScroll:true});$('#dlg-t').scrollTop=0}if(!t)$('#t-codigo').focus()}
+/* Mapa da turma: as disciplinas são as da matriz dela. O Médio ainda não tem o número de aulas por disciplina: só mostra quem falta. */
+function desenharMapa(t){const m=$('#mapa');m.hidden=!t;if(!t)return m.replaceChildren();
+  const fixa=t.segmento!=='EM',aulas=n=>n+(n===1?' aula':' aulas');let total=0,prevista=0;const faltam=[];
+  const linhas=Object.keys(t.matriz).sort(cmp).map(d=>{const max=t.matriz[d],ps=D.professores.flatMap(p=>p.aulas.filter(a=>a.turma_id===t.id&&a.materia===d).map(a=>({nome:p.nome,n:a.aulas}))).sort((a,b)=>cmp(a.nome,b.nome)),n=ps.reduce((s,p)=>s+p.n,0);
+    total+=n;prevista+=max;if(!ps.length)faltam.push(d);const tr=el('tr',!ps.length?'falta':fixa&&n!==max?'parte':''),q=el('td');
+    if(ps.length)for(const p of ps){const l=el('div','prof');l.append(el('span','',p.nome),el('b','',aulas(p.n)));q.append(l)}else q.textContent='⚠ Sem professor';
+    const s=el('td','st',fixa?n+' de '+max:ps.length?String(n):'–');if(ps.length&&fixa)s.append(el('div',n===max?'ok':'',n===max?'✓ completa':n<max?(max-n===1?'falta 1 aula':'faltam '+(max-n)+' aulas'):'passou '+aulas(n-max)));
+    tr.append(el('td','',d),q,s);return tr});
+  const r=el('div','resumo'),a=el('div'),b=el('div',faltam.length?'alerta':'certo');a.append(el('span','','CH total da turma'),el('b','',fixa?total+' de '+aulas(prevista):aulas(total)));
+  b.append(el('span','',faltam.length?'Disciplinas sem professor':'Disciplinas'),el('b','',faltam.length?faltam.length+' de '+linhas.length:'Todas com professor'));r.append(a,b);
+  const tb=el('table'),h=el('thead'),hr=el('tr'),c=el('tbody');for(const x of ['Disciplina','Professor e CH na turma','CH da disciplina'])hr.append(el('th','',x));h.append(hr);c.append(...linhas);tb.append(h,c);m.replaceChildren(r,tb)}
 async function salvarTurma(extra){erroT('');const [unidade,segmento]=$('#t-area').value.split('|');
   try{const d=edT?await api('/api/coordenacao/turmas/'+edT.id,'PUT',extra):await api('/api/coordenacao/turmas','POST',{unidade,segmento,codigo:$('#t-codigo').value});$('#dlg-t').close();receber(d);avisar('Turma salva.')}catch(e){erroT(e.message)}}
+/* A do cadastro e as outras em que ele tem aula. */
+const discs=p=>[p.disciplina,...p.tambem];
 function listar(){
   const q=semAcento($('#busca').value.trim()),disc=$('#f-disc').value,tu=$('#f-turma').value;
-  const ps=D.professores.filter(p=>(!q||semAcento(p.nome).includes(q))&&(!disc||p.disciplina===disc)&&(!tu||(tu==='sem'?!p.aulas.length:p.aulas.some(a=>a.turma_id===Number(tu)))));
+  const ps=D.professores.filter(p=>(!q||semAcento(p.nome).includes(q))&&(!disc||discs(p).includes(disc))&&(!tu||(tu==='sem'?!p.aulas.length:p.aulas.some(a=>a.turma_id===Number(tu)))));
   $('#lista').replaceChildren(...ps.map(p=>{
     const tr=el('tr');tr.dataset.id=p.id;const n=el('td');n.append(el('b','',p.nome),el('small','',p.email));
     const c=el('td'),ch=el('div','chips');
     for(const t of D.turmas)for(const a of p.aulas.filter(x=>x.turma_id===t.id)){const x=el('span','chip',nomeTurma(t)+(a.materia===padrao(p.disciplina)?'':' '+a.materia)+' · ');x.append(el('b','',a.aulas));ch.append(x)}
     if(p.outras)ch.append(el('span','chip fora','outras coordenações: '+p.outras));if(!p.total)ch.append(el('span','sem','Sem turma'));c.append(ch);
     const f=el('td'),b=el('button','b menor editar','Editar turmas');b.type='button';b.setAttribute('aria-label','Editar turmas de '+p.nome);b.addEventListener('click',()=>abrir(p));f.append(b);
-    tr.append(n,el('td','',p.disciplina),c,el('td','total',p.total),f);return tr}));
+    tr.append(n,el('td','',discs(p).join(' e ')),c,el('td','total',p.total),f);return tr}));
   $('#vazio').hidden=ps.length>0;const sem=ps.filter(p=>!p.total).length;$('#conta').textContent=ps.length+(ps.length===1?' professor':' professores')+(sem?' · '+sem+' sem turma':'')}
 function blocosDe(p){const g=new Map();for(const a of p.aulas){if(!g.has(a.materia))g.set(a.materia,new Map());g.get(a.materia).set(a.turma_id,a.aulas)}
   const b=[...g].map(([materia,aulas])=>({materia,aulas}));return b.length?b:[{materia:padrao(p.disciplina),aulas:new Map()}]}
 /* Incluir começa pela lista de quem já existe, em ordem alfabética (pedido do Marinho em 22/12/2026). */
 function mostrar(passo){const lista=passo==='escolha';$('#escolha').hidden=!lista;$('#dados').hidden=passo!=='novo';for(const s of ['#blocos','#outra','#soma','#salvar'])$(s).hidden=lista}
 function existentes(){const q=semAcento($('#procura').value.trim()),ps=D.professores.filter(p=>!q||semAcento(p.nome).includes(q)).sort((a,b)=>cmp(a.nome,b.nome));
-  $('#existentes').replaceChildren(...ps.map(p=>{const b=el('button'),n=el('span');b.type='button';b.dataset.id=p.id;n.append(el('b','',p.nome),el('small','',p.email));b.append(n,el('span','',p.disciplina));b.addEventListener('click',()=>abrir(p));return b}));
+  $('#existentes').replaceChildren(...ps.map(p=>{const b=el('button'),n=el('span');b.type='button';b.dataset.id=p.id;n.append(el('b','',p.nome),el('small','',p.email));b.append(n,el('span','',discs(p).join(' e ')));b.addEventListener('click',()=>abrir(p));return b}));
   if(!ps.length)$('#existentes').append(el('p','vazio','Ninguém com esse nome no ATLAS.'));$('#existentes').scrollTop=0}
 function incluir(){ed=null;$('#dlg-titulo').textContent='Incluir professor';$('#quem').hidden=true;erroDlg('');$('#procura').value='';mostrar('escolha');$('#dlg').showModal();existentes();$('#procura').focus()}
 function abrir(p,texto){mostrar(p?'turmas':'novo');ed={id:p?p.id:null,blocos:p?blocosDe(p):[{materia:'',aulas:new Map()}]};
-  $('#dlg-titulo').textContent=p?p.nome:'Cadastrar novo professor';$('#quem').textContent=p?(texto||'')+p.disciplina+' · '+p.email+(p.outras?' · mais '+p.outras+' aulas em outras coordenações':''):'';$('#quem').hidden=!p;
+  $('#dlg-titulo').textContent=p?p.nome:'Cadastrar novo professor';$('#quem').textContent=p?(texto||'')+discs(p).join(' e ')+' · '+p.email+(p.outras?' · mais '+p.outras+' aulas em outras coordenações':''):'';$('#quem').hidden=!p;
   $('#salvar').textContent=p?'Salvar turmas':'Salvar professor';erroDlg('');if(!p)for(const c of ['#nome','#email','#disciplina'])$(c).value='';
   blocos();if(!$('#dlg').open)$('#dlg').showModal();if(!p)$('#nome').focus()}
 const erroDlg=t=>{$('#dlg-erro').textContent=t;$('#dlg-erro').hidden=!t};
@@ -137,7 +152,7 @@ function blocos(){
         const pintar=()=>x.classList.toggle('sim',b.aulas.has(t.id));inp.addEventListener('input',()=>{const v=inp.value===''&&!inp.validity.badInput?0:Number(inp.value||NaN);if(v===0)b.aulas.delete(t.id);else b.aulas.set(t.id,v);pintar();somar()});pintar();x.append(n,inp);g.append(x)}
       c.append(g)}
     return c}));somar()}
-function somar(){let n=0;for(const b of ed.blocos)for(const v of b.aulas.values())n+=v||0;const p=ed.id&&D.professores.find(x=>x.id===ed.id);$('#soma').textContent='Total nas suas turmas: '+n+(n===1?' aula':' aulas')+' por semana'+(p&&p.outras?' (com as outras coordenações: '+(n+p.outras)+')':'')}
+function somar(){let n=0;for(const b of ed.blocos)for(const v of b.aulas.values())n+=v||0;const p=ed.id&&D.professores.find(x=>x.id===ed.id);const T=n+(p?.outras||0),tx=el('span');tx.append(el('strong','','CH total do professor'),el('small','',p?.outras?n+' nas suas turmas + '+p.outras+' em outras coordenações':'aulas por semana'));$('#soma').replaceChildren(el('b','',T),tx)}
 $('#outra').addEventListener('click',()=>{ed.blocos.push({materia:'',aulas:new Map()});blocos()});
 $('#disciplina').addEventListener('change',()=>{const b=ed.blocos[0];if(!b.tocada){b.materia=padrao($('#disciplina').value);b.aulas.clear();blocos()}});
 $('#email').addEventListener('change',()=>{let e=$('#email').value.trim().toLowerCase();if(!e)return;if(!e.includes('@'))e+='@grupoideal.com.br';$('#email').value=e;const p=D.professores.find(x=>x.email.toLowerCase()===e);if(p)abrir(p,'Já está no ATLAS: é só ligar às turmas. ')});

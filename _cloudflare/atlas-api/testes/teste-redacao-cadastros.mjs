@@ -37,8 +37,10 @@ ok('Cadastro de professora e turma', r.status === 200 && r.data.equipe[0].turmas
 const profId = r.data.equipe[0].id;
 r = await api('/api/adm/redacao/equipe', 'POST', { nome: 'Outra Professora', email: 'outra@grupoideal.com.br', funcao: 'professor', turmas: [primeira.id] });
 ok('Cadastro antigo bloqueia outra professora na mesma turma', r.status === 409 && /Professora Exemplo/.test(r.data.error), r.data.error);
-r = await api('/api/adm/redacao/equipe', 'POST', { nome: 'Duas Turmas', email: 'duas@grupoideal.com.br', funcao: 'professor', turmas: [primeira.id, segunda.id] });
-ok('Cadastro antigo bloqueia duas turmas para a professora', r.status === 400 && /somente uma turma/.test(r.data.error), r.data.error);
+r = await api('/api/adm/redacao/equipe', 'POST', { nome: 'Outra Professora', email: 'outra@grupoideal.com.br', funcao: 'professor', turmas: [segunda.id, primeira.id] });
+ok('Entre várias turmas, diz qual já tem professor', r.status === 409 && r.data.error.includes(primeira.codigo + ' ' + primeira.unidade) && /Professora Exemplo/.test(r.data.error), r.data.error);
+r = await api('/api/adm/redacao/equipe/' + profId, 'PUT', { nome: 'Professora Exemplo', email: 'prof@grupoideal.com.br', funcao: 'professor', ativo: true, turmas: [primeira.id, segunda.id] });
+ok('Professora pode ter duas turmas', r.status === 200 && r.data.equipe.find(p => p.id === profId).turmas.length === 2, r.data.error);
 r = await api('/api/adm/redacao/equipe/' + profId, 'PUT', { nome: 'Professora Exemplo', email: 'prof@grupoideal.com.br', funcao: 'professor', ativo: true, turmas: [primeira.id] });
 ok('ADM edita vínculos da professora', r.status === 200 && r.data.equipe[0].turmas.includes(primeira.id), r.data.error);
 sessao('prof-token', 'usuario', 'prof@grupoideal.com.br', profId);

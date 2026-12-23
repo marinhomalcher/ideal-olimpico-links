@@ -200,7 +200,7 @@ ok('Tela Professor: vê motivo e link Corrigir', (await page.textContent('#meus-
 await page.click('#aba-resumo');await page.waitForFunction(()=>document.body.classList.contains('aba-resumo'));
 if(process.env.ATLAS_PNG_DIR)await page.screenshot({path:process.env.ATLAS_PNG_DIR+'/professor-resumo.png'});
 ok('Minhas questões: a que aguarda correção vem em destaque', !!(await page.$('#meus-lista tr.pendente')) && (await page.textContent('#meus-lista tr.pendente')).includes('Corrigir'));
-await page.click('#meus-lista a');await page.waitForFunction(()=>document.querySelector('#enviar').textContent.includes('Reenviar'));
+await page.click('#meus-lista a');await page.waitForFunction(()=>document.querySelector('#enviar')?.textContent.includes('Reenviar'));
 ok('Corrigir abre a aba Nova questão com o formulário', await page.isVisible('#questao-form') && await page.isHidden('#meus-itens'));
 ok('Tela Professor: correção carregada do banco', (await page.$$eval('#comando .atlas-equation',e=>e.length))===1 && (await page.inputValue('#gabarito'))==='B');
 await page.evaluate(()=>{document.querySelector('#alt-a').replaceChildren()});await paste('#alt-a','Opção A corrigida');

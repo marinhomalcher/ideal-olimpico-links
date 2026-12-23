@@ -100,15 +100,15 @@ async function validarAtribuicoes(env, funcao, body) {
   return { turmas, unidades };
 }
 
-/* Regra única para as duas telas de cadastro: no máximo uma turma por professora
-   e uma professora por turma, mesmo quando a outra pessoa está desativada. */
+/* Regra única para as duas telas de cadastro: o professor de Redação pode ter várias
+   turmas (pedido do Marinho em 23/12/2026), mas cada turma tem um só professor, mesmo quando a outra pessoa está desativada. */
 export async function validarTurmaDaProfessora(env, turmas, usuarioId = null) {
-  if (turmas.length > 1) erro(400, 'Cada professor de Redação pode ter somente uma turma.');
   if (!turmas.length) return;
   const outra = await env.DB.prepare(
-    'SELECT u.nome FROM redacao_professor_turmas pt JOIN usuarios u ON u.id = pt.usuario_id WHERE pt.turma_id = ? AND pt.usuario_id <> ? LIMIT 1'
-  ).bind(turmas[0], usuarioId || 0).first();
-  if (outra) erro(409, `Esta turma já está vinculada a ${outra.nome}. Retire a turma desse cadastro antes de atribuí-la a outra pessoa.`);
+    'SELECT u.nome, t.codigo, t.unidade FROM redacao_professor_turmas pt JOIN usuarios u ON u.id = pt.usuario_id JOIN redacao_turmas t ON t.id = pt.turma_id ' +
+    `WHERE pt.turma_id IN (${turmas.map(() => '?').join(',')}) AND pt.usuario_id <> ? ORDER BY t.unidade, t.codigo LIMIT 1`
+  ).bind(...turmas, usuarioId || 0).first();
+  if (outra) erro(409, `A turma ${outra.codigo} ${outra.unidade} já está vinculada a ${outra.nome}. Retire a turma desse cadastro antes de atribuí-la a outra pessoa.`);
 }
 
 export async function rotaRedacaoAdm(request, env, path, { readJson, hojeSP, registrar, emailEmUso, sessao }) {

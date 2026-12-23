@@ -109,7 +109,7 @@ export async function salvarPessoa(env, id, body, h) {
     const r = body.redacao || {};
     const prof = !!r.professor, dig = !!r.digitalizador;
     const turmas = prof ? [...new Set((Array.isArray(r.professor.turmas) ? r.professor.turmas : []).map(Number))] : [];
-    if (turmas.some(t => !Number.isInteger(t) || t < 1)) erro(400, 'Turmas inválidas.');
+    if (turmas.length > 90 || turmas.some(t => !Number.isInteger(t) || t < 1)) erro(400, 'Turmas inválidas.');
     await validarTurmaDaProfessora(env, turmas, id);
     if (turmas.length) {
       const ok = new Set((await env.DB.prepare(`SELECT id FROM redacao_turmas WHERE ativa = 1 AND id IN (${turmas.map(() => '?').join(',')})`).bind(...turmas).all()).results.map(x => x.id));

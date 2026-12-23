@@ -36,7 +36,7 @@ async function painel(env, eu) {
   const emails = new Map((await env.DB.prepare('SELECT id, email FROM usuarios').all()).results.map(u => [u.id, u.email]));
   const professores = r.professores.map(p => {
     const aulas = p.aulas.filter(a => minhas.has(a.turma_id));
-    return { id: p.id, nome: p.nome, email: emails.get(p.id), disciplina: p.disciplina, aulas, total: p.total, outras: p.total - aulas.reduce((s, a) => s + a.aulas, 0) };
+    return { id: p.id, nome: p.nome, email: emails.get(p.id), disciplina: p.disciplina, tambem: p.tambem, aulas, total: p.total, outras: p.total - aulas.reduce((s, a) => s + a.aulas, 0) };
   });
   const semCh = ({ conta_ch, ...t }) => t;
   return { ok: true, usuario: { id: eu.id, nome: eu.nome }, coordenacao: eu.linhas, ano: r.ano, turmas: turmas.map(semCh), desativadas: todas.filter(t => !t.ativa).map(semCh), professores };
