@@ -252,7 +252,7 @@ await page.fill('#procura', 'elisa'); await page.press('#procura', 'Enter'); ok(
 await page.click('#existentes button'); ok('clicar no nome abre as turmas dele', (await page.textContent('#dlg-titulo')) === 'Elisa Moura' && await page.isVisible('#blocos') && !await page.isVisible('#dados') && (await page.inputValue(`[data-turma="${med1}"]`)) === '3'); await page.click('#cancelar');
 await page.click('#incluir'); await page.fill('#procura', 'Bruno'); await page.click('#novo'); ok('novo aproveita o nome digitado', (await page.inputValue('#nome')) === 'Bruno'); await page.fill('#email', 'bruno.reis'); await page.press('#email', 'Tab');
 ok('e-mail já existente abre o cadastro dele', (await page.textContent('#dlg-titulo')) === 'Bruno Reis' && (await page.textContent('#quem')).startsWith('Já está no ATLAS')); await page.click('#cancelar');
-await page.click('#incluir'); await page.click('#novo'); await page.fill('#nome', 'Fábio Teles'); await page.fill('#email', 'fabio.teles'); await page.selectOption('#disciplina', 'Física'); await page.fill(`[data-turma="${med1}"]`, '3'); await page.fill(`[data-turma="${med2}"]`, '3');
+await page.click('#incluir'); await page.click('#novo'); await page.fill('#nome', 'Fábio Teles'); await page.fill('#email', 'fabio.teles'); await page.check('#disciplinas input[value="Física"]'); await page.fill(`[data-turma="${med1}"]`, '3'); await page.fill(`[data-turma="${med2}"]`, '3');
 await page.screenshot({ path: S + 'coord-3-incluir.png' });
 await page.click('#salvar'); await page.waitForFunction(() => document.querySelector('#aviso').textContent.includes('Fábio')); await page.screenshot({ path: S + 'coord-4-depois.png' });
 ok('incluir pela tela', linhas(db.prepare("SELECT id FROM usuarios WHERE email = 'fabio.teles@grupoideal.com.br'").get().id).length === 2);
@@ -265,12 +265,19 @@ await page.click('#salvar'); await page.waitForFunction(() => document.querySele
 { const l = db.prepare('SELECT materia, aulas FROM horario_aulas WHERE usuario_id = ? AND turma_id = ? ORDER BY materia').all(davi, med1).map(x => x.materia + x.aulas).join(); ok('grava as duas disciplinas na mesma turma', l === 'Química3,Redação2', l); }
 await page.click(`tr[data-id="${davi}"] .editar`); await page.locator('#blocos .bloco').last().getByRole('button', { name: 'Tirar' }).click(); ok('Tirar remove só a disciplina escolhida', await page.locator('#blocos select').count() === 1 && await selec('first') === 'Química');
 await page.fill(`[data-turma="${med1}"]`, ''); for (const x of await page.locator('#blocos input').all()) await x.fill(''); await page.locator('#blocos select').selectOption('Física'); ok('sem aulas digitadas, a caixa só troca a disciplina', await page.locator('#blocos select').count() === 1 && await selec('first') === 'Física'); await page.click('#cancelar');
-// Professor novo com duas disciplinas do banco (Matemática e Física), direto no cadastro.
-await page.click('#incluir'); await page.click('#novo'); await page.fill('#nome', 'Pedro Duas'); await page.fill('#email', 'pedro.duas'); await page.selectOption('#disciplina', 'Matemática');
-await page.fill(`[data-turma="${med1}"]`, '3'); await page.click('#outra'); await page.locator('#blocos select').last().selectOption('Física'); await page.locator(`[data-turma="${mil1}"]`).last().fill('2');
-await page.click('#salvar'); await page.waitForFunction(() => document.querySelector('#aviso').textContent.includes('Pedro'));
-{ const id = db.prepare("SELECT id FROM usuarios WHERE email = 'pedro.duas@grupoideal.com.br'").get().id, t = await page.textContent(`tr[data-id="${id}"]`);
-  ok('cadastro novo com Matemática e Física', linhas(id).length === 2 && t.includes('Matemática e Física'), t); }
+// Quem não está no sistema: marca as duas disciplinas no cadastro e dá as duas na mesma turma (pedido do Marinho em 23/12/2026).
+for (const [nome, email, a, b, ficha] of [['Pedro Duas', 'pedro.duas', 'Matemática', 'Física', 'Matemática'], ['Rita Letras', 'rita.letras', 'Redação', 'Português', 'Português']]) {
+  await page.click('#incluir'); await page.click('#novo'); await page.fill('#nome', nome); await page.fill('#email', email);
+  await page.click('#salvar'); ok(nome + ': sem disciplina, avisa', (await page.textContent('#dlg-erro')).includes('Marque pelo menos uma'));
+  await page.check(`#disciplinas input[value="${a}"]`); await page.locator(`[data-turma="${med1}"]`).first().fill('3');
+  await page.check(`#disciplinas input[value="${b}"]`); ok(nome + ': marcar a segunda mantém a primeira', await campo('first') === '3' && await campo('last') === '' && await page.locator('#blocos select').count() === 2);
+  if (b === 'Física') { await page.click('#salvar'); ok('segunda disciplina sem aulas: avisa', (await page.textContent('#dlg-erro')).includes('Digite as aulas de Física')); }
+  await page.locator(`[data-turma="${med1}"]`).last().fill('2'); if (b === 'Português') { await page.locator('#rot-discs').scrollIntoViewIfNeeded(); await page.setViewportSize({ width: 1280, height: 1300 }); await page.screenshot({ path: S + 'coord-16-novo-duas.png' }); await page.setViewportSize({ width: 1280, height: 900 }); }
+  await page.click('#salvar'); await page.waitForFunction(n => document.querySelector('#aviso').textContent.includes(n), nome);
+  const u = db.prepare('SELECT id, disciplina FROM usuarios WHERE email = ?').get(email + '@grupoideal.com.br'), l = db.prepare('SELECT materia, aulas FROM horario_aulas WHERE usuario_id = ? AND turma_id = ? ORDER BY aulas DESC').all(u.id, med1).map(x => x.materia + x.aulas).join();
+  const outra = ficha === a ? b : a; ok(nome + ': as duas gravadas na mesma turma', u.disciplina === ficha && l === a + '3,' + b + '2' && (await page.textContent(`tr[data-id="${u.id}"]`)).includes(ficha + ' e ' + outra), u.disciplina + ' ' + l);
+}
+await page.click('#incluir'); await page.click('#novo'); await page.check('#disciplinas input[value="Artes"]'); await page.check('#disciplinas input[value="História"]'); await page.uncheck('#disciplinas input[value="Artes"]'); ok('desmarcar tira só aquela', await page.locator('#blocos select').count() === 1 && await selec('first') === 'História'); await page.click('#cancelar');
 await page.setViewportSize({ width: 390, height: 844 }); ok('sem rolagem lateral no celular', await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)); await page.screenshot({ path: S + 'coord-5-celular.png' }); await page.setViewportSize({ width: 1280, height: 900 });
 await page.evaluate(g => sessionStorage.setItem('atlas_user_auth', JSON.stringify({ token: g.token, expira_em: g.expira_em, usuario: {}, ver_como: { pessoa: g.pessoa, funcao: g.funcao } })), ghost);
 await page.goto(base + '/coordenacao.html'); await page.waitForSelector('#lista tr'); await page.waitForTimeout(300); await page.screenshot({ path: S + 'coord-6-ghost.png' });
