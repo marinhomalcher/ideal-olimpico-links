@@ -79,14 +79,15 @@ const pessoa = (nome, email, disc = null) => run("INSERT INTO usuarios (nome, em
 const coord = pessoa('Cora Exemplo', 'cora'), coordEf = pessoa('Edu Exemplo', 'edu'), ana = pessoa('Ana Prado', 'ana.prado', 'Matemática'), bruno = pessoa('Bruno Reis', 'bruno.reis', 'Português'), davi = pessoa('Davi Lopes', 'davi.lopes', 'Química');
 for (const s of ['1ª Série', '2ª Série', '3ª Série']) run("INSERT INTO coordenadores (usuario_id, unidade, segmento, serie, turmas) VALUES (?, 'BC', 'EM', ?, 'MED,MIL')", coord, s);
 run("INSERT INTO coordenadores (usuario_id, unidade, segmento, serie) VALUES (?, 'BC', 'EF2', '6º ano')", coordEf);
+const coordEf9 = pessoa('Ivo Exemplo', 'ivo'); run("INSERT INTO coordenadores (usuario_id, unidade, segmento, serie) VALUES (?, 'BC', 'EF2', '9º ano')", coordEf9);
 const coordReg = pessoa('Rê Exemplo', 're'); for (const s of ['1ª Série', '3ª Série']) run("INSERT INTO coordenadores (usuario_id, unidade, segmento, serie, turmas) VALUES (?, 'BC', 'EM', ?, 'REG')", coordReg, s);
 db.exec('DELETE FROM horario_aulas; DELETE FROM horario_turmas');
 const turma = (u, seg, serie, cod) => run('INSERT INTO horario_turmas (ano, unidade, segmento, serie, codigo, conta_ch, ativa) VALUES (2027, ?, ?, ?, ?, 1, 1)', u, seg, serie, cod);
 const med1 = turma('BC', 'EM', 1, '1MED'), med2 = turma('BC', 'EM', 2, '2MED'), mil1 = turma('BC', 'EM', 1, '1MIL'), afa = turma('BC', 'EM', 3, '3AFACIA'), ux = turma('BC', 'EM', 3, '3U'),
-  reg = turma('BC', 'EM', 1, '1EMA'), am = turma('AM', 'EM', 1, '1MED'), ef6 = turma('BC', 'EF2', 6, '6EFA');
+  reg = turma('BC', 'EM', 1, '1EMA'), am = turma('AM', 'EM', 1, '1MED'), ef6 = turma('BC', 'EF2', 6, '6EFA'), ef9 = turma('BC', 'EF2', 9, '9MIL');
 run("INSERT INTO horario_aulas (usuario_id, turma_id, materia, aulas) VALUES (?, ?, 'Matemática', 4)", ana, med1);
 run("INSERT INTO horario_aulas (usuario_id, turma_id, materia, aulas) VALUES (?, ?, 'Matemática', 5)", ana, reg);
-sessao('coord-t', 'usuario', 'cora@grupoideal.com.br', coord); sessao('ef-t', 'usuario', 'edu@grupoideal.com.br', coordEf); sessao('prof-t', 'usuario', 'ana.prado@grupoideal.com.br', ana);
+sessao('coord-t', 'usuario', 'cora@grupoideal.com.br', coord); sessao('ef-t', 'usuario', 'edu@grupoideal.com.br', coordEf); sessao('ef9-t', 'usuario', 'ivo@grupoideal.com.br', coordEf9); sessao('prof-t', 'usuario', 'ana.prado@grupoideal.com.br', ana);
 const C = (p, m, b, t = 'coord-t') => api('/api/coordenacao' + p, m, b, t);
 
 // ---------- quem entra ----------
@@ -107,10 +108,11 @@ env.ATLAS_HOJE_TESTE = '2026-12-28'; env.ATLAS_MANUTENCAO = '1';
 
 // ---------- o que vê ----------
 r = await C('', 'GET'); const ids = r.data.turmas.map(t => t.id).sort((a, b) => a - b).join();
-ok('vê só MED, MIL e as sem tipo da unidade', ids === [med1, med2, mil1, afa, ux].sort((a, b) => a - b).join(), ids);
+ok('vê só MED, MIL e as sem tipo da unidade, mais a 9MIL do Fundamental', ids === [med1, med2, mil1, afa, ux, ef9].sort((a, b) => a - b).join(), ids);
 const pa = r.data.professores.find(p => p.id === ana);
 ok('aulas de outra coordenação só como total', pa.aulas.length === 1 && pa.total === 9 && pa.outras === 5 && !JSON.stringify(r.data).includes('1EMA'), JSON.stringify(pa));
 ok('a CH não vai para o coordenador', !('carga_horaria' in pa) && !('ch_horarios' in pa));
+r = await C('', 'GET', undefined, 'ef9-t'); ok('a coordenação do 9º ano não vê a 9MIL (é da Marcilene)', !r.data.turmas.some(t => t.id === ef9), JSON.stringify(r.data.turmas?.map(t => t.codigo)));
 r = await C('', 'GET', undefined, 'ef-t'); ok('coordenação do 6º ano vê só o 6º ano', r.data.turmas.length === 1 && r.data.turmas[0].id === ef6);
 
 sessao('reg-t', 'usuario', 're@grupoideal.com.br', coordReg);

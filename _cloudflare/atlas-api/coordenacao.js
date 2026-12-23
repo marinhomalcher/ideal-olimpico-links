@@ -15,6 +15,10 @@ export const tipoDaTurma = c => /MED/.test(c) ? 'MED' : /MIL|AFA|ITA|IME/.test(c
 /* Turma sem tipo (3U) é de quem cuida de MED ou MIL; a coordenação só de REG não a vê (decisão do Marinho em 22/12/2026). */
 export function turmaDaCoordenacao(t, linhas) {
   const tipo = tipoDaTurma(t.codigo);
+  /* Só em BC: a 9MIL é do Fundamental, mas é da coordenação do MIL do Médio (Marcilene), que a cadastra, e a coordenação do
+     Fundamental não a vê. Nas outras unidades nada muda (pedido do Marinho em 22/12/2026). Não conta na CH (contaNaCh, em horarios.js). */
+  if (t.unidade === 'BC' && t.segmento === 'EF2' && tipo === 'MIL')
+    return linhas.some(c => c.unidade === 'BC' && c.segmento === 'EM' && c.turmas.includes('MIL'));
   return linhas.some(c => c.unidade === t.unidade && c.segmento === t.segmento && Number.parseInt(c.serie, 10) === t.serie &&
     (!c.turmas.length || (tipo ? c.turmas.includes(tipo) : c.turmas.includes('MED') || c.turmas.includes('MIL'))));
 }
