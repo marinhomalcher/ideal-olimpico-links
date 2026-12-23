@@ -157,7 +157,7 @@ function openNew(presetSubject='',asSupervisor=false){form.reset();$('#dialog-ti
 let redTurmas=[];
 const CO_SERIES={EM:['1ª Série','2ª Série','3ª Série'],EF2:['6º ano','7º ano','8º ano','9º ano']};
 function montarFuncoes(){
-  const tur=$('#rp-turmas');tur.replaceChildren();for(const t of redTurmas){const l=document.createElement('label');l.dataset.u=t.unidade;l.dataset.g=t.segmento;const b=document.createElement('input');b.type='radio';b.name='rp-t';b.value=String(t.id);l.append(b,document.createTextNode(' '+t.codigo+' · '+t.serie));tur.append(l)}
+  const tur=$('#rp-turmas');tur.replaceChildren();for(const t of redTurmas){const l=document.createElement('label');l.dataset.u=t.unidade;l.dataset.g=t.segmento;const b=document.createElement('input');b.type='checkbox';b.name='rp-t';b.value=String(t.id);l.append(b,document.createTextNode(' '+t.codigo));tur.append(l)}
   /* Séries fixas: a coordenação não depende das turmas da Redação, que só existem depois da planilha de alunos (22/12/2026). */
   const ser=$('#co-series');ser.replaceChildren();
   for(const u of Object.keys(UNOME))for(const g of Object.keys(CO_SERIES))for(const s of CO_SERIES[g]){const l=document.createElement('label');l.dataset.u=u;l.dataset.g=g;const b=document.createElement('input');b.type='checkbox';b.name='co-s';b.value=u+'|'+g+'|'+s;l.append(b,document.createTextNode(' '+s));ser.append(l)}
@@ -174,7 +174,7 @@ function mostrarFuncoes(){
   $('#red-prof-box').hidden=!$('#f-red-prof').checked;$('#red-dig-box').hidden=!$('#f-red-dig').checked;$('#coord-box').hidden=!$('#f-coord').checked;$('#diag-box').hidden=!$('#f-diag').checked;
   filtrarCaixas('rp-turmas',$('#rp-unidade').value,$('#rp-segmento').value);filtrarCaixas('co-series',$('#co-unidade').value,$('#co-segmento').value);
   const tm=[...document.querySelectorAll('[name=rp-t]:checked')].map(x=>{const t=redTurmas.find(t=>String(t.id)===x.value);return t?t.codigo+' '+t.unidade:''});
-  $('#rp-resumo').textContent=tm.length?'Turma da professora: '+tm.join(', '):'Nenhuma turma marcada. Para retirar uma turma, desmarque a função de professora de Redação.';
+  $('#rp-resumo').textContent=tm.length?'Turmas marcadas: '+tm.join(', '):'Nenhuma turma marcada. Pode marcar mais de uma, em qualquer unidade.';
   const cs=[...document.querySelectorAll('[name=co-s]:checked')].map(x=>{const [u,g,sr]=x.value.split('|');return u+' · '+(g==='EM'?'Ensino Médio':'Fundamental II')+' · '+sr+(g==='EM'&&coTurmas().length?' ('+coTurmas().join(', ')+')':'')});
   $('#co-turmas-row').hidden=$('#co-segmento').value!=='EM';
   $('#co-resumo').textContent=cs.length?'Coordena: '+cs.join('; '):'Nenhuma série marcada.';
