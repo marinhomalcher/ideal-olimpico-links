@@ -11,10 +11,11 @@ const erro = (status, mensagem, extra) => { const e = new RedacaoError(status, m
 
 /* MED, MIL, REG ou '' (ex.: 3U). A mesma regra do filtro da aba Horários (admin-horarios.html). */
 export const tipoDaTurma = c => /MED/.test(c) ? 'MED' : /MIL|AFA|ITA|IME/.test(c) ? 'MIL' : /^\d(EF|EM)/.test(c) ? 'REG' : '';
-/* Turma sem tipo aparece para toda a coordenação da mesma unidade e série, para não ficar sem ninguém. */
+/* Turma sem tipo (3U) é de quem cuida de MED ou MIL; a coordenação só de REG não a vê (decisão do Marinho em 22/12/2026). */
 export function turmaDaCoordenacao(t, linhas) {
+  const tipo = tipoDaTurma(t.codigo);
   return linhas.some(c => c.unidade === t.unidade && c.segmento === t.segmento && Number.parseInt(c.serie, 10) === t.serie &&
-    (!c.turmas.length || !tipoDaTurma(t.codigo) || c.turmas.includes(tipoDaTurma(t.codigo))));
+    (!c.turmas.length || (tipo ? c.turmas.includes(tipo) : c.turmas.includes('MED') || c.turmas.includes('MIL'))));
 }
 
 export async function ehCoordenador(env, usuarioId, email = '') {
