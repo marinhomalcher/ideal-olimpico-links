@@ -87,19 +87,22 @@ function hojeSP(env) {
 // Manutenção (15/12/2026, pedido do Marinho): fecha o ATLAS das questões para todos, menos a Administração,
 // enquanto ATLAS_MANUTENCAO = "1" no wrangler.toml. A Redação continua aberta. Para reabrir: "0" e novo deploy.
 // ATLAS_MANUTENCAO_ATE (17/12/2026, pedido do Marinho): data e hora de Belém ("AAAA-MM-DDTHH:MM") em que a manutenção
-// acaba sozinha, sem novo deploy. Vazio = só o "0"/"1" decide.
+// acaba sozinha, sem novo deploy. Vazio = só o "0"/"1"/"2" decide.
+// 22/12/2026: "1" é o recesso (a Coordenação continua aberta) e "2" é manutenção de verdade (fecha também a Coordenação).
 function emManutencao(env) { if (env && env.__verComo) return false;   // o ADM em "Ver como" passeia com o ATLAS fechado
-  if (String((env && env.ATLAS_MANUTENCAO) || '') !== '1') return false;
+  if (!['1', '2'].includes(String((env && env.ATLAS_MANUTENCAO) || ''))) return false;
   const ate = String((env && env.ATLAS_MANUTENCAO_ATE) || '');
   if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(ate)) {
     const agoraBelem = (env && env.ATLAS_AGORA_TESTE) || new Date(Date.now() - 3 * 3600000).toISOString().slice(0, 16);   // Belém = UTC-3 o ano todo
     if (agoraBelem >= ate) return false;
   }
   return true; }
+const manutencaoTotal = env => emManutencao(env) && String(env.ATLAS_MANUTENCAO) === '2';
 function bloquearManutencao(env) {
   if (!emManutencao(env)) return;
-  const e = new HttpError(423, 'O ATLAS está fechado em virtude do recesso dos professores.');
-  e.extra = { ferias: true, manutencao: true, reabre: 'manutencao' };
+  const total = manutencaoTotal(env);
+  const e = new HttpError(423, total ? 'O ATLAS está em manutenção. Volte daqui a pouco.' : 'O ATLAS está fechado em virtude do recesso dos professores.');
+  e.extra = { ferias: true, manutencao: true, reabre: total ? 'manutencao-total' : 'manutencao' };
   throw e;
 }
 async function bloquearManutencaoForaDaRedacao(env, usuarioId, email) {
@@ -108,7 +111,7 @@ async function bloquearManutencaoForaDaRedacao(env, usuarioId, email) {
     'SELECT 1 AS ok FROM redacao_equipe e JOIN usuarios u ON u.id = e.usuario_id WHERE e.ativo = 1 AND u.ativo = 1 AND (u.id = ? OR u.email = ? COLLATE NOCASE)'
   ).bind(usuarioId || 0, email || '').first();
   // 22/12/2026: a Coordenação monta os horários durante o recesso (as páginas de professor continuam fechadas).
-  if (!red && !await ehCoordenador(env, usuarioId, email)) bloquearManutencao(env);
+  if (!red && (manutencaoTotal(env) || !await ehCoordenador(env, usuarioId, email))) bloquearManutencao(env);
 }
 function emFerias(env, digitador = false) {
   if (env && env.__verComo) return false;
@@ -131,16 +134,17 @@ function funcaoRedacao(env, usuarioId) {
   return env.DB.prepare('SELECT professor, digitalizador FROM redacao_equipe WHERE usuario_id = ? AND ativo = 1 AND (professor = 1 OR digitalizador = 1)').bind(usuarioId).first();
 }
 // No recesso de dezembro/janeiro só o digitador (ativo e no prazo) entra; por isso o login consulta o cadastro.
+// Para a Coordenação o ATLAS não fecha no recesso nem em julho, só na manutenção (regra do Marinho, 22/12/2026).
 async function bloquearFeriasLogin(env, email) {
   await bloquearManutencaoForaDaRedacao(env, 0, email);
-  if (!emFerias(env)) return;
+  if (!emFerias(env) || await ehCoordenador(env, 0, email)) return;
   const dig = emFerias(env, true) ? null : await env.DB.prepare(
     "SELECT 1 AS ok FROM usuarios u LEFT JOIN redacao_equipe e ON e.usuario_id = u.id " +
     "WHERE u.email = ? COLLATE NOCASE AND u.ativo = 1 AND u.papel = 'professor' " +
     "AND (u.digitador = 1 OR (e.digitalizador = 1 AND e.ativo = 1)) " +
     "AND (u.acesso_ate IS NULL OR u.acesso_ate >= date('now','-3 hours'))"
   ).bind(email).first();
-  bloquearFerias(env, !!dig || (!emFerias(env, true) && await ehCoordenador(env, 0, email)));
+  bloquearFerias(env, !!dig);
 }
 
 // ---------- utilidades ----------
@@ -4243,20 +4247,19 @@ export default {
       }
       // Público: só diz se o ATLAS está em manutenção, para o aviso da página inicial.
       if (url.pathname === '/api/estado' && request.method === 'GET') {
-        return reply({ ok: true, manutencao: emManutencao(env) }, 200, origin);
+        return reply({ ok: true, manutencao: emManutencao(env), total: manutencaoTotal(env) }, 200, origin);
       }
       if (url.pathname === '/api/login/sessao' && request.method === 'GET') {
         if (!ALLOWED_ORIGINS.includes(origin)) throw new HttpError(403, 'Origem não permitida.');
         const sessao = await sessaoAtual(request, env, 'usuario');
-        if (emFerias(env, true)) bloquearFerias(env);
         const usuario = await env.DB.prepare(
           "SELECT id, nome, email, disciplina, CASE WHEN digitador = 1 THEN 'digitador' ELSE papel END AS papel, classificador FROM usuarios WHERE id = ? AND ativo = 1 AND papel IN ('professor','supervisor') AND (acesso_ate IS NULL OR acesso_ate >= date('now','-3 hours'))"
         ).bind(sessao.usuario_id).first();
-        if (!usuario) throw new HttpError(401, 'Acesso desativado. Entre novamente.');
+        if (!usuario) { if (emFerias(env, true)) bloquearFerias(env); throw new HttpError(401, 'Acesso desativado. Entre novamente.'); }
         const naRedacao = await funcaoRedacao(env, usuario.id), digRedacao = naRedacao?.digitalizador === 1;
         usuario.redacao = !!naRedacao;
         usuario.coordenador = await ehCoordenador(env, usuario.id);
-        bloquearFerias(env, usuario.papel === 'digitador' || digRedacao || usuario.coordenador);
+        if (!usuario.coordenador) bloquearFerias(env, usuario.papel === 'digitador' || digRedacao);
         await bloquearManutencaoForaDaRedacao(env, usuario.id, '');
         return reply({ ok: true, usuario, expira_em: sessao.expira_em, ...(env.__verComo ? { ver_como: true } : {}) }, 200, origin);
       }
@@ -4358,7 +4361,7 @@ export default {
       }
       if (url.pathname === '/api/coordenacao' || url.pathname.startsWith('/api/coordenacao/')) {
         if (!ALLOWED_ORIGINS.includes(origin)) throw new HttpError(403, 'Origem não permitida.');
-        if (emFerias(env, true)) bloquearFerias(env);   // em julho fecha para todos
+        if (manutencaoTotal(env)) bloquearManutencao(env);
         return reply(await rotaCoordenacao(request, env, url.pathname, { sessaoAtual, readJson, registrar, limparNome, limparEmail, limparAcessoAte, emailEmUso, DISCIPLINAS }), 200, origin);
       }
       if (url.pathname.startsWith('/api/redacao/')) {

@@ -2,7 +2,8 @@
 // turmas e define as aulas por semana. Usa as mesmas tabelas da aba Horários do ADM: o que ele lança aparece lá.
 // Também cria, altera e desativa turmas, como o ADM (pedido do Marinho em 22/12/2026: "as mesmas informações minhas").
 // Cada coordenador só mexe nas próprias turmas; as aulas do professor nas outras aparecem só como total.
-// A CH não muda aqui: continua mudando só quando o ADM confirma na aba Horários.
+// O que conta na CH é decidido aqui no servidor (MED e REG do Médio) e nunca vai para a tela do coordenador
+// (pedido do Marinho em 22/12/2026). A CH não muda aqui: continua mudando só quando o ADM confirma na aba Horários.
 import { retrato, conferirAulas, lerTurma, criarTurma, alterarTurma } from './horarios.js';
 import { salvarPessoa } from './pessoas.js';
 import { RedacaoError } from './redacao-cadastros.js';
@@ -33,7 +34,8 @@ async function painel(env, eu) {
     const aulas = p.aulas.filter(a => minhas.has(a.turma_id));
     return { id: p.id, nome: p.nome, email: emails.get(p.id), disciplina: p.disciplina, aulas, total: p.total, outras: p.total - aulas.reduce((s, a) => s + a.aulas, 0) };
   });
-  return { ok: true, usuario: { id: eu.id, nome: eu.nome }, coordenacao: eu.linhas, ano: r.ano, turmas, desativadas: todas.filter(t => !t.ativa), professores };
+  const semCh = ({ conta_ch, ...t }) => t;
+  return { ok: true, usuario: { id: eu.id, nome: eu.nome }, coordenacao: eu.linhas, ano: r.ano, turmas: turmas.map(semCh), desativadas: todas.filter(t => !t.ativa).map(semCh), professores };
 }
 
 /* [{ turma_id, materia, aulas }] conferido: só turmas dele, matéria da turma, dentro do máximo e sem repetir. */
@@ -84,6 +86,7 @@ export async function rotaCoordenacao(request, env, path, h) {
   if (path === '/api/coordenacao/turmas' && request.method === 'POST') {
     const t = lerTurma(await h.readJson(request));
     if (!turmaDaCoordenacao(t, linhas)) erro(403, 'A turma ' + t.codigo + ' não é da sua coordenação. Confira a unidade, a série e o tipo (MED, MIL ou regular).');
+    t.conta_ch = t.segmento === 'EM' && ['MED', 'REG'].includes(tipoDaTurma(t.codigo)) ? 1 : 0;
     await criarTurma(env, t);
     await h.registrar(env, 'coordenacao_turma_criada', { turma: t }, u.id);
     return await painel(env, eu);
@@ -93,8 +96,7 @@ export async function rotaCoordenacao(request, env, path, h) {
     const b = await h.readJson(request), atual = await painel(env, eu), id = Number(m[1]);
     const t = [...atual.turmas, ...atual.desativadas].find(x => x.id === id);
     if (!t) erro(403, 'Esta turma não é da sua coordenação.');
-    if (b.conta_ch === true && t.segmento !== 'EM') erro(400, 'Só turmas do Médio contam na CH.');
-    await h.registrar(env, 'coordenacao_turma_alterada', await alterarTurma(env, id, b), u.id);
+    await h.registrar(env, 'coordenacao_turma_alterada', await alterarTurma(env, id, { ativa: b.ativa }), u.id);
     return await painel(env, eu);
   }
 
