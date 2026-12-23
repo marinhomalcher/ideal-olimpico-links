@@ -18,7 +18,7 @@ const EF9 = { 'Português': 4, 'Matemática': 6, 'História': 3, 'Geografia': 3,
 const LAB = { 'Laboratório Física/Química': 1 };
 const EF9_MIL = { ...EF9, 'Português': 5, 'Matemática': 8, 'Biologia': 3, 'Física': 4, 'Química': 3, ...LAB };   // só a BC tem matriz; vale para AM e CN
 const EF9_MED = { ...EF9, 'Português': 5, 'Matemática': 7, 'Biologia': 3, 'Física': 3, 'Química': 3, 'Redação': 4, ...LAB };   // 9º regular + retorno do 9MED
-/* Médio regular (1EM, 2EM, 3EM): 34, 38 e 41 aulas (na BC, 38, 42 e 41, por causa do Laboratório). As aulas dos itinerários têm linha própria, porque a matriz não diz
+/* Médio regular (1EM, 2EM, 3EM): 34, 38 e 41 aulas (na BC, 36, 40 e 41, por causa do Laboratório). As aulas dos itinerários têm linha própria, porque a matriz não diz
    qual professor as dá. Redação é a Produção Textual; Socioemocional inclui o Projeto de Vida;
    Educação Física da 2ª série é a aula de Práticas Esportivas da matriz (Marinho, 23/12/2026).
    Na 1ª série, Aprofundamento em Humanas é a aula de Caminhos Humanísticos e Aprofundamento em Natureza junta Explorando
@@ -37,16 +37,18 @@ const EM_REGULAR = {
 export const semMatriz = t => t.segmento === 'EM' && !/^[123]EM/.test(t.codigo);
 const MATERIAS_EM = ['Artes', 'Biologia', 'Educação Física', 'Filosofia', 'Física', 'Geografia', 'História', 'Inglês', 'Literatura', 'Matemática', 'Português', 'Química', 'Redação', 'Sociologia'];
 const MAX_SEM_MATRIZ = 10;
-const APROFUNDAMENTOS_1 = { 'Aprofundamento em Humanas': MAX_SEM_MATRIZ, 'Aprofundamento em Natureza': MAX_SEM_MATRIZ };   // 1MED e 1MIL
+const ITINERARIOS_1 = { 'Raciocínio Lógico': 1, 'Aprofundamento em Humanas': MAX_SEM_MATRIZ, 'Aprofundamento em Natureza': MAX_SEM_MATRIZ };   // 1MED e 1MIL
 
-/* Só na BC, a 1ª e a 2ª série do Médio (regular, MED e MIL) têm 2 aulas de Laboratório de Física e 2 de Química; o convênio não tem (Marinho, 23/12/2026). */
+/* Só na BC, a 1ª e a 2ª série do Médio (regular, MED e MIL) têm 2 aulas de Laboratório de Física e 2 de Química; o convênio não tem.
+   As duas ocorrem no MESMO horário, com a turma dividida: cada professor tem 2 aulas, mas a grade da turma só conta 2, não 4.
+   O mapa da turma (coordenacao.html) desconta isso no total (Marinho, 23/12/2026). */
 const labMedio = t => t.unidade === 'BC' && t.serie <= 2 ? { 'Laboratório de Física': 2, 'Laboratório de Química': 2 } : {};
 
 /* { matéria: máximo de aulas } da turma. */
 export function matrizDaTurma(t) {
   if (t.segmento === 'EM' && !semMatriz(t)) return { ...EM_REGULAR[t.serie], ...labMedio(t) };
   // Convênio (3ª série) não tem Educação Física em nenhuma unidade (Marinho, 23/12/2026).
-  if (t.segmento === 'EM') return { ...Object.fromEntries(MATERIAS_EM.filter(m => t.serie !== 3 || m !== 'Educação Física').map(m => [m, MAX_SEM_MATRIZ])), ...(/^3MED/.test(t.codigo) ? CONVENIO : {}), ...(t.serie === 1 ? APROFUNDAMENTOS_1 : {}), ...(t.serie <= 2 ? { 'Educação Financeira': 1 } : {}), ...labMedio(t) };
+  if (t.segmento === 'EM') return { ...Object.fromEntries(MATERIAS_EM.filter(m => t.serie !== 3 || m !== 'Educação Física').map(m => [m, MAX_SEM_MATRIZ])), ...(/^3MED/.test(t.codigo) ? CONVENIO : {}), ...(t.serie === 1 ? ITINERARIOS_1 : {}), ...(t.serie <= 2 ? { 'Educação Financeira': 1 } : {}), ...labMedio(t) };
   if (t.serie <= 8) return EF6A8;
   if (/MIL/.test(t.codigo)) return EF9_MIL;
   if (/MED/.test(t.codigo)) return EF9_MED;

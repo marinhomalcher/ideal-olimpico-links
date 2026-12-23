@@ -286,7 +286,13 @@ ok('faixa do modo ghost aparece', await page.isVisible('.vc-faixa,.vc-pilula'));
 await page.evaluate(() => sessionStorage.setItem('atlas_user_auth', JSON.stringify({ token: 'reg-t', expira_em: '2099-01-01T00:00:00Z' })));
 await page.goto(base + '/coordenacao.html'); await page.click(`.turma[data-id="${reg}"]`); await page.waitForSelector('#mapa table');
 { const t = await page.textContent('#mapa'), n = db.prepare('SELECT SUM(aulas) n FROM horario_aulas WHERE turma_id = ?').get(reg).n;
-  ok('mapa da 1EMA mostra X de 38 aulas (BC, com Laboratório) e os itinerários', t.includes(n + ' de 38 aulas') && t.includes('Educação Financeira') && t.includes('Raciocínio Lógico'), t.slice(0, 200)); }
+  ok('mapa da 1EMA mostra X de 36 aulas (BC, laboratórios contam uma vez) e os itinerários', t.includes(n + ' de 36 aulas') && t.includes('Educação Financeira') && t.includes('Raciocínio Lógico') && t.includes('no mesmo horário'), t.slice(0, 200));
+  const semLab = t.match(/CH total da turma(\d+) de/)[1];
+  const lab = db.prepare("SELECT id FROM usuarios WHERE papel = 'professor' AND ativo = 1 AND disciplina IS NOT NULL AND id NOT IN (SELECT usuario_id FROM coordenadores) ORDER BY id LIMIT 2").all().map(x => x.id);
+  const por = (u, m, q) => db.prepare('INSERT INTO horario_aulas (usuario_id, turma_id, materia, aulas) VALUES (?, ?, ?, ?)').run(u, reg, m, q);
+  const total = async () => { await page.goto(base + '/coordenacao.html'); await page.click(`.turma[data-id="${reg}"]`); await page.waitForSelector('#mapa table'); return (await page.textContent('#mapa')).match(/CH total da turma(\d+) de/)[1]; };
+  por(lab[0], 'Laboratório de Física', 2); const um = await total(); por(lab[1], 'Laboratório de Química', 2); const dois = await total();
+  ok('laboratórios: 2 de Física e 2 de Química somam 2 na turma', +um === +semLab + 2 && dois === um, [semLab, um, dois].join()); }
 await page.evaluate(() => { const d = document.querySelector('#dlg-t'); d.style.maxHeight = 'none'; }); await page.setViewportSize({ width: 1280, height: 1250 }); await page.screenshot({ path: S + 'coord-14-mapa-1ema.png' });
 ok('sem erros na página', errors.length === 0, errors.join(' | '));
 await browser.close(); server.close();
