@@ -78,6 +78,7 @@ const pessoa = (nome, email, disc = null) => run("INSERT INTO usuarios (nome, em
 const coord = pessoa('Cora Exemplo', 'cora'), coordEf = pessoa('Edu Exemplo', 'edu'), ana = pessoa('Ana Prado', 'ana.prado', 'Matemática'), bruno = pessoa('Bruno Reis', 'bruno.reis', 'Português'), davi = pessoa('Davi Lopes', 'davi.lopes', 'Química');
 for (const s of ['1ª Série', '2ª Série', '3ª Série']) run("INSERT INTO coordenadores (usuario_id, unidade, segmento, serie, turmas) VALUES (?, 'BC', 'EM', ?, 'MED,MIL')", coord, s);
 run("INSERT INTO coordenadores (usuario_id, unidade, segmento, serie) VALUES (?, 'BC', 'EF2', '6º ano')", coordEf);
+const coordReg = pessoa('Rê Exemplo', 're'); for (const s of ['1ª Série', '3ª Série']) run("INSERT INTO coordenadores (usuario_id, unidade, segmento, serie, turmas) VALUES (?, 'BC', 'EM', ?, 'REG')", coordReg, s);
 db.exec('DELETE FROM horario_aulas; DELETE FROM horario_turmas');
 const turma = (u, seg, serie, cod) => run('INSERT INTO horario_turmas (ano, unidade, segmento, serie, codigo, conta_ch, ativa) VALUES (2027, ?, ?, ?, ?, 1, 1)', u, seg, serie, cod);
 const med1 = turma('BC', 'EM', 1, '1MED'), med2 = turma('BC', 'EM', 2, '2MED'), mil1 = turma('BC', 'EM', 1, '1MIL'), afa = turma('BC', 'EM', 3, '3AFACIA'), ux = turma('BC', 'EM', 3, '3U'),
@@ -103,6 +104,10 @@ const pa = r.data.professores.find(p => p.id === ana);
 ok('aulas de outra coordenação só como total', pa.aulas.length === 1 && pa.total === 9 && pa.outras === 5 && !JSON.stringify(r.data).includes('1EMA'), JSON.stringify(pa));
 ok('a CH não vai para o coordenador', !('carga_horaria' in pa) && !('ch_horarios' in pa));
 r = await C('', 'GET', undefined, 'ef-t'); ok('coordenação do 6º ano vê só o 6º ano', r.data.turmas.length === 1 && r.data.turmas[0].id === ef6);
+
+sessao('reg-t', 'usuario', 're@grupoideal.com.br', coordReg);
+r = await C('', 'GET', undefined, 'reg-t'); ok('coordenação só de REG não vê a 3U', r.data.turmas.map(t => t.codigo).join() === '1EMA', JSON.stringify(r.data.turmas?.map(t => t.codigo)));
+r = await C('/turmas/' + ux, 'PUT', { ativa: false }, 'reg-t'); ok('nem mexe nela', r.status === 403, r.status);
 
 // ---------- aulas ----------
 const put = (usuario_id, aulas, t) => C('/aulas', 'PUT', { usuario_id, aulas }, t);
