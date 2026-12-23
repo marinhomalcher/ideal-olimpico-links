@@ -80,7 +80,7 @@ async function call(path, { method = 'GET', body, token, origin = ORIGIN, ctype 
 db.exec("UPDATE usuarios SET papel='supervisor' WHERE nome='Márcio Alex'");
 const lastCode=()=>mails.at(-1)?.codigo;
 let r = await call('/api/saude');
-ok('Schema 43 no schema.sql completo', r.data.schema === "43", r.data.schema);
+ok('Schema 44 no schema.sql completo', r.data.schema === "44", r.data.schema);
 // Migração 0039 (22/12/2026): tira as tabelas do Ideal Olímpico. Aplicada sobre o banco v38 com dados e chaves estrangeiras ligadas.
 { const SQL = fs.readFileSync(REPO + '_cloudflare/atlas-api/schema.sql', 'utf8'), m = new DatabaseSync(':memory:');
   m.exec(SQL.split('-- ---------- v39 ----------')[0]);
@@ -114,6 +114,7 @@ ok('Schema 43 no schema.sql completo', r.data.schema === "43", r.data.schema);
   m.exec(fs.readFileSync(REPO + '_cloudflare/atlas-api/migrations/0040_horarios.sql', 'utf8'));
   m.exec(fs.readFileSync(REPO + '_cloudflare/atlas-api/migrations/0041_coordenador_turmas.sql', 'utf8'));
   m.exec(fs.readFileSync(REPO + '_cloudflare/atlas-api/migrations/0042_horarios_materia.sql', 'utf8'));
+  m.exec(fs.readFileSync(REPO + '_cloudflare/atlas-api/migrations/0044_disponibilidades.sql', 'utf8'));
   ok('Migração 0039: a estrutura final é a mesma do schema.sql completo', estrutura(m) === estrutura(db));
   let de_novo = ''; try { m.exec(fs.readFileSync(REPO + '_cloudflare/atlas-api/migrations/0039_tira_olimpico.sql', 'utf8')); } catch (e) { de_novo = e.message; }
   ok('Migração 0039: pode rodar de novo sem erro (DROP TABLE IF EXISTS)', !de_novo, de_novo);

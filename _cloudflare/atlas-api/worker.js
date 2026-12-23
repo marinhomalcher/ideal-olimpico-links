@@ -14,6 +14,7 @@ import { abrirAvaliacao, resumoAvaliacao, rotaAvaliacoesProfessor, rotaAvaliacoe
 import { rotaConteudoProfessor, rotaConteudoAdm } from './conteudo.js';
 import { rotaHorariosAdm, DISCIPLINAS_SO_HORARIO, soHorario } from './horarios.js';
 import { rotaCoordenacao, ehCoordenador } from './coordenacao.js';
+import { rotaDisponibilidade, rotaDisponibilidadeAdm, AREA_DISPONIBILIDADE } from './disponibilidade.js';
 import { motivoHtmlRecusado } from './html-permitido.js';
 import { cotaDe, cicloDe, cicloAnterior, cicloPorMes, linhasDoCiclo, fecharMes, fotoDoMes, mesesDoAno, fimDoAno, gerarXlsx, nomeXlsx, TIPO_XLSX, htmlDoEmail } from './catalogacao-mensal.js';
 // Administração: login "Entrar com Google", liberado SOMENTE para o e-mail em ADMIN_EMAIL.
@@ -137,7 +138,9 @@ function funcaoRedacao(env, usuarioId) {
 }
 // No recesso de dezembro/janeiro só o digitador (ativo e no prazo) entra; por isso o login consulta o cadastro.
 // Para a Coordenação o ATLAS não fecha no recesso nem em julho, só na manutenção (regra do Marinho, 22/12/2026).
-async function bloquearFeriasLogin(env, email) {
+// Disponibilidade (23/12/2026): quem entra por ela passa no recesso e em julho; as outras áreas conferem o recesso por conta própria.
+async function bloquearFeriasLogin(env, email, area) {
+  if (area === AREA_DISPONIBILIDADE) { if (manutencaoTotal(env)) bloquearManutencao(env); return; }
   await bloquearManutencaoForaDaRedacao(env, 0, email);
   if (!emFerias(env) || await ehCoordenador(env, 0, email)) return;
   const dig = emFerias(env, true) ? null : await env.DB.prepare(
@@ -545,10 +548,10 @@ async function solicitarCodigoAcesso(request, env) {
   const body = await readJson(request);
   const email = String(body.email || '').trim().toLowerCase();
   if (email.length > 120 || !EMAIL_LOGIN_ATLAS.test(email)) {
-    if (emFerias(env)) bloquearFerias(env);
+    if (emFerias(env) && body.area !== AREA_DISPONIBILIDADE) bloquearFerias(env);
     throw new HttpError(400, 'Informe um e-mail institucional válido.');
   }
-  await bloquearFeriasLogin(env, email);
+  await bloquearFeriasLogin(env, email, body.area);
 
   const emailKey = await hmacHex(env.ATLAS_LOGIN_SECRET, 'email:' + email);
   const ip = request.headers.get('CF-Connecting-IP') || 'indisponivel';
@@ -579,8 +582,8 @@ async function solicitarCodigoAcesso(request, env) {
   if (user.diagramador === 1 && !user.disciplina && user.digitador !== 1 && !user.redacao) {
     throw new HttpError(403, 'O Diagramador não entra no ATLAS: ele recebe os cadernos das provas por e-mail.');
   }
-  // Ciências e laboratórios: cadastro só para os horários. Entra apenas quem também é da Coordenação ou da Redação.
-  if (soHorario(user.disciplina) && !user.redacao && !await ehCoordenador(env, user.id)) {
+  // Ciências e laboratórios: cadastro só para os horários. Entra só na Disponibilidade, ou quem também é da Coordenação ou da Redação.
+  if (body.area !== AREA_DISPONIBILIDADE && soHorario(user.disciplina) && !user.redacao && !await ehCoordenador(env, user.id)) {
     throw new HttpError(403, 'Seu cadastro é só para a montagem dos horários. Ainda não há nada para você fazer no ATLAS.');
   }
 
@@ -609,10 +612,10 @@ async function verificarCodigoAcesso(request, env) {
   const codigo = body.codigo;
   if (email.length > 120 || !EMAIL_LOGIN_ATLAS.test(email) ||
       typeof codigo !== 'string' || !/^\d{6}$/.test(codigo)) {
-    if (emFerias(env)) bloquearFerias(env);
+    if (emFerias(env) && body.area !== AREA_DISPONIBILIDADE) bloquearFerias(env);
     throw new HttpError(400, 'E-mail ou código inválido.');
   }
-  await bloquearFeriasLogin(env, email);
+  await bloquearFeriasLogin(env, email, body.area);
 
   const ip = request.headers.get('CF-Connecting-IP') || 'indisponivel';
   const ipKey = await hmacHex(env.ATLAS_LOGIN_SECRET || '', 'verify-ip:' + ip);
@@ -2976,9 +2979,10 @@ async function rotasSelecoesAdm(request, env, path, url, sessao) {
 // Guarda as tabelas de conteúdo e cadastro; não guarda sessões nem códigos de login.
 // As imagens já ficam no R2 e não são copiadas de novo.
 // 17/12/2026: entraram conferencias, item_medidas, adm_avisos e lote_pendencias, que estavam fora.
+// 23/12/2026: entraram horario_turmas, horario_aulas e disponibilidades (as duas primeiras estavam fora desde 22/12).
 // 22/12/2026: saíram as tabelas do Ideal Olímpico (alunos, desempenho, olimpíadas e portal), que agora têm banco e cópia próprios.
 const TABELAS_BACKUP = ['meta', 'usuarios', 'retiradas', 'grupos', 'grupo_versoes', 'itens', 'item_versoes', 'revisoes', 'consertos', 'reservas', 'selecoes', 'selecao_itens', 'eventos',
-  'redacao_turmas', 'redacao_alunos', 'redacao_equipe', 'redacao_professor_turmas', 'redacao_digitalizador_unidades', 'redacao_importacoes', 'redacao_lotes', 'redacao_paginas', 'redacao_correcoes', 'coordenadores', 'redacao_envios', 'provas', 'prova_disciplinas', 'professor_series', 'dias_nao_uteis', 'avaliacao_professores', 'avaliacao_visualizacoes', 'avaliacao_pedidos', 'avaliacao_mensagens', 'avaliacao_votos', 'repetidas_ignoradas', 'conteudo_marcacoes', 'conferencias', 'item_medidas', 'adm_avisos', 'lote_pendencias'];
+  'redacao_turmas', 'redacao_alunos', 'redacao_equipe', 'redacao_professor_turmas', 'redacao_digitalizador_unidades', 'redacao_importacoes', 'redacao_lotes', 'redacao_paginas', 'redacao_correcoes', 'coordenadores', 'redacao_envios', 'provas', 'prova_disciplinas', 'professor_series', 'dias_nao_uteis', 'avaliacao_professores', 'avaliacao_visualizacoes', 'avaliacao_pedidos', 'avaliacao_mensagens', 'avaliacao_votos', 'repetidas_ignoradas', 'conteudo_marcacoes', 'conferencias', 'item_medidas', 'adm_avisos', 'lote_pendencias', 'horario_turmas', 'horario_aulas', 'disponibilidades'];
 const MANTER_BACKUPS = 60;
 
 // Em partes (17/12/2026): antes o banco inteiro era montado na memória, como objetos e depois como um texto só. Em
@@ -4038,6 +4042,8 @@ async function rotasAdm(request, env, path) {
   if (verComo) return verComo;
   const redacaoLotes = await rotaLotesAdm(request, env, path, { hojeSP, registrar, sessao, readJson });
   if (redacaoLotes) return redacaoLotes;
+  const disponibilidadeAdm = await rotaDisponibilidadeAdm(request, env, path);
+  if (disponibilidadeAdm) return disponibilidadeAdm;
   const horariosAdm = await rotaHorariosAdm(request, env, path, { readJson, registrar, sessao });
   if (horariosAdm) return horariosAdm;
   const redacaoAdm = await rotaRedacaoAdm(request, env, path, { readJson, hojeSP, registrar, emailEmUso, sessao });
@@ -4267,6 +4273,11 @@ export default {
         const naRedacao = await funcaoRedacao(env, usuario.id), digRedacao = naRedacao?.digitalizador === 1;
         usuario.redacao = !!naRedacao;
         usuario.coordenador = await ehCoordenador(env, usuario.id);
+        if (url.searchParams.get('area') === AREA_DISPONIBILIDADE) {
+          if (manutencaoTotal(env)) bloquearManutencao(env);
+          usuario.recesso = emManutencao(env) || emFerias(env);   // a tela põe cadeado nas outras abas
+          return reply({ ok: true, usuario, expira_em: sessao.expira_em, ...(env.__verComo ? { ver_como: true } : {}) }, 200, origin);
+        }
         if (!usuario.coordenador) bloquearFerias(env, usuario.papel === 'digitador' || digRedacao);
         await bloquearManutencaoForaDaRedacao(env, usuario.id, '');
         return reply({ ok: true, usuario, expira_em: sessao.expira_em, ...(env.__verComo ? { ver_como: true } : {}) }, 200, origin);
@@ -4366,6 +4377,11 @@ export default {
           return new Response(resultado.corpo, { status: 200, headers });
         }
         return await replyAssinado(env, resultado, 200, origin);
+      }
+      if (url.pathname === '/api/disponibilidade') {
+        if (!ALLOWED_ORIGINS.includes(origin)) throw new HttpError(403, 'Origem não permitida.');
+        if (manutencaoTotal(env)) bloquearManutencao(env);
+        return reply(await rotaDisponibilidade(request, env, { sessaoAtual, readJson, registrar }), 200, origin);
       }
       if (url.pathname === '/api/coordenacao' || url.pathname.startsWith('/api/coordenacao/')) {
         if (!ALLOWED_ORIGINS.includes(origin)) throw new HttpError(403, 'Origem não permitida.');

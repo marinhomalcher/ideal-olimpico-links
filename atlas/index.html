@@ -1,8 +1,8 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
-<script src="atlas-endereco.js?v=20261223i"></script><script src="atlas-ver-como.js?v=20261223i"></script>
-<meta name="atlas-versao" content="20261223i"><script src="atlas-versao.js?v=20261223i" defer></script><script src="atlas-botoes.js?v=20261223i"></script>
+<script src="atlas-endereco.js?v=20261223j"></script><script src="atlas-ver-como.js?v=20261223j"></script>
+<meta name="atlas-versao" content="20261223j"><script src="atlas-versao.js?v=20261223j" defer></script><script src="atlas-botoes.js?v=20261223j"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
@@ -41,16 +41,20 @@ footer{background:#eaf0f6;border-top:1px solid #dce3ec;padding:18px 24px;text-al
 @media(max-width:1020px){.cards{grid-template-columns:repeat(2,1fr)}}@media(max-width:760px){main{padding:46px 0}.cards{grid-template-columns:1fr;max-width:500px;margin:auto}.card{min-height:0}.intro{margin-bottom:28px}.intro p{font-size:15px}}
 .aviso-manutencao{max-width:900px;margin:0 auto 34px;padding:20px 24px;border:2px solid #98151d;border-radius:14px;background:#fbecef;color:#6e2026;text-align:center;font-size:17px}.aviso-manutencao[hidden]{display:none}.aviso-manutencao strong{display:block;color:#98151d;font-size:24px;letter-spacing:.03em;margin-bottom:4px}
 .sessao-ativa{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;max-width:760px;margin:0 auto 18px;padding:10px 14px;border:1px solid #cfe3d4;background:#f1faf3;color:#1f5130;border-radius:10px;font-size:14px}.sessao-ativa button{border:1px solid #9cc7a8;background:#fff;color:#1f5130;border-radius:8px;padding:5px 12px;font-weight:bold;cursor:pointer}
+@media(min-width:901px){.cards{grid-template-columns:repeat(4,1fr);max-width:1120px}}
+/* No recesso só a Disponibilidade e a Coordenação ficam abertas: as outras aparecem com cadeado. */
+.recesso .card:has([data-role="Professor"]),.recesso .card:has([data-role="Supervisor"]){opacity:.6;filter:grayscale(1)}.recesso [data-role="Professor"]::before,.recesso [data-role="Supervisor"]::before{content:"\1F512"}
 </style>
-<link rel="icon" type="image/png" href="atlas-favicon.png"><link rel="stylesheet" href="atlas-marca.css?v=20261223i"><link rel="stylesheet" href="./institucional-a.css?v=20261214d">
+<link rel="icon" type="image/png" href="atlas-favicon.png"><link rel="stylesheet" href="atlas-marca.css?v=20261223j"><link rel="stylesheet" href="./institucional-a.css?v=20261214d">
 </head>
 <body>
 <header><div class="brand"><img class="marca-simbolo" src="simbolo-a.png" alt=""><b class="marca-nome">ATLAS</b><div class="brand-label"><small>O BANCO INTELIGENTE DE ITENS DO IDEAL</small></div></div><img class="ideal-dir" src="ideal-50-a.png" alt="Ideal 50 anos"></header>
 <main>
 <div class="marca-hero"><img src="atlas-assinatura-a.png" alt="ATLAS — o banco inteligente de itens do Ideal" width="1000" height="762"></div>
 <section class="intro"><div class="eyebrow">Grupo Ideal · Ambiente de acesso</div><h1>Bem-vindo ao ATLAS</h1><p>Selecione seu perfil para acessar as ferramentas do banco de itens e dos simulados ENEM.</p></section>
-<div class="aviso-manutencao" id="aviso-manutencao" role="status" hidden><strong>O ATLAS está fechado em virtude do recesso dos professores.</strong></div>
+<div class="aviso-manutencao" id="aviso-manutencao" role="status" hidden><strong>O ATLAS está fechado em virtude do recesso dos professores.</strong><span id="aviso-aberto">Só a Disponibilidade para 2027 está aberta para os professores.</span></div>
 <section class="cards" aria-label="Escolha seu perfil">
+<article class="card"><div class="icon" aria-hidden="true"><svg aria-hidden="true" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7h22v20H5z M5 13h22 M11 4v5 M21 4v5"/><path stroke="var(--icone-acento, #a07736)" d="M11 20l4 4 7-7"/></svg></div><h2>Disponibilidade para 2027</h2><p>Professor, marque os horários em que você pode dar aula no próximo ano. Leva um minuto.</p><button class="go" data-role="Disponibilidade">Marcar meus horários <span>›</span></button></article>
 <article class="card"><div class="icon" aria-hidden="true"><svg aria-hidden="true" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8q6-3 12 1v16q-6-4-12-1z M15 9q5-3 10-2v6 M15 25q3-2 6-2"/><path stroke="var(--icone-acento, #a07736)" d="M21 19l7-8 2 2-7 8-3 1z"/></svg></div><h2>Professor</h2><p>Cadastre e classifique questões ou corrija as redações das suas turmas.</p><button class="go" data-role="Professor">Entrar como Professor <span>›</span></button></article>
 <article class="card"><div class="icon" aria-hidden="true"><svg aria-hidden="true" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6H6v23h18V17 M17 6h6v5 M10 5h2a2 2 0 014 0h2v4h-8z M10 14h7 M10 19h4"/><path stroke="var(--icone-acento, #a07736)" d="M17 20l3 3 8-9"/></svg></div><h2>Professor Revisor</h2><p>Analise questões da disciplina e organize a seleção do simulado.</p><button class="go" data-role="Supervisor">Entrar como Professor Revisor <span>›</span></button></article>
 <article class="card"><div class="icon" aria-hidden="true"><svg aria-hidden="true" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h24v21H4z M10 4v6 M22 4v6 M4 13h24"/><path stroke="var(--icone-acento, #a07736)" d="M9 18h5 M18 18h5 M9 23h5"/></svg></div><h2>Coordenação</h2><p>Inclua professores e organize as turmas e as aulas.</p><button class="go" data-role="Coordenação">Entrar na Coordenação <span>›</span></button></article>
@@ -59,7 +63,7 @@ footer{background:#eaf0f6;border-top:1px solid #dce3ec;padding:18px 24px;text-al
 </main>
 <footer><strong>ATLAS</strong> &nbsp;·&nbsp; Banco Inteligente de Itens do Grupo Ideal</footer>
 <div class="overlay" id="overlay" role="dialog" aria-modal="true" aria-labelledby="dialogTitle"><section class="dialog"><button class="close" aria-label="Fechar">×</button><div class="icon" aria-hidden="true"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 32 32"><use href="icones-a.svg#cadeado"/></svg></div><h2 id="dialogTitle">Acesso do perfil</h2><p id="dialog-lead">Use o seu <strong>e-mail institucional do Grupo Ideal</strong>. Digite só a parte antes do @; o final <strong>@grupoideal.com.br</strong> já está preenchido.</p><form id="email-step" class="email-step"><label for="email">E-mail institucional</label><div class="email-field"><input id="email" type="text" inputmode="email" placeholder="nome.sobrenome" autocomplete="username" autocapitalize="off" spellcheck="false" maxlength="64" required aria-label="Parte inicial do e-mail institucional"><span>@grupoideal.com.br</span></div><button class="go" id="loginButton" type="submit">Enviar código <span>›</span></button></form><form id="code-step" class="code-step" hidden><p id="sent-to"></p><label for="code">Código de 6 dígitos</label><input id="code" type="text" inputmode="numeric" pattern="[0-9]{6}" minlength="6" maxlength="6" autocomplete="one-time-code" required><label class="remember"><input type="checkbox" id="remember"> Manter acesso por 7 dias neste dispositivo</label><button class="go" id="verifyButton" type="submit">Confirmar código <span>›</span></button></form><p class="login-status" id="login-status" role="status" aria-live="polite"></p></section></div>
-<script src="atlas-ferias.js?v=20261223i"></script>
+<script src="atlas-ferias.js?v=20261223j"></script>
 <script>
 const API='https://atlas-api.marinhomalcher.workers.dev';
 const overlay=document.querySelector('#overlay'),title=document.querySelector('#dialogTitle'),email=document.querySelector('#email');
@@ -67,7 +71,7 @@ const emailStep=document.querySelector('#email-step'),codeStep=document.querySel
 const loginStatus=document.querySelector('#login-status');
 let role='Professor',requestedEmail='',manutencao=false,total=false;
 // Aviso de manutenção: o servidor diz se está ligado (ATLAS_MANUTENCAO no wrangler.toml).
-fetch(API+'/api/estado',{cache:'no-store'}).then(r=>r.json()).then(d=>{manutencao=d.manutencao===true;total=d.total===true;if(total)document.querySelector('#aviso-manutencao strong').textContent='O ATLAS está em manutenção. Volte daqui a pouco.';document.querySelector('#aviso-manutencao').hidden=!manutencao}).catch(()=>{});
+fetch(API+'/api/estado',{cache:'no-store'}).then(r=>r.json()).then(d=>{manutencao=d.manutencao===true;total=d.total===true;if(total)document.querySelector('#aviso-manutencao strong').textContent='O ATLAS está em manutenção. Volte daqui a pouco.';document.querySelector('#aviso-aberto').hidden=total;document.querySelector('#aviso-manutencao').hidden=!manutencao;document.body.classList.toggle('recesso',manutencao&&!total)}).catch(()=>{});
 function setStatus(message,info=false){loginStatus.textContent=message;loginStatus.classList.toggle('info',info)}
 function resetSteps(){emailStep.hidden=false;codeStep.hidden=true;code.value='';requestedEmail='';setStatus('')}
 const SEM_COORDENACAO='Seu cadastro não é de Coordenação. Fale com o ADM do ATLAS.';
@@ -75,21 +79,23 @@ const SEM_COORDENACAO='Seu cadastro não é de Coordenação. Fale com o ADM do 
 // Quem tem disciplina no banco E corrige redação entra como professor e acha a Redação no menu (auth.js); com o ATLAS
 // das questões fechado, vai direto para a Redação. null = clicou em Coordenação sem ser coordenador.
 function destino(u){
+  if(role==='Disponibilidade')return 'disponibilidade.html';
   if(role==='Coordenação')return u.coordenador?'coordenacao.html':null;
   if(u.papel==='digitador')return 'digitador-lote.html';
   if(u.redacao&&(!u.disciplina||manutencao))return 'redacao.html';
   if(u.coordenador&&!u.disciplina)return 'coordenacao.html';
   return role==='Supervisor'&&u.papel==='supervisor'?'supervisor.html':'professor.html'}
-function abrirDialogo(){title.textContent='Acesso '+(role==='Coordenação'?'da Coordenação':role==='Supervisor'?'do Professor Revisor':'do Professor');resetSteps();if(manutencao&&role==='Professor')setStatus('O ATLAS está '+(total?'em manutenção':'em recesso')+': só entra quem está com o acesso liberado.',true);overlay.classList.add('open');email.focus()}
+function abrirDialogo(){title.textContent='Acesso '+(role==='Disponibilidade'?'à Disponibilidade':role==='Coordenação'?'da Coordenação':role==='Supervisor'?'do Professor Revisor':'do Professor');resetSteps();if(manutencao&&role==='Professor')setStatus('O ATLAS está '+(total?'em manutenção':'em recesso')+': só entra quem está com o acesso liberado.',true);overlay.classList.add('open');email.focus()}
+const area=()=>role==='Disponibilidade'?{area:'disponibilidade'}:{};   // única entrada do professor aberta no recesso
 function closeDialog(){overlay.classList.remove('open');resetSteps()}
 // Sessão guardada (inclusive a de 7 dias): se ainda vale, entra direto, sem pedir código.
 async function sessaoSalva(avisarFerias){let saved;try{saved=JSON.parse(sessionStorage.getItem('atlas_user_auth')||localStorage.getItem('atlas_user_auth')||'null')}catch{return null}
   if(!saved?.token||!saved?.expira_em||Date.parse(saved.expira_em)<=Date.now())return null;
-  try{const r=await fetch(API+'/api/login/sessao',{headers:{Authorization:'Bearer '+saved.token},cache:'no-store'});const d=await r.json().catch(()=>({}));if(r.ok&&d.ok&&d.usuario)return d.usuario;if(r.status===423&&d.ferias){if(avisarFerias)window.ATLAS_FERIAS(d.reabre,true);return avisarFerias?'ferias':null}}catch{return null}
+  try{const r=await fetch(API+'/api/login/sessao'+(avisarFerias&&role==='Disponibilidade'?'?area=disponibilidade':''),{headers:{Authorization:'Bearer '+saved.token},cache:'no-store'});const d=await r.json().catch(()=>({}));if(r.ok&&d.ok&&d.usuario)return d.usuario;if(r.status===423&&d.ferias){if(avisarFerias)window.ATLAS_FERIAS(d.reabre,true);return avisarFerias?'ferias':null}}catch{return null}
   sessionStorage.removeItem('atlas_user_auth');localStorage.removeItem('atlas_user_auth');return null}
 document.querySelectorAll('[data-role]').forEach(button=>button.addEventListener('click',async()=>{
   role=button.dataset.role;
-  if(manutencao&&role==='Supervisor'||total&&role==='Coordenação'){window.ATLAS_FERIAS(total?'manutencao-total':'manutencao',true);return}
+  if(manutencao&&role==='Supervisor'||total&&(role==='Coordenação'||role==='Disponibilidade')){window.ATLAS_FERIAS(total?'manutencao-total':'manutencao',true);return}
   if(button.dataset.verificando)return;button.dataset.verificando='1';
   const usuario=await sessaoSalva(true);delete button.dataset.verificando;if(usuario==='ferias')return;
   if(usuario){const d=destino(usuario);if(!d){abrirDialogo();setStatus(SEM_COORDENACAO);return}location.href=d;return}
@@ -122,7 +128,7 @@ emailStep.addEventListener('submit',async event=>{
   requestedEmail=name+'@grupoideal.com.br';
   const button=document.querySelector('#loginButton');button.disabled=true;setStatus('Enviando código…',true);
   try{
-    await api('/api/login/codigo',{email:requestedEmail});
+    await api('/api/login/codigo',{email:requestedEmail,...area()});
     emailStep.hidden=true;codeStep.hidden=false;document.querySelector('#sent-to').innerHTML='Enviamos um código de 6 dígitos para o seu e-mail institucional <strong></strong>. Ele vale por 10 minutos.<br><small>Não chegou em alguns minutos? Confira a caixa de spam e se o e-mail foi digitado corretamente.</small>';document.querySelector('#sent-to strong').textContent=requestedEmail;
     setStatus('',true);code.focus();
   }catch(error){setStatus(error.message)}
@@ -133,7 +139,7 @@ codeStep.addEventListener('submit',async event=>{
   event.preventDefault();if(!/^\d{6}$/.test(code.value)){setStatus('Digite os 6 dígitos do código.');code.focus();return}
   const button=document.querySelector('#verifyButton');button.disabled=true;setStatus('Confirmando código…',true);
   try{
-    const data=await api('/api/login/verificar',{email:requestedEmail,codigo:code.value,lembrar:document.querySelector('#remember').checked});
+    const data=await api('/api/login/verificar',{email:requestedEmail,codigo:code.value,lembrar:document.querySelector('#remember').checked,...area()});
     const isSupervisor=data.usuario?.papel==='supervisor';
     const remember=document.querySelector('#remember').checked;
     sessionStorage.removeItem('atlas_user_auth');localStorage.removeItem('atlas_user_auth');
@@ -146,7 +152,7 @@ codeStep.addEventListener('submit',async event=>{
 });
 const params=new URLSearchParams(location.search);
 const requestedRole=params.get('perfil')==='Redação'?'Professor':params.get('perfil');   // as telas da Redação ainda mandam perfil=Redação
-if(requestedRole==='Professor'||requestedRole==='Supervisor'||requestedRole==='Coordenação'){
+if(requestedRole==='Professor'||requestedRole==='Supervisor'||requestedRole==='Coordenação'||requestedRole==='Disponibilidade'){
   document.querySelector('[data-role="'+requestedRole+'"]').click();
   if(params.get('erro')==='conexao')setStatus('Sem conexão com o servidor do ATLAS. Tente novamente.');
   history.replaceState(null,'',location.pathname);
