@@ -80,7 +80,7 @@ async function call(path, { method = 'GET', body, token, origin = ORIGIN, ctype 
 db.exec("UPDATE usuarios SET papel='supervisor' WHERE nome='Márcio Alex'");
 const lastCode=()=>mails.at(-1)?.codigo;
 let r = await call('/api/saude');
-ok('Schema 42 no schema.sql completo', r.data.schema === "42", r.data.schema);
+ok('Schema 43 no schema.sql completo', r.data.schema === "43", r.data.schema);
 // Migração 0039 (22/12/2026): tira as tabelas do Ideal Olímpico. Aplicada sobre o banco v38 com dados e chaves estrangeiras ligadas.
 { const SQL = fs.readFileSync(REPO + '_cloudflare/atlas-api/schema.sql', 'utf8'), m = new DatabaseSync(':memory:');
   m.exec(SQL.split('-- ---------- v39 ----------')[0]);

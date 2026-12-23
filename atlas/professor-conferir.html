@@ -184,7 +184,7 @@ function desenharMes(){
 function desenharLista(){
   const box=$('#lista');box.replaceChildren();
   const linha=(tag,t,cls)=>{const x=document.createElement(tag);x.textContent=t;if(cls)x.className=cls;return x};
-  if(PROG&&PROG.fora){const d=linha('div','Você não está na catalogação deste mês (sem aulas nas turmas MED e REG).','empty');box.append(d);return}
+  if(PROG&&PROG.fora){const d=linha('div','Você não está na catalogação deste mês (sem aulas nas turmas que fazem provas no modelo ENEM).','empty');box.append(d);return}
   if(PROG&&PROG.completo){const d=document.createElement('div');d.className='sm-fim';
     d.append(linha('b','Você completou a catalogação deste mês. Obrigado!'),linha('p','Ela reabre na sexta-feira, '+PROG.reabre+'.'));box.append(d);return}
   if(!LISTA.length){box.append(linha('div','Nenhuma questão para você catalogar no momento.','empty'));return}

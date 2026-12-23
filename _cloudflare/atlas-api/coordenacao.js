@@ -2,9 +2,9 @@
 // turmas e define as aulas por semana. Usa as mesmas tabelas da aba Horários do ADM: o que ele lança aparece lá.
 // Também cria, altera e desativa turmas, como o ADM (pedido do Marinho em 22/12/2026: "as mesmas informações minhas").
 // Cada coordenador só mexe nas próprias turmas; as aulas do professor nas outras aparecem só como total.
-// O que conta na CH é decidido aqui no servidor (MED e REG do Médio) e nunca vai para a tela do coordenador
+// O que conta na CH é decidido aqui no servidor (contaNaCh, em horarios.js) e nunca vai para a tela do coordenador
 // (pedido do Marinho em 22/12/2026). A CH não muda aqui: continua mudando só quando o ADM confirma na aba Horários.
-import { retrato, conferirAulas, lerTurma, criarTurma, alterarTurma } from './horarios.js';
+import { retrato, conferirAulas, lerTurma, criarTurma, alterarTurma, contaNaCh } from './horarios.js';
 import { salvarPessoa } from './pessoas.js';
 import { RedacaoError } from './redacao-cadastros.js';
 
@@ -86,7 +86,7 @@ export async function rotaCoordenacao(request, env, path, h) {
   if (path === '/api/coordenacao/turmas' && request.method === 'POST') {
     const t = lerTurma(await h.readJson(request));
     if (!turmaDaCoordenacao(t, linhas)) erro(403, 'A turma ' + t.codigo + ' não é da sua coordenação. Confira a unidade, a série e o tipo (MED, MIL, regular ou EIXO).');
-    t.conta_ch = t.segmento === 'EM' && ['MED', 'REG'].includes(tipoDaTurma(t.codigo)) ? 1 : 0;
+    t.conta_ch = contaNaCh(t.segmento, t.codigo) ? 1 : 0;
     await criarTurma(env, t);
     await h.registrar(env, 'coordenacao_turma_criada', { turma: t }, u.id);
     return await painel(env, eu);

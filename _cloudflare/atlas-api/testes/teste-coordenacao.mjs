@@ -136,7 +136,7 @@ r = await put(ana, []); ok('esvaziar tira só das turmas dele', linhas(ana).leng
 // ---------- turmas ----------
 const nt = (codigo, mais = {}, t) => C('/turmas', 'POST', { unidade: 'BC', segmento: 'EM', codigo, conta_ch: true, ...mais }, t);
 const cod = c => db.prepare("SELECT * FROM horario_turmas WHERE unidade = 'BC' AND codigo = ?").get(c);
-r = await nt('2mil'); ok('cria turma da sua coordenação', r.status === 200 && cod('2MIL').conta_ch === 0 && r.data.turmas.some(t => t.codigo === '2MIL'), JSON.stringify(r.data).slice(0, 150));
+r = await nt('2mil'); ok('cria turma da sua coordenação', r.status === 200 && cod('2MIL').conta_ch === 1 && r.data.turmas.some(t => t.codigo === '2MIL'), JSON.stringify(r.data).slice(0, 150));
 r = await nt('2MIL'); ok('turma repetida é recusada', r.status === 409);
 for (const [nome, c, x] of [['de outro tipo', '1EMZ', {}], ['de outra unidade', '1MED2', { unidade: 'AM' }], ['de outro segmento', '6EFZ', { segmento: 'EF2' }]]) { r = await nt(c, x); ok('não cria turma ' + nome, r.status === 403 && !cod(c), r.status); }
 r = await C('/turmas/' + reg, 'PUT', { ativa: false }); ok('não altera turma alheia', r.status === 403 && cod('1EMA').ativa === 1);
@@ -167,7 +167,6 @@ r = await put(davi, [{ turma_id: med1, materia: 'Química', aulas: 2 }], ghost.t
 
 // ---------- coordenador da 3EIXO, que também é professor ----------
 const theo = pessoa('Theo Exemplo', 'theo', 'Matemática'), eixo = turma('BC', 'EM', 3, '3EIXO');
-run("UPDATE horario_turmas SET conta_ch = 0 WHERE id = ?", eixo);
 run("INSERT INTO coordenadores (usuario_id, unidade, segmento, serie, turmas) VALUES (?, 'BC', 'EM', '3ª Série', 'EIXO')", theo);
 sessao('theo-t', 'usuario', 'theo@grupoideal.com.br', theo);
 r = await C('', 'GET', undefined, 'theo-t'); ok('coordenador da 3EIXO vê só a 3EIXO', r.status === 200 && r.data.turmas.map(t => t.codigo).join() === '3EIXO', JSON.stringify(r.data.turmas?.map(t => t.codigo)));
@@ -177,7 +176,7 @@ r = await C('/aulas', 'PUT', { usuario_id: theo, aulas: [{ turma_id: med1, mater
 r = await C('/professores', 'POST', { nome: 'Nina Exemplo', email: 'nina', disciplina: 'Física', aulas: [{ turma_id: eixo, materia: 'Física', aulas: 2 }] }, 'theo-t'); ok('inclui professor como os outros', r.status === 200, JSON.stringify(r.data).slice(0, 120));
 r = await C('/aulas', 'PUT', { usuario_id: theo, aulas: [] }, 'theo-t');
 r = await C('/turmas/' + eixo, 'PUT', { ativa: true }, 'theo-t'); ok('altera a própria turma', r.status === 200);
-r = await C('/turmas', 'POST', { unidade: 'BC', segmento: 'EM', codigo: '3EIXOB' }, 'theo-t'); ok('cria turma EIXO, fora da CH', r.status === 200 && cod('3EIXOB').conta_ch === 0, r.status);
+r = await C('/turmas', 'POST', { unidade: 'BC', segmento: 'EM', codigo: '3EIXOB' }, 'theo-t'); ok('cria turma EIXO, que conta na CH', r.status === 200 && cod('3EIXOB').conta_ch === 1, r.status);
 
 // ---------- entrada automática (sem cartão da Redação) ----------
 const irPara = async (token, cartao) => {

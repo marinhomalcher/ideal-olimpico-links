@@ -1,6 +1,6 @@
 // Aba Horários do ADM (22/12/2026): turmas do ano e as aulas de cada professor em cada turma.
 // A CH (usada para dividir a catalogação) só muda quando o ADM manda atualizar: enquanto os horários estão
-// pela metade, a CH atual continua valendo. Só entram na CH as turmas marcadas (MED e REG do Médio).
+// pela metade, a CH atual continua valendo. Só entram na CH as turmas marcadas.
 import { RedacaoError } from './redacao-cadastros.js';
 
 export const ANO_HORARIOS = 2027;
@@ -30,6 +30,10 @@ export function materiaPadrao(disciplina, matriz) {
   return null;
 }
 const erro = (status, mensagem) => { throw new RedacaoError(status, mensagem); };
+
+/* Turmas que contam na CH, porque fazem provas no modelo ENEM: MED e REG do Médio e, desde 22/12/2026 (decisão do
+   Marinho), 1MIL, 2MIL, 9MIL e EIXO. A mesma regra sugere a marca em admin-horarios.html. */
+export const contaNaCh = (segmento, codigo) => segmento === 'EM' ? /MED|^[123]EM|^[12]MIL|EIXO/.test(codigo) : /^9MIL/.test(codigo);
 
 export async function retrato(env) {
   const turmas = (await env.DB.prepare(
@@ -70,7 +74,7 @@ export function lerTurma(b) {
   if (!/^[1-9][A-Z0-9-]{0,11}$/.test(codigo)) erro(400, 'Nome da turma: comece pelo ano ou série e use só letras e números (ex.: 7EFB, 2MED).');
   const serie = Number(codigo[0]);
   if (segmento === 'EM' ? serie > 3 : serie < 6) erro(400, segmento === 'EM' ? 'No Médio a turma começa com 1, 2 ou 3.' : 'No Fundamental a turma começa com 6, 7, 8 ou 9.');
-  return { unidade, segmento, serie, codigo, conta_ch: segmento === 'EM' && b.conta_ch === true ? 1 : 0 };
+  return { unidade, segmento, serie, codigo, conta_ch: b.conta_ch === true && (segmento === 'EM' || serie === 9) ? 1 : 0 };
 }
 
 /* Criar e alterar turma: as mesmas regras para o ADM e para a Coordenação (coordenacao.js). */

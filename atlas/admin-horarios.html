@@ -40,7 +40,7 @@
 <p class="lead">Cadastre as turmas e, para cada professor, quantas aulas por semana ele dá em cada uma.</p>
 <p class="status" id="app-status" role="status"></p>
 <div class="hor-grid">
-<section class="panel"><h2>1. Turmas</h2><p class="hint"><span id="resumo"></span> Em verde, as que contam na CH (MED e REG). Clique numa turma para mudar.</p><div id="turmas"></div>
+<section class="panel"><h2>1. Turmas</h2><p class="hint"><span id="resumo"></span> Em verde, as que contam na CH (MED, REG, 1MIL, 2MIL, 9MIL e EIXO). Clique numa turma para mudar.</p><div id="turmas"></div>
 <div class="linha-add"><button type="button" class="primary" id="nova">+ Nova turma</button></div></section>
 <section class="panel"><h2>2. Turmas do professor</h2><label class="rot" for="prof">Professor</label><select id="prof"></select>
 <div class="table-wrap"><table id="aulas"><thead><tr><th>Turma</th><th>Disciplina</th><th>Aulas/semana</th><th></th></tr></thead><tbody></tbody></table></div>
@@ -52,7 +52,7 @@
 </main></div>
 
 <dialog id="dlg-turma"><form id="f-turma"><h2 id="t-titulo">Nova turma</h2><div id="t-campos"><label for="t-unidade">Unidade</label><select id="t-unidade"></select><label for="t-segmento">Nível</label><select id="t-segmento"><option value="EF2">Fundamental</option><option value="EM">Médio</option></select><label for="t-codigo">Nome da turma</label><input id="t-codigo" maxlength="12" placeholder="Ex.: 7EFB ou 2MED"></div>
-<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="t-conta" style="width:auto"> Conta na CH (MED e REG)</label><p class="status error" id="t-erro" role="alert"></p>
+<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="t-conta" style="width:auto"> Conta na CH</label><p class="status error" id="t-erro" role="alert"></p>
 <div class="dialog-actions"><button type="button" class="danger" id="t-desativar" hidden>Desativar</button><button type="button" class="secondary" id="t-cancelar">Cancelar</button><button type="submit" class="primary">Salvar</button></div></form></dialog>
 <dialog id="dlg-ch"><h2>Atualizar a CH</h2><div class="table-wrap" style="max-height:50vh"><table style="min-width:0"><thead><tr><th>Professor</th><th>CH hoje</th><th>Pelos horários</th></tr></thead><tbody id="ch-lista"></tbody></table></div><p class="hint" id="ch-aviso"></p><div class="dialog-actions"><button type="button" class="secondary" id="ch-cancelar">Cancelar</button><button type="button" class="primary" id="ch-ok">Atualizar a CH</button></div></dialog>
 <script>
@@ -142,7 +142,7 @@ async function gravarAulas(turmaId,materia,n){
   try{await enviar('/api/adm/horarios/aulas','PUT',{usuario_id:p.id,turma_id:turmaId,materia,aulas:n});msg('Salvo.')}
   catch(e){if(e.message!=='__sessao__'){msg(e.message,true);desenharProfessor()}}
 }
-const sugereConta=()=>{$('#t-conta').checked=$('#t-segmento').value==='EM'&&/(EM[A-Z]|MED)$/.test($('#t-codigo').value.trim().toUpperCase())};
+const sugereConta=()=>{const c=$('#t-codigo').value.trim().toUpperCase().replace(/\s+/g,'');$('#t-conta').checked=$('#t-segmento').value==='EM'?/MED|^[123]EM|^[12]MIL|EIXO/.test(c):/^9MIL/.test(c)};
 function abrirTurma(t){
   editando=t||null;$('#t-erro').textContent='';$('#t-titulo').textContent=t?t.codigo+' · '+UNIDADES[t.unidade]:'Nova turma';
   $('#t-campos').hidden=!!t;$('#t-codigo').value='';$('#t-conta').checked=t?t.conta_ch:false;$('#t-desativar').hidden=!t;$('#t-desativar').textContent=t&&!t.ativa?'Reativar':'Desativar';

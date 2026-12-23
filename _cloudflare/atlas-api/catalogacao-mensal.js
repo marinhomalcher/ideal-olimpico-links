@@ -191,7 +191,7 @@ export async function gerarXlsx(mes, meses, ano) {
   ];
   const ler = ['Como ler este relatório', '',
     'Mês da catalogação: vai de sexta a quinta e vira na noite da última quinta-feira de cada mês.',
-    'Cota: CH (aulas semanais nas turmas MED e REG) × 5,25, arredondada, no mínimo 30 e no máximo 150. Professor com CH 0 fica fora; sem CH cadastrada, vale a média da disciplina.',
+    'Cota: CH (aulas semanais nas turmas que fazem provas no modelo ENEM) × 5,25, arredondada, no mínimo 30 e no máximo 150. Professor com CH 0 fica fora; sem CH cadastrada, vale a média da disciplina.',
     'Feitas: questões que o professor catalogou no mês (conferida, com problema ou descarte).',
     '% da cota: feitas ÷ cota. O professor vê só uma barra de avanço, sem números.',
     'Os números de cada mês são guardados pelo ATLAS no fechamento e não mudam depois, mesmo que a CH mude.',

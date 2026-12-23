@@ -79,10 +79,12 @@ const bruno = await pessoa('Bruno Reis', 'bruno.reis', 'Português');
 const alvaro = await pessoa('Álvaro Campos', 'alvaro.teste', 'Física');
 r = await api('/api/adm/horarios');
 ok('ordem alfabética com acento', r.data.professores.map(p => p.nome).join() === 'Álvaro Campos,Ana Prado,Bruno Reis', r.data.professores.map(p => p.nome).join());
-ok('52 turmas de 2027', r.data.turmas.length === 52, r.data.turmas.length);
+ok('53 turmas de 2027', r.data.turmas.length === 53, r.data.turmas.length);
 const t = (u, c) => r.data.turmas.find(x => x.unidade === u && x.codigo === c);
 const contam = r.data.turmas.filter(x => x.conta_ch).map(x => x.codigo);
-ok('só MED e REG do Médio contam', contam.every(c => /^[123](EM[AB]|MED)$/.test(c)) && !t('BC', '9MED').conta_ch && !t('BC', '3U').conta_ch && t('BC', '1EMB').conta_ch, contam.length);
+const foraDaCh = r.data.turmas.filter(x => !x.conta_ch).map(x => x.codigo);
+ok('contam MED e REG do Médio, 1MIL, 2MIL, 9MIL e 3EIXO', contam.every(c => /^([123](EM[AB]|MED)|[129]MIL|3EIXO)$/.test(c)) && foraDaCh.every(c => /^([6-9]EF[A-D]|9MED|3U|3AFACIA|3ITAIME)$/.test(c)) && ['1MIL', '2MIL', '9MIL', '3EIXO', '1EMB'].every(c => t('BC', c).conta_ch), contam.join() + ' | ' + foraDaCh.join());
+const { contaNaCh } = await import('../horarios.js'); ok('a regra e o banco dizem o mesmo', r.data.turmas.every(x => contaNaCh(x.segmento, x.codigo) === x.conta_ch));
 ok('professor começa sem CH pelos horários', r.data.professores.find(p => p.id === ana).ch_horarios === null);
 const med = t('BC', '1MED').id, ef = t('BC', '7EFA').id;
 r = await api('/api/adm/horarios/aulas', 'PUT', { usuario_id: ana, turma_id: med, aulas: 4 });
@@ -123,7 +125,7 @@ await page.addInitScript(() => sessionStorage.setItem('atlas_adm_token', 'adm-to
 page.on('console', m => { if (m.type() === 'error' && !/favicon|Failed to load resource/.test(m.text())) errors.push(m.text()); });
 await page.goto(base + '/admin-horarios.html');
 await page.waitForSelector('#turmas .chips button');
-ok('tela mostra 52 turmas', await page.locator('#turmas .chips button').count() === 52);
+ok('tela mostra 53 turmas', await page.locator('#turmas .chips button').count() === 53);
 await page.selectOption('#prof', String(bruno));
 await page.selectOption('#a-unidade', 'AM');
 ok('Tipo: Todos, REG, MED, MIL e EIXO', (await page.locator('#a-tipo option').allTextContents()).join() === 'Todos,REG,MED,MIL,EIXO');
@@ -138,9 +140,9 @@ await page.waitForFunction(() => document.querySelector('#total').textContent.st
 ok('lançou pela tela e manteve os filtros', await page.inputValue('#a-tipo') === 'REG');
 await page.click('#nova');
 await page.selectOption('#t-unidade', 'AM'); await page.selectOption('#t-segmento', 'EM'); await page.fill('#t-codigo', '1MED');
-ok('marca "conta na CH" sozinho', await page.isChecked('#t-conta'));
+for (const [c, q] of [['2MIL', true], ['3EIXO', true], ['3AFACIA', false], ['3U', false], ['1MED', true]]) { await page.fill('#t-codigo', c); ok('marca "conta na CH" sozinho: ' + c, await page.isChecked('#t-conta') === q); }
 await page.click('#f-turma button[type=submit]');
-await page.waitForFunction(() => document.querySelectorAll('#turmas .chips button').length === 53);
+await page.waitForFunction(() => document.querySelectorAll('#turmas .chips button').length === 54);
 ok('turma nova criada', true);
 await page.selectOption('#prof', String(ana));
 await page.selectOption('#a-unidade', 'BC'); await page.selectOption('#a-segmento', 'EF2'); await page.selectOption('#a-tipo', 'MIL'); await page.selectOption('#a-turma', { label: '9MIL' });

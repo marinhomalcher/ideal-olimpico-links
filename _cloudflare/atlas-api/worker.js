@@ -3231,7 +3231,7 @@ async function professoresDe(env, disciplina) {
     SQL_PROFESSOR_COM_ACESSO + " ORDER BY u2.nome, u2.id"
   ).bind(disciplina).all();
   // Peso na distribuição = CH (aulas por semana). Sem CH no cadastro: a média da disciplina (09/12/2026).
-  // 16/12/2026: a CH conta só turmas MED e REG. CH zero = não dá aula nelas e não recebe questão (vazio segue com a média).
+  // 16/12/2026: a CH conta só as turmas de contaNaCh (horarios.js). CH zero = não dá aula nelas e não recebe questão (vazio segue com a média).
   const recebem = results.filter(p => p.carga_horaria === null || Number(p.carga_horaria) > 0);
   const comCh = recebem.filter(p => Number(p.carga_horaria) > 0);
   const media = comCh.length ? Math.round(comCh.reduce((t, p) => t + Number(p.carga_horaria), 0) / comCh.length) : 1;
@@ -3470,7 +3470,7 @@ async function rotasConferenciaProfessor(request, env, path, user) {
     if (!conf || conf.professor_id !== user.id) throw new HttpError(404, 'Questão não encontrada na sua conferência.');
     if (conf.estado !== 'esperando') throw new HttpError(409, 'Você já conferiu esta questão.');
     const mes = await situacaoDoMes(env, user);
-    if (!mes.cota) throw new HttpError(409, 'Você não está na catalogação (sem aulas nas turmas MED e REG).');
+    if (!mes.cota) throw new HttpError(409, 'Você não está na catalogação (sem aulas nas turmas que fazem provas no modelo ENEM).');
     if (mes.feitas >= mes.cota) throw erroDoMaximo(mes);
     const body = await readJson(request, MAX_ITEM_BYTES + 64 * 1024);
     const estado = String(body.estado || '');
