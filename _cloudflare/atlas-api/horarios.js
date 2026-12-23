@@ -18,17 +18,18 @@ const EF9 = { 'Português': 4, 'Matemática': 6, 'História': 3, 'Geografia': 3,
 const LAB = { 'Laboratório Física/Química': 1 };
 const EF9_MIL = { ...EF9, 'Português': 5, 'Matemática': 8, 'Biologia': 3, 'Física': 4, 'Química': 3, ...LAB };   // só a BC tem matriz; vale para AM e CN
 const EF9_MED = { ...EF9, 'Português': 5, 'Matemática': 7, 'Biologia': 3, 'Física': 3, 'Química': 3, 'Redação': 4, ...LAB };   // 9º regular + retorno do 9MED
-/* Médio regular (1EM, 2EM, 3EM): 36, 38 e 41 aulas (na BC, 38, 40 e 41, por causa do Laboratório). As aulas dos itinerários têm linha própria, porque a matriz não diz
+/* Médio regular (1EM, 2EM, 3EM): 35, 38 e 41 aulas (na BC, 37, 40 e 41, por causa do Laboratório). As aulas dos itinerários têm linha própria, porque a matriz não diz
    qual professor as dá. Redação é a Produção Textual; Socioemocional inclui o Projeto de Vida;
    Educação Física da 2ª série é a aula de Práticas Esportivas da matriz (Marinho, 23/12/2026).
    Na 1ª série, Aprofundamento em Humanas é a aula de Caminhos Humanísticos e Aprofundamento em Natureza junta Explorando
    a Física e Sustentabilidade: pedido do Marinho em 23/12/2026 para as duas aparecerem na 1ª série, sem mudar o total de aulas.
-   Educação Financeira: 1 aula na 1ª e 1 na 2ª série, além da matriz (Marinho, 23/12/2026). */
+   Educação Financeira: 1 aula na 1ª e 1 na 2ª série. Na 1ª, as 2 aulas de Minhas Finanças da matriz viraram 1 de Raciocínio
+   Lógico (que passou a 2) e 1 de Educação Financeira (Marinho, 23/12/2026). */
 const EM_COMUM = { 'Português': 2, 'Redação': 3, 'Inglês': 1, 'História': 2, 'Geografia': 2, 'Sociologia': 1, 'Filosofia': 1, 'Biologia': 3, 'Física': 3, 'Química': 3, 'Socioemocional': 1 };
 /* Convênio MED e Regular em 2027: duas aulas de Literatura e uma de Artes, nas três unidades (Marinho, 23/12/2026). */
 const CONVENIO = { 'Literatura': 2, 'Artes': 1 };
 const EM_REGULAR = {
-  1: { ...EM_COMUM, 'Literatura': 1, 'Matemática': 3, 'Artes': 1, 'Educação Física': 1, 'Raciocínio Lógico': 1, 'Minhas Finanças': 2, 'Educação Financeira': 1, 'Aprofundamento em Humanas': 2, 'Aprofundamento em Natureza': 2 },
+  1: { ...EM_COMUM, 'Literatura': 1, 'Matemática': 3, 'Artes': 1, 'Educação Física': 1, 'Raciocínio Lógico': 2, 'Educação Financeira': 1, 'Aprofundamento em Humanas': 2, 'Aprofundamento em Natureza': 2 },
   2: { ...EM_COMUM, 'Literatura': 2, 'Matemática': 4, 'Educação Física': 1, 'Educação Financeira': 1, 'Aprofundamento em Humanas': 4, 'Aprofundamento em Natureza': 2, 'Aprofundamento em Matemática': 1, 'Aprofundamento em Linguagens': 1 },
   3: { ...EM_COMUM, ...CONVENIO, 'Matemática': 5, 'Aprofundamento em Humanas': 4, 'Aprofundamento em Natureza': 5, 'Aprofundamento em Matemática': 1, 'Aprofundamento em Linguagens': 1 }
 };
