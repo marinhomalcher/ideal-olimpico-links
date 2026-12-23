@@ -17,7 +17,9 @@ const EF6A8 = { 'Português': 4, 'Matemática': 6, 'História': 3, 'Geografia': 
 const EF9 = { 'Português': 4, 'Matemática': 6, 'História': 3, 'Geografia': 3, 'Biologia': 2, 'Física': 2, 'Química': 2, 'Inglês': 2, 'Artes': 2, 'Educação Física': 2, 'Redação': 2, 'Socioemocional': 1 };
 const LAB = { 'Laboratório Física/Química': 1 };
 const EF9_MIL = { ...EF9, 'Português': 5, 'Matemática': 8, 'Biologia': 3, 'Física': 4, 'Química': 3, ...LAB };   // só a BC tem matriz; vale para AM e CN
-const EF9_MED = { ...EF9, 'Português': 5, 'Matemática': 7, 'Biologia': 3, 'Física': 3, 'Química': 3, 'Redação': 4, ...LAB };   // 9º regular + retorno do 9MED
+const EF9_MED = { ...EF9, 'Português': 5, 'Matemática': 7, 'Biologia': 3, 'Física': 3, 'Química': 3, ...LAB };   // 9º regular + retorno do 9MED; Redação são 2 (coordenação da BC, 23/12/2026)
+/* Só na BC, do 6º ao 9º ano (regular, MED e MIL): 1 aula de Produção Textual, além das 2 de Redação (coordenação da BC, 23/12/2026). */
+const PRODUCAO = { 'Produção Textual': 1 };
 /* Médio regular (1EM, 2EM, 3EM): 34, 38 e 40 aulas (na BC, 36, 40 e 40, por causa do Laboratório). As aulas dos itinerários têm linha própria, porque a matriz não diz
    qual professor as dá. Redação é a Produção Textual; Socioemocional inclui o Projeto de Vida;
    Educação Física da 2ª série é a aula de Práticas Esportivas da matriz (Marinho, 23/12/2026).
@@ -54,10 +56,8 @@ export function matrizDaTurma(t) {
   if (t.segmento === 'EM' && !semMatriz(t)) return { ...EM_REGULAR[t.serie], ...labMedio(t) };
   // Convênio (3ª série) não tem Educação Física em nenhuma unidade (Marinho, 23/12/2026).
   if (t.segmento === 'EM') return { ...Object.fromEntries(MATERIAS_EM.filter(m => t.serie !== 3 || m !== 'Educação Física').map(m => [m, MAX_SEM_MATRIZ])), ...(/^3MED/.test(t.codigo) ? CONVENIO : {}), ...(t.serie === 1 ? ITINERARIOS_1 : {}), ...(t.serie <= 2 ? { 'Educação Financeira': 1 } : {}), ...(temSocio(t) ? { 'Socioemocional': 1 } : {}), ...labMedio(t) };
-  if (t.serie <= 8) return EF6A8;
-  if (/MIL/.test(t.codigo)) return EF9_MIL;
-  if (/MED/.test(t.codigo)) return EF9_MED;
-  return t.unidade === 'BC' ? { ...EF9, ...LAB } : EF9;
+  const ef = t.serie <= 8 ? EF6A8 : /MIL/.test(t.codigo) ? EF9_MIL : /MED/.test(t.codigo) ? EF9_MED : t.unidade === 'BC' ? { ...EF9, ...LAB } : EF9;
+  return t.unidade === 'BC' ? { ...ef, ...PRODUCAO } : ef;
 }
 /* Matéria que já vem escolhida: a disciplina do professor ou a equivalente no Fundamental. */
 export function materiaPadrao(disciplina, matriz) {
