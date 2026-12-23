@@ -13,6 +13,7 @@ const ler = f => fs.readFileSync(RAIZ + f, 'utf8');
 
 // ---------- 1. Conferências estáticas ----------
 const atlasHome = ler('atlas/index.html');
+{ const adm = fs.readFileSync(new URL('../../../atlas/adm/index.html', import.meta.url), 'utf8'); ok('Link do ADM tem prévia com imagem', /property="og:image" content="https:\/\/atlas\.provasideal\.com\.br\/atlas-emblema\.png"/.test(adm)); }
 ok('Tela inicial do ATLAS não mostra mais o cartão Administrador', !/data-role="Administrador"/.test(atlasHome) && !/'Administrador'/.test(atlasHome));
 ok('Tela inicial do ATLAS mantém Professor, Professor Revisor e Coordenação', ['Professor', 'Supervisor', 'Coordenação'].every(r => atlasHome.includes('data-role="' + r + '"')));
 ok('Páginas de destino continuam existindo', ['atlas/admin.html', 'atlas/admin-questoes.html', 'atlas/redacao-admin.html', 'atlas/redacao-lotes-admin.html'].every(f => fs.existsSync(RAIZ + f)));
