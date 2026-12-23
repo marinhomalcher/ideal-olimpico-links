@@ -256,6 +256,12 @@ await page.click('#incluir'); await page.click('#novo'); await page.fill('#nome'
 await page.screenshot({ path: S + 'coord-3-incluir.png' });
 await page.click('#salvar'); await page.waitForFunction(() => document.querySelector('#aviso').textContent.includes('Fábio')); await page.screenshot({ path: S + 'coord-4-depois.png' });
 ok('incluir pela tela', linhas(db.prepare("SELECT id FROM usuarios WHERE email = 'fabio.teles@grupoideal.com.br'").get().id).length === 2);
+// Professor novo com duas disciplinas do banco (Matemática e Física), direto no cadastro.
+await page.click('#incluir'); await page.click('#novo'); await page.fill('#nome', 'Pedro Duas'); await page.fill('#email', 'pedro.duas'); await page.selectOption('#disciplina', 'Matemática');
+await page.fill(`[data-turma="${med1}"]`, '3'); await page.click('#outra'); await page.locator('#blocos select').last().selectOption('Física'); await page.locator(`[data-turma="${mil1}"]`).last().fill('2');
+await page.click('#salvar'); await page.waitForFunction(() => document.querySelector('#aviso').textContent.includes('Pedro'));
+{ const id = db.prepare("SELECT id FROM usuarios WHERE email = 'pedro.duas@grupoideal.com.br'").get().id, t = await page.textContent(`tr[data-id="${id}"]`);
+  ok('cadastro novo com Matemática e Física', linhas(id).length === 2 && t.includes('Matemática e Física'), t); }
 await page.setViewportSize({ width: 390, height: 844 }); ok('sem rolagem lateral no celular', await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)); await page.screenshot({ path: S + 'coord-5-celular.png' }); await page.setViewportSize({ width: 1280, height: 900 });
 await page.evaluate(g => sessionStorage.setItem('atlas_user_auth', JSON.stringify({ token: g.token, expira_em: g.expira_em, usuario: {}, ver_como: { pessoa: g.pessoa, funcao: g.funcao } })), ghost);
 await page.goto(base + '/coordenacao.html'); await page.waitForSelector('#lista tr'); await page.waitForTimeout(300); await page.screenshot({ path: S + 'coord-6-ghost.png' });

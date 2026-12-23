@@ -100,7 +100,7 @@ r = await api('/api/adm/horarios/aulas', 'PUT', { usuario_id: bruno, turma_id: e
 r = await api('/api/adm/horarios/aulas', 'PUT', { usuario_id: bruno, turma_id: ef, materia: 'Redação', aulas: 2 });
 ok('Português e Redação na mesma turma', r.data.professores.find(x => x.id === bruno).total === 6);
 const mz = (u, c) => r.data.turmas.find(x => x.unidade === u && x.codigo === c).matriz, soma = m => Object.values(m).reduce((a, b) => a + b, 0);
-ok('totais batem com a matriz: 28, 32 nas três unidades e 39', [mz('BC', '6EFA'), mz('BC', '9EFA'), mz('AM', '9EFA'), mz('CN', '9EFA'), mz('BC', '9MIL')].map(soma).join() === '28,32,32,32,39', [mz('BC', '9EFA'), mz('BC', '9MIL')].map(soma).join());
+ok('totais batem com a matriz: 28, 32 na BC, 31 em AM e CN (sem Laboratório) e 39', [mz('BC', '6EFA'), mz('BC', '9EFA'), mz('AM', '9EFA'), mz('CN', '9EFA'), mz('BC', '9MIL')].map(soma).join() === '28,32,31,31,39', [mz('BC', '9EFA'), mz('BC', '9MIL')].map(soma).join());
 ok('Médio regular: 35, 37 e 39 aulas, iguais nas unidades', ['1EMA', '2EMA', '3EMA'].map(c => soma(mz('AM', c))).join() === '35,37,39' && ['1EMA', '2EMA', '3EMA'].every(c => JSON.stringify(mz('AM', c)) === JSON.stringify(mz('BC', c))), ['1EMA', '2EMA', '3EMA'].map(c => soma(mz('AM', c))).join());
 ok('só as turmas especiais do Médio ficam sem matriz', r.data.turmas.every(t => t.sem_matriz === (t.segmento === 'EM' && !/^[123]EM/.test(t.codigo))));
 r = await api('/api/adm/horarios/aulas', 'PUT', { usuario_id: bruno, turma_id: ef, materia: 'Redação', aulas: 0 });

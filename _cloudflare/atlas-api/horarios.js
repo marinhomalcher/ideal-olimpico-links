@@ -12,7 +12,7 @@ export const DISCIPLINAS_SO_HORARIO = Object.freeze(['Ciências', 'Laboratório 
 export const soHorario = disciplina => DISCIPLINAS_SO_HORARIO.includes(disciplina);
 
 /* Aulas por semana de cada matéria. A matriz é a mesma nas três unidades, no Fundamental e no Médio (Marinho, 23/12/2026);
-   por isso o Laboratório do 9º ano, que só estava na matriz da BC, vale para todas. */
+   a exceção é o Laboratório do 9º ano regular, que só existe na BC (AM e CN ainda não têm nome para uma aula equivalente). */
 const EF6A8 = { 'Português': 4, 'Matemática': 6, 'História': 3, 'Geografia': 3, 'Ciências': 3, 'Inglês': 2, 'Artes': 2, 'Educação Física': 2, 'Redação': 2, 'Socioemocional': 1 };
 const EF9 = { 'Português': 4, 'Matemática': 6, 'História': 3, 'Geografia': 3, 'Biologia': 2, 'Física': 2, 'Química': 2, 'Inglês': 2, 'Artes': 2, 'Educação Física': 2, 'Redação': 2, 'Socioemocional': 1 };
 const LAB = { 'Laboratório Física/Química': 1 };
@@ -38,7 +38,7 @@ export function matrizDaTurma(t) {
   if (t.serie <= 8) return EF6A8;
   if (/MIL/.test(t.codigo)) return EF9_MIL;
   if (/MED/.test(t.codigo)) return EF9_MED;
-  return { ...EF9, ...LAB };
+  return t.unidade === 'BC' ? { ...EF9, ...LAB } : EF9;
 }
 /* Matéria que já vem escolhida: a disciplina do professor ou a equivalente no Fundamental. */
 export function materiaPadrao(disciplina, matriz) {
