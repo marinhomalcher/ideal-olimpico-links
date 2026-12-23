@@ -10,6 +10,7 @@
 // tela e a importação os mantém como estão. Quem não está na planilha também não é tocado.
 import { RedacaoError } from './redacao-cadastros.js';
 import { listarPessoas, salvarPessoa } from './pessoas.js';
+import { soHorario } from './horarios.js';
 
 const erro = (status, mensagem) => { throw new RedacaoError(status, mensagem); };
 export const COLUNAS = Object.freeze(['NOME COMPLETO', 'E-MAIL', 'DISCIPLINA']);
@@ -46,6 +47,7 @@ function lerLinha(l, n, h, atual) {
   else if (p.disciplina) p.banco = 'professor';          // o caso comum: basta nome, e-mail e disciplina
   else p.banco = undefined;                              // sem função no banco: não mexe no que a pessoa já é
   if ((p.banco === 'professor' || p.banco === 'supervisor') && !p.disciplina && !disc) falha('Informe a disciplina.');
+  if (p.banco === 'supervisor' && soHorario(p.disciplina)) falha(p.disciplina + ' não tem Professor Revisor: não é do banco de questões.');
   if (p.banco === 'digitador') p.disciplina = null;      // digitador do ADM não tem disciplina
   if (p.banco === undefined && !soCadastro && !atual) falha('Informe a disciplina para cadastrar alguém novo.');
   // SÉRIES: só vale quando a planilha traz a coluna (undefined = modelo antigo, não mexe). Em branco = nenhuma série.

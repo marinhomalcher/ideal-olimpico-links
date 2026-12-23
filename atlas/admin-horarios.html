@@ -103,7 +103,7 @@ function desenharTurmas(){
 }
 const tipoDe=c=>/MED/.test(c)?'MED':/MIL|AFA|ITA|IME/.test(c)?'MIL':/EIXO/.test(c)?'EIXO':/^\d(EF|EM)/.test(c)?'REG':'';
 const numeros=(n,atual)=>Array.from({length:Math.max(n||0,atual||0)},(_,k)=>new Option(k+1,k+1));
-function padrao(disc,matriz){return matriz[disc]?disc:['Biologia','Física','Química'].includes(disc)&&matriz['Ciências']?'Ciências':disc==='Literatura'&&matriz['Português']?'Português':''}
+function padrao(disc,matriz){return matriz[disc]?disc:['Biologia','Física','Química'].includes(disc)&&matriz['Ciências']?'Ciências':disc==='Literatura'&&matriz['Português']?'Português':/^Laboratório/.test(disc)&&matriz['Laboratório Física/Química']?'Laboratório Física/Química':''}
 function opcoesTurma(){
   const p=profAtual(),u=$('#a-unidade').value,s=$('#a-segmento').value,tp=$('#a-tipo').value,sel=$('#a-turma'),antes=sel.value;
   const lista=dados.turmas.filter(t=>t.ativa&&t.unidade===u&&(!s||t.segmento===s)&&(!tp||tipoDe(t.codigo)===tp));

@@ -15,6 +15,7 @@ const TIPOS_TURMA = ['MED', 'MIL', 'REG', 'EIXO'];
 export const LINGUAGENS = Object.freeze(['Português', 'Literatura', 'Inglês', 'Artes']);
 
 import { tabelaDeCodigos } from './codigo-supervisor.js';
+import { soHorario } from './horarios.js';
 
 export async function listarPessoas(env) {
   const codigos = (await tabelaDeCodigos(env, { obrigatorio: false })).porId; // código que o Supervisor vê no lugar do nome
@@ -85,7 +86,7 @@ export async function salvarPessoa(env, id, body, h) {
     else if (b.tipo === 'digitador') { disciplina = null; digitador = 1; classificador = 0; }
     else if (b.tipo === 'professor') {
       if (!DISCIPLINAS.includes(b.disciplina)) erro(400, 'Escolha uma disciplina válida.');
-      disciplina = b.disciplina; digitador = 0; classificador = b.classificador === true ? 1 : 0;
+      disciplina = b.disciplina; digitador = 0; classificador = b.classificador === true && !soHorario(b.disciplina) ? 1 : 0;
     } else erro(400, 'Função no banco de questões inválida.');
   }
   /* Quem muda de disciplina, sai do banco, vira digitador ou é desativado deixa de ser supervisor. */
