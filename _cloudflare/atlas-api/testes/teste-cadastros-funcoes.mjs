@@ -77,10 +77,10 @@ const bc3 = turmas.find(t => t.unidade === 'BC' && t.codigo === '3EMA'), cn1 = t
 let r;
 // ---------- API ----------
 r = await api('/api/adm/pessoas', 'POST', { nome: 'Ana Multi', email: 'ana.multi', banco: { tipo: 'professor', disciplina: 'Português', classificador: true },
-  redacao: { professor: { turmas: [bc3.id] }, digitalizador: { unidades: ['BC', 'CN'] } }, coordenacao: [{ unidade: 'BC', segmento: 'EM', serie: '3ª Série', turmas: ['MIL', 'MED'] }] });
+  redacao: { professor: { turmas: [bc3.id] }, digitalizador: { unidades: ['BC', 'CN'] } }, coordenacao: [{ unidade: 'BC', segmento: 'EM', serie: '3ª Série', turmas: ['MIL', 'EIXO', 'MED'] }] });
 const ana = r.data.pessoas?.find(p => p.email === 'ana.multi@grupoideal.com.br');
 ok('Cria pessoa com várias funções (banco + prof. redação + digitalizador + coordenador)', r.status === 200 && ana && ana.disciplina === 'Português' && ana.classificador && ana.redacao.professor && ana.redacao.digitalizador &&
-  ana.redacao.turmas[0] === bc3.id && ana.redacao.unidades.join() === 'BC,CN' && ana.coordenacao.length === 1 && ana.coordenacao[0].turmas.join() === 'MED,MIL', JSON.stringify(r.data.error || ana));
+  ana.redacao.turmas[0] === bc3.id && ana.redacao.unidades.join() === 'BC,CN' && ana.coordenacao.length === 1 && ana.coordenacao[0].turmas.join() === 'MED,MIL,EIXO', JSON.stringify(r.data.error || ana));
 sessao('ana-token', 'usuario', 'ana.multi@grupoideal.com.br', ana.id);
 r = await api('/api/redacao/sessao', 'GET', undefined, 'ana-token');
 ok('Login da Redação devolve as duas funções, turmas e unidades', r.status === 200 && r.data.usuario.funcoes.join() === 'professor,digitalizador' && r.data.usuario.turmas.length === 1 && r.data.usuario.unidades.length === 2, JSON.stringify(r.data));
@@ -181,7 +181,7 @@ ok('Fundamental: séries do 6º ao 9º ano, sem turmas MED/MIL/REG', (await page
 await page.locator('#co-segmento').selectOption('EM');
 await page.locator('#co-series label:visible', { hasText: '3ª Série' }).locator('input').check();
 await page.locator('#save').click();
-ok('Coordenador do ensino médio sem turma marcada: avisa', /MED, MIL ou REG/.test(await page.locator('#error').textContent()));
+ok('Coordenador do ensino médio sem turma marcada: avisa', /MED, MIL, REG ou EIXO/.test(await page.locator('#error').textContent()));
 await page.locator('[name=co-t][value="REG"]').check();
 await page.locator('#save').click();
 await page.waitForFunction(() => /Pessoa cadastrada/.test(document.querySelector('#app-status').textContent), null, { timeout: 10000 }).catch(() => {});

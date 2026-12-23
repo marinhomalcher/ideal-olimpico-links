@@ -10,8 +10,8 @@ import { RedacaoError } from './redacao-cadastros.js';
 
 const erro = (status, mensagem, extra) => { const e = new RedacaoError(status, mensagem); if (extra) e.extra = extra; throw e; };
 
-/* MED, MIL, REG ou '' (ex.: 3U). A mesma regra do filtro da aba Horários (admin-horarios.html). */
-export const tipoDaTurma = c => /MED/.test(c) ? 'MED' : /MIL|AFA|ITA|IME/.test(c) ? 'MIL' : /^\d(EF|EM)/.test(c) ? 'REG' : '';
+/* MED, MIL, REG, EIXO (convênio, coordenação própria: 22/12/2026) ou '' (ex.: 3U). A mesma regra do filtro da aba Horários (admin-horarios.html). */
+export const tipoDaTurma = c => /MED/.test(c) ? 'MED' : /MIL|AFA|ITA|IME/.test(c) ? 'MIL' : /EIXO/.test(c) ? 'EIXO' : /^\d(EF|EM)/.test(c) ? 'REG' : '';
 /* Turma sem tipo (3U) é de quem cuida de MED ou MIL; a coordenação só de REG não a vê (decisão do Marinho em 22/12/2026). */
 export function turmaDaCoordenacao(t, linhas) {
   const tipo = tipoDaTurma(t.codigo);
@@ -85,7 +85,7 @@ export async function rotaCoordenacao(request, env, path, h) {
 
   if (path === '/api/coordenacao/turmas' && request.method === 'POST') {
     const t = lerTurma(await h.readJson(request));
-    if (!turmaDaCoordenacao(t, linhas)) erro(403, 'A turma ' + t.codigo + ' não é da sua coordenação. Confira a unidade, a série e o tipo (MED, MIL ou regular).');
+    if (!turmaDaCoordenacao(t, linhas)) erro(403, 'A turma ' + t.codigo + ' não é da sua coordenação. Confira a unidade, a série e o tipo (MED, MIL, regular ou EIXO).');
     t.conta_ch = t.segmento === 'EM' && ['MED', 'REG'].includes(tipoDaTurma(t.codigo)) ? 1 : 0;
     await criarTurma(env, t);
     await h.registrar(env, 'coordenacao_turma_criada', { turma: t }, u.id);

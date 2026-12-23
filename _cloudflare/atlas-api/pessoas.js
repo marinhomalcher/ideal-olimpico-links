@@ -9,7 +9,7 @@ const erro = (status, mensagem) => { throw new RedacaoError(status, mensagem); }
 const UNIDADES = ['BC', 'AM', 'CN'];
 const SEGMENTOS = ['EF2', 'EM'];
 // Tipos de turma do Ensino Médio que uma coordenação pode ter (22/12/2026); nenhum = todas as turmas da série.
-const TIPOS_TURMA = ['MED', 'MIL', 'REG'];
+const TIPOS_TURMA = ['MED', 'MIL', 'REG', 'EIXO'];
 // Quem corrige redação: ou não tem disciplina no banco de questões (professor de redação mesmo),
 // ou é da área de linguagens. Professor de Matemática, Física e afins não corrige redação.
 export const LINGUAGENS = Object.freeze(['Português', 'Literatura', 'Inglês', 'Artes']);

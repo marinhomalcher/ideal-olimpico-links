@@ -165,6 +165,20 @@ r = await api('/api/adm/ver-como', 'POST', { usuario_id: coord, funcao: 'coorden
 r = await C('', 'GET', undefined, ghost.token); ok('modo ghost abre a área', r.status === 200 && r.data.turmas.length >= 5, r.status);
 r = await put(davi, [{ turma_id: med1, materia: 'Química', aulas: 2 }], ghost.token); ok('modo ghost não grava', r.status >= 400 && linhas(davi).length === 0, r.status);
 
+// ---------- coordenador da 3EIXO, que também é professor ----------
+const theo = pessoa('Theo Exemplo', 'theo', 'Matemática'), eixo = turma('BC', 'EM', 3, '3EIXO');
+run("UPDATE horario_turmas SET conta_ch = 0 WHERE id = ?", eixo);
+run("INSERT INTO coordenadores (usuario_id, unidade, segmento, serie, turmas) VALUES (?, 'BC', 'EM', '3ª Série', 'EIXO')", theo);
+sessao('theo-t', 'usuario', 'theo@grupoideal.com.br', theo);
+r = await C('', 'GET', undefined, 'theo-t'); ok('coordenador da 3EIXO vê só a 3EIXO', r.status === 200 && r.data.turmas.map(t => t.codigo).join() === '3EIXO', JSON.stringify(r.data.turmas?.map(t => t.codigo)));
+for (const [t, q] of [['coord-t', 'MED/MIL'], ['reg-t', 'REG']]) { const x = await C('', 'GET', undefined, t); ok('a coordenação ' + q + ' não vê a 3EIXO', x.status === 200 && !x.data.turmas.some(y => y.id === eixo)); }
+r = await C('/aulas', 'PUT', { usuario_id: theo, aulas: [{ turma_id: eixo, materia: 'Matemática', aulas: 3 }] }, 'theo-t'); ok('lança aulas na 3EIXO, até as dele', r.status === 200 && linhas(theo).length === 1, r.status);
+r = await C('/aulas', 'PUT', { usuario_id: theo, aulas: [{ turma_id: med1, materia: 'Matemática', aulas: 3 }] }, 'theo-t'); ok('não lança em turma de outra coordenação', r.status === 403, r.status);
+r = await C('/professores', 'POST', { nome: 'Nina Exemplo', email: 'nina', disciplina: 'Física', aulas: [{ turma_id: eixo, materia: 'Física', aulas: 2 }] }, 'theo-t'); ok('inclui professor como os outros', r.status === 200, JSON.stringify(r.data).slice(0, 120));
+r = await C('/aulas', 'PUT', { usuario_id: theo, aulas: [] }, 'theo-t');
+r = await C('/turmas/' + eixo, 'PUT', { ativa: true }, 'theo-t'); ok('altera a própria turma', r.status === 200);
+r = await C('/turmas', 'POST', { unidade: 'BC', segmento: 'EM', codigo: '3EIXOB' }, 'theo-t'); ok('cria turma EIXO, fora da CH', r.status === 200 && cod('3EIXOB').conta_ch === 0, r.status);
+
 // ---------- entrada automática (sem cartão da Redação) ----------
 const irPara = async (token, cartao) => {
   const p = await browser.newPage(); p.on('pageerror', e => errors.push(e.message));
@@ -190,6 +204,8 @@ env.ATLAS_MANUTENCAO = '2';
 { const p = await browser.newPage(); await p.route('https://atlas-api.marinhomalcher.workers.dev/**', async route => { const x = await api(new URL(route.request().url()).pathname); await route.fulfill({ status: x.status, headers: { 'Access-Control-Allow-Origin': '*' }, contentType: 'application/json', body: JSON.stringify(x.data) }); });
   await p.goto(base + '/index.html'); await p.waitForSelector('#aviso-manutencao:not([hidden])'); await p.click('[data-role="Coordenação"]'); const tx = await p.textContent('#atlas-ferias'); ok('tela de manutenção para a Coordenação', tx.includes('MANUTENÇÃO') && !tx.includes('RECESSO'), tx); await p.close(); }
 env.ATLAS_MANUTENCAO = '1';
+
+{ const p = await irPara('theo-t', 'Coordenação'); await p.waitForSelector('#lista tr'); ok('quem é professor e coordenador entra pelo cartão Coordenação', p.url().endsWith('/coordenacao.html') && (await p.textContent('#turmas')).includes('3EIXO')); await p.setViewportSize({ width: 1280, height: 900 }); await p.screenshot({ path: S + 'coord-10-eixo.png' }); await p.close(); }
 
 // ---------- telas ----------
 run("INSERT INTO horario_aulas (usuario_id, turma_id, materia, aulas) VALUES (?, ?, 'Matemática', 5)", ana, med1);

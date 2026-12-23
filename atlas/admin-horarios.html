@@ -44,7 +44,7 @@
 <div class="linha-add"><button type="button" class="primary" id="nova">+ Nova turma</button></div></section>
 <section class="panel"><h2>2. Turmas do professor</h2><label class="rot" for="prof">Professor</label><select id="prof"></select>
 <div class="table-wrap"><table id="aulas"><thead><tr><th>Turma</th><th>Disciplina</th><th>Aulas/semana</th><th></th></tr></thead><tbody></tbody></table></div>
-<form class="linha-add" id="add"><div><label for="a-unidade">Unidade</label><select id="a-unidade"></select></div><div><label for="a-segmento">Segmento</label><select id="a-segmento"><option value="">Todos</option><option value="EF2">EFAF</option><option value="EM">EM</option></select></div><div><label for="a-tipo">Tipo</label><select id="a-tipo"><option value="">Todos</option><option>REG</option><option>MED</option><option>MIL</option></select></div><div><label for="a-turma">Turma</label><select id="a-turma" required></select></div><div><label for="a-materia">Disciplina</label><select id="a-materia" required></select></div><div><label for="a-aulas">Aulas</label><select id="a-aulas" required></select></div><button type="submit" class="primary">+ Adicionar</button></form>
+<form class="linha-add" id="add"><div><label for="a-unidade">Unidade</label><select id="a-unidade"></select></div><div><label for="a-segmento">Segmento</label><select id="a-segmento"><option value="">Todos</option><option value="EF2">EFAF</option><option value="EM">EM</option></select></div><div><label for="a-tipo">Tipo</label><select id="a-tipo"><option value="">Todos</option><option>REG</option><option>MED</option><option>MIL</option><option>EIXO</option></select></div><div><label for="a-turma">Turma</label><select id="a-turma" required></select></div><div><label for="a-materia">Disciplina</label><select id="a-materia" required></select></div><div><label for="a-aulas">Aulas</label><select id="a-aulas" required></select></div><button type="submit" class="primary">+ Adicionar</button></form>
 <p class="tot" id="total"></p>
 <div class="novo">Professor novo? Cadastre em <a href="admin.html">Pessoas</a> (<b>Nova pessoa</b> ou <b>Cadastro por planilha</b>).</div></section>
 </div>
@@ -101,7 +101,7 @@ function desenharTurmas(){
       linha.append(s,chips);box.append(linha)}
   }
 }
-const tipoDe=c=>/MED/.test(c)?'MED':/MIL|AFA|ITA|IME/.test(c)?'MIL':/^\d(EF|EM)/.test(c)?'REG':'';
+const tipoDe=c=>/MED/.test(c)?'MED':/MIL|AFA|ITA|IME/.test(c)?'MIL':/EIXO/.test(c)?'EIXO':/^\d(EF|EM)/.test(c)?'REG':'';
 const numeros=(n,atual)=>Array.from({length:Math.max(n||0,atual||0)},(_,k)=>new Option(k+1,k+1));
 function padrao(disc,matriz){return matriz[disc]?disc:['Biologia','Física','Química'].includes(disc)&&matriz['Ciências']?'Ciências':disc==='Literatura'&&matriz['Português']?'Português':''}
 function opcoesTurma(){

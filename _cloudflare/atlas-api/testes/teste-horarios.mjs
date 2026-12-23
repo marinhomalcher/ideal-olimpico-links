@@ -126,7 +126,7 @@ await page.waitForSelector('#turmas .chips button');
 ok('tela mostra 52 turmas', await page.locator('#turmas .chips button').count() === 52);
 await page.selectOption('#prof', String(bruno));
 await page.selectOption('#a-unidade', 'AM');
-ok('Tipo: Todos, REG, MED e MIL', (await page.locator('#a-tipo option').allTextContents()).join() === 'Todos,REG,MED,MIL');
+ok('Tipo: Todos, REG, MED, MIL e EIXO', (await page.locator('#a-tipo option').allTextContents()).join() === 'Todos,REG,MED,MIL,EIXO');
 await page.selectOption('#a-unidade', 'BC'); ok('3U aparece em Todos', (await page.locator('#a-turma option').allTextContents()).includes('3U')); await page.selectOption('#a-unidade', 'AM');
 await page.selectOption('#a-segmento', 'EM'); await page.selectOption('#a-tipo', 'REG');
 ok('filtro EM + REG na AM', (await page.locator('#a-turma option').allTextContents()).join() === 'Escolha,1EMA,2EMA,3EMA', (await page.locator('#a-turma option').allTextContents()).join());
