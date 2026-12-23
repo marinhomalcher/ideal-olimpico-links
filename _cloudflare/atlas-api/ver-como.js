@@ -15,7 +15,7 @@ export function pedidoVerComo(request) {
   return a.startsWith('Bearer ') && a.slice(7).trim().startsWith(PREFIXO_VER);
 }
 
-const LEITURA = /^\/api\/(login\/sessao$|conteudo$|itens(\/|$)|avaliacoes(\/|$)|classificar\/|supervisor\/|redacao\/)/;
+const LEITURA = /^\/api\/(login\/sessao$|conteudo$|itens(\/|$)|avaliacoes(\/|$)|classificar\/|supervisor\/|redacao\/|coordenacao$)/;
 /* 'ler' = segue com o banco travado; 'sair' = segue normal (apaga só a própria sessão); null = recusado. */
 export function acessoVerComo(metodo, caminho) {
   if (metodo === 'GET' && LEITURA.test(caminho)) return 'ler';
@@ -61,15 +61,17 @@ export function travarEnv(env) {
 }
 
 const SQL_PESSOAS =
-  "SELECT u.id, u.nome, u.email, u.disciplina, u.papel, COALESCE(e.professor, 0) AS red_professor, COALESCE(e.digitalizador, 0) AS red_digitalizador " +
+  "SELECT u.id, u.nome, u.email, u.disciplina, u.papel, COALESCE(e.professor, 0) AS red_professor, COALESCE(e.digitalizador, 0) AS red_digitalizador, " +
+  "EXISTS (SELECT 1 FROM coordenadores c WHERE c.usuario_id = u.id) AS coordenador " +
   "FROM usuarios u LEFT JOIN redacao_equipe e ON e.usuario_id = u.id AND e.ativo = 1 " +
   "WHERE u.ativo = 1 AND u.papel IN ('professor','supervisor') AND u.digitador = 0 " +
   "AND (u.acesso_ate IS NULL OR u.acesso_ate >= date('now','-3 hours')) " +
-  "AND (u.disciplina IS NOT NULL OR e.professor = 1 OR e.digitalizador = 1) ";
+  "AND (u.disciplina IS NOT NULL OR e.professor = 1 OR e.digitalizador = 1 OR EXISTS (SELECT 1 FROM coordenadores c WHERE c.usuario_id = u.id)) ";
 function publica(p) {
   const funcoes = [];
   if (p.disciplina) funcoes.push(p.papel);
   if (p.red_professor || p.red_digitalizador) funcoes.push('redacao');
+  if (p.coordenador) funcoes.push('coordenacao');
   return { id: p.id, nome: p.nome, disciplina: p.disciplina, funcoes,
     redacao: [...(p.red_professor ? ['professor'] : []), ...(p.red_digitalizador ? ['digitalizador'] : [])] };
 }

@@ -13,6 +13,7 @@ import { indiceDe, procurar } from './semelhanca.js';
 import { abrirAvaliacao, resumoAvaliacao, rotaAvaliacoesProfessor, rotaAvaliacoesSupervisor, rotaAvaliacoesAdm } from './avaliacoes.js';
 import { rotaConteudoProfessor, rotaConteudoAdm } from './conteudo.js';
 import { rotaHorariosAdm } from './horarios.js';
+import { rotaCoordenacao, ehCoordenador } from './coordenacao.js';
 import { motivoHtmlRecusado } from './html-permitido.js';
 import { cotaDe, cicloDe, cicloAnterior, cicloPorMes, linhasDoCiclo, fecharMes, fotoDoMes, mesesDoAno, fimDoAno, gerarXlsx, nomeXlsx, TIPO_XLSX, htmlDoEmail } from './catalogacao-mensal.js';
 // Administração: login "Entrar com Google", liberado SOMENTE para o e-mail em ADMIN_EMAIL.
@@ -106,7 +107,8 @@ async function bloquearManutencaoForaDaRedacao(env, usuarioId, email) {
   const red = await env.DB.prepare(
     'SELECT 1 AS ok FROM redacao_equipe e JOIN usuarios u ON u.id = e.usuario_id WHERE e.ativo = 1 AND u.ativo = 1 AND (u.id = ? OR u.email = ? COLLATE NOCASE)'
   ).bind(usuarioId || 0, email || '').first();
-  if (!red) bloquearManutencao(env);
+  // 22/12/2026: a Coordenação monta os horários durante o recesso (as páginas de professor continuam fechadas).
+  if (!red && !await ehCoordenador(env, usuarioId, email)) bloquearManutencao(env);
 }
 function emFerias(env, digitador = false) {
   if (env && env.__verComo) return false;
@@ -134,7 +136,7 @@ async function bloquearFeriasLogin(env, email) {
     "AND (u.digitador = 1 OR (e.digitalizador = 1 AND e.ativo = 1)) " +
     "AND (u.acesso_ate IS NULL OR u.acesso_ate >= date('now','-3 hours'))"
   ).bind(email).first();
-  bloquearFerias(env, !!dig);
+  bloquearFerias(env, !!dig || (!emFerias(env, true) && await ehCoordenador(env, 0, email)));
 }
 
 // ---------- utilidades ----------
@@ -638,10 +640,11 @@ async function verificarCodigoAcesso(request, env) {
   const lembrar = body.lembrar === true;
   const sessao = await criarSessao(env, request, 'usuario', user.email.toLowerCase(), user.id, lembrar ? 24 * 7 : 8);
   await registrar(env, 'login_codigo_confirmado', { papel: user.papel }, user.id);
+  const coordenador = await ehCoordenador(env, user.id);
   return {
     ok: true,
     ...sessao,
-    usuario: { id: user.id, nome: user.nome, email: user.email, disciplina: user.disciplina, papel: user.papel }
+    usuario: { id: user.id, nome: user.nome, email: user.email, disciplina: user.disciplina, papel: user.papel, coordenador }
   };
 }
 
@@ -4249,7 +4252,8 @@ export default {
         const digRedacao = await env.DB.prepare(
           "SELECT 1 AS ok FROM redacao_equipe WHERE usuario_id = ? AND digitalizador = 1 AND ativo = 1"
         ).bind(usuario.id).first();
-        bloquearFerias(env, usuario.papel === 'digitador' || !!digRedacao);
+        usuario.coordenador = await ehCoordenador(env, usuario.id);
+        bloquearFerias(env, usuario.papel === 'digitador' || !!digRedacao || usuario.coordenador);
         await bloquearManutencaoForaDaRedacao(env, usuario.id, '');
         return reply({ ok: true, usuario, expira_em: sessao.expira_em, ...(env.__verComo ? { ver_como: true } : {}) }, 200, origin);
       }
@@ -4348,6 +4352,11 @@ export default {
           return new Response(resultado.corpo, { status: 200, headers });
         }
         return await replyAssinado(env, resultado, 200, origin);
+      }
+      if (url.pathname === '/api/coordenacao' || url.pathname.startsWith('/api/coordenacao/')) {
+        if (!ALLOWED_ORIGINS.includes(origin)) throw new HttpError(403, 'Origem não permitida.');
+        if (emFerias(env, true)) bloquearFerias(env);   // em julho fecha para todos
+        return reply(await rotaCoordenacao(request, env, url.pathname, { sessaoAtual, readJson, registrar, limparNome, limparEmail, limparAcessoAte, emailEmUso, DISCIPLINAS }), 200, origin);
       }
       if (url.pathname.startsWith('/api/redacao/')) {
         if (!ALLOWED_ORIGINS.includes(origin)) throw new HttpError(403, 'Origem não permitida.');

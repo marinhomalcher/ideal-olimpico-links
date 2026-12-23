@@ -1,0 +1,195 @@
+// Área da Coordenação: acesso no recesso, limites de cada coordenador, inclusão de professor e telas. Dados fictícios.
+import { DatabaseSync } from 'node:sqlite';
+import fs from 'node:fs';
+import http from 'node:http';
+import { createHash } from 'node:crypto';
+import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
+const require = createRequire(import.meta.url);
+const { chromium } = require('playwright');
+const repo = fileURLToPath(new URL('../../../', import.meta.url));
+const S = (process.env.ATLAS_TESTE_TMP || '/tmp/atlas-testes') + '/';
+const PDFJS = S + 'pdfjs/package/build/';
+const worker = (await import('../worker.js')).default;
+const { r2Rigoroso } = await import('./r2-cloudflare.mjs');
+const db = new DatabaseSync(':memory:');
+db.exec('PRAGMA foreign_keys = ON');
+db.exec(fs.readFileSync(repo + '_cloudflare/atlas-api/schema.sql', 'utf8'));
+const results = [];
+function ok(name, cond, extra = '') { results.push([cond ? 'OK' : 'FALHOU', name, String(extra)]); }
+function stmt(sql, args = []) {
+  return { bind: (...a) => stmt(sql, a),
+    run: async () => { const r = db.prepare(sql).run(...args); return { meta: { last_row_id: Number(r.lastInsertRowid), changes: r.changes } }; },
+    first: async () => db.prepare(sql).get(...args) ?? null,
+    all: async () => ({ results: db.prepare(sql).all(...args) }) };
+}
+const objetos = new Map();
+const env = {
+  DB: { prepare: sql => stmt(sql), batch: async ops => Promise.all(ops.map(x => x.run())) },
+  ADMIN_EMAIL: 'adm@example.com', ATLAS_HOJE_TESTE: '2026-12-28', ATLAS_MANUTENCAO: '1',
+  IMAGENS: r2Rigoroso(objetos)
+};
+function sessao(token, tipo, email, id = null) {
+  db.prepare('INSERT INTO sessoes (token_hash, tipo, email, usuario_id, expira_em, portal) VALUES (?, ?, ?, ?, ?, \'atlas\')')
+    .run(createHash('sha256').update(token).digest('hex'), tipo, email, id, '2099-01-01T00:00:00Z');
+}
+sessao('adm-token', 'adm', 'adm@example.com');
+async function api(path, method = 'GET', body, token = 'adm-token', contentType = 'application/json') {
+  const headers = { Origin: 'https://atlas.provasideal.com.br', Authorization: 'Bearer ' + token };
+  if (body !== undefined) headers['Content-Type'] = contentType;
+  if (Buffer.isBuffer(body)) headers['Content-Length'] = String(body.length);   /* como o navegador faz */
+  const request = new Request('https://atlas-api.example' + path, {
+    method, headers, body: body === undefined ? undefined : contentType === 'application/json' ? JSON.stringify(body) : body
+  });
+  const response = await worker.fetch(request, env, { waitUntil() {} });
+  return { status: response.status, data: response.headers.get('Content-Type')?.includes('json') ? await response.json() : Buffer.from(await response.arrayBuffer()), headers: response.headers };
+}
+
+// ---------- servidor local das telas e navegador ----------
+const atlas = repo + 'atlas/';
+const server = http.createServer((req, res) => {
+  const name = new URL(req.url, 'http://localhost').pathname.slice(1);
+  if (!/^[a-z0-9.-]+$/i.test(name) || !fs.existsSync(atlas + name)) { res.writeHead(404).end(); return; }
+  res.setHeader('Content-Type', name.endsWith('.html') ? 'text/html; charset=utf-8' : name.endsWith('.js') ? 'text/javascript' : name.endsWith('.json') ? 'application/json' : name.endsWith('.css') ? 'text/css' : 'image/png');
+  res.end(fs.readFileSync(atlas + name));
+});
+await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+const base = 'http://127.0.0.1:' + server.address().port;
+const browser = await chromium.launch();
+const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+const errors = [];
+page.on('pageerror', e => errors.push(e.message));
+await page.route('https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/**', route => {
+  const nome = new URL(route.request().url()).pathname.split('/').pop();
+  let body = fs.readFileSync(PDFJS + nome);
+  route.fulfill({ status: 200, headers: { 'content-type': 'text/javascript', 'access-control-allow-origin': '*' }, body });
+});
+await page.route('https://accounts.google.com/**', r => r.fulfill({ status: 200, contentType: 'application/javascript', body: 'window.google={accounts:{id:{initialize(){},renderButton(){},disableAutoSelect(){}}}}' }));
+await page.route('https://atlas-api.marinhomalcher.workers.dev/**', async route => {
+  const req = route.request(), u = new URL(req.url()), type = req.headers()['content-type'], body = req.postDataBuffer();
+  const token = (req.headers()['authorization'] || '').replace(/^Bearer /i, '');
+  const result = await api(u.pathname + u.search, req.method(), body && type === 'application/json' ? JSON.parse(body.toString()) : body || undefined, token, type || 'application/json');
+  await route.fulfill({ status: result.status, headers: { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'Authorization, Content-Type', 'Content-Type': result.headers.get('Content-Type') || 'application/json' }, body: Buffer.isBuffer(result.data) ? result.data : JSON.stringify(result.data) });
+});
+
+let r;
+const run = (sql, ...a) => Number(db.prepare(sql).run(...a).lastInsertRowid);
+const pessoa = (nome, email, disc = null) => run("INSERT INTO usuarios (nome, email, disciplina, papel, ativo) VALUES (?, ?, ?, 'professor', 1)", nome, email + '@grupoideal.com.br', disc);
+const coord = pessoa('Cora Exemplo', 'cora'), coordEf = pessoa('Edu Exemplo', 'edu'), ana = pessoa('Ana Prado', 'ana.prado', 'Matemática'), bruno = pessoa('Bruno Reis', 'bruno.reis', 'Português'), davi = pessoa('Davi Lopes', 'davi.lopes', 'Química');
+for (const s of ['1ª Série', '2ª Série', '3ª Série']) run("INSERT INTO coordenadores (usuario_id, unidade, segmento, serie, turmas) VALUES (?, 'BC', 'EM', ?, 'MED,MIL')", coord, s);
+run("INSERT INTO coordenadores (usuario_id, unidade, segmento, serie) VALUES (?, 'BC', 'EF2', '6º ano')", coordEf);
+db.exec('DELETE FROM horario_aulas; DELETE FROM horario_turmas');
+const turma = (u, seg, serie, cod) => run('INSERT INTO horario_turmas (ano, unidade, segmento, serie, codigo, conta_ch, ativa) VALUES (2027, ?, ?, ?, ?, 1, 1)', u, seg, serie, cod);
+const med1 = turma('BC', 'EM', 1, '1MED'), med2 = turma('BC', 'EM', 2, '2MED'), mil1 = turma('BC', 'EM', 1, '1MIL'), afa = turma('BC', 'EM', 3, '3AFACIA'), ux = turma('BC', 'EM', 3, '3U'),
+  reg = turma('BC', 'EM', 1, '1EMA'), am = turma('AM', 'EM', 1, '1MED'), ef6 = turma('BC', 'EF2', 6, '6EFA');
+run("INSERT INTO horario_aulas (usuario_id, turma_id, materia, aulas) VALUES (?, ?, 'Matemática', 4)", ana, med1);
+run("INSERT INTO horario_aulas (usuario_id, turma_id, materia, aulas) VALUES (?, ?, 'Matemática', 5)", ana, reg);
+sessao('coord-t', 'usuario', 'cora@grupoideal.com.br', coord); sessao('ef-t', 'usuario', 'edu@grupoideal.com.br', coordEf); sessao('prof-t', 'usuario', 'ana.prado@grupoideal.com.br', ana);
+const C = (p, m, b, t = 'coord-t') => api('/api/coordenacao' + p, m, b, t);
+
+// ---------- quem entra ----------
+r = await api('/api/login/sessao', 'GET', undefined, 'coord-t'); ok('coordenador entra no recesso', r.status === 200 && r.data.usuario.coordenador === true, JSON.stringify(r.data));
+r = await api('/api/login/sessao', 'GET', undefined, 'prof-t'); ok('professor continua fora no recesso', r.status === 423, r.status);
+r = await api('/api/itens', 'GET', undefined, 'coord-t'); ok('coordenador não vê o banco de questões', r.status === 403 || r.status === 423, r.status);
+r = await C('', 'GET', undefined, 'prof-t'); ok('quem não é coordenador é recusado', r.status === 403, r.status);
+r = await C('', 'GET', undefined, 'nada'); ok('sem login é recusado', r.status === 401, r.status);
+r = await api('/api/adm/horarios', 'GET', undefined, 'coord-t'); ok('coordenador não entra no ADM', r.status === 401 || r.status === 403, r.status);
+env.ATLAS_HOJE_TESTE = '2026-07-10'; r = await C('', 'GET'); ok('julho fecha para a Coordenação', r.status === 423, r.status); env.ATLAS_HOJE_TESTE = '2026-12-28';
+
+// ---------- o que vê ----------
+r = await C('', 'GET'); const ids = r.data.turmas.map(t => t.id).sort((a, b) => a - b).join();
+ok('vê só MED, MIL e as sem tipo da unidade', ids === [med1, med2, mil1, afa, ux].sort((a, b) => a - b).join(), ids);
+const pa = r.data.professores.find(p => p.id === ana);
+ok('aulas de outra coordenação só como total', pa.aulas.length === 1 && pa.total === 9 && pa.outras === 5 && !JSON.stringify(r.data).includes('1EMA'), JSON.stringify(pa));
+ok('a CH não vai para o coordenador', !('carga_horaria' in pa) && !('ch_horarios' in pa));
+r = await C('', 'GET', undefined, 'ef-t'); ok('coordenação do 6º ano vê só o 6º ano', r.data.turmas.length === 1 && r.data.turmas[0].id === ef6);
+
+// ---------- aulas ----------
+const put = (usuario_id, aulas, t) => C('/aulas', 'PUT', { usuario_id, aulas }, t);
+const linhas = id => db.prepare('SELECT turma_id, materia, aulas FROM horario_aulas WHERE usuario_id = ? ORDER BY turma_id').all(id);
+for (const [nome, t] of [['de outro tipo', reg], ['de outra unidade', am], ['de outro segmento', ef6], ['inexistente', 9999]]) { r = await put(bruno, [{ turma_id: t, materia: 'Português', aulas: 2 }]); ok('recusa turma ' + nome, r.status === 403, r.status); }
+for (const n of [0, -1, 1.5, 11, 'x']) { r = await put(bruno, [{ turma_id: med1, materia: 'Português', aulas: n }]); ok('recusa número de aulas ' + n, r.status === 400, r.status); }
+for (const m of ['Culinária', 'constructor', '']) { r = await put(bruno, [{ turma_id: med1, materia: m, aulas: 1 }]); ok('recusa matéria "' + m + '"', r.status === 400, r.status); }
+r = await put(bruno, [{ turma_id: med1, materia: 'Português', aulas: 2 }, { turma_id: med1, materia: 'Português', aulas: 3 }]); ok('recusa repetida na mesma turma', r.status === 400);
+r = await put(coord, []); ok('só professores podem receber aulas', r.status === 404, r.status);
+ok('nada recusado foi gravado', linhas(bruno).length === 0);
+r = await put(ana, [{ turma_id: med1, materia: 'Matemática', aulas: 3 }, { turma_id: med2, materia: 'Matemática', aulas: 6 }]);
+ok('grava várias turmas e não toca nas de outra coordenação', r.status === 200 && linhas(ana).map(x => x.turma_id + ':' + x.aulas).join() === [med1 + ':3', med2 + ':6', reg + ':5'].join(), JSON.stringify(linhas(ana)));
+ok('a CH do professor não muda', db.prepare('SELECT carga_horaria c FROM usuarios WHERE id = ?').get(ana).c === null);
+r = await api('/api/adm/horarios'); ok('o ADM vê o lançamento na aba Horários', r.data.professores.find(p => p.id === ana).total === 14);
+ok('fica registrado quem mudou', db.prepare("SELECT usuario_id u FROM eventos WHERE acao = 'coordenacao_aulas'").get().u === coord);
+r = await put(ana, []); ok('esvaziar tira só das turmas dele', linhas(ana).length === 1 && linhas(ana)[0].turma_id === reg);
+
+// ---------- turmas ----------
+const nt = (codigo, mais = {}, t) => C('/turmas', 'POST', { unidade: 'BC', segmento: 'EM', codigo, conta_ch: true, ...mais }, t);
+const cod = c => db.prepare("SELECT * FROM horario_turmas WHERE unidade = 'BC' AND codigo = ?").get(c);
+r = await nt('2mil'); ok('cria turma da sua coordenação', r.status === 200 && cod('2MIL').conta_ch === 1 && r.data.turmas.some(t => t.codigo === '2MIL'), JSON.stringify(r.data).slice(0, 150));
+r = await nt('2MIL'); ok('turma repetida é recusada', r.status === 409);
+for (const [nome, c, x] of [['de outro tipo', '1EMZ', {}], ['de outra unidade', '1MED2', { unidade: 'AM' }], ['de outro segmento', '6EFZ', { segmento: 'EF2' }]]) { r = await nt(c, x); ok('não cria turma ' + nome, r.status === 403 && !cod(c), r.status); }
+r = await C('/turmas/' + reg, 'PUT', { ativa: false }); ok('não altera turma alheia', r.status === 403 && cod('1EMA').ativa === 1);
+r = await C('/turmas/' + ef6, 'PUT', { conta_ch: true }, 'ef-t'); ok('turma do Fundamental não conta na CH', r.status === 400);
+const mil2 = cod('2MIL').id; await put(ana, [{ turma_id: mil2, materia: 'Matemática', aulas: 2 }]);
+r = await C('/turmas/' + mil2, 'PUT', { ativa: false }); ok('turma com professor não é desativada', r.status === 409 && cod('2MIL').ativa === 1);
+await put(ana, []); r = await C('/turmas/' + mil2, 'PUT', { ativa: false, conta_ch: false });
+ok('desativa, some dos lançamentos e pode ser reativada', r.status === 200 && r.data.desativadas.length === 1 && !r.data.turmas.some(t => t.id === mil2) && (await put(ana, [{ turma_id: mil2, materia: 'Matemática', aulas: 2 }])).status === 403);
+
+// ---------- incluir ----------
+const post = b => C('/professores', 'POST', b);
+const conta = () => db.prepare('SELECT COUNT(*) n FROM usuarios').get().n; const antes = conta();
+r = await post({ nome: 'Elisa Moura', email: 'elisa@fora.com', disciplina: 'Biologia', aulas: [] }); ok('recusa e-mail de fora', r.status === 400);
+r = await post({ nome: 'Elisa Moura', email: 'elisa.moura', disciplina: 'Magia', aulas: [] }); ok('recusa disciplina desconhecida', r.status === 400);
+r = await post({ nome: 'Elisa Moura', email: 'elisa.moura', disciplina: 'Biologia', aulas: [{ turma_id: am, materia: 'Biologia', aulas: 2 }] }); ok('turma alheia não deixa cadastro pela metade', r.status === 403 && conta() === antes);
+r = await post({ nome: 'Outra Ana', email: 'ANA.PRADO@grupoideal.com.br', disciplina: 'Biologia', aulas: [] }); ok('e-mail que já existe avisa quem é', r.status === 409 && r.data.existente === ana, JSON.stringify(r.data));
+r = await post({ nome: 'Elisa Moura', email: 'elisa.moura', disciplina: 'Biologia', aulas: [{ turma_id: med1, materia: 'Biologia', aulas: 3 }], papel: 'supervisor', coordenacao: [{ unidade: 'AM', segmento: 'EM', serie: '1ª Série' }], banco: { tipo: 'digitador' } });
+const elisa = db.prepare("SELECT * FROM usuarios WHERE email = 'elisa.moura@grupoideal.com.br'").get();
+ok('inclui como professor comum, com a turma', r.status === 200 && elisa.papel === 'professor' && elisa.disciplina === 'Biologia' && !elisa.digitador && linhas(elisa.id).length === 1, JSON.stringify(r.data).slice(0, 200));
+ok('não dá outra função pelo pedido', !db.prepare('SELECT 1 FROM coordenadores WHERE usuario_id = ?').get(elisa.id));
+r = await post({ nome: 'Rita Lima', email: 'rita.lima', disciplina: 'Redação', aulas: [] }); ok('inclui professor de Redação', r.status === 200 && r.data.professores.some(p => p.nome === 'Rita Lima' && p.disciplina === 'Redação'), JSON.stringify(r.data).slice(0, 200));
+
+// ---------- modo ghost ----------
+r = await api('/api/adm/ver-como'); ok('coordenador aparece no modo ghost', r.data.pessoas.find(p => p.id === coord)?.funcoes.join() === 'coordenacao');
+r = await api('/api/adm/ver-como', 'POST', { usuario_id: coord, funcao: 'coordenacao' }); const ghost = r.data;
+r = await C('', 'GET', undefined, ghost.token); ok('modo ghost abre a área', r.status === 200 && r.data.turmas.length >= 5, r.status);
+r = await put(davi, [{ turma_id: med1, materia: 'Química', aulas: 2 }], ghost.token); ok('modo ghost não grava', r.status >= 400 && linhas(davi).length === 0, r.status);
+
+// ---------- telas ----------
+run("INSERT INTO horario_aulas (usuario_id, turma_id, materia, aulas) VALUES (?, ?, 'Matemática', 5)", ana, med1);
+await page.goto(base + '/index.html'); await page.waitForSelector('#aviso-manutencao:not([hidden])'); await page.waitForTimeout(300);
+await page.screenshot({ path: S + 'coord-1-inicio.png', fullPage: true });
+await page.click('[data-role="Coordenação"]'); ok('no recesso o cartão pede o e-mail', (await page.textContent('#dialogTitle')) === 'Acesso da Coordenação' && await page.isVisible('#email')); await page.click('.close');
+await page.click('[data-role="Professor"]'); ok('o Professor continua vendo o recesso', await page.isVisible('#atlas-ferias'));
+await page.evaluate(() => sessionStorage.setItem('atlas_user_auth', JSON.stringify({ token: 'coord-t', expira_em: '2099-01-01T00:00:00Z' })));
+await page.goto(base + '/index.html'); await page.waitForSelector('.sessao-ativa'); ok('início diz (Coordenação)', (await page.textContent('.sessao-ativa')).includes('(Coordenação)'));
+await page.click('[data-role="Coordenação"]'); await page.waitForURL('**/coordenacao.html'); await page.waitForSelector('#lista tr');
+ok('cabeçalho mostra a área', (await page.textContent('#eu-area')) === 'Batista Campos · Ensino Médio · MED e MIL', await page.textContent('#eu-area'));
+await page.screenshot({ path: S + 'coord-2-lista.png' });
+await page.click(`.turma[data-id="${mil2}"]`); await page.click('#t-desativar'); await page.waitForSelector(`.turma[data-id="${mil2}"]:not(.off)`); ok('reativa turma pela tela', cod('2MIL').ativa === 1);
+await page.click('#nova-turma'); await page.fill('#t-codigo', '2EMA'); await page.click('#t-salvar'); await page.waitForSelector('#t-erro:not([hidden])'); ok('tela explica turma de outra coordenação', (await page.textContent('#t-erro')).includes('não é da sua coordenação'));
+await page.fill('#t-codigo', '3med'); ok('sugere contar na CH', await page.isChecked('#t-conta')); await page.screenshot({ path: S + 'coord-8-nova-turma.png' }); await page.click('#t-salvar'); await page.waitForSelector('#dlg-t', { state: 'hidden' }); ok('nova turma pela tela', cod('3MED').conta_ch === 1);
+await page.screenshot({ path: S + 'coord-9-turmas.png', fullPage: true });
+await page.fill('#busca', 'pradó'); ok('busca sem ligar para acento', await page.locator('#lista tr').count() === 1); await page.fill('#busca', '');
+await page.selectOption('#f-turma', String(med1)); ok('filtro por turma', await page.locator('#lista tr').count() === 2); await page.selectOption('#f-turma', '');
+await page.click(`tr[data-id="${davi}"] .editar`);
+await page.fill(`[data-turma="${med1}"]`, '99'); await page.click('#salvar'); ok('a tela avisa do máximo', (await page.textContent('#dlg-erro')).includes('de 1 a'), await page.textContent('#dlg-erro'));
+await page.fill(`[data-turma="${med1}"]`, '3'); await page.fill(`[data-turma="${mil1}"]`, '4'); ok('soma ao vivo', (await page.textContent('#soma')).includes(': 7 aulas'));
+await page.click('#salvar'); await page.waitForFunction(() => document.querySelector('#aviso').textContent.includes('Davi')); ok('salvar várias turmas de uma vez', linhas(davi).length === 2 && !await page.isVisible('#dlg'));
+await page.click('#incluir'); const nomes = await page.locator('#existentes b').allTextContents();
+ok('Incluir mostra quem já existe em ordem alfabética', nomes.length === db.prepare("SELECT COUNT(*) n FROM usuarios WHERE disciplina IS NOT NULL OR id IN (SELECT usuario_id FROM redacao_equipe)").get().n && nomes.join() === [...nomes].sort((a, b) => a.localeCompare(b, 'pt-BR')).join(), nomes.join());
+await page.screenshot({ path: S + 'coord-7-existentes.png' });
+await page.fill('#procura', 'elisa'); await page.press('#procura', 'Enter'); ok('busca na lista', await page.locator('#existentes button').count() === 1 && await page.isVisible('#escolha'));
+await page.click('#existentes button'); ok('clicar no nome abre as turmas dele', (await page.textContent('#dlg-titulo')) === 'Elisa Moura' && await page.isVisible('#blocos') && !await page.isVisible('#dados') && (await page.inputValue(`[data-turma="${med1}"]`)) === '3'); await page.click('#cancelar');
+await page.click('#incluir'); await page.fill('#procura', 'Bruno'); await page.click('#novo'); ok('novo aproveita o nome digitado', (await page.inputValue('#nome')) === 'Bruno'); await page.fill('#email', 'bruno.reis'); await page.press('#email', 'Tab');
+ok('e-mail já existente abre o cadastro dele', (await page.textContent('#dlg-titulo')) === 'Bruno Reis' && (await page.textContent('#quem')).startsWith('Já está no ATLAS')); await page.click('#cancelar');
+await page.click('#incluir'); await page.click('#novo'); await page.fill('#nome', 'Fábio Teles'); await page.fill('#email', 'fabio.teles'); await page.selectOption('#disciplina', 'Física'); await page.fill(`[data-turma="${med1}"]`, '3'); await page.fill(`[data-turma="${med2}"]`, '3');
+await page.screenshot({ path: S + 'coord-3-incluir.png' });
+await page.click('#salvar'); await page.waitForFunction(() => document.querySelector('#aviso').textContent.includes('Fábio')); await page.screenshot({ path: S + 'coord-4-depois.png' });
+ok('incluir pela tela', linhas(db.prepare("SELECT id FROM usuarios WHERE email = 'fabio.teles@grupoideal.com.br'").get().id).length === 2);
+await page.setViewportSize({ width: 390, height: 844 }); ok('sem rolagem lateral no celular', await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)); await page.screenshot({ path: S + 'coord-5-celular.png' }); await page.setViewportSize({ width: 1280, height: 900 });
+await page.evaluate(g => sessionStorage.setItem('atlas_user_auth', JSON.stringify({ token: g.token, expira_em: g.expira_em, usuario: {}, ver_como: { pessoa: g.pessoa, funcao: g.funcao } })), ghost);
+await page.goto(base + '/coordenacao.html'); await page.waitForSelector('#lista tr'); await page.waitForTimeout(300); await page.screenshot({ path: S + 'coord-6-ghost.png' });
+ok('faixa do modo ghost aparece', await page.isVisible('.vc-faixa,.vc-pilula'));
+ok('sem erros na página', errors.length === 0, errors.join(' | '));
+await browser.close(); server.close();
+for (const x of results) console.log(x.join(' · '));
+const falhas = results.filter(x => x[0] !== 'OK').length;
+console.log(falhas ? falhas + ' falha(s)' : 'TODOS OS TESTES PASSARAM'); process.exit(falhas ? 1 : 0);

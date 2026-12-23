@@ -4,8 +4,9 @@
 (() => {
   if (window.AtlasVerComo) return;
   const API = 'https://atlas-api.marinhomalcher.workers.dev', CHAVE = 'atlas_user_auth', PREFIXO = 'ver_';
-  const NOMES = { professor: 'Professor', supervisor: 'Supervisor', redacao: 'Redação' };
-  const PAGINAS = { professor: 'professor-conferir.html', supervisor: 'supervisor.html', redacao: 'redacao.html' };
+  const NOMES = { professor: 'Professor', supervisor: 'Supervisor', redacao: 'Redação', coordenacao: 'Coordenação' };
+  const PAGINAS = { professor: 'professor-conferir.html', supervisor: 'supervisor.html', redacao: 'redacao.html', coordenacao: 'coordenacao.html' };
+  const SEM_DISCIPLINA = ['redacao', 'coordenacao'];
   const ler = () => { try { const s = JSON.parse(sessionStorage.getItem(CHAVE) || 'null'); return s && String(s.token || '').startsWith(PREFIXO) ? s : null; } catch { return null; } };
   const limpar = () => { try { if (ler()) sessionStorage.removeItem(CHAVE); } catch {} };
   const el = (tag, cls, txt) => { const x = document.createElement(tag); if (cls) x.className = cls; if (txt !== undefined) x.textContent = txt; return x; };
@@ -13,6 +14,7 @@
 
   const descricao = v => v.funcao === 'redacao'
     ? 'Redação (' + v.pessoa.redacao.map(r => r === 'professor' ? 'correção' : 'digitalização').join(' e ') + ')'
+    : v.funcao === 'coordenacao' ? NOMES.coordenacao
     : NOMES[v.funcao] + ' de ' + v.pessoa.disciplina;
 
   async function chamarAdm(path, { method = 'GET', body } = {}) {
@@ -47,14 +49,14 @@
     let pessoas = [], funcao = (inicial && inicial.funcao) || 'professor';
     const daFuncao = () => pessoas.filter(p => p.funcoes.includes(funcao));
     function desenharPessoas(id) {
-      const lista = daFuncao().filter(p => funcao === 'redacao' || p.disciplina === disc.value);
+      const lista = daFuncao().filter(p => SEM_DISCIPLINA.includes(funcao) || p.disciplina === disc.value);
       pes.replaceChildren(...lista.map(p => new Option(p.nome + (funcao === 'redacao' ? ' (' + p.redacao.map(r => r === 'professor' ? 'correção' : 'digitalização').join(' e ') + ')' : ''), String(p.id))));
       if (id && lista.some(p => p.id === id)) pes.value = String(id);
       ir.disabled = !lista.length; st.textContent = lista.length ? '' : 'Ninguém ativo nessa função.';
     }
     function desenhar(ini) {
       for (const b of ops.children) b.setAttribute('aria-pressed', String(b.dataset.funcao === funcao));
-      cd.hidden = funcao === 'redacao';
+      cd.hidden = SEM_DISCIPLINA.includes(funcao);
       const ds = [...new Set(daFuncao().map(p => p.disciplina).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'pt-BR'));
       const antes = (ini && ini.pessoa.disciplina) || disc.value;
       disc.replaceChildren(...ds.map(d => new Option(d, d))); if (ds.includes(antes)) disc.value = antes;
@@ -68,9 +70,9 @@
   }
 
   const CSS = `
-.vc-linha{display:grid;grid-template-columns:minmax(300px,1.4fr) minmax(150px,.8fr) minmax(200px,1.3fr) auto;gap:14px;align-items:end}
+.vc-linha{display:grid;grid-template-columns:minmax(390px,1.5fr) minmax(150px,.8fr) minmax(200px,1.3fr) auto;gap:14px;align-items:end}
 .vc-campo[hidden]{display:none}.vc-rot{display:block;font-size:12px;font-weight:bold;color:#6b4e12;margin:0 0 5px}
-.vc-ops{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+.vc-ops{display:grid;grid-template-columns:repeat(4,auto);gap:7px}
 .vc-sel .vc-op{min-height:42px;border:1px solid #e3cf9c;border-radius:10px;background:#fff;color:#2a2326;font:bold 14px Arial;padding:8px;cursor:pointer}
 .vc-sel .vc-op[aria-pressed="true"]{background:#3d2700;border-color:#3d2700;color:#fff}
 .vc-sel select{width:100%;min-height:42px;border:1px solid #e3cf9c;border-radius:10px;padding:8px 10px;font:14px Arial;background:#fff;color:#2a2326}
@@ -109,6 +111,7 @@ body:has(>.vc-pilula){padding-bottom:72px}   /* o fim da página não fica escon
 
   // O que fica travado em cada tela. Todo o resto (menus, abas, filtros, rolar, avançar e voltar, zoom, ver) continua livre.
   const BOTOES = [
+    '#incluir', '#dlg #salvar', '#nova-turma', '#t-salvar', '#t-desativar', '#outra',                                                                                                  // Coordenação
     '#b-certa', '#b-corrigir', '#b-problema', '#b-descarte', '#b-devolver', '#devolver-ok', '#motivo-ok', '#editar-ok',                 // Catalogar questões
     '#b-concordo', '#b-pedir', '#b-enviar-pedido', '#b-finalizar', '#b-aceito', '#b-nao', '#b-enviar-treplica', '[data-tipo]',           // Avaliar provas
     '#enviar', '#repetida-enviar', '#grupo-adicionar',                                                                                   // Inserir questão / Finalizar prova
@@ -118,7 +121,7 @@ body:has(>.vc-pilula){padding-bottom:72px}   /* o fim da página não fica escon
     '#send-file', '#lot-list .danger',                                                                                                        // Redação: digitalização
     '#btn-concluir', '#btn-condenar', '#cond-ok', '.notas button', '.mt-dock button'                                                     // Redação: correção
   ];
-  const CAMPOS = ['#q-catalogo input', '#q-catalogo select', '#q-catalogo textarea', '#q-catalogo button', '#sel-serie', '#sel-tipo', '#sel-nome',
+  const CAMPOS = ['#dlg input', '#dlg select', '#dlg-t input', '#dlg-t select', '#q-catalogo input', '#q-catalogo select', '#q-catalogo textarea', '#q-catalogo button', '#sel-serie', '#sel-tipo', '#sel-nome',
     '#zero', '#obs', '#c5-motivo', '#pdf-file', '#turma-pilha', '#pedido-texto', '#treplica-texto', '.pc-texto', '#questao-form input', '#questao-form select', '#questao-form textarea', '#questao-form [contenteditable]'];
   const TRAVADOS = [...BOTOES, ...CAMPOS].join(',');
   const semIcone = '.notas button,.mt-dock button,#escolhidas .btns button:not(:first-child)';
