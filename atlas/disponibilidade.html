@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<script src="atlas-endereco.js?v=20261223j"></script><script src="atlas-ver-como.js?v=20261223j"></script>
+<meta name="atlas-versao" content="20261223j"><script src="atlas-versao.js?v=20261223j" defer></script><script src="atlas-botoes.js?v=20261223j"></script>
+<meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ATLAS | Disponibilidade</title>
+<script>window.ATLAS_AREA='disponibilidade'</script><script src="atlas-ferias.js?v=20261223j"></script><script src="auth.js?v=20261223j"></script>
+<style>
+/* Disponibilidade do professor (23/12/2026; desenhos 4 a 7 de 22/12/2026). É a única aba do professor aberta no recesso. */
+:root{--red:#98151d;--soft:#fbecef;--ink:#30282b;--muted:#70676b;--line:#e6dadd;--verde:#1f8a44;--verdeclaro:#e6f4ea}
+*{box-sizing:border-box}body{margin:0;background:#f7f5f5;color:var(--ink);font:15px/1.5 Arial,Helvetica,sans-serif}button{font:inherit;cursor:pointer}
+header{background:#fff;border-bottom:4px solid var(--red);padding:12px max(clamp(18px,4vw,52px),calc(50% - 946px));display:flex;justify-content:space-between;align-items:center;gap:16px}.brand{display:flex;align-items:center;gap:17px;color:var(--red);font-size:20px;font-weight:700;letter-spacing:.07em}.role{color:var(--muted);font-size:13px}.back-link{color:var(--red);font-weight:bold;text-decoration:none;margin-right:16px;white-space:nowrap}
+.shell{display:grid;grid-template-columns:210px minmax(0,1fr);max-width:1920px;margin:auto;min-height:80vh}aside{background:#fff;border-right:1px solid var(--line);padding:30px 14px}aside small{display:block;margin:0 12px 12px;color:#8b7b7f;letter-spacing:.13em;font-weight:bold}aside a{display:block;text-decoration:none;padding:11px 12px;border-radius:8px;color:var(--muted)}aside a.active{color:var(--red);background:var(--soft);font-weight:bold}
+main{min-width:0;padding:31px clamp(18px,3.5vw,42px) 70px}h1{font-size:29px;margin:8px 0 2px;line-height:1.1}main>p.lead{color:var(--muted);margin:0 0 18px;max-width:1100px}
+.notice{background:#fff8eb;border:1px solid #eed7ae;border-radius:10px;padding:12px 14px;color:#6a573b;margin:0 0 14px}.notice.erro{background:#fbecef;border-color:#e2a1a7;color:#8c2028}
+.panel{background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 6px 24px #44151a0a;padding:24px;margin-bottom:20px}
+.primary{border:1px solid var(--red);background:var(--red);color:#fff;border-radius:8px;font-weight:bold}.primary:disabled{opacity:.45;cursor:not-allowed}
+aside a.travada{opacity:.55;cursor:not-allowed}aside a.travada::after{content:" \1F512";font-size:13px}
+.disp{width:auto!important;table-layout:fixed;border-collapse:separate!important;border-spacing:4px!important}.disp th,.disp td{width:72px;padding:0!important;border:0!important;background:none!important;text-align:center!important}   /* atlas-visual.css desenha as linhas das tabelas */
+.disp thead th button{width:100%;border:1px solid #cbaeb2;background:#fff;color:#650d25;border-radius:8px;padding:9px 2px;font-weight:700;font-size:14px}
+.disp th:first-child{width:128px}.disp tbody th{color:#65182d;font-size:15px}.disp tbody th small{display:block;font-weight:400;font-size:12px;color:#70676b}
+.disp td button{display:block;width:100%;height:50px;border-radius:9px;border:1px solid #d8cdd0;background:#fff;font-size:20px;padding:0}
+.disp td button[aria-pressed=true]{background:#2f7d4a;border-color:#2f7d4a;color:#fff;font-weight:700}
+.disp button:disabled{cursor:default}
+.turnos{display:flex;gap:46px;flex-wrap:wrap;align-items:flex-start}.turnos h2{margin:0 0 6px;color:#650d25;font-size:17px}
+.ivs{margin:0 0 12px;max-width:520px}.ivs>b{font-size:13px;color:#70676b}.ivs>div{display:flex;gap:6px;margin:5px 0}.ivs button{flex:1;min-width:0;border:1px solid #cbaeb2;background:#fff;color:#650d25;border-radius:9px;padding:9px 4px;font-weight:700;font-size:13.5px;white-space:nowrap}.ivs button[aria-pressed=true]{background:#650d25;border-color:#650d25;color:#fff}.ivs button[data-trava=true]{background:#efecec;border-color:#e2dcdc;color:#6f676a;cursor:not-allowed}.ivs small{color:#70676b;font-size:12px}
+.disp tr.sai th,.disp tr.sai td{padding-top:6px!important;font-size:13.5px;font-weight:700;color:#650d25}
+.passo{margin:0 0 16px;font-size:16px}.rod{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:18px}.rod .primary{margin-left:auto;font-size:16px;padding:12px 26px}
+.ok{background:#f1faf3;border:1px solid #cfe3d4;color:#1f5130;border-radius:10px;padding:13px 16px;margin-bottom:18px;font-size:15px}
+.obs{display:block;margin-top:16px;font-weight:700;font-size:13px;color:#70676b}.obs input{display:block;width:100%;margin-top:5px;padding:11px;border:1px solid #d8cdd0;border-radius:8px;font:14px "Segoe UI",Arial}
+[hidden]{display:none!important}
+@media(max-width:740px){.disp{width:100%!important;border-spacing:3px!important}.disp th,.disp td{width:auto}.disp th:first-child{width:72px}.disp tbody th small{font-size:10.5px;line-height:1.25;white-space:nowrap}.disp td button{height:44px;font-size:18px}.turnos>div{width:100%}.ivs button{font-size:11.5px;padding:9px 0;letter-spacing:-.02em}.panel{padding:14px 10px}.rod .primary{margin:0;width:100%}header .ideal-dir,header .back-link{display:none!important}}
+</style>
+<link rel="icon" type="image/png" href="atlas-favicon.png">
+<link rel="stylesheet" href="atlas-marca.css?v=20261223j">
+<link rel="stylesheet" href="atlas-visual.css?v=20261223j">
+<link rel="stylesheet" href="./institucional-a.css?v=20261214d">
+</head>
+<body class="vn vn-professor">
+<header><div class="brand"><img class="marca-simbolo" src="simbolo-a.png" alt=""><b class="marca-nome">ATLAS</b><span class="area-marca">Banco de questões</span></div><div class="role"><a class="back-link" href="index.html">← Voltar ao início</a>Área do Professor · <strong id="professor-nome">Carregando…</strong> <button type="button" onclick="ATLAS_SAIR()" style="margin-left:12px;border:1px solid #cbaeb2;background:#fff;color:#98151d;border-radius:8px;padding:6px 10px;cursor:pointer">Sair</button></div><img class="ideal-dir" src="ideal-50-a.png" alt="Ideal 50 anos"></header>
+<div class="shell">
+<aside class="menu-institucional"><small>ÁREA DO PROFESSOR</small><a id="aba-disponibilidade" class="active" href="disponibilidade.html"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7h22v20H5z M5 13h22 M11 4v5 M21 4v5"/><path stroke="var(--icone-acento, #a07736)" d="M11 20l4 4 7-7"/></svg>Disponibilidade</a><a id="aba-nova" href="professor.html#nova"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 32 32"><use href="icones-a.svg#lapis"/></svg>Inserir questão</a><a id="aba-avaliar" href="professor-avaliar.html"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 32 32"><use href="icones-a.svg#provas"/></svg>Avaliar provas</a><a href="professor-conferir.html"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 32 32"><use href="icones-a.svg#buscar"/></svg>Catalogar questões</a><a id="aba-conteudo" href="professor-conteudo.html"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 32 32"><use href="icones-a.svg#calendario"/></svg>Conteúdo da prova</a><a id="aba-resumo" href="professor.html#resumo"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 32 32"><use href="icones-a.svg#resultados"/></svg>Meu resumo</a></aside>
+<main>
+<h1>Disponibilidade para <span id="ano">2027</span></h1>
+<p class="lead">Manhã e tarde. Aulas de 45 minutos. Vale para todas as unidades.</p>
+<p id="notice" class="notice erro" role="alert" hidden></p>
+<div id="ok" class="ok" role="status" hidden><b>Disponibilidade enviada.</b> <span id="quando"></span> Para mudar algum horário, clique em Alterar.</div>
+<section class="panel" id="painel" hidden>
+<p class="passo" id="passo"><b>Clique nos horários em que você pode dar aula.</b> Para marcar o dia inteiro, clique no nome do dia.</p>
+<div class="turnos"><div><h2>Manhã</h2><div class="ivs"><b>Seu intervalo</b><div id="ivs"></div><small id="trava"></small></div><table class="disp" id="tm"><thead><tr></tr></thead><tbody></tbody></table></div>
+<div><h2>Tarde</h2><table class="disp" id="tt"><thead><tr></tr></thead><tbody></tbody></table></div></div>
+<label class="obs">Quer avisar algo? (opcional)<input id="obs" maxlength="200" autocomplete="off"></label>
+<div class="rod"><b id="conta" aria-live="polite"></b><button type="button" class="primary" id="enviar">Enviar</button></div>
+</section>
+</main></div>
+<script>
+const $=q=>document.querySelector(q),D=['Segunda','Terça','Quarta','Quinta','Sexta'];
+const IV=['09:00–09:20','09:45–10:05','10:30–10:50'];
+// As 4 primeiras aulas mudam com o intervalo escolhido; da 5ª em diante são iguais.
+const M=[['07:30–08:15','08:15–09:00','09:20–10:05','10:05–10:50'],['07:30–08:15','08:15–09:00','09:00–09:45','10:05–10:50'],['07:30–08:15','08:15–09:00','09:00–09:45','09:45–10:30']];
+const FIM=['10:50–11:35','11:35–12:20','12:20–13:05','13:05–13:50'],T=['14:35–15:20','15:20–16:05','16:25–17:10','17:10–17:55','17:55–18:40'];
+const TXT={ef:'Você só tem turmas do Fundamental: escolha entre os dois liberados.',em:'Você só tem turmas de 1ª e 2ª séries: intervalo fixo.',conv:'Você só tem turmas de Convênio: intervalo fixo.',varios:'Você tem turmas de mais de um tipo: escolha o que for melhor para você.',nenhum:'Escolha o que for melhor para você.'};
+let livres=[0,1,2],tipo='nenhum',iv=1,fim=false,ocupado=false;const on=new Set();
+const chave=(s,d,p)=>s+'-'+d+'-'+p,horas=s=>s==='m'?[...M[iv],...FIM]:T;
+function des(){
+  const foco=document.activeElement?.dataset?.k;
+  $('#trava').textContent=TXT[tipo];
+  $('#ivs').replaceChildren(...IV.map((h,i)=>{const b=document.createElement('button'),livre=livres.includes(i);b.type='button';b.dataset.k='iv'+i;b.textContent=(livre?'':'🔒 ')+h.replaceAll(':','h');b.dataset.trava=!livre;b.setAttribute('aria-pressed',livre&&i===iv);b.disabled=!livre||fim;b.onclick=()=>{iv=i;des()};return b}));
+  for(const s of ['m','t']){
+    const H=horas(s),th=$('#t'+s+' thead tr'),tb=$('#t'+s+' tbody');th.innerHTML='<th></th>';tb.replaceChildren();
+    D.forEach((n,d)=>{const c=document.createElement('th'),b=document.createElement('button');b.type='button';b.textContent=n.slice(0,3);b.dataset.k='dia'+s+d;b.setAttribute('aria-label','Marcar '+n+(s==='m'?' de manhã':' à tarde')+' inteira');b.disabled=fim;
+      b.onclick=()=>{const k=H.map((_,p)=>chave(s,d,p)),tudo=k.every(x=>on.has(x));k.forEach(x=>tudo?on.delete(x):on.add(x));des()};c.append(b);th.append(c)});
+    H.forEach((h,p)=>{const r=document.createElement('tr');r.innerHTML='<th>'+(p+1)+'ª<small>'+h+'</small></th>';
+      D.forEach((n,d)=>{const k=chave(s,d,p),c=document.createElement('td'),b=document.createElement('button');b.type='button';b.dataset.k=k;b.setAttribute('aria-pressed',on.has(k));b.setAttribute('aria-label',n+', '+h.replace('–',' às ')+', '+(p+1)+'ª aula');b.textContent=on.has(k)?'✓':'';b.disabled=fim;b.onclick=()=>{on.has(k)?on.delete(k):on.add(k);des()};c.append(b);r.append(c)});tb.append(r)});
+    const f=document.createElement('tr');f.className='sai';f.innerHTML='<th>Sai às</th>'+D.map((_,d)=>{const u=H.reduce((a,_,p)=>on.has(chave(s,d,p))?p:a,-1);return '<td>'+(u<0?'–':H[u].split('–')[1])+'</td>'}).join('');tb.append(f);
+  }
+  $('#conta').textContent=on.size?on.size+(on.size===1?' horário marcado':' horários marcados'):'Nenhum horário marcado';
+  $('#enviar').textContent=ocupado?'Enviando…':fim?'Alterar':'Enviar';$('#enviar').disabled=ocupado||!on.size;
+  $('#ok').hidden=!fim;$('#passo').hidden=fim;$('#obs').disabled=fim;
+  if(foco)document.querySelector('[data-k="'+foco+'"]')?.focus({preventScroll:true});   // quem usa o teclado não perde o lugar
+}
+function receber(d){
+  $('#ano').textContent=d.ano;livres=d.livres;tipo=d.tipo;iv=livres.includes(1)?1:livres[0];
+  if(d.enviada){const e=d.enviada;on.clear();for(const s of ['m','t'])e.horarios[s].forEach((dia,i)=>[...dia].forEach((v,p)=>v==='1'&&on.add(chave(s,i,p))));
+    if(livres.includes(e.intervalo))iv=e.intervalo;$('#obs').value=e.obs;fim=true;
+    const q=new Date(e.enviado_em);$('#quando').textContent='Recebida em '+q.toLocaleDateString('pt-BR')+' às '+q.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})+'.'}
+  $('#painel').hidden=false;des();
+}
+const aviso=t=>{$('#notice').textContent=t;$('#notice').hidden=!t};
+$('#enviar').addEventListener('click',async()=>{
+  if(fim){fim=false;des();scrollTo(0,0);return}
+  const linha=(s,n)=>D.map((_,d)=>Array.from({length:n},(_,p)=>on.has(chave(s,d,p))?'1':'0').join(''));
+  aviso('');fim=true;ocupado=true;des();$('#ok').hidden=true;
+  try{const d=await ATLAS_API('/api/disponibilidade',{method:'PUT',body:{intervalo:iv,horarios:{m:linha('m',8),t:linha('t',5)},obs:$('#obs').value}});ocupado=false;receber(d)}
+  catch(e){ocupado=false;fim=false;des();aviso(e.message)}
+  scrollTo(0,0);
+});
+ATLAS_AUTH_READY.then(async u=>{
+  $('#professor-nome').textContent=u.nome;
+  // Só a Disponibilidade abre no recesso: as outras abas ficam à vista, com cadeado. Quem não é do banco de questões não as tem.
+  for(const a of document.querySelectorAll('aside a:not(#aba-disponibilidade):not(#aba-redacao)')){
+    if(!u.disciplina)a.hidden=true;
+    else if(u.recesso){a.classList.add('travada');a.removeAttribute('href');a.setAttribute('aria-disabled','true');a.title='Fechada no recesso'}
+  }
+  try{receber(await ATLAS_API('/api/disponibilidade'))}catch(e){aviso(e.message)}
+}).catch(()=>{});
+</script>
+</body></html>

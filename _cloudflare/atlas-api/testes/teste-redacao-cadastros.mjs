@@ -27,7 +27,7 @@ async function api(path, method = 'GET', body, token = 'adm-token') {
   const r = await worker.fetch(new Request('https://atlas-api.example' + path, { method, headers: { Origin: origin, Authorization: 'Bearer ' + token, ...(body === undefined ? {} : { 'Content-Type': 'application/json' }) }, body: body === undefined ? undefined : JSON.stringify(body) }), env, { waitUntil() {} });
   return { status: r.status, data: await r.json() };
 }
-ok('Schema 43', db.prepare("SELECT valor FROM meta WHERE chave='schema_versao'").get().valor === '43');
+ok('Schema 44', db.prepare("SELECT valor FROM meta WHERE chave='schema_versao'").get().valor === '44');
 let r = await api('/api/adm/redacao/turmas');
 ok('15 turmas iniciais', r.status === 200 && r.data.turmas.length === 15, r.data.turmas?.length);
 const primeira = r.data.turmas.find(x => x.unidade === 'BC' && x.codigo === '1EMA');
@@ -118,7 +118,7 @@ const page = await browser.newPage();
 const errors = [];
 page.on('pageerror', error => errors.push(error.message));
 await page.goto(base + '/index.html');
-ok('Página inicial: três cartões, sem o da Redação', (await page.locator('[data-role]').evaluateAll(b => b.map(x => x.dataset.role))).join() === 'Professor,Supervisor,Coordenação');
+ok('Página inicial: quatro cartões, sem o da Redação', (await page.locator('[data-role]').evaluateAll(b => b.map(x => x.dataset.role))).join() === 'Disponibilidade,Professor,Supervisor,Coordenação');
 await page.goto(base + '/index.html?perfil=Reda%C3%A7%C3%A3o');
 ok('Link antigo da Redação abre o login do Professor', await page.locator('#overlay.open #email-step').isVisible());
 await page.route('https://atlas-api.marinhomalcher.workers.dev/**', async route => {

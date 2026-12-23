@@ -32,7 +32,7 @@ window.ATLAS_AUTH_READY = (async () => {
   // quem abre professor.html sem marca (o login) vai para "Catalogar questões"; "Meu resumo" e o "Inserir questão" do menu (#nova, só olhar) continuam abrindo.
   // 16/12/2026: no atlas.provasideal.com.br a página é servida sem ".html" (/professor), por isso o sufixo é opcional aqui e abaixo.
   if (!ATLAS_INSERIR_PROFESSOR && /\/professor(\.html)?$/.test(location.pathname) && location.hash !== '#resumo' && location.hash !== '#nova') { location.replace('professor-conferir.html'); return new Promise(() => {}); }
-  const perfil = /\/supervisor[\w-]*(\.html)?$/.test(location.pathname) ? 'Supervisor' : 'Professor';
+  const perfil = window.ATLAS_AREA ? 'Disponibilidade' : /\/supervisor[\w-]*(\.html)?$/.test(location.pathname) ? 'Supervisor' : 'Professor';
   const fail = () => {
     sessionStorage.removeItem('atlas_user_auth');
     localStorage.removeItem('atlas_user_auth');
@@ -45,7 +45,7 @@ window.ATLAS_AUTH_READY = (async () => {
   if (!saved?.token || !saved?.expira_em || Date.parse(saved.expira_em) <= Date.now()) return fail();
   let response, data;
   try {
-    response = await fetch('https://atlas-api.marinhomalcher.workers.dev/api/login/sessao', {
+    response = await fetch('https://atlas-api.marinhomalcher.workers.dev/api/login/sessao' + (window.ATLAS_AREA ? '?area=' + window.ATLAS_AREA : ''), {   // disponibilidade.html abre também no recesso
       headers: { Authorization: 'Bearer ' + saved.token }, cache: 'no-store'
     });
     data = await response.json();
@@ -65,6 +65,13 @@ window.ATLAS_AUTH_READY = (async () => {
     throw new Error('Área restrita ao Professor Revisor');
   }
   window.ATLAS_USER = data.usuario;
+  // Disponibilidade no menu do professor (23/12/2026); na própria página ela já vem escrita.
+  if (perfil === 'Professor' && data.usuario.papel !== 'digitador') {
+    const por = () => { const m = document.querySelector('aside.menu-institucional'); if (!m || m.querySelector('#aba-disponibilidade')) return;
+      const a = document.createElement('a'); a.id = 'aba-disponibilidade'; a.href = 'disponibilidade.html';
+      a.innerHTML = '<svg aria-hidden="true" width="24" height="24" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7h22v20H5z M5 13h22 M11 4v5 M21 4v5"/><path stroke="var(--icone-acento, #a07736)" d="M11 20l4 4 7-7"/></svg>Disponibilidade'; m.append(a); };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', por); else por();
+  }
   // Quem dá aula de uma disciplina e também corrige redação acha a Redação no menu (22/12/2026: não há mais cartão dela no início).
   if (data.usuario.redacao) {
     const por = () => { const m = document.querySelector('aside.menu-institucional'); if (!m || m.querySelector('#aba-redacao')) return;
@@ -91,7 +98,7 @@ window.ATLAS_SAIR = async function () {
 
 // Chamada ao servidor do ATLAS com a sessão do usuário. Sessão vencida volta para o login.
 window.ATLAS_API = async function (path, { method = 'GET', body, raw } = {}) {
-  const perfil = /\/supervisor[\w-]*(\.html)?$/.test(location.pathname) ? 'Supervisor' : 'Professor';
+  const perfil = window.ATLAS_AREA ? 'Disponibilidade' : /\/supervisor[\w-]*(\.html)?$/.test(location.pathname) ? 'Supervisor' : 'Professor';
   let saved;
   try { saved = JSON.parse(sessionStorage.getItem('atlas_user_auth') || localStorage.getItem('atlas_user_auth') || 'null'); } catch {}
   const headers = {};
