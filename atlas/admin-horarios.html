@@ -1,9 +1,9 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
-<script src="atlas-sair-adm.js?v=20261223c"></script>
-<script src="atlas-endereco.js?v=20261223c"></script>
-<meta name="atlas-versao" content="20261223c"><script src="atlas-versao.js?v=20261223c" defer></script><script src="atlas-botoes.js?v=20261223c"></script>
+<script src="atlas-sair-adm.js?v=20261223d"></script>
+<script src="atlas-endereco.js?v=20261223d"></script>
+<meta name="atlas-versao" content="20261223d"><script src="atlas-versao.js?v=20261223d" defer></script><script src="atlas-botoes.js?v=20261223d"></script>
 <meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>ATLAS | Horários 2027</title>
@@ -26,7 +26,7 @@
 .tipo{display:inline-block;margin-left:6px;border-radius:999px;padding:1px 7px;font-size:10.5px;font-weight:bold;vertical-align:1px}.tipo.digitador{background:#eef1fb;color:#2e4b8f}.tipo.adm{background:#fff4dc;color:#7a5600}.tipo.supervisor{background:#fbecef;color:#98151d}
 .legenda{font-size:12px;color:var(--muted);margin:12px 0 0}
 </style>
-<link rel="icon" type="image/png" href="atlas-favicon.png"><link rel="stylesheet" href="atlas-marca.css?v=20261223c"><link rel="stylesheet" href="atlas-visual.css?v=20261223c"><link rel="stylesheet" href="./institucional-a.css?v=20261214d">
+<link rel="icon" type="image/png" href="atlas-favicon.png"><link rel="stylesheet" href="atlas-marca.css?v=20261223d"><link rel="stylesheet" href="atlas-visual.css?v=20261223d"><link rel="stylesheet" href="./institucional-a.css?v=20261214d">
 </head>
 <body class="vn vn-adm">
 <header><div class="brand"><img class="marca-simbolo" src="simbolo-a.png" alt=""><b class="marca-nome">ATLAS</b><span class="area-marca">Banco de questões</span></div><div class="role"><a class="back-link" href="adm/">← Voltar ao painel</a><span id="user-box" class="user" hidden><span id="user-email"></span><button type="button" class="secondary" id="logout">Sair</button></span><span id="role-label">Área do Administrador</span></div><img class="ideal-dir" src="ideal-50-a.png" alt="Ideal 50 anos"></header>
@@ -40,11 +40,11 @@
 <p class="lead">Cadastre as turmas e, para cada professor, quantas aulas por semana ele dá em cada uma.</p>
 <p class="status" id="app-status" role="status"></p>
 <div class="hor-grid">
-<section class="panel"><h2>1. Turmas</h2><p class="hint"><span id="resumo"></span> Em verde, as que contam na CH (MED e REG). Clique numa turma para mudar.</p><div id="turmas"></div>
+<section class="panel"><h2>1. Turmas</h2><p class="hint"><span id="resumo"></span> Em verde, as que contam na CH (só do Médio: MED, REG, 1MIL, 2MIL e EIXO). Clique numa turma para mudar.</p><div id="turmas"></div>
 <div class="linha-add"><button type="button" class="primary" id="nova">+ Nova turma</button></div></section>
 <section class="panel"><h2>2. Turmas do professor</h2><label class="rot" for="prof">Professor</label><select id="prof"></select>
 <div class="table-wrap"><table id="aulas"><thead><tr><th>Turma</th><th>Disciplina</th><th>Aulas/semana</th><th></th></tr></thead><tbody></tbody></table></div>
-<form class="linha-add" id="add"><div><label for="a-unidade">Unidade</label><select id="a-unidade"></select></div><div><label for="a-segmento">Segmento</label><select id="a-segmento"><option value="">Todos</option><option value="EF2">EFAF</option><option value="EM">EM</option></select></div><div><label for="a-tipo">Tipo</label><select id="a-tipo"><option value="">Todos</option><option>REG</option><option>MED</option><option>MIL</option></select></div><div><label for="a-turma">Turma</label><select id="a-turma" required></select></div><div><label for="a-materia">Disciplina</label><select id="a-materia" required></select></div><div><label for="a-aulas">Aulas</label><select id="a-aulas" required></select></div><button type="submit" class="primary">+ Adicionar</button></form>
+<form class="linha-add" id="add"><div><label for="a-unidade">Unidade</label><select id="a-unidade"></select></div><div><label for="a-segmento">Segmento</label><select id="a-segmento"><option value="">Todos</option><option value="EF2">EFAF</option><option value="EM">EM</option></select></div><div><label for="a-tipo">Tipo</label><select id="a-tipo"><option value="">Todos</option><option>REG</option><option>MED</option><option>MIL</option><option>EIXO</option></select></div><div><label for="a-turma">Turma</label><select id="a-turma" required></select></div><div><label for="a-materia">Disciplina</label><select id="a-materia" required></select></div><div><label for="a-aulas">Aulas</label><select id="a-aulas" required></select></div><button type="submit" class="primary">+ Adicionar</button></form>
 <p class="tot" id="total"></p>
 <div class="novo">Professor novo? Cadastre em <a href="admin.html">Pessoas</a> (<b>Nova pessoa</b> ou <b>Cadastro por planilha</b>).</div></section>
 </div>
@@ -52,7 +52,7 @@
 </main></div>
 
 <dialog id="dlg-turma"><form id="f-turma"><h2 id="t-titulo">Nova turma</h2><div id="t-campos"><label for="t-unidade">Unidade</label><select id="t-unidade"></select><label for="t-segmento">Nível</label><select id="t-segmento"><option value="EF2">Fundamental</option><option value="EM">Médio</option></select><label for="t-codigo">Nome da turma</label><input id="t-codigo" maxlength="12" placeholder="Ex.: 7EFB ou 2MED"></div>
-<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="t-conta" style="width:auto"> Conta na CH (MED e REG)</label><p class="status error" id="t-erro" role="alert"></p>
+<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="t-conta" style="width:auto"> Conta na CH</label><p class="status error" id="t-erro" role="alert"></p>
 <div class="dialog-actions"><button type="button" class="danger" id="t-desativar" hidden>Desativar</button><button type="button" class="secondary" id="t-cancelar">Cancelar</button><button type="submit" class="primary">Salvar</button></div></form></dialog>
 <dialog id="dlg-ch"><h2>Atualizar a CH</h2><div class="table-wrap" style="max-height:50vh"><table style="min-width:0"><thead><tr><th>Professor</th><th>CH hoje</th><th>Pelos horários</th></tr></thead><tbody id="ch-lista"></tbody></table></div><p class="hint" id="ch-aviso"></p><div class="dialog-actions"><button type="button" class="secondary" id="ch-cancelar">Cancelar</button><button type="button" class="primary" id="ch-ok">Atualizar a CH</button></div></dialog>
 <script>
@@ -101,7 +101,7 @@ function desenharTurmas(){
       linha.append(s,chips);box.append(linha)}
   }
 }
-const tipoDe=c=>/MED/.test(c)?'MED':/MIL|AFA|ITA|IME/.test(c)?'MIL':/^\d(EF|EM)/.test(c)?'REG':'';
+const tipoDe=c=>/MED/.test(c)?'MED':/MIL|AFA|ITA|IME/.test(c)?'MIL':/EIXO/.test(c)?'EIXO':/^\d(EF|EM)/.test(c)?'REG':'';
 const numeros=(n,atual)=>Array.from({length:Math.max(n||0,atual||0)},(_,k)=>new Option(k+1,k+1));
 function padrao(disc,matriz){return matriz[disc]?disc:['Biologia','Física','Química'].includes(disc)&&matriz['Ciências']?'Ciências':disc==='Literatura'&&matriz['Português']?'Português':''}
 function opcoesTurma(){
@@ -142,10 +142,10 @@ async function gravarAulas(turmaId,materia,n){
   try{await enviar('/api/adm/horarios/aulas','PUT',{usuario_id:p.id,turma_id:turmaId,materia,aulas:n});msg('Salvo.')}
   catch(e){if(e.message!=='__sessao__'){msg(e.message,true);desenharProfessor()}}
 }
-const sugereConta=()=>{$('#t-conta').checked=$('#t-segmento').value==='EM'&&/(EM[A-Z]|MED)$/.test($('#t-codigo').value.trim().toUpperCase())};
+const sugereConta=()=>{const c=$('#t-codigo').value.trim().toUpperCase().replace(/\s+/g,'');const em=$('#t-segmento').value==='EM';$('#t-conta').disabled=!em;$('#t-conta').checked=em&&/MED|^[123]EM|^[12]MIL|EIXO/.test(c)};
 function abrirTurma(t){
   editando=t||null;$('#t-erro').textContent='';$('#t-titulo').textContent=t?t.codigo+' · '+UNIDADES[t.unidade]:'Nova turma';
-  $('#t-campos').hidden=!!t;$('#t-codigo').value='';$('#t-conta').checked=t?t.conta_ch:false;$('#t-desativar').hidden=!t;$('#t-desativar').textContent=t&&!t.ativa?'Reativar':'Desativar';
+  $('#t-campos').hidden=!!t;$('#t-codigo').value='';$('#t-conta').checked=t?t.conta_ch:false;$('#t-conta').disabled=(t?t.segmento:$('#t-segmento').value)!=='EM';$('#t-desativar').hidden=!t;$('#t-desativar').textContent=t&&!t.ativa?'Reativar':'Desativar';
   $('#dlg-turma').showModal();
 }
 async function salvarTurma(extra){

@@ -25,6 +25,7 @@ cpu_ms = 30000
 # Valores públicos (não são segredos).
 [vars]
 # "1" = ATLAS fechado para revisão das questões (só a Administração entra; a Redação continua). "0" = aberto.
+# "0" aberto; "1" recesso (a Coordenação entra); "2" manutenção (fecha também a Coordenação).
 ATLAS_MANUTENCAO = "1"
 # Fim automático da manutenção (hora de Belém). 18/12/2026: fechado pelo recesso dos professores; abre sozinho em 05/01/2027 (fica fechado até 04/01).
 ATLAS_MANUTENCAO_ATE = "2027-01-05T00:00"

@@ -26,6 +26,7 @@ function stmt(sql, args = []) {
 const objetos = new Map();
 const env = {
   DB: { prepare: sql => stmt(sql), batch: async ops => Promise.all(ops.map(x => x.run())) },
+  ATLAS_LOGIN_SECRET: 'x'.repeat(40), EMAIL: { send: async () => ({ messageId: '1' }) },
   ADMIN_EMAIL: 'adm@example.com', ATLAS_HOJE_TESTE: '2026-12-28', ATLAS_MANUTENCAO: '1',
   IMAGENS: r2Rigoroso(objetos)
 };
@@ -95,7 +96,14 @@ r = await api('/api/itens', 'GET', undefined, 'coord-t'); ok('coordenador não v
 r = await C('', 'GET', undefined, 'prof-t'); ok('quem não é coordenador é recusado', r.status === 403, r.status);
 r = await C('', 'GET', undefined, 'nada'); ok('sem login é recusado', r.status === 401, r.status);
 r = await api('/api/adm/horarios', 'GET', undefined, 'coord-t'); ok('coordenador não entra no ADM', r.status === 401 || r.status === 403, r.status);
-env.ATLAS_HOJE_TESTE = '2026-07-10'; r = await C('', 'GET'); ok('julho fecha para a Coordenação', r.status === 423, r.status); env.ATLAS_HOJE_TESTE = '2026-12-28';
+// Para a Coordenação não fecha no recesso nem em julho; só na manutenção de verdade ("2").
+for (const [dia, man, quer] of [['2026-07-10', '0', 200], ['2026-07-10', '1', 200], ['2026-12-28', '0', 200], ['2027-01-02', '1', 200], ['2026-10-05', '1', 200], ['2026-10-05', '2', 423]]) {
+  env.ATLAS_HOJE_TESTE = dia; env.ATLAS_MANUTENCAO = man; db.exec('DELETE FROM login_rate_limits');
+  const s = await api('/api/login/sessao', 'GET', undefined, 'coord-t'), c = await C('', 'GET'), l = await api('/api/login/codigo', 'POST', { email: 'cora@grupoideal.com.br' }), p = await api('/api/login/sessao', 'GET', undefined, 'prof-t');
+  ok('Coordenação ' + (quer === 200 ? 'aberta' : 'fechada') + ' em ' + dia + ' (chave ' + man + '), professor fechado', s.status === quer && c.status === quer && l.status === quer && p.status === 423, [s.status, c.status, l.status, p.status].join());
+}
+ok('na manutenção a mensagem diz manutenção', (await C('', 'GET')).data.error.includes('em manutenção'));
+env.ATLAS_HOJE_TESTE = '2026-12-28'; env.ATLAS_MANUTENCAO = '1';
 
 // ---------- o que vê ----------
 r = await C('', 'GET'); const ids = r.data.turmas.map(t => t.id).sort((a, b) => a - b).join();
@@ -132,7 +140,7 @@ r = await nt('2mil'); ok('cria turma da sua coordenação', r.status === 200 && 
 r = await nt('2MIL'); ok('turma repetida é recusada', r.status === 409);
 for (const [nome, c, x] of [['de outro tipo', '1EMZ', {}], ['de outra unidade', '1MED2', { unidade: 'AM' }], ['de outro segmento', '6EFZ', { segmento: 'EF2' }]]) { r = await nt(c, x); ok('não cria turma ' + nome, r.status === 403 && !cod(c), r.status); }
 r = await C('/turmas/' + reg, 'PUT', { ativa: false }); ok('não altera turma alheia', r.status === 403 && cod('1EMA').ativa === 1);
-r = await C('/turmas/' + ef6, 'PUT', { conta_ch: true }, 'ef-t'); ok('turma do Fundamental não conta na CH', r.status === 400);
+r = await C('/turmas/' + ef6, 'PUT', { conta_ch: true }, 'ef-t'); ok('o coordenador não muda nem recebe a marca da CH', r.status === 200 && !JSON.stringify(r.data).includes('conta_ch') && db.prepare('SELECT conta_ch c FROM horario_turmas WHERE id = ?').get(ef6).c === 1);
 const mil2 = cod('2MIL').id; await put(ana, [{ turma_id: mil2, materia: 'Matemática', aulas: 2 }]);
 r = await C('/turmas/' + mil2, 'PUT', { ativa: false }); ok('turma com professor não é desativada', r.status === 409 && cod('2MIL').ativa === 1);
 await put(ana, []); r = await C('/turmas/' + mil2, 'PUT', { ativa: false, conta_ch: false });
@@ -157,6 +165,19 @@ r = await api('/api/adm/ver-como', 'POST', { usuario_id: coord, funcao: 'coorden
 r = await C('', 'GET', undefined, ghost.token); ok('modo ghost abre a área', r.status === 200 && r.data.turmas.length >= 5, r.status);
 r = await put(davi, [{ turma_id: med1, materia: 'Química', aulas: 2 }], ghost.token); ok('modo ghost não grava', r.status >= 400 && linhas(davi).length === 0, r.status);
 
+// ---------- coordenador da 3EIXO, que também é professor ----------
+const theo = pessoa('Theo Exemplo', 'theo', 'Matemática'), eixo = turma('BC', 'EM', 3, '3EIXO');
+run("INSERT INTO coordenadores (usuario_id, unidade, segmento, serie, turmas) VALUES (?, 'BC', 'EM', '3ª Série', 'EIXO')", theo);
+sessao('theo-t', 'usuario', 'theo@grupoideal.com.br', theo);
+r = await C('', 'GET', undefined, 'theo-t'); ok('coordenador da 3EIXO vê só a 3EIXO', r.status === 200 && r.data.turmas.map(t => t.codigo).join() === '3EIXO', JSON.stringify(r.data.turmas?.map(t => t.codigo)));
+for (const [t, q] of [['coord-t', 'MED/MIL'], ['reg-t', 'REG']]) { const x = await C('', 'GET', undefined, t); ok('a coordenação ' + q + ' não vê a 3EIXO', x.status === 200 && !x.data.turmas.some(y => y.id === eixo)); }
+r = await C('/aulas', 'PUT', { usuario_id: theo, aulas: [{ turma_id: eixo, materia: 'Matemática', aulas: 3 }] }, 'theo-t'); ok('lança aulas na 3EIXO, até as dele', r.status === 200 && linhas(theo).length === 1, r.status);
+r = await C('/aulas', 'PUT', { usuario_id: theo, aulas: [{ turma_id: med1, materia: 'Matemática', aulas: 3 }] }, 'theo-t'); ok('não lança em turma de outra coordenação', r.status === 403, r.status);
+r = await C('/professores', 'POST', { nome: 'Nina Exemplo', email: 'nina', disciplina: 'Física', aulas: [{ turma_id: eixo, materia: 'Física', aulas: 2 }] }, 'theo-t'); ok('inclui professor como os outros', r.status === 200, JSON.stringify(r.data).slice(0, 120));
+r = await C('/aulas', 'PUT', { usuario_id: theo, aulas: [] }, 'theo-t');
+r = await C('/turmas/' + eixo, 'PUT', { ativa: true }, 'theo-t'); ok('altera a própria turma', r.status === 200);
+r = await C('/turmas', 'POST', { unidade: 'BC', segmento: 'EM', codigo: '3EIXOB' }, 'theo-t'); ok('cria turma EIXO, que conta na CH', r.status === 200 && cod('3EIXOB').conta_ch === 1, r.status);
+
 // ---------- entrada automática (sem cartão da Redação) ----------
 const irPara = async (token, cartao) => {
   const p = await browser.newPage(); p.on('pageerror', e => errors.push(e.message));
@@ -177,6 +198,14 @@ env.ATLAS_HOJE_TESTE = '2026-12-20'; env.ATLAS_MANUTENCAO = '1';
 q = await irPara('lia-t', 'Professor'); ok('com o ATLAS fechado, quem tem as duas vai direto à Redação', q.url().endsWith('/redacao.html'), q.url()); await q.close();
 env.ATLAS_HOJE_TESTE = '2026-12-28';
 
+// ---------- manutenção de verdade: a Coordenação também vê fechado ----------
+env.ATLAS_MANUTENCAO = '2';
+{ const p = await browser.newPage(); await p.route('https://atlas-api.marinhomalcher.workers.dev/**', async route => { const x = await api(new URL(route.request().url()).pathname); await route.fulfill({ status: x.status, headers: { 'Access-Control-Allow-Origin': '*' }, contentType: 'application/json', body: JSON.stringify(x.data) }); });
+  await p.goto(base + '/index.html'); await p.waitForSelector('#aviso-manutencao:not([hidden])'); await p.click('[data-role="Coordenação"]'); const tx = await p.textContent('#atlas-ferias'); ok('tela de manutenção para a Coordenação', tx.includes('MANUTENÇÃO') && !tx.includes('RECESSO'), tx); await p.close(); }
+env.ATLAS_MANUTENCAO = '1';
+
+{ const p = await irPara('theo-t', 'Coordenação'); await p.waitForSelector('#lista tr'); ok('quem é professor e coordenador entra pelo cartão Coordenação', p.url().endsWith('/coordenacao.html') && (await p.textContent('#turmas')).includes('3EIXO')); await p.setViewportSize({ width: 1280, height: 900 }); await p.screenshot({ path: S + 'coord-10-eixo.png' }); await p.close(); }
+
 // ---------- telas ----------
 run("INSERT INTO horario_aulas (usuario_id, turma_id, materia, aulas) VALUES (?, ?, 'Matemática', 5)", ana, med1);
 await page.goto(base + '/index.html'); await page.waitForSelector('#aviso-manutencao:not([hidden])'); await page.waitForTimeout(300);
@@ -191,7 +220,7 @@ ok('cabeçalho mostra a área', (await page.textContent('#eu-area')) === 'Batist
 await page.screenshot({ path: S + 'coord-2-lista.png' });
 await page.click(`.turma[data-id="${mil2}"]`); await page.click('#t-desativar'); await page.waitForSelector(`.turma[data-id="${mil2}"]:not(.off)`); ok('reativa turma pela tela', cod('2MIL').ativa === 1);
 await page.click('#nova-turma'); await page.fill('#t-codigo', '2EMA'); await page.click('#t-salvar'); await page.waitForSelector('#t-erro:not([hidden])'); ok('tela explica turma de outra coordenação', (await page.textContent('#t-erro')).includes('não é da sua coordenação'));
-await page.fill('#t-codigo', '3med'); ok('sugere contar na CH', await page.isChecked('#t-conta')); await page.screenshot({ path: S + 'coord-8-nova-turma.png' }); await page.click('#t-salvar'); await page.waitForSelector('#dlg-t', { state: 'hidden' }); ok('nova turma pela tela', cod('3MED').conta_ch === 1);
+await page.fill('#t-codigo', '3med'); ok('a tela não fala de CH', !/\bCH\b|Em verde|contam/.test(await page.evaluate(() => document.documentElement.outerHTML))); await page.screenshot({ path: S + 'coord-8-nova-turma.png' }); await page.click('#t-salvar'); await page.waitForSelector('#dlg-t', { state: 'hidden' }); ok('nova turma pela tela', cod('3MED').conta_ch === 1);
 await page.screenshot({ path: S + 'coord-9-turmas.png', fullPage: true });
 await page.fill('#busca', 'pradó'); ok('busca sem ligar para acento', await page.locator('#lista tr').count() === 1); await page.fill('#busca', '');
 await page.selectOption('#f-turma', String(med1)); ok('filtro por turma', await page.locator('#lista tr').count() === 2); await page.selectOption('#f-turma', '');

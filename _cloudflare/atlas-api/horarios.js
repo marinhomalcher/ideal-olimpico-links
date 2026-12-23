@@ -1,6 +1,6 @@
 // Aba Horários do ADM (22/12/2026): turmas do ano e as aulas de cada professor em cada turma.
 // A CH (usada para dividir a catalogação) só muda quando o ADM manda atualizar: enquanto os horários estão
-// pela metade, a CH atual continua valendo. Só entram na CH as turmas marcadas (MED e REG do Médio).
+// pela metade, a CH atual continua valendo. Só entram na CH as turmas marcadas.
 import { RedacaoError } from './redacao-cadastros.js';
 
 export const ANO_HORARIOS = 2027;
@@ -30,6 +30,10 @@ export function materiaPadrao(disciplina, matriz) {
   return null;
 }
 const erro = (status, mensagem) => { throw new RedacaoError(status, mensagem); };
+
+/* Turmas que contam na CH, porque fazem provas no modelo ENEM: MED e REG do Médio e, desde 22/12/2026 (decisão do
+   Marinho), 1MIL, 2MIL e EIXO. O Fundamental (9MED e 9MIL também) nunca conta: a CH é do Ensino Médio. A mesma regra sugere a marca em admin-horarios.html. */
+export const contaNaCh = (segmento, codigo) => segmento === 'EM' && /MED|^[123]EM|^[12]MIL|EIXO/.test(codigo);
 
 export async function retrato(env) {
   const turmas = (await env.DB.prepare(
@@ -81,8 +85,9 @@ export async function criarTurma(env, t) {
   return t;
 }
 export async function alterarTurma(env, id, b) {
-  const t = await env.DB.prepare('SELECT id, conta_ch, ativa FROM horario_turmas WHERE id = ?').bind(id).first();
+  const t = await env.DB.prepare('SELECT id, segmento, conta_ch, ativa FROM horario_turmas WHERE id = ?').bind(id).first();
   if (!t) erro(404, 'Turma não encontrada.');
+  if (b.conta_ch === true && t.segmento !== 'EM') erro(400, 'Turma do Fundamental não entra na CH: ela é só do Ensino Médio.');
   const conta = typeof b.conta_ch === 'boolean' ? Number(b.conta_ch) : t.conta_ch;
   const ativa = typeof b.ativa === 'boolean' ? Number(b.ativa) : t.ativa;
   if (!ativa && await env.DB.prepare('SELECT 1 AS n FROM horario_aulas WHERE turma_id = ? LIMIT 1').bind(t.id).first()) {
