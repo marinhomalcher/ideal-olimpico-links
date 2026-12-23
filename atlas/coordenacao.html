@@ -28,6 +28,7 @@ table{width:100%;border-collapse:collapse}th{text-align:left;font-size:13px;colo
 #aviso{margin:0 0 16px;padding:12px 16px;border-radius:10px;background:#e8f5ec;border:1px solid #a8d3b5;color:#1d5a33;font-weight:600}#aviso.erro,.erro-dialogo{background:#fbecef;border:1px solid #e2a1a7;color:#8c2028}
 dialog{border:0;border-radius:14px;padding:0;width:min(760px,calc(100vw - 24px));max-height:calc(100vh - 32px);color:var(--ink)}dialog::backdrop{background:#2b0a14a6}dialog form{padding:26px 30px}
 dialog h2{color:var(--red);font-size:23px;margin:0 0 4px}.quem{color:var(--muted);margin:0 0 14px}.campo{margin-bottom:14px}.campo label,.rot{display:block;font-weight:700;font-size:14px;margin-bottom:5px}.campo input,.campo select{width:100%}.dica{font-size:13px;color:var(--muted);margin:5px 0 0}
+#existentes{border:1px solid var(--line);border-radius:10px;height:min(380px,42vh);overflow:auto;margin-bottom:14px}#existentes button{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;min-height:46px;text-align:left;background:#fff;border:0;border-bottom:1px solid #eee5e7;padding:8px 14px;box-shadow:none}#existentes button:hover,#existentes button:focus-visible{background:#fdf3f5;outline-offset:-3px}#existentes small{display:block;color:var(--muted);font-size:13px}#existentes span:last-child{color:var(--muted);font-size:14px;text-align:right}
 .bloco{border-top:1px solid var(--line);padding-top:14px;margin-top:14px}.topo{display:flex;gap:10px;align-items:end;margin-bottom:10px}.topo>div{flex:1}.topo select{width:100%}
 .grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(195px,1fr));gap:9px}.t{display:flex;justify-content:space-between;align-items:center;gap:8px;border:1px solid var(--line);border-radius:10px;padding:8px 11px;margin:0;font-weight:600}.t small{display:block;font-weight:400;color:var(--muted);font-size:12px}.t input{width:62px;min-height:36px;padding:4px;text-align:center;font-weight:700}.t.sim{border:2px solid var(--red);background:#fdf3f5;padding:7px 10px}
 .soma{font-weight:700;margin:14px 0 0}.erro-dialogo{border-radius:9px;padding:10px 14px;margin:14px 0 0;font-weight:600}.acoes{display:flex;justify-content:flex-end;gap:10px;margin-top:18px}
@@ -46,6 +47,7 @@ dialog h2{color:var(--red);font-size:23px;margin:0 0 4px}.quem{color:var(--muted
 <table><thead><tr><th>Professor</th><th>Disciplina</th><th>Turmas · aulas por semana</th><th>Total</th><th><span hidden>Ações</span></th></tr></thead><tbody id="lista"></tbody></table>
 <p class="vazio" id="vazio" hidden>Nenhum professor com esses filtros.</p><p class="conta" id="conta"></p></section></main></div>
 <dialog id="dlg" aria-labelledby="dlg-titulo"><form id="form" novalidate><h2 id="dlg-titulo"></h2><p class="quem" id="quem"></p>
+<div id="escolha"><div class="campo"><label for="procura">Professores que já estão no ATLAS</label><input id="procura" type="search" autocomplete="off" placeholder="Buscar pelo nome"><p class="dica">Clique no nome para escolher as turmas dele.</p></div><div id="existentes"></div><button class="b" id="novo" type="button">Não está na lista: cadastrar novo professor</button></div>
 <div id="dados"><div class="campo"><label for="nome">Nome completo</label><input id="nome" maxlength="120" autocomplete="off"></div>
 <div class="campo"><label for="email">E-mail institucional</label><input id="email" maxlength="120" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="nome.sobrenome@grupoideal.com.br"><p class="dica">Se a pessoa já estiver no ATLAS, o cadastro dela aparece aqui e você só liga às turmas.</p></div>
 <div class="campo"><label for="disciplina">Disciplina</label><select id="disciplina"></select></div></div>
@@ -93,8 +95,14 @@ function listar(){
   $('#vazio').hidden=ps.length>0;const sem=ps.filter(p=>!p.total).length;$('#conta').textContent=ps.length+(ps.length===1?' professor':' professores')+(sem?' · '+sem+' sem turma':'')}
 function blocosDe(p){const g=new Map();for(const a of p.aulas){if(!g.has(a.materia))g.set(a.materia,new Map());g.get(a.materia).set(a.turma_id,a.aulas)}
   const b=[...g].map(([materia,aulas])=>({materia,aulas}));return b.length?b:[{materia:padrao(p.disciplina),aulas:new Map()}]}
-function abrir(p,texto){ed={id:p?p.id:null,blocos:p?blocosDe(p):[{materia:'',aulas:new Map()}]};
-  $('#dados').hidden=!!p;$('#dlg-titulo').textContent=p?p.nome:'Incluir professor';$('#quem').textContent=p?(texto||'')+p.disciplina+' · '+p.email+(p.outras?' · mais '+p.outras+' aulas em outras coordenações':''):'';$('#quem').hidden=!p;
+/* Incluir começa pela lista de quem já existe, em ordem alfabética (pedido do Marinho em 22/12/2026). */
+function mostrar(passo){const lista=passo==='escolha';$('#escolha').hidden=!lista;$('#dados').hidden=passo!=='novo';for(const s of ['#blocos','#outra','#soma','#salvar'])$(s).hidden=lista}
+function existentes(){const q=semAcento($('#procura').value.trim()),ps=D.professores.filter(p=>!q||semAcento(p.nome).includes(q)).sort((a,b)=>cmp(a.nome,b.nome));
+  $('#existentes').replaceChildren(...ps.map(p=>{const b=el('button'),n=el('span');b.type='button';b.dataset.id=p.id;n.append(el('b','',p.nome),el('small','',p.email));b.append(n,el('span','',p.disciplina));b.addEventListener('click',()=>abrir(p));return b}));
+  if(!ps.length)$('#existentes').append(el('p','vazio','Ninguém com esse nome no ATLAS.'));$('#existentes').scrollTop=0}
+function incluir(){ed=null;$('#dlg-titulo').textContent='Incluir professor';$('#quem').hidden=true;erroDlg('');$('#procura').value='';mostrar('escolha');$('#dlg').showModal();existentes();$('#procura').focus()}
+function abrir(p,texto){mostrar(p?'turmas':'novo');ed={id:p?p.id:null,blocos:p?blocosDe(p):[{materia:'',aulas:new Map()}]};
+  $('#dlg-titulo').textContent=p?p.nome:'Cadastrar novo professor';$('#quem').textContent=p?(texto||'')+p.disciplina+' · '+p.email+(p.outras?' · mais '+p.outras+' aulas em outras coordenações':''):'';$('#quem').hidden=!p;
   $('#salvar').textContent=p?'Salvar turmas':'Salvar professor';erroDlg('');if(!p)for(const c of ['#nome','#email','#disciplina'])$(c).value='';
   blocos();if(!$('#dlg').open)$('#dlg').showModal();if(!p)$('#nome').focus()}
 const erroDlg=t=>{$('#dlg-erro').textContent=t;$('#dlg-erro').hidden=!t};
@@ -114,7 +122,7 @@ function somar(){let n=0;for(const b of ed.blocos)for(const v of b.aulas.values(
 $('#outra').addEventListener('click',()=>{ed.blocos.push({materia:'',aulas:new Map()});blocos()});
 $('#disciplina').addEventListener('change',()=>{const b=ed.blocos[0];if(!b.tocada){b.materia=padrao($('#disciplina').value);b.aulas.clear();blocos()}});
 $('#email').addEventListener('change',()=>{let e=$('#email').value.trim().toLowerCase();if(!e)return;if(!e.includes('@'))e+='@grupoideal.com.br';$('#email').value=e;const p=D.professores.find(x=>x.email.toLowerCase()===e);if(p)abrir(p,'Já está no ATLAS: é só ligar às turmas. ')});
-$('#form').addEventListener('submit',async ev=>{ev.preventDefault();erroDlg('');
+$('#form').addEventListener('submit',async ev=>{ev.preventDefault();if(!ed)return;erroDlg('');
   const aulas=[];for(const b of ed.blocos)for(const [turma_id,n] of b.aulas){const t=turmaDe(turma_id),max=t.matriz[b.materia];
     if(!Number.isInteger(n)||n<1||n>max)return erroDlg(b.materia+' em '+nomeTurma(t)+': use um número inteiro de 1 a '+max+'.');aulas.push({turma_id,materia:b.materia,aulas:n})}
   if(!ed.id){if($('#nome').value.trim().length<2)return erroDlg('Informe o nome completo.');if(!$('#email').value.trim())return erroDlg('Informe o e-mail institucional.');if(!$('#disciplina').value)return erroDlg('Escolha a disciplina.')}
@@ -123,7 +131,7 @@ $('#form').addEventListener('submit',async ev=>{ev.preventDefault();erroDlg('');
     const d=ed.id?await api('/api/coordenacao/aulas','PUT',{usuario_id:ed.id,aulas}):await api('/api/coordenacao/professores','POST',{nome,email:$('#email').value,disciplina:$('#disciplina').value,aulas});
     const novo=!ed.id;$('#dlg').close();receber(d);avisar(novo?nome+' foi incluído no ATLAS.':'Turmas de '+nome+' salvas.')}
   catch(e){erroDlg(e.message)}finally{$('#salvar').disabled=false}});
-$('#cancelar').addEventListener('click',()=>$('#dlg').close());$('#incluir').addEventListener('click',()=>abrir(null));
+$('#cancelar').addEventListener('click',()=>$('#dlg').close());$('#incluir').addEventListener('click',incluir);$('#procura').addEventListener('input',existentes);$('#novo').addEventListener('click',()=>{const n=$('#procura').value.trim();abrir(null);$('#nome').value=n});
 for(const id of ['#busca','#f-disc','#f-turma'])$(id).addEventListener('input',listar);
 $('#sair').addEventListener('click',async()=>{try{await api('/api/login/sair','POST',{})}catch{}esquecer();location.href='index.html'});
 $('#disciplina').append(new Option('Escolha',''),...['Artes','Biologia','Educação Física','Filosofia','Física','Geografia','História','Inglês','Literatura','Matemática','Português','Química','Redação','Sociologia'].map(x=>new Option(x,x)));
