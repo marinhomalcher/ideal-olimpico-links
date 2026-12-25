@@ -327,6 +327,8 @@ await page.goto('https://atlas.provasideal.com.br/atlas/supervisor-selecoes.html
 txt = await page.textContent('#lista');
 ok('Tela Sup: lista mostra "Em avaliação pelos professores", "Aprovada pelos professores" e o botão "Enviar ao diagramador"', txt.includes('Em avaliação pelos professores') && txt.includes('Aprovada pelos professores') && txt.includes('Enviar ao diagramador'), txt.slice(0, 300));
 await page.goto('https://atlas.provasideal.com.br/atlas/supervisor-selecoes.html?id=' + s2); await page.waitForSelector('#avaliacao-box:not([hidden])');
+// O quadro aparece primeiro com "Carregando a avaliação…": espera os dados chegarem antes de ler (25/12/2026).
+await page.waitForFunction(() => !document.querySelector('#avaliacao-box').textContent.includes('Carregando'));
 txt = await page.textContent('#avaliacao-box');
 ok('Tela Sup (em avaliação): quadro com 2 professores, 1 pediu mudança, 1 pedido em aberto, sem botão verde; editor fechado', txt.includes('Em avaliação pelos professores') && txt.includes('1 pediram mudança') && txt.includes('1 pedido(s) em aberto') && !(await page.$('#enviar-diagramador')) && await page.isHidden('#editor-bloco'), txt);
 await page.goto('https://atlas.provasideal.com.br/atlas/supervisor-selecoes.html?id=' + s3); await page.waitForSelector('#enviar-diagramador');
