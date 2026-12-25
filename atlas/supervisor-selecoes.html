@@ -1,11 +1,11 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
-<script src="atlas-endereco.js?v=20261223l"></script><script src="atlas-ver-como.js?v=20261223l"></script>
-<meta name="atlas-versao" content="20261223l"><script src="atlas-versao.js?v=20261223l" defer></script><script src="atlas-botoes.js?v=20261223l"></script>
+<script src="atlas-endereco.js?v=20261225a"></script><script src="atlas-ver-como.js?v=20261225a"></script>
+<meta name="atlas-versao" content="20261225a"><script src="atlas-versao.js?v=20261225a" defer></script><script src="atlas-botoes.js?v=20261225a"></script>
 <meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ATLAS | Minhas provas</title>
-<script src="atlas-ferias.js?v=20261223l"></script><script src="auth.js?v=20261223l"></script>
+<script src="atlas-ferias.js?v=20261225a"></script><script src="auth.js?v=20261225a"></script>
 <style>
 .question img{display:block;max-width:100%;max-height:380px;height:auto;margin:10px 0}.question table{border-collapse:collapse;margin:12px 0;max-width:100%;width:auto}.question td,.question th{border:1px solid #a99498;padding:7px 10px;min-width:64px}.question .atlas-equation{display:inline-block;vertical-align:middle;max-width:100%;overflow-x:auto}
 
@@ -42,7 +42,6 @@ dialog .modal-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:1
 .edit-form label{display:block;font-weight:bold;font-size:13px;margin:14px 0 5px}.edit-form input,.edit-form select,.edit-form textarea{width:100%;border:1px solid #d8cdd0;border-radius:8px;padding:9px 10px;font:inherit}.edit-form select{max-width:140px}.edit-form h3{color:#6e2026;margin:22px 0 4px}.danger-btn{border:1px solid #a21923;background:#a21923;color:#fff;border-radius:8px;padding:9px 13px;font-weight:bold;cursor:pointer}.badge-edit{display:inline-block;margin-left:6px;background:#eef1fb;color:#2e4b8f;border-radius:999px;padding:2px 8px;font-size:11px;font-weight:bold}
 
 
-.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:start}@media(max-width:1000px){.grid2{grid-template-columns:1fr}}
 .filters{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}.filters select,.filters input{border:1px solid #d8cdd0;border-radius:8px;padding:8px 9px;font:inherit;background:#fff;max-width:100%}.filters input{flex:1 1 180px}
 .qcard{border:1px solid var(--line);border-radius:9px;padding:10px 12px;margin-bottom:9px;background:#fff}.qcard .top{display:flex;justify-content:space-between;gap:8px;align-items:baseline;flex-wrap:wrap}.qcard .cod{font-weight:bold;color:var(--red);letter-spacing:.03em}.qcard .tags{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0}.tag{background:#f3eef0;color:#5c5054;border-radius:999px;padding:1px 8px;font-size:12px}.tag.uso{background:#eef1fb;color:#2e4b8f}.tag.alerta{background:#fff4dc;color:#7a5600}.tag.erro{background:#fbecef;color:#98151d}
 .qcard .snip{color:#4c4346;font-size:13px;max-height:3.9em;overflow:hidden}.qcard .btns{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}.qcard .btns button{padding:5px 10px;font-size:13px}
@@ -118,7 +117,7 @@ body.modo-editor header{position:sticky;top:0;z-index:7}body.modo-editor main{pa
 @media(max-width:1100px){.tres{grid-template-columns:1fr}.col{position:static;max-height:none}.col-centro{order:-1}.navq .atalhos{display:none}}
 </style>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css" integrity="sha384-WwGtaC6ywCHxA5cstpj/3+xIZvTez8dq2IcBQaXRkenHZ7FVVq1ZROtURwfbtTlG" crossorigin="anonymous">
-<link rel="icon" type="image/png" href="atlas-favicon.png"><link rel="stylesheet" href="atlas-marca.css?v=20261223l"><link rel="stylesheet" href="atlas-visual.css?v=20261223l"><link rel="stylesheet" href="./institucional-a.css?v=20261214d">
+<link rel="icon" type="image/png" href="atlas-favicon.png"><link rel="stylesheet" href="atlas-marca.css?v=20261225a"><link rel="stylesheet" href="atlas-visual.css?v=20261225a"><link rel="stylesheet" href="./institucional-a.css?v=20261214d">
 </head>
 <body class="vn vn-supervisor">
 <header><div class="brand"><img class="marca-simbolo" src="simbolo-a.png" alt=""><b class="marca-nome">ATLAS</b><span class="area-marca">Banco de questões</span></div><div class="role"><a class="back-link" href="index.html">← Voltar ao início</a>Área do Professor Revisor <button type="button" onclick="ATLAS_SAIR()" style="margin-left:12px;border:1px solid #cbaeb2;background:#fff;color:#98151d;border-radius:8px;padding:6px 10px;cursor:pointer">Sair</button></div><img class="ideal-dir" src="ideal-50-a.png" alt="Ideal 50 anos"></header>
@@ -190,8 +189,8 @@ body.modo-editor header{position:sticky;top:0;z-index:7}body.modo-editor main{pa
 <dialog id="escolhidas-dialog" class="preview-dialog" aria-labelledby="esc-titulo"><h2 id="esc-titulo">Questões escolhidas (<span id="qtd-d">0</span>)</h2><p class="hint">Use ↑ ↓ para mudar a ordem da prova.</p><div id="escolhidas"></div><div class="modal-actions"><button type="button" class="secondary" onclick="this.closest('dialog').close()">Fechar</button></div></dialog>
 <dialog id="preview" class="preview-dialog" aria-labelledby="preview-titulo"><h2 id="preview-titulo">Questão</h2><div id="preview-corpo"></div><div class="modal-actions"><button type="button" class="secondary" onclick="this.closest('dialog').close()">Fechar</button></div></dialog>
 <script src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js" integrity="sha384-a1WQdjRj162i159OYq041X6I4K8NenkrI09LlPmiHg0YOb7CR+wJOraXwK9abpnE" crossorigin="anonymous"></script>
-<script src="atlas-editor.js?v=20261223l"></script>
-<script src="atlas-tags.js?v=20261223l"></script>
+<script src="atlas-editor.js?v=20261225a"></script>
+<script src="atlas-tags.js?v=20261225a"></script>
 <script>
 
 const originLabel={autoral:'Autoral',enem:'ENEM',outros:'Outros',adaptada:'Adaptada',acervo:'Acervo Ideal'};

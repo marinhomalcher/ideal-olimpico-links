@@ -13,7 +13,6 @@ export const MODALIDADES = Object.freeze(['PART', 'ENEM1', 'ENEM2']);
 // Regra do Marinho (24/11/2026): ENEM 1º dia = linguagens e humanas; ENEM 2º dia = Biologia, Física, Química e Matemática.
 const DIA2 = Object.freeze(['Biologia', 'Física', 'Química', 'Matemática']);
 export const disciplinaPermitida = (disciplina, modalidade) => modalidade === 'ENEM1' ? !DIA2.includes(disciplina) : modalidade === 'ENEM2' ? DIA2.includes(disciplina) : true;
-const LINK_ATLAS = 'https://atlas.provasideal.com.br/';
 const API_PUBLICA = 'https://atlas-api.marinhomalcher.workers.dev';
 const ANEXO_MAX = 2.5 * 1024 * 1024;        // acima disso o e-mail vai só com o link (limite do envio pela Microsoft)
 const LINK_VALIDADE_SEG = 30 * 24 * 3600;
@@ -221,7 +220,7 @@ export async function rotaProvasAdm(request, env, path, url, h) {
     const { results } = await env.DB.prepare('SELECT * FROM provas WHERE ano = ?' + (bim ? ' AND bimestre = ?' : '') + ' ORDER BY aplicacao DESC, serie, tipo, modalidade').bind(...(bim ? [ano, bim] : [ano])).all();
     const provas = [];
     for (const p of results) provas.push({ ...provaPublica(p), disciplinas: await disciplinasDaProva(env, p.id) });
-    return { ok: true, ano, provas, diagramadores: (await listarDiagramadores(env)).map(d => d.email) };
+    return { ok: true, ano, provas };
   }
   if (path === '/api/adm/provas' && request.method === 'POST') {
     const f = validarFormato(await h.readJson(request), h);

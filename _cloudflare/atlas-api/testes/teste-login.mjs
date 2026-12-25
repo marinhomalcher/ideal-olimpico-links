@@ -242,7 +242,6 @@ ok('Sem código válido não revela se é supervisor', r.status === 401 && !/Sup
 r = await call('/api/login/codigo', { method: 'POST', body: { email: 'marcio.alex@grupoideal.com.br' } });
 r = await call('/api/login/verificar', { method: 'POST', body: { email: 'marcio.alex@grupoideal.com.br', codigo: lastCode() } });
 ok('Supervisor entra com papel=supervisor', r.status === 200 && r.data.usuario.papel === 'supervisor');
-const supToken=r.data.token;
 // navegador: redirecionamentos
 const server = http.createServer(async (req, res) => {
   const chunks = []; for await (const c of req) chunks.push(c);

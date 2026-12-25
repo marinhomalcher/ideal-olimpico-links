@@ -205,9 +205,6 @@ export async function rotaCorrecao(request, env, path, { sessaoAtual, hojeSP, re
 }
 
 /* ---------- ADM: páginas condenadas pela professora ---------- */
-export async function condenadasDoLote(env, loteId) {
-  return (await env.DB.prepare('SELECT pagina, condenada_motivo, observacao FROM redacao_correcoes WHERE lote_id = ? AND condenada = 1').bind(loteId).all()).results;
-}
 /* "Devolver à professora": apaga a condenação; a folha volta a ficar pendente. */
 export async function devolverCondenada(env, loteId, pagina) {
   const r = await env.DB.prepare('DELETE FROM redacao_correcoes WHERE lote_id = ? AND pagina = ? AND condenada = 1').bind(loteId, pagina).run();

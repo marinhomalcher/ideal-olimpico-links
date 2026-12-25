@@ -14,7 +14,6 @@ import { soHorario } from './horarios.js';
 
 const erro = (status, mensagem) => { throw new RedacaoError(status, mensagem); };
 export const COLUNAS = Object.freeze(['NOME COMPLETO', 'E-MAIL', 'DISCIPLINA']);
-export const COLUNA_OPCIONAL = 'FUNÇÃO';
 const MAX_LINHAS = 500;
 
 const semAcento = s => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '');

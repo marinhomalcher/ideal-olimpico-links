@@ -1,9 +1,5 @@
 /* Logomarcas do ATLAS e do Ideal 50 anos (27/11/2026): uma só folha, usada por todas as páginas do ATLAS. */
 
-/* Logo horizontal do ATLAS (emblema + nome) no lugar do antigo "A" ou da logo Ideal pequena */
-header .brand img.brand-atlas { display: block; width: auto; max-width: none; height: 52px; object-fit: contain; border: 0 }
-header .brand img.brand-atlas.brand-escuro { height: 46px }
-
 /* Logo Ideal 50 anos, maior e no canto direito (cabeçalhos de fundo branco) */
 header > img.ideal-dir { display: block; flex: 0 0 auto; width: auto; height: 46px; margin-left: 22px }
 header:has(> img.ideal-dir) { justify-content: flex-start }
@@ -38,8 +34,6 @@ header > .role, header > .user { display: flex; align-items: center; gap: 12px; 
 header > .role .back-link, header > .user .back-link { margin-right: 0 }
 @media (max-width: 1100px) {
   header { gap: 10px; padding-left: clamp(10px, 2.4vw, 22px); padding-right: clamp(10px, 2.4vw, 22px) }
-  header .brand img.brand-atlas { height: clamp(32px, 4.6vw, 52px) }
-  header .brand img.brand-atlas.brand-escuro { height: clamp(30px, 4.2vw, 46px) }
   header > img.ideal-dir { height: clamp(26px, 4vw, 46px); margin-left: 12px }
   body.vn header > img.ideal-dir { padding-left: 14px; padding-right: 14px }
 }

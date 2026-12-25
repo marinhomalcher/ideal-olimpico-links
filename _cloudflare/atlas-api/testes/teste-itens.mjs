@@ -153,8 +153,6 @@ r=await call('/api/supervisor/fila?situacao=aprovado',{token:tMarcio});
 ok('Aba Aprovadas mostra a questão', r.data.itens.some(i=>i.codigo===cod));
 const ev=db.prepare("SELECT acao FROM eventos WHERE acao LIKE 'item_%'").all().map(e=>e.acao);
 ok('Eventos registrados', ['item_enviado','item_ajuste_solicitado','item_reenviado','item_aprovado'].every(a=>ev.includes(a)), ev.join(','));
-// código: formato em 2000 sorteios
-const seen=new Set(); let okf=true; for(let i=0;i<2000;i++){const c=(await import(pathToFileURL(REPO+'_cloudflare/atlas-api/worker.js').href+'?x')).default; break}
 ok('Saúde continua', (await call('/api/saude')).status===200);
 
 // ===== navegador: fluxo completo nas telas =====
