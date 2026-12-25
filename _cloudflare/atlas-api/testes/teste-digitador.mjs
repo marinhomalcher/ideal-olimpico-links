@@ -286,7 +286,8 @@ ok('Tela Sup: sem botão Solicitar ajuste para digitador', await page.isHidden('
 ok('Tela Sup: sem catalogação, o botão Aprovar item não aparece (09/12/2026)', await page.isHidden('#approve'));
 await page.click('#edit-item');await page.waitForSelector('#ed-bloom',{state:'attached'});
 ok('Tela Sup: editor não pede mais a dificuldade (16/12/2026)', !(await page.$('#ed-dificuldade')));
-ok('Tela Sup: origem aparece como Acervo Ideal', (await page.textContent('#item-content, body')).includes('Acervo Ideal'));
+// 27/11/2026: o quadro resumido do Professor Revisor não mostra a origem (a origem 'acervo' é conferida no servidor, acima).
+ok('Tela Sup: o quadro resumido não mostra a origem (27/11/2026)', !(await page.innerText('body')).includes('Acervo Ideal'));
 await page.screenshot({path:S+'sup-classificar.png',fullPage:false});
 await page.evaluate(()=>{sessionStorage.clear();localStorage.removeItem('atlas_user_auth')});
 db.exec('DELETE FROM login_rate_limits');await page.goto('https://atlas.provasideal.com.br/atlas/');await page.click('[data-role="Professor"]');await page.fill('#email','edi.franco');await page.click('#loginButton');await page.waitForSelector('#code-step:not([hidden])');await page.fill('#code',lastCode());await page.click('#verifyButton');

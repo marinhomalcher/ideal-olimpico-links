@@ -54,7 +54,6 @@ function reply(body, status, origin) {
   return new Response(body === null ? null : JSON.stringify(body), { status, headers });
 }
 
-function comCookie(r) { return r; }
 function respostaPdf(arquivo, origin) {
   const headers = {
     'Content-Type': 'application/pdf',
@@ -122,7 +121,7 @@ function emFerias(env, digitador = false) {
   return m === 7 || (!digitador && ((m === 1 && d <= 4) || (m === 12 && d >= 22)));
 }
 function voltaDasFerias(env) {
-  const [a, m] = hojeSP(env).split('-').map(Number);
+  const [, m] = hojeSP(env).split('-').map(Number);
   return m === 7 ? '1º de agosto' : '5 de janeiro';
 }
 function bloquearFerias(env, digitador = false) {
@@ -1115,15 +1114,11 @@ async function ignoradas(env, ids) {
 
 // Questões com que comparar: as da disciplina (ou o banco todo, para "Sem disciplina"), fora as descartadas.
 // Repetidas em TODAS as disciplinas (12/12/2026): a mesma questão reenviada com outra disciplina passava despercebida.
-async function candidatosDe(env, disciplina) {
-  if (true) {
-    // Só as disciplinas com questão nova ou alterada: antes era uma consulta por disciplina, em fila, a cada questão aberta.
-    const { results: ds } = await env.DB.prepare('SELECT DISTINCT disciplina FROM itens WHERE assinatura IS NULL OR busca IS NULL').all();
-    for (const d of ds) await preencherIndices(env, d.disciplina);
-    return (await env.DB.prepare("SELECT id, codigo, situacao, busca FROM itens WHERE situacao <> 'descartado' AND busca IS NOT NULL").all()).results;
-  }
-  await preencherIndices(env, disciplina);
-  return (await env.DB.prepare("SELECT id, codigo, situacao, busca FROM itens WHERE disciplina = ? AND situacao <> 'descartado' AND busca IS NOT NULL").bind(disciplina).all()).results;
+async function candidatosDe(env) {
+  // Só as disciplinas com questão nova ou alterada: antes era uma consulta por disciplina, em fila, a cada questão aberta.
+  const { results: ds } = await env.DB.prepare('SELECT DISTINCT disciplina FROM itens WHERE assinatura IS NULL OR busca IS NULL').all();
+  for (const d of ds) await preencherIndices(env, d.disciplina);
+  return (await env.DB.prepare("SELECT id, codigo, situacao, busca FROM itens WHERE situacao <> 'descartado' AND busca IS NOT NULL").all()).results;
 }
 
 // Recalcula assinatura, índice e suspeita das questões da disciplina que mudaram (ou que nunca tiveram índice).
@@ -1186,7 +1181,7 @@ async function dadosParaComparar(env, itemId, quem) {
 // Repetidas e parecidas de uma questão (dados já com o texto do grupo): [{id, codigo, situacao, tipo, enunciado, alternativas}],
 // a mais parecida primeiro. Com comDados, a primeira leva o texto para a comparação lado a lado, se `quem` puder abri-la.
 async function repetidasDe(env, disciplina, dados, excluirId = null, { comDados = false, cands = null, quem = null } = {}) {
-  const lista = cands || await candidatosDe(env, disciplina);
+  const lista = cands || await candidatosDe(env);
   const ign = excluirId ? ((await ignoradas(env, [excluirId])).get(excluirId) || new Set()) : new Set();
   const achadas = procurar(dados, lista, { excluirId, ignorar: ign });
   const prim = achadas.find(a => a.tipo === 'repetida') || achadas[0];
@@ -1434,7 +1429,7 @@ async function conferirRepetidasDoLote(env, request, quem) {
   const disciplinas = new Set();
   for (const it of lista) if (it && it.disciplina) disciplinas.add(limparDisciplina(it.disciplina));
   const cands = new Map();
-  for (const d of disciplinas) cands.set(d, await candidatosDe(env, d));
+  for (const d of disciplinas) cands.set(d, await candidatosDe(env));
   const repetidas = {};
   for (const it of lista) {
     if (!it || !it.dados || it.n === undefined || !it.disciplina) continue;
@@ -1473,7 +1468,7 @@ async function criarGrupoSemClassificacao(env, request, autorId, origemEnvio) {
       throw error;
     }
   }
-  const candsG = await candidatosDe(env, disciplina);
+  const candsG = await candidatosDe(env);
   const achadasG = [];
   for (const c of completos) achadasG.push(await repetidasDe(env, disciplina, c, null, { cands: candsG }));
   await erroSeIdentica(env, completos);
@@ -1532,7 +1527,7 @@ async function criarGrupo(request, env, user) {
       throw error;
     }
   }
-  const candsG = await candidatosDe(env, user.disciplina);
+  const candsG = await candidatosDe(env);
   const achadasG = [];
   for (const c of completos) achadasG.push(await repetidasDe(env, user.disciplina, c, null, { cands: candsG }));
   await erroSeIdentica(env, completos);
@@ -4363,7 +4358,7 @@ export default {
         const r = reply({ ok: true }, 200, origin); r.headers.append('Set-Cookie', cookieLembrar('', 0)); return r;
       }
       if (url.pathname === '/api/adm/retomar' && request.method === 'POST') {
-        return comCookie(reply(await retomarPeloLembrete(request, env), 200, origin));
+        return reply(await retomarPeloLembrete(request, env), 200, origin);
       }
       if (url.pathname.startsWith('/api/adm/')) {
         if (!ALLOWED_ORIGINS.includes(origin)) throw new HttpError(403, 'Origem não permitida.');
@@ -4396,9 +4391,6 @@ export default {
             ? await rotaCorrecao(request, env, url.pathname, { sessaoAtual, hojeSP, registrar, readJson })
             : await rotaRedacaoUsuario(request, env, url.pathname, { sessaoAtual });
         return resultado?.__pdf ? respostaPdf(resultado, origin) : reply(resultado, 200, origin);
-      }
-      if (url.pathname.startsWith('/api/')) {
-        throw new HttpError(404, 'Rota indisponível.');
       }
       throw new HttpError(404, 'Rota indisponível.');
     } catch (error) {

@@ -55,7 +55,6 @@ function api(route) {
   return route.fulfill({ status: 404, contentType: 'application/json', headers: cors, body: '{"ok":false}' });
 }
 await ctx.route('https://atlas-api.marinhomalcher.workers.dev/**', api);
-let googleCallback = null;
 await ctx.route('https://accounts.google.com/**', route => route.fulfill({ status: 200, contentType: 'application/javascript', headers: { 'access-control-allow-origin': '*' },
   body: 'window.google={accounts:{id:{initialize(o){window.__gsiInit=o},renderButton(el){const b=document.createElement("button");b.id="gsi-falso";b.textContent="Fazer login com o Google";b.addEventListener("click",()=>window.__gsiInit.callback({credential:"cred-teste"}));el.append(b)},disableAutoSelect(){window.__gsiOff=true}}}}' }));
 // Ponte do coordenador falsa (etapa 2, lote A): mesmo protocolo da implantação da coordenação (ready → authorize → connected → call/result).

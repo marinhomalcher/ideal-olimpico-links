@@ -6,7 +6,6 @@
 // Só o ADM vê a relação código → nome (listarPessoas).
 
 export const ALFABETO_CODIGO = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // 31 símbolos, sem 0/O e 1/I/L
-export const PADRAO_CODIGO = /^P-[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{4}$/;
 
 export function segredoDoCodigo(env) {
   return env.SUPERVISOR_CODIGO_SECRET || env.ATLAS_LINK_LEGACY_SECRET || null;
