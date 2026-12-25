@@ -49,7 +49,29 @@ const labMedio = t => t.unidade === 'BC' && t.serie <= 2 ? { 'Laboratório de F�
    a 3U ainda não foi decidida e fica sem (Marinho, 23/12/2026). */
 const temSocio = t => /^[123]MED|^[12]MIL/.test(t.codigo);
 
-/* { matéria: máximo de aulas } da turma. */
+/* CH por série (admin-ch.html, pedido do Marinho em 25/12/2026): o que o ADM salvou vale nas três unidades e no lugar do
+   padrão acima. Física e Química do laboratório são uma linha só, porque ocorrem no mesmo horário, e só a BC tem. */
+const LAB_JUNTO = 'Laboratório de Física e Química';
+const GRUPOS = { '1EM': 1, '2EM': 2, '3EM': 3, '1MED': 1, '2MED': 2, '3MED': 3, '3EIXO': 3, '1MIL': 1, '2MIL': 2, '3U': 3, '3AFACIA': 3, '3ITAIME': 3 };
+export function grupoDaTurma(t) {
+  if (t.segmento !== 'EM') return null;
+  const c = t.codigo, g = /^3AFA/.test(c) ? '3AFACIA' : /^3ITA/.test(c) ? '3ITAIME' : (/^(3EIXO|3U|[123]MED|[12]MIL|[123]EM)/.exec(c) || [])[1];
+  return g && Object.hasOwn(GRUPOS, g) ? g : null;
+}
+async function matrizesSalvas(env) {
+  const linhas = (await env.DB.prepare('SELECT grupo, materias, versao, salva_em FROM horario_matrizes WHERE ano = ?').bind(ANO_HORARIOS).all()).results;
+  return new Map(linhas.map(l => [l.grupo, { ...l, materias: JSON.parse(l.materias) }]));
+}
+function matrizSalva(t, materias) {
+  const m = {};
+  for (const [nome, n] of Object.entries(materias)) {
+    if (nome !== LAB_JUNTO) m[nome] = n ?? MAX_SEM_MATRIZ;
+    else if (t.unidade === 'BC') m['Laboratório de Física'] = m['Laboratório de Química'] = n ?? MAX_SEM_MATRIZ;
+  }
+  return m;
+}
+
+/* { matéria: máximo de aulas } da turma, no padrão do código. */
 export function matrizDaTurma(t) {
   if (t.segmento === 'EM' && !semMatriz(t)) return { ...EM_REGULAR[t.serie], ...labMedio(t) };
   // Convênio (3ª série) não tem Educação Física em nenhuma unidade (Marinho, 23/12/2026).
@@ -75,9 +97,13 @@ const erro = (status, mensagem) => { throw new RedacaoError(status, mensagem); }
 export const contaNaCh = (segmento, codigo) => segmento === 'EM' && /MED|^[123]EM|^[12]MIL|EIXO/.test(codigo);
 
 export async function retrato(env) {
+  const salvas = await matrizesSalvas(env);
   const turmas = (await env.DB.prepare(
     'SELECT id, unidade, segmento, serie, codigo, conta_ch, ativa FROM horario_turmas WHERE ano = ? ORDER BY unidade, segmento DESC, serie, codigo'
-  ).bind(ANO_HORARIOS).all()).results.map(t => ({ ...t, conta_ch: t.conta_ch === 1, ativa: t.ativa === 1, matriz: matrizDaTurma(t), sem_matriz: semMatriz(t) }));
+  ).bind(ANO_HORARIOS).all()).results.map(t => ({ ...t, conta_ch: t.conta_ch === 1, ativa: t.ativa === 1 })).map(t => {
+    const m = salvas.get(grupoDaTurma(t))?.materias;
+    return m ? { ...t, matriz: matrizSalva(t, m), sem_matriz: Object.values(m).includes(null) } : { ...t, matriz: matrizDaTurma(t), sem_matriz: semMatriz(t) };
+  });
   const pessoas = (await env.DB.prepare(
     `SELECT u.id, u.nome, u.disciplina, u.carga_horaria FROM usuarios u
       WHERE u.papel IN ('professor','supervisor') AND u.ativo = 1
@@ -140,6 +166,79 @@ export async function alterarTurma(env, id, b) {
   return { turma_id: t.id, conta_ch: conta, ativa };
 }
 
+/* A linha da tela e a matéria do banco: o laboratório é uma linha e duas matérias. */
+const naTela = materia => ['Laboratório de Física', 'Laboratório de Química'].includes(materia) ? LAB_JUNTO : materia;
+const disciplinasPadrao = grupo => {
+  const t = { unidade: 'BC', segmento: 'EM', serie: GRUPOS[grupo], codigo: /^[123]EM$/.test(grupo) ? grupo + 'A' : grupo }, d = {};
+  for (const [materia, n] of Object.entries(matrizDaTurma(t))) d[naTela(materia)] = n === MAX_SEM_MATRIZ ? null : n;
+  return d;
+};
+
+async function matrizes(env) {
+  const salvas = await matrizesSalvas(env), r = await retrato(env);
+  const series = Object.keys(GRUPOS).map(grupo => {
+    const turmas = r.turmas.filter(t => t.ativa && grupoDaTurma(t) === grupo), s = salvas.get(grupo);
+    let disciplinas = s ? s.materias : disciplinasPadrao(grupo), sugerida = false;
+    /* Turma já toda lançada (3EIXO): a CH que falta vem do que a coordenação lançou, como sugestão, e só vale depois de salvar. */
+    if (!s && turmas.length === 1) {
+      const soma = {};
+      for (const p of r.professores) for (const a of p.aulas) if (a.turma_id === turmas[0].id) soma[a.materia] = (soma[a.materia] || 0) + a.aulas;
+      const faltam = Object.keys(disciplinas).filter(d => disciplinas[d] === null);
+      if (faltam.length && faltam.every(d => soma[d])) { sugerida = true; disciplinas = { ...disciplinas, ...Object.fromEntries(faltam.map(d => [d, soma[d]])) }; }
+    }
+    return { grupo, disciplinas, sugerida, versao: s ? s.versao : 0, salva_em: s ? s.salva_em : null, turmas: turmas.map(t => t.unidade + ' ' + t.codigo) };
+  });
+  return { ok: true, ano: ANO_HORARIOS, series };
+}
+
+function lerDisciplinas(d) {
+  if (!d || typeof d !== 'object' || Array.isArray(d)) erro(400, 'Disciplinas inválidas.');
+  const pares = Object.entries(d), vistos = new Set();
+  if (!pares.length || pares.length > 40) erro(400, 'A série precisa ter de 1 a 40 disciplinas.');
+  return Object.fromEntries(pares.map(([bruto, n]) => {
+    const nome = bruto.normalize('NFC').replace(/\s+/g, ' ').trim(), chave = nome.toLowerCase();
+    if (!/^\p{L}[\p{L}\p{N} .,/()-]{1,59}$/u.test(nome) || nome in {}) erro(400, 'Nome de disciplina inválido: use letras e números, até 60 caracteres.');
+    if (naTela(nome) !== nome) erro(400, 'Use ' + LAB_JUNTO + ', que já conta os dois professores.');
+    if (vistos.has(chave)) erro(400, nome + ' está repetida.');
+    vistos.add(chave);
+    if (n !== null && (!Number.isInteger(n) || n < 1 || n > 20)) erro(400, nome + ': use de 1 a 20 aulas por semana.');
+    return [nome, n];
+  }));
+}
+
+async function salvarMatriz(env, grupo, b, registrar, adm) {
+  if (!Object.hasOwn(GRUPOS, grupo)) erro(404, 'Série não encontrada.');
+  const disciplinas = lerDisciplinas(b.disciplinas);
+  const atual = (await matrizes(env)).series.find(s => s.grupo === grupo);
+  if (Number(b.versao) !== atual.versao) erro(409, 'Esta série foi alterada em outra tela. Abra de novo para ver a versão atual.');
+  /* Disciplina retirada que já tem professor: só com confirmação, e as aulas lançadas saem junto (senão a turma ficaria com
+     aulas que nenhuma tela mostra e a coordenação não conseguiria salvar o professor). */
+  const r = await retrato(env), porId = new Map(r.turmas.filter(t => grupoDaTurma(t) === grupo).map(t => [t.id, t]));
+  const orfas = r.professores.flatMap(p => p.aulas.filter(a => porId.has(a.turma_id) && !Object.hasOwn(disciplinas, naTela(a.materia)))
+    .map(a => ({ usuario_id: p.id, nome: p.nome, turma_id: a.turma_id, turma: porId.get(a.turma_id).unidade + ' ' + porId.get(a.turma_id).codigo, materia: a.materia, aulas: a.aulas })));
+  const conferidas = l => JSON.stringify(l.map(x => [x.usuario_id, x.turma_id, x.materia, x.aulas]));
+  if (orfas.length && conferidas(orfas) !== conferidas(Array.isArray(b.retirar_aulas) ? b.retirar_aulas : [])) {
+    const e = new RedacaoError(409, 'Há professores com aula na disciplina retirada.'); e.extra = { aulas_lancadas: orfas }; throw e;
+  }
+  const salvaEm = new Date().toISOString();
+  const [g] = await env.DB.batch([
+    env.DB.prepare('INSERT INTO horario_matrizes (ano, grupo, materias, versao, salva_em) VALUES (?, ?, ?, 1, ?) ' +
+      'ON CONFLICT (ano, grupo) DO UPDATE SET materias = excluded.materias, versao = versao + 1, salva_em = excluded.salva_em')
+      .bind(ANO_HORARIOS, grupo, JSON.stringify(disciplinas), salvaEm),
+    ...orfas.map(o => env.DB.prepare('DELETE FROM horario_aulas WHERE usuario_id = ? AND turma_id = ? AND materia = ?').bind(o.usuario_id, o.turma_id, o.materia))
+  ]);
+  if (!g.meta?.changes) erro(500, 'Não foi possível salvar.');
+  await registrar(env, 'horario_matriz_salva', { adm, grupo, antes: atual.disciplinas, depois: disciplinas, aulas_retiradas: orfas.map(({ nome, turma, ...o }) => o) });
+  /* CH diminuída abaixo do que já foi lançado: nada é apagado, só avisa quais turmas a coordenação precisa acertar. */
+  const agora = await retrato(env), soma = new Map(), acima = [];
+  for (const p of agora.professores) for (const a of p.aulas) { const k = a.turma_id + '|' + a.materia; soma.set(k, (soma.get(k) || 0) + a.aulas); }
+  for (const t of agora.turmas) if (t.ativa && grupoDaTurma(t) === grupo) for (const [materia, max] of Object.entries(t.matriz)) {
+    const n = soma.get(t.id + '|' + materia) || 0;
+    if (n > max) acima.push(materia + ' na ' + t.unidade + ' ' + t.codigo + ' (' + n + ' lançadas, CH ' + max + ')');
+  }
+  return { ...await matrizes(env), acima };
+}
+
 export async function rotaHorariosAdm(request, env, path, { readJson, registrar, sessao }) {
   if (path !== '/api/adm/horarios' && !path.startsWith('/api/adm/horarios/')) return null;
   const metodo = request.method;
@@ -150,6 +249,10 @@ export async function rotaHorariosAdm(request, env, path, { readJson, registrar,
     await registrar(env, 'horario_turma_criada', { adm: sessao.email, turma });
     return await retrato(env);
   }
+  if (path === '/api/adm/horarios/matrizes' && metodo === 'GET') return await matrizes(env);
+  const mz = path.match(/^\/api\/adm\/horarios\/matrizes\/([A-Z0-9]{2,8})$/);
+  if (mz && metodo === 'PUT') return await salvarMatriz(env, mz[1], await readJson(request), registrar, sessao.email);
+
   const m = path.match(/^\/api\/adm\/horarios\/turmas\/(\d+)$/);
   if (m && metodo === 'PUT') {
     const mudanca = await alterarTurma(env, Number(m[1]), await readJson(request));

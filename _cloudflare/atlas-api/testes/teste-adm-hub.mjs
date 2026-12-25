@@ -88,7 +88,7 @@ await page.waitForTimeout(600);
 ok('ADM do ATLAS: entra com o token e mostra as abas Questões e provas, Redação, Pessoas e Sistema', await visivel('appSec') && (await page.evaluate(() => [...document.querySelectorAll('.tab')].map(b => b.textContent).join('|'))) === 'Questões e provas|Redação|Pessoas|Sistema');
 ok('ADM do ATLAS: sem Inscrições, Olimpíadas, planilha, ponte do Apps Script, Alunos nem Mapas de desempenho', await page.evaluate(() => !/Inscrições|Planilha do portal|Comprovantes|alunos-admin|desempenho-admin/.test(document.body.innerHTML) && !document.getElementById('ponteCoordenador')));
 const linksAtlas = await page.evaluate(() => [...document.querySelectorAll('a.card')].map(a => a.getAttribute('href')));
-ok('ADM do ATLAS: cartões apontam para as páginas do ATLAS (../) e todas existem', linksAtlas.length === 13 && linksAtlas.every(h => h.startsWith('../') && fs_existe(h)), linksAtlas.join('|'));
+ok('ADM do ATLAS: cartões apontam para as páginas do ATLAS (../) e todas existem', linksAtlas.length === 14 && linksAtlas.every(h => h.startsWith('../') && fs_existe(h)), linksAtlas.join('|'));
 ok('ADM do ATLAS: rodapé leva ao ADM das Olimpíadas', await page.getAttribute('footer a', 'href') === 'https://idealolimpico.com.br/adm/');
 await page.click('#tab-sistema');
 ok('ADM do ATLAS: aba Sistema com Calendário e Cópias de segurança', await visivel('aba-sistema') && /Calendário[\s\S]*Cópias de segurança/.test(await page.textContent('#aba-sistema')) && page.url().endsWith('#sistema'));
