@@ -27,7 +27,7 @@ const env = {
   ADMIN_EMAIL: 'adm@example.com', ATLAS_HOJE_TESTE: '2026-11-18',
   ...correio('segredo-de-teste'),
   IMAGENS: r2Rigoroso(objetos),
-  MS_TENANT_ID: 'tenant-teste', MS_CLIENT_ID: 'cliente-teste', MS_CLIENT_SECRET: 'segredo-ms-teste', SHAREPOINT_SITE: 'site-teste'
+  MS_TENANT_ID: 'tenant-teste', MS_CLIENT_ID: 'cliente-teste', MS_CLIENT_SECRET: 'segredo-ms-teste'
 };
 const graph = [];
 /* e-mails capturados (mailer de reserva; nenhum e-mail real sai) */

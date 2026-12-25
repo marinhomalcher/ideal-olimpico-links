@@ -1566,6 +1566,12 @@ async function criarGrupo(request, env, user) {
   throw new HttpError(503, 'Não foi possível gerar os códigos. Tente novamente.');
 }
 
+// As questões de quem está na sessão. A ordem vem do código (nunca do pedido): o digitador vê na ordem de envio; os demais, pela última alteração.
+async function meusItens(env, autorId, ordem) {
+  const { results } = await env.DB.prepare(SQL_RESUMO_ITEM + 'WHERE i.autor_id = ? ORDER BY ' + ordem + ' LIMIT 300').bind(autorId).all();
+  return { ok: true, itens: results.map(({ id, grupo_id, tags, ...r }) => ({ ...r, tags: tags ? JSON.parse(tags) : [] })) };
+}
+
 async function rotasItens(request, env, path) {
   const user = await usuarioDaSessao(request, env);
   if (user.papel === 'digitador') {
@@ -1577,10 +1583,7 @@ async function rotasItens(request, env, path) {
     if (path === '/api/itens/digitador/consertar' && request.method === 'POST') return await mandarParaConsertar(env, request, user);
     // 10/12/2026: a manual que a rotina não completou sobe com o rascunho também quando é o digitador que abre o lote (o ADM abre direto nas Pendências)
     if (path === '/api/itens/digitador/rascunho' && request.method === 'POST') return await guardarRascunhoDoLote(env, request, user.id);
-    if (path === '/api/itens/meus' && request.method === 'GET') {
-      const { results } = await env.DB.prepare(SQL_RESUMO_ITEM + 'WHERE i.autor_id = ? ORDER BY i.id DESC LIMIT 300').bind(user.id).all();
-      return { ok: true, itens: results.map(({ id, grupo_id, tags, ...r }) => ({ ...r, tags: tags ? JSON.parse(tags) : [] })) };
-    }
+    if (path === '/api/itens/meus' && request.method === 'GET') return await meusItens(env, user.id, 'i.id DESC');
     throw new HttpError(403, 'Esta área é só para envio de questões pelo digitador.');
   }
 
@@ -1632,11 +1635,7 @@ async function rotasItens(request, env, path) {
     return { ok: true, ano, mes_atual: Number(new Intl.DateTimeFormat('en', { timeZone: 'America/Sao_Paulo', month: 'numeric' }).format(new Date())),
       meses: l.meses, por_mes: porMes, total: l.total, aprovado: l.aprovado, analise: l.analise, ajustes: l.ajustes, descartado: l.descartado, corrigidas: l.corrigidas };
   }
-  if (path === '/api/itens/meus' && request.method === 'GET') {
-    const { results } = await env.DB.prepare(SQL_RESUMO_ITEM + 'WHERE i.autor_id = ? ORDER BY i.atualizado_em DESC, i.id DESC LIMIT 300')
-      .bind(user.id).all();
-    return { ok: true, itens: results.map(({ id, grupo_id, tags, ...r }) => ({ ...r, tags: tags ? JSON.parse(tags) : [] })) };
-  }
+  if (path === '/api/itens/meus' && request.method === 'GET') return await meusItens(env, user.id, 'i.atualizado_em DESC, i.id DESC');
 
   const conferir = await rotasConferenciaProfessor(request, env, path, user);
   if (conferir) return conferir;
@@ -3049,64 +3048,6 @@ async function listarBackups(env) {
   } while (cursor);
   return todos.sort((a, b) => (a.nome < b.nome ? 1 : -1));
 }
-// ---------- SharePoint "Resultados IDEAL OLÍMPICO" (mapas de desempenho e espelhos) ----------
-// O app "ATLAS – envio de e-mails" tem Sites.Selected com escrita só neste site (liberado pela TI em 18/11/2026).
-// SHAREPOINT_SITE em [vars]: id do site (não é segredo). O teste grava, lê por link temporário e apaga um arquivo.
-// 22/12/2026: quem grava e lê os mapas e espelhos é o servidor do Ideal Olímpico; aqui ficou só este teste de conexão.
-function papeisDoToken(token) {
-  try {
-    const meio = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
-    const json = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(meio + '='.repeat((4 - meio.length % 4) % 4)), c => c.charCodeAt(0))));
-    return Array.isArray(json.roles) ? json.roles : [];
-  } catch { return []; }
-}
-async function testarSharePoint(env) {
-  const etapas = [];
-  const passo = (etapa, ok, detalhe = '') => { etapas.push({ etapa, ok, detalhe: String(detalhe).slice(0, 300) }); return ok; };
-  const fim = () => ({ ok: etapas.every(e => e.ok), etapas });
-  if (!microsoftConfigurado(env) || !env.SHAREPOINT_SITE) { passo('Configuração', false, 'Falta a configuração da Microsoft ou o SHAREPOINT_SITE.'); return fim(); }
-  const graph = async (caminho, op = {}) => {
-    const r = await fetch('https://graph.microsoft.com/v1.0' + caminho, { ...op, headers: { Authorization: 'Bearer ' + token, ...(op.headers || {}) } });
-    const corpo = r.status === 204 ? {} : await r.json().catch(() => ({}));
-    return { status: r.status, corpo, erro: corpo?.error ? (corpo.error.code + ': ' + (corpo.error.message || '')).slice(0, 200) : '' };
-  };
-  let token;
-  try { tokenMicrosoft = null; token = await tokenDaMicrosoft(env); }
-  catch (e) { passo('Chave da Microsoft', false, e.message); return fim(); }
-  const papeis = papeisDoToken(token);
-  passo('Chave da Microsoft', true, 'Permissões do aplicativo: ' + (papeis.join(', ') || 'nenhuma'));
-  if (!passo('Permissão Sites.Selected aprovada pelo administrador', papeis.includes('Sites.Selected'), papeis.includes('Sites.Selected') ? 'ok' : 'A TI precisa conceder o consentimento do administrador para Sites.Selected.')) return fim();
-  const site = encodeURIComponent(env.SHAREPOINT_SITE);
-  let r = await graph('/sites/' + site + '?$select=id,displayName,webUrl');
-  if (!passo('Abrir o site', r.status === 200, r.status === 200 ? r.corpo.displayName + ' — ' + r.corpo.webUrl : r.status + ' ' + r.erro)) return fim();
-  const nome = 'ATLAS-teste/conexao-' + new Date().toISOString().replace(/[:.]/g, '-') + '.txt';
-  const conteudo = 'Teste de conexão do ATLAS em ' + new Date().toISOString();
-  r = await graph('/sites/' + site + '/drive/root:/' + nome + ':/content', { method: 'PUT', headers: { 'Content-Type': 'text/plain' }, body: conteudo });
-  if (!passo('Gravar um arquivo de teste', r.status === 200 || r.status === 201, r.status === 200 || r.status === 201 ? nome : r.status + ' ' + r.erro)) return fim();
-  const itemId = r.corpo.id;
-  /* No SharePoint, o link pré-autenticado não vem quando se usa $select: pede o item inteiro e,
-     se mesmo assim faltar, usa /content (a Microsoft responde 302 apontando para o link temporário). */
-  r = await graph('/sites/' + site + '/drive/items/' + encodeURIComponent(itemId));
-  let link = r.corpo?.['@microsoft.graph.downloadUrl'];
-  if (!link) {
-    const c = await fetch('https://graph.microsoft.com/v1.0/sites/' + site + '/drive/items/' + encodeURIComponent(itemId) + '/content', { headers: { Authorization: 'Bearer ' + token }, redirect: 'manual' });
-    if (c.status >= 300 && c.status < 400) link = c.headers.get('Location');
-  }
-  if (passo('Link temporário (o que o aluno vai usar)', !!link, link ? 'gerado' : r.status + ' ' + (r.erro || 'a Microsoft não devolveu o link'))) {
-    const lido = await fetch(link).then(x => x.ok ? x.text() : '').catch(() => '');
-    passo('Ler o arquivo pelo link temporário', lido === conteudo, lido === conteudo ? 'conteúdo confere' : 'conteúdo diferente ou vazio');
-  }
-  r = await graph('/sites/' + site + '/drive/items/' + encodeURIComponent(itemId), { method: 'DELETE' });
-  passo('Apagar o arquivo de teste', r.status === 204, r.status === 204 ? 'ok' : r.status + ' ' + r.erro);
-  return fim();
-}
-async function rotaSharePointAdm(request, env, path) {
-  if (path !== '/api/adm/sharepoint/teste') return null;
-  if (request.method !== 'POST') throw new HttpError(405, 'Método não permitido.');
-  const permitido = await contarTentativaLogin(env, 'adm-sharepoint-teste', 60, 2);
-  if (!permitido) throw new HttpError(429, 'Aguarde um minuto antes de testar de novo.');
-  return { ok: true, teste: await testarSharePoint(env) };
-}
 // ---------- armazenamento (R2): o que está guardado e limpeza do que não tem mais dono ----------
 // Quando uma questão é apagada, a imagem dela continua no R2 sem ninguém apontando para ela.
 // O mesmo vale para os PDFs da redação. Aqui o ADM vê quanto há e manda limpar.
@@ -4068,8 +4009,6 @@ async function rotasAdm(request, env, path) {
   if (pendenciasAdm) return pendenciasAdm;
   const retiradas = await rotasRetiradas(request, env, path, sessao);
   if (retiradas) return retiradas;
-  const sharepointAdm = await rotaSharePointAdm(request, env, path);
-  if (sharepointAdm) return sharepointAdm;
   const conferenciaAdm = await rotasConferenciaAdm(request, env, path, sessao);
   if (conferenciaAdm) return conferenciaAdm;
   const armazenamentoAdm = await rotasArmazenamentoAdm(request, env, path, sessao);
