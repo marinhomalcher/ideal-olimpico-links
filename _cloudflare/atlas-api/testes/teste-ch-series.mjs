@@ -120,7 +120,7 @@ for (const [i, m] of Object.keys(eixo.matriz).entries()) db.prepare('INSERT INTO
 r = await api(M); ok('3EIXO: sugere o que já foi lançado', serie('3EIXO').sugerida && Object.values(serie('3EIXO').disciplinas).every(n => n > 0) && (await pegar('BC', '3EIXO')).sem_matriz);
 
 { // migração 0045 sobre o banco anterior
-  const m = new DatabaseSync(':memory:'), sql = fs.readFileSync(repo + '_cloudflare/atlas-api/schema.sql', 'utf8').split('-- ---------- v45 ----------'); m.exec(sql[0]);
+  const m = new DatabaseSync(':memory:'), sql = fs.readFileSync(repo + '_cloudflare/atlas-api/schema.sql', 'utf8').split(/-- ---------- v4[56] ----------/); m.exec(sql[0]);
   const mig = fs.readFileSync(repo + '_cloudflare/atlas-api/migrations/0045_horario_matrizes.sql', 'utf8'); m.exec(mig);
   ok('migração 0045 sobe para o schema 45 e é igual ao schema.sql', m.prepare("SELECT valor v FROM meta WHERE chave='schema_versao'").get().v === '45' && sql[1].trim() === mig.trim()); }
 

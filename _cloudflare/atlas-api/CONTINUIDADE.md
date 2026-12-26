@@ -288,3 +288,12 @@ cd _cloudflare/atlas-api/testes && ./rodar.sh            # todas
   - Banco (migração 0020): `desempenho_documentos` + `serie`, `trilha`, `respostas`, `cartoes`; tabela `desempenho_gabaritos` (única por ano, bimestre, prova, série, trilha). O encerramento do ano apaga os gabaritos; o backup inclui a tabela.
   - Apps Script `Desempenho.js`: `paginasDesempenho` repassa `cartao` depois de `cartaoDesempenho_` conferir a forma. Portal (`inscricoes/portal.js`): `cartaoValido` confere de novo e `desenharMascara` desenha numa camada SVG (`#visorMascara`) dentro de `#visorFolha`, que agora carrega as classes de zoom.
   - Testes: `teste-cartao.mjs` (cartão sintético limpo, torto e estragado; gabarito.js), `teste-desempenho.mjs`, `teste-desempenho-tela.mjs`, `teste-portal-desempenho.mjs`.
+
+## Fonte, Ano e Militares (26/12/2026, migração 0046)
+
+- `itens.fonte` (só a instituição: `FAMEMA`, `ENEM`, `POLIEDRO`) e `itens.ano_prova`. Regra em `fonte.js`: pasta "Sistemas de Ensino\X" ou nome do sistema no arquivo; senão a tag do lote (`FAMEMA 2027`); senão o nome `SIGLA_OBJ_ANO`. Prova da própria escola fica vazia.
+- O envio de lote (ADM e digitador) grava os dois. Editar, conferir e aprovar não mexem neles.
+- Banco do ADM: filtros Fonte (com "Autoral" e "Sem fonte"), Ano e Militares (concursos e Colégios Militares; listas em `fonte.js`).
+- **Antigas:** depois da migração aplicada e sem envio de lote em andamento, nesta pasta:
+  `node preencher-fonte.mjs "<pasta JÁ NO BANCO>" preencher.sql` (só lê; confira o relatório) e, com o "pode fazer", `npx wrangler d1 execute atlas-teste --remote --file preencher.sql`. Pode rodar de novo: só preenche o que está vazio.
+- Selo ENEM: ainda não existe; falta o Marinho definir a regra.

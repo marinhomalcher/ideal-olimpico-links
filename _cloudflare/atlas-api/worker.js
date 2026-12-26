@@ -6,6 +6,7 @@ import { rotaCorrecao } from './redacao-correcao.js';
 import { encerrarAnoAutomatico } from './redacao-encerrar.js';
 import { listarPessoas, salvarPessoa, excluirPessoa } from './pessoas.js';
 import { tabelaDeCodigos, codificarNomes, origemDoSegredo } from './codigo-supervisor.js';
+import { fonteEAno, CONCURSOS_MILITARES, COLEGIOS_MILITARES } from './fonte.js';
 import { rotaPessoasPlanilha } from './pessoas-planilha.js';
 import { rotaCalendarioAdm } from './calendario.js';
 import { rotaProvasAdm, provaDaSelecao, provasAbertasDaDisciplina, provaParaNovaSelecao, ligarSelecao, desligarSelecao, fecharProvaSeCompleta, aoDevolverSelecao, entregarProva } from './provas.js';
@@ -1041,7 +1042,7 @@ const SQL_SUGESTAO_PENDENTE = "EXISTS (SELECT 1 FROM eventos es WHERE es.item_id
 /* A dificuldade só aparece quando foi medida; palpite antigo de professor, ainda guardado na questão, não é mostrado. */
 const SQL_DIFICULDADE_MEDIDA = "(SELECT mm.dificuldade FROM item_medidas mm WHERE mm.item_id = i.id AND mm.dificuldade = json_extract(v.dados, '$.dificuldade'))";
 const SQL_RESUMO_ITEM =
-  'SELECT i.id, i.codigo, i.disciplina, i.situacao, i.versao_atual, i.criado_em, i.atualizado_em, i.grupo_id, i.ordem_grupo, (SELECT gg.codigo FROM grupos gg WHERE gg.id = i.grupo_id) AS grupo_codigo, ' +
+  'SELECT i.id, i.codigo, i.fonte AS instituicao, i.ano_prova, i.disciplina, i.situacao, i.versao_atual, i.criado_em, i.atualizado_em, i.grupo_id, i.ordem_grupo, (SELECT gg.codigo FROM grupos gg WHERE gg.id = i.grupo_id) AS grupo_codigo, ' +
   'u.nome AS autor, json_extract(v.dados, \'$.assunto\') AS assunto, json_extract(v.dados, \'$.tags\') AS tags, (v.autor_id <> i.autor_id AND ue.papel = \'supervisor\') AS editada_supervisor, (v.autor_id <> i.autor_id AND ue.papel = \'adm\') AS corrigida_adm, ' +
   '(SELECT r.motivo FROM revisoes r WHERE r.item_id = i.id ORDER BY r.id DESC LIMIT 1) AS ultimo_motivo, ' +
   '(COALESCE(json_extract(v.dados, \'$.assunto\'), \'\') = \'\' OR COALESCE(json_extract(v.dados, \'$.bloom\'), \'\') = \'\' OR ' + SQL_SUGESTAO_PENDENTE + ') AS classificar, ' +
@@ -1282,6 +1283,8 @@ async function enviarSemClassificacao(env, request, autorId, origemEnvio) {
   const disciplina = (origemEnvio === 'digitador' && body.disciplina === SEM_DISCIPLINA) ? SEM_DISCIPLINA : limparDisciplina(body.disciplina);
   const entrada = { ...(body.dados || {}) };
   const sugerido = limparClassificacaoDoLote(entrada, origemEnvio);
+  // 26/12/2026: fonte e ano saem da tag do lote ("FAMEMA 2027"), lida antes de as tags serem limpas, e do arquivo de origem.
+  const de = fonteEAno({ tags: (body.dados || {}).tags, caminho: body.caminho, prova: body.lote && body.lote.prova });
   // Prova antiga da escola: origem fixa "Acervo Ideal"; as tags ficam com o Supervisor.
   // Exceção (12/12/2026): lote do ADM tirado do PDF original do ENEM continua com origem "enem".
   entrada.origem = origemEnvio === 'adm' && body.dados && body.dados.origem === 'enem' ? 'enem' : 'acervo'; entrada.tags = [];
@@ -1307,8 +1310,8 @@ async function enviarSemClassificacao(env, request, autorId, origemEnvio) {
     const codigo = await sortearCodigoLivre(env, LETRA_PROVISORIA);
     try {
       await env.DB.batch([
-        env.DB.prepare("INSERT INTO itens (codigo, disciplina, autor_id, situacao, versao_atual, assinatura, busca) VALUES (?, ?, ?, 'analise', 1, ?, ?)")
-          .bind(codigo, disciplina, autorId, assinatura, buscaDe(dadosObj)),
+        env.DB.prepare("INSERT INTO itens (codigo, disciplina, autor_id, situacao, versao_atual, assinatura, busca, fonte, ano_prova) VALUES (?, ?, ?, 'analise', 1, ?, ?, ?, ?)")
+          .bind(codigo, disciplina, autorId, assinatura, buscaDe(dadosObj), de.fonte, de.ano),
         env.DB.prepare('INSERT INTO item_versoes (item_id, versao, dados, autor_id) SELECT id, 1, ?, ? FROM itens WHERE codigo = ?').bind(dados, autorId, codigo),
         env.DB.prepare("INSERT INTO eventos (usuario_id, acao, item_id, detalhe) SELECT ?, 'item_enviado', id, ? FROM itens WHERE codigo = ?")
           .bind(autorId, JSON.stringify({ codigo, versao: 1, sem_classificacao: true, por: origemEnvio, ...(avisos.length ? { avisos } : {}) }), codigo),
@@ -1450,10 +1453,11 @@ async function criarGrupoSemClassificacao(env, request, autorId, origemEnvio) {
   if (lista.length < MIN_ITENS_GRUPO || lista.length > MAX_ITENS_GRUPO) {
     throw new HttpError(400, 'Um grupo precisa ter de ' + MIN_ITENS_GRUPO + ' a ' + MAX_ITENS_GRUPO + ' questões.');
   }
-  const dadosItens = [], assinaturas = [], avisosItens = [], completos = [], sugeridos = [];
+  const dadosItens = [], assinaturas = [], avisosItens = [], completos = [], sugeridos = [], origens = [];
   for (let k = 0; k < lista.length; k++) {
     const entrada = { ...((lista[k] || {}).dados || {}), 'texto-base': '', referencia: '', textos_extras: [], layout: textoGrupo.layout };
     sugeridos.push(limparClassificacaoDoLote(entrada, origemEnvio));
+    origens.push(fonteEAno({ tags: entrada.tags, caminho: (lista[k] || {}).caminho, prova: body.lote && body.lote.prova }));
     entrada.origem = 'acervo'; entrada.tags = [];
     if (!entrada.etapa) entrada.etapa = 'em';
     try {
@@ -1488,8 +1492,8 @@ async function criarGrupoSemClassificacao(env, request, autorId, origemEnvio) {
       env.DB.prepare('INSERT INTO grupo_versoes (grupo_id, versao, dados, autor_id) SELECT id, 1, ?, ? FROM grupos WHERE codigo = ?').bind(textoJson, autorId, codigoGrupo)
     ];
     lista2.forEach((codigo, k) => ops.push(
-      env.DB.prepare("INSERT INTO itens (codigo, disciplina, autor_id, situacao, versao_atual, grupo_id, ordem_grupo, assinatura, busca) SELECT ?, ?, ?, 'analise', 1, id, ?, ?, ? FROM grupos WHERE codigo = ?")
-        .bind(codigo, disciplina, autorId, k + 1, assinaturas[k], buscaDe(completos[k]), codigoGrupo),
+      env.DB.prepare("INSERT INTO itens (codigo, disciplina, autor_id, situacao, versao_atual, grupo_id, ordem_grupo, assinatura, busca, fonte, ano_prova) SELECT ?, ?, ?, 'analise', 1, id, ?, ?, ?, ?, ? FROM grupos WHERE codigo = ?")
+        .bind(codigo, disciplina, autorId, k + 1, assinaturas[k], buscaDe(completos[k]), origens[k].fonte, origens[k].ano, codigoGrupo),
       ...opsSuspeita(env, codigo, achadasG[k]),
       env.DB.prepare('INSERT INTO item_versoes (item_id, versao, dados, autor_id) SELECT id, 1, ?, ? FROM itens WHERE codigo = ?').bind(dadosItens[k], autorId, codigo),
       env.DB.prepare("INSERT INTO eventos (usuario_id, acao, item_id, detalhe) SELECT ?, 'item_enviado', id, ? FROM itens WHERE codigo = ?")
@@ -2213,6 +2217,16 @@ async function rotasAdmItens(request, env, path, sessao) {
       const v = (sp.get(campo) || '').trim();
       if (v) { filtros.push((campo === 'dificuldade' ? SQL_DIFICULDADE_MEDIDA : "json_extract(v.dados, '$." + campo + "')") + ' = ?'); args.push(v.slice(0, 200)); }
     }
+    // 26/12/2026: Fonte, Ano e Militares. "@autoral" e "@sem" são as duas escolhas que não são instituição.
+    const fonte = (sp.get('fonte') || '').trim().slice(0, 60);
+    if (fonte === '@autoral') filtros.push("json_extract(v.dados, '$.origem') = 'autoral'");
+    else if (fonte === '@sem') filtros.push('i.fonte IS NULL');
+    else if (fonte) { filtros.push('i.fonte = ?'); args.push(fonte); }
+    const anoProva = Number(sp.get('ano') || 0);
+    if (Number.isInteger(anoProva) && anoProva > 0) { filtros.push('i.ano_prova = ?'); args.push(anoProva); }
+    const militares = { todos: [...CONCURSOS_MILITARES, ...COLEGIOS_MILITARES], concursos: CONCURSOS_MILITARES, colegios: COLEGIOS_MILITARES }[sp.get('militares') || ''];
+    // As siglas são constantes do código: vão no texto da consulta para não estourar o limite de parâmetros do D1.
+    if (militares) filtros.push('i.fonte IN (' + militares.map(s => "'" + s + "'").join(',') + ')');
     const q = (sp.get('q') || '').trim().slice(0, 100);
     if (q) {
       const like = '%' + q.replace(/[%_]/g, '') + '%';
@@ -2231,7 +2245,7 @@ async function rotasAdmItens(request, env, path, sessao) {
       "SELECT i.id, i.codigo, i.situacao, i.disciplina, i.versao_atual, u.nome AS autor, " +
       "json_extract(v.dados, '$.assunto') AS assunto, json_extract(v.dados, '$.subtema') AS subtema, " + SQL_DIFICULDADE_MEDIDA + " AS dificuldade, " +
       "json_extract(v.dados, '$.bloom') AS bloom, json_extract(v.dados, '$.origem') AS origem, json_extract(v.dados, '$.fonte') AS fonte, json_extract(v.dados, '$.etapa') AS etapa, " +
-      "(SELECT g.codigo FROM grupos g WHERE g.id = i.grupo_id) AS grupo, " +
+      "i.fonte AS instituicao, i.ano_prova, (SELECT g.codigo FROM grupos g WHERE g.id = i.grupo_id) AS grupo, " +
       // 16/12/2026: o começo do comando aparece na lista da tela larga (só 300 letras, para não pesar).
       "substr(json_extract(v.dados, '$.comando'), 1, 300) AS inicio " +
       "FROM itens i JOIN usuarios u ON u.id = i.autor_id JOIN item_versoes v ON v.item_id = i.id AND v.versao = i.versao_atual " +
@@ -2266,8 +2280,10 @@ async function rotasAdmItens(request, env, path, sessao) {
       "SELECT DISTINCT json_extract(v.dados, '$.subtema') AS s FROM itens i JOIN item_versoes v ON v.item_id = i.id AND v.versao = i.versao_atual " +
       "WHERE i.disciplina = ? AND json_extract(v.dados, '$.assunto') = ? ORDER BY s COLLATE NOCASE"
     ).bind(disc, assuntoSel).all() : { results: [] };
+    const distintos = async col => soPagina ? [] : (await env.DB.prepare('SELECT DISTINCT ' + col + ' AS v FROM itens WHERE ' + col + ' IS NOT NULL ORDER BY v').all()).results.map(x => x.v);
     return {
       ok: true, total, pagina, paginas, por_pagina: POR_PAGINA, so_pagina: soPagina, resumo, subtemas: subtemas.map(x => x.s).filter(Boolean),
+      fontes: await distintos('fonte'), anos: (await distintos('ano_prova')).reverse(),
       itens: results.map(({ id, ...r }) => ({ ...r, usos: usos.get(id) || [] })),
       disciplinas: [...DISCIPLINAS, SEM_DISCIPLINA], professores, assuntos: assuntos.map(x => x.a).filter(Boolean)
     };
@@ -2305,6 +2321,7 @@ async function rotasAdmItens(request, env, path, sessao) {
     for (const k of ['assunto', 'subtema', 'nivel4', 'nivel5', 'dificuldade', 'fonte']) entrada[k] = '';
     entrada.bloom = bloomDoLote(entrada.bloom, 'adm');
     entrada.origem = entrada.origem === 'enem' ? 'enem' : 'acervo'; entrada.tags = [];
+    const de = fonteEAno({ tags: (body.dados || {}).tags, caminho: body.caminho, prova: body.lote });
     if (!entrada.etapa) entrada.etapa = 'em';
     const dados = await validarDadosComImagens(env, entrada, { importacao: true });
     const dadosObj = JSON.parse(dados);
@@ -2312,8 +2329,8 @@ async function rotasAdmItens(request, env, path, sessao) {
     const nova = item.versao_atual + 1;
     const r = await env.DB.prepare(
       "UPDATE itens SET disciplina = ?, situacao = 'analise', versao_atual = ?, assinatura = ?, busca = ?, suspeita_id = NULL, suspeita = NULL, " +
-      "atualizado_em = strftime('%Y-%m-%dT%H:%M:%SZ','now') WHERE id = ? AND versao_atual = ? RETURNING id"
-    ).bind(disciplina, nova, await assinaturaDe(dadosObj), buscaDe(dadosObj), item.id, item.versao_atual).first();
+      "fonte = COALESCE(?, fonte), ano_prova = COALESCE(?, ano_prova), atualizado_em = strftime('%Y-%m-%dT%H:%M:%SZ','now') WHERE id = ? AND versao_atual = ? RETURNING id"
+    ).bind(disciplina, nova, await assinaturaDe(dadosObj), buscaDe(dadosObj), de.fonte, de.ano, item.id, item.versao_atual).first();
     if (!r) throw new HttpError(409, 'A questão do banco acabou de mudar. Abra de novo.');
     await env.DB.batch([
       env.DB.prepare('INSERT INTO item_versoes (item_id, versao, dados, autor_id) VALUES (?, ?, ?, ?)').bind(item.id, nova, dados, adm),
