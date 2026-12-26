@@ -134,7 +134,8 @@ ok('tela: 12 séries com os nomes do Marinho', (await page.locator('.serie b').a
 await page.screenshot({ path: S + 'ch-1.png', fullPage: true });
 await page.click('[data-serie="2EM"]'); await page.waitForSelector('#salvar:visible');
 ok('tela: total de 40 e Salvar parado sem mudança', await total() === '40 aulas' && /AM e CN: 38 · BC: 40/.test(await page.textContent('#total')) && await page.isDisabled('#salvar'), await page.textContent('#total'));
-await botao('mais', 'Português').click(); ok('tela: + soma na hora e mostra o valor de antes', await total() === '41 aulas' && /Antes: 2/.test(await linha('Português').textContent()));
+ok('tela: total também no topo', await page.textContent('#topo-total') === '40aulas');
+await botao('mais', 'Português').click(); ok('tela: + soma na hora, embaixo e no topo, e mostra o valor de antes', await total() === '41 aulas' && await page.textContent('#topo-total') === '41aulas' && /Antes: 2/.test(await linha('Português').textContent()));
 await botao('menos', 'Português').click(); ok('tela: voltar ao valor tira a marca', await page.isDisabled('#salvar') && !await page.locator('.mud').count());
 for (let i = 0; i < 3; i++) if (await botao('menos', 'Inglês').isEnabled()) await botao('menos', 'Inglês').click();
 ok('tela: o − para em 1 aula', /1/.test(await linha('Inglês').locator('.v').textContent()) && await botao('menos', 'Inglês').isDisabled());
@@ -148,7 +149,7 @@ await page.screenshot({ path: S + 'ch-3.png' });
 await page.fill('#outra', '  Projeto   de Vida '); await page.click('#f-outra button'); ok('tela: pôr outra disciplina', await total() === '41 aulas' && await linha('Projeto de Vida').isVisible());
 await page.evaluate(() => scrollTo(0, 0)); await botao('mais', 'Português').click(); await page.screenshot({ path: S + 'ch-2.png' });
 await page.reload(); await page.waitForSelector('#salvar:visible'); ok('tela: recarregar não perde a mudança e fica na mesma série', await total() === '42 aulas' && await page.textContent('#titulo') === '2ª série VEST');
-await page.goBack(); await page.waitForSelector('.serie'); ok('tela: o Voltar do celular volta para a lista, com o aviso de não salva', /Mudança não salva/.test(await page.textContent('[data-serie="2EM"]')));
+await page.goBack(); await page.waitForSelector('.serie'); ok('tela: o Voltar do celular volta para a lista, com o aviso de não salva', await page.isHidden('#topo-total') && /Mudança não salva/.test(await page.textContent('[data-serie="2EM"]')));
 await page.click('[data-serie="2EM"]'); await page.click('#salvar'); await page.waitForSelector('#aviso:not([hidden])');
 const b2 = await pegar('AM', '2EMA'); ok('tela: salvou no banco', /2ª série VEST salva/.test(await page.textContent('#aviso')) && b2.matriz['Português'] === 3 && b2.matriz['Projeto de Vida'] === 1 && b2.matriz.Artes === 1 && !('Aprofundamento em Linguagens' in b2.matriz) && await page.isDisabled('#salvar'));
 /* retirar com aula lançada */

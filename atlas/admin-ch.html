@@ -1,8 +1,8 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
-<script src="atlas-sair-adm.js?v=20261226a"></script>
-<meta name="atlas-versao" content="20261226a"><script src="atlas-versao.js?v=20261226a" defer></script><script src="atlas-botoes.js?v=20261226a"></script>
+<script src="atlas-sair-adm.js?v=20261226b"></script>
+<meta name="atlas-versao" content="20261226b"><script src="atlas-versao.js?v=20261226b" defer></script><script src="atlas-botoes.js?v=20261226b"></script>
 <meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>ATLAS | CH por série 2027</title>
@@ -15,8 +15,8 @@ button,input{font:inherit;color:inherit}button{border:0;background:none;cursor:p
 .status{margin:0}.status.error{color:#a32020}
 #app-view{max-width:640px;margin:0 auto}
 header{position:sticky;top:0;z-index:2;background:#1f3150;color:#fff;padding:12px 16px;display:flex;gap:10px;align-items:center;min-height:68px}
-header>div{flex:1;min-width:0}header h1{font-size:20px;margin:0;overflow-wrap:anywhere}header small{display:block;color:#c5d0e3;font-size:13px}
-.volta{font-size:30px;width:44px;height:44px;margin-left:-10px;line-height:1}header a{color:#fff;font-size:14px;padding:10px 0;white-space:nowrap}
+header>div:not(#topo-total){flex:1;min-width:0}header h1{font-size:20px;margin:0;overflow-wrap:anywhere}header small{display:block;color:#c5d0e3;font-size:13px}
+.volta{font-size:30px;width:44px;height:44px;margin-left:-10px;line-height:1}#topo-total{flex:none;text-align:right;font-size:26px;font-weight:700;line-height:1.05}#topo-total small{font-weight:400}header a{color:#fff;font-size:14px;padding:10px 0;white-space:nowrap}
 main{padding:14px 14px 130px}h2{font-size:14px;color:#56627a;margin:18px 4px 8px}main>h2:first-child{margin-top:2px}
 #aviso{margin:0 0 12px;padding:11px 14px;border-radius:10px;background:#e5f4ea;border:1px solid #a4d1b2;color:#16502f;font-weight:600}#aviso.erro{background:#fbe9e9;border-color:#dfa3a3;color:#8c1f1f}
 .serie{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:#fff;border:1px solid #dce1ea;border-radius:12px;padding:11px 14px;margin-bottom:10px;min-height:60px}
@@ -40,7 +40,7 @@ dialog{border:0;padding:18px 16px calc(22px + env(safe-area-inset-bottom));width
 <body>
 <section class="login" id="login-view" hidden><div><h1>ATLAS · CH por série</h1><p>Entre com a sua conta Google de administrador.</p><div id="google-button"></div><p class="status" id="login-status" role="status"></p></div></section>
 <div id="app-view" hidden>
-<header><button type="button" class="volta" id="voltar" aria-label="Voltar para as séries" hidden>‹</button><div><h1 id="titulo">CH por série 2027</h1><small id="sub">Carregando…</small></div><a id="painel" href="adm/">Painel</a></header>
+<header><button type="button" class="volta" id="voltar" aria-label="Voltar para as séries" hidden>‹</button><div><h1 id="titulo">CH por série 2027</h1><small id="sub">Carregando…</small></div><div id="topo-total" hidden></div><a id="painel" href="adm/">Painel</a></header>
 <main><div id="aviso" role="status" hidden></div><div id="conteudo"></div></main>
 <footer id="rodape" hidden><div><div class="tot" id="total"></div><button type="button" class="salva" id="salvar">Salvar</button></div></footer>
 </div>
@@ -102,7 +102,7 @@ function totais(s,d){const bc=Object.values(d).reduce((a,b)=>a+(b||0),0),un=new 
 function avisar(t,erro=false){const a=$('#aviso');a.textContent=t||'';a.classList.toggle('erro',erro);a.hidden=!t}
 function receber(d){series=new Map(d.series.map(s=>[s.grupo,{...s,rascunho:rascunho(s)}]));for(const s of series.values())if(s.rascunho&&igual(s.rascunho,s.disciplinas))s.rascunho=null}
 function lista(){
-  $('#voltar').hidden=true;$('#painel').hidden=false;$('#titulo').textContent='CH por série 2027';$('#sub').textContent='Toque na série para mudar';$('#rodape').hidden=true;
+  $('#voltar').hidden=true;$('#topo-total').hidden=true;$('#painel').hidden=false;$('#titulo').textContent='CH por série 2027';$('#sub').textContent='Toque na série para mudar';$('#rodape').hidden=true;
   $('#conteudo').innerHTML=SECOES.map(([nome,gs])=>'<h2>'+nome+'</h2>'+gs.map(([g,n])=>{const s=series.get(g),d=emEdicao(s),f=faltam(d),q=Object.keys(d).length,qtd=q+(q===1?' disciplina':' disciplinas');
     const st=s.rascunho?['falta','Mudança não salva']:f?['falta','Falta a CH de '+f+(f===1?' disciplina':' disciplinas')]:s.sugerida?['falta','Pelo que já foi lançado; falta salvar']:s.versao?['ok','✓ Salva · '+qtd]:['',qtd];
     return '<button type="button" class="serie" data-serie="'+g+'"><div><b>'+n+'</b><span class="'+st[0]+'">'+st[1]+'</span></div><div class="t">'+(f?'–':totais(s,d).maior)+'<small>aulas</small></div></button>'}).join('')).join('')}
@@ -119,6 +119,7 @@ function serie(){
   h+='<button type="button" class="por" id="por">+ Pôr disciplina</button>'+(s.rascunho?'<button type="button" class="desfaz" id="desfaz">Desfazer todas as mudanças</button>':'');
   $('#conteudo').innerHTML=h;const t=totais(s,d),f=faltam(d);
   $('#total').textContent=f?t.texto+' · faltam '+f:t.texto;$('#total').append(Object.assign(document.createElement('b'),{textContent:aulas(t.maior)}));
+  $('#topo-total').hidden=false;$('#topo-total').innerHTML=t.maior+'<small>'+(t.maior===1?'aula':'aulas')+'</small>';
   $('#salvar').disabled=salvando||!(s.rascunho||s.sugerida)||!Object.keys(d).length}
 function desenhar(){aberta&&series.has(aberta)?serie():lista()}
 function mudar(f){if(salvando)return;const s=series.get(aberta),d={...emEdicao(s)};f(d);s.rascunho=igual(d,s.disciplinas)?null:d;guardar(s,s.rascunho);avisar('');serie()}
