@@ -6,7 +6,7 @@ const { chromium } = createRequire(import.meta.url)('playwright');
 const atlas = fileURLToPath(new URL('../../../atlas/', import.meta.url));
 const paginas = fs.readdirSync(atlas).filter(f => f.endsWith('.html') && fs.readFileSync(atlas + f, 'utf8').includes('atlasEntrarAdm('));
 const results = []; const ok = (n, c, x = '') => results.push([c ? 'OK' : 'FALHOU', n, String(x)]);
-ok('as 10 páginas do ADM com login próprio', paginas.length === 10, paginas.length);
+ok('as 11 páginas do ADM com login próprio', paginas.length === 11, paginas.length);
 const TIPO = { html: 'text/html; charset=utf-8', js: 'text/javascript', css: 'text/css', json: 'application/json', png: 'image/png', svg: 'image/svg+xml' };
 const b = await chromium.launch();
 async function abrir(pagina, { cookie, tokenVelho }) {

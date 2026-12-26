@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<script src="atlas-sair-adm.js?v=20261226a"></script>
+<meta name="atlas-versao" content="20261226a"><script src="atlas-versao.js?v=20261226a" defer></script><script src="atlas-botoes.js?v=20261226a"></script>
+<meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>ATLAS | CH por série 2027</title>
+<style>
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;font:16px/1.35 "Segoe UI",system-ui,Arial,sans-serif;background:#f2f4f8;color:#1c2536}
+button,input{font:inherit;color:inherit}button{border:0;background:none;cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid #d9a441;outline-offset:2px}
+.login{max-width:420px;margin:12vh auto;padding:0 16px}.login>div{background:#fff;border:1px solid #dce1ea;border-radius:14px;padding:24px;text-align:center}.login h1{font-size:21px;margin:0 0 8px}#google-button{display:flex;justify-content:center;min-height:44px;margin:16px 0}
+.status{margin:0}.status.error{color:#a32020}
+#app-view{max-width:640px;margin:0 auto}
+header{position:sticky;top:0;z-index:2;background:#1f3150;color:#fff;padding:12px 16px;display:flex;gap:10px;align-items:center;min-height:68px}
+header>div{flex:1;min-width:0}header h1{font-size:20px;margin:0;overflow-wrap:anywhere}header small{display:block;color:#c5d0e3;font-size:13px}
+.volta{font-size:30px;width:44px;height:44px;margin-left:-10px;line-height:1}header a{color:#fff;font-size:14px;padding:10px 0;white-space:nowrap}
+main{padding:14px 14px 130px}h2{font-size:14px;color:#56627a;margin:18px 4px 8px}main>h2:first-child{margin-top:2px}
+#aviso{margin:0 0 12px;padding:11px 14px;border-radius:10px;background:#e5f4ea;border:1px solid #a4d1b2;color:#16502f;font-weight:600}#aviso.erro{background:#fbe9e9;border-color:#dfa3a3;color:#8c1f1f}
+.serie{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:#fff;border:1px solid #dce1ea;border-radius:12px;padding:11px 14px;margin-bottom:10px;min-height:60px}
+.serie b{display:block;font-size:17px}.serie span{display:block;font-size:13.5px;color:#56627a}.serie .falta{color:#9a4b00}.serie .ok{color:#1b6e41}
+.serie .t{margin-left:auto;text-align:right;font-size:21px;font-weight:700;color:#1c2536}.serie .t small{display:block;font-size:12px;font-weight:400;color:#56627a}
+.nota{background:#fff4dc;border:1px solid #e5c984;border-radius:10px;padding:10px 13px;margin:0 0 12px;font-size:14px}
+.area{background:#fff;border:1px solid #dce1ea;border-radius:12px;margin-bottom:12px;overflow:hidden}.area h3{margin:0;padding:8px 14px;color:#fff;font-size:14.5px;display:flex;justify-content:space-between}
+.d{display:flex;align-items:center;padding:6px 4px 6px 14px;border-top:1px solid #e8ebf1;min-height:58px}.d .n{flex:1;min-width:0;line-height:1.2;overflow-wrap:anywhere}.d .n small{display:block;color:#56627a;font-size:12.5px}.d.mud{background:#fff8e3}
+.p{flex:none;width:42px;height:42px;border-radius:10px;background:#e8edf6;font-size:24px;line-height:1}.p:disabled{opacity:.4;cursor:default}.v{flex:none;width:38px;text-align:center;font-size:20px;font-weight:700}.v.x{color:#9a4b00}.tira{flex:none;width:42px;height:44px;font-size:20px;color:#a32020}
+.d.fora .n{color:#8c1f1f;text-decoration:line-through}.d.fora .n small{display:inline-block;text-decoration:none}.volta-d{flex:none;color:#1f3150;font-weight:600;padding:11px 14px}
+.por{width:100%;border:1.5px dashed #6b7c9c;border-radius:12px;padding:14px;font-weight:600;color:#1f3150;min-height:50px}.desfaz{width:100%;padding:14px;color:#a32020;font-weight:600}
+footer{position:fixed;bottom:0;left:0;right:0;z-index:2;background:#fff;border-top:1px solid #cfd6e2}footer>div{max-width:640px;margin:0 auto;padding:10px 16px calc(14px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:12px}
+.tot{flex:1;font-size:13.5px;color:#56627a}.tot b{display:block;color:#1c2536;font-size:22px}.salva{background:#1b6e41;color:#fff;font-weight:700;border-radius:12px;padding:0 26px;height:50px}.salva:disabled{background:#8b96a8;cursor:default}
+dialog{border:0;padding:18px 16px calc(22px + env(safe-area-inset-bottom));width:100%;max-width:640px;margin:auto auto 0;max-height:88vh;border-radius:18px 18px 0 0;color:inherit;overflow:auto}dialog::backdrop{background:#0d182bb0}dialog h2{color:#1c2536;font-size:19px;margin:0 0 10px}
+.op{display:flex;width:100%;text-align:left;justify-content:space-between;gap:10px;padding:13px 6px;border-top:1px solid #e8ebf1;min-height:48px}.op i{font-style:normal;color:#1b6e41;font-weight:700}
+.novo{display:flex;gap:8px;margin-top:12px}.novo input{flex:1;min-width:0;height:48px;border:1px solid #aab4c6;border-radius:10px;padding:0 12px}.novo button,.azul{background:#1f3150;color:#fff;border-radius:10px;padding:0 18px;font-weight:600;min-height:48px}
+.acoes{display:flex;gap:10px;margin-top:16px}.acoes button{flex:1;min-height:48px;border-radius:10px;font-weight:600}.cinza{background:#e8edf6}.verm{background:#a32020;color:#fff}#dlg-aulas ul{margin:8px 0;padding-left:20px}
+</style>
+<link rel="icon" type="image/png" href="atlas-favicon.png">
+</head>
+<body>
+<section class="login" id="login-view" hidden><div><h1>ATLAS · CH por série</h1><p>Entre com a sua conta Google de administrador.</p><div id="google-button"></div><p class="status" id="login-status" role="status"></p></div></section>
+<div id="app-view" hidden>
+<header><button type="button" class="volta" id="voltar" aria-label="Voltar para as séries" hidden>‹</button><div><h1 id="titulo">CH por série 2027</h1><small id="sub">Carregando…</small></div><a id="painel" href="adm/">Painel</a></header>
+<main><div id="aviso" role="status" hidden></div><div id="conteudo"></div></main>
+<footer id="rodape" hidden><div><div class="tot" id="total"></div><button type="button" class="salva" id="salvar">Salvar</button></div></footer>
+</div>
+<dialog id="dlg-por" aria-labelledby="por-titulo"><h2 id="por-titulo"></h2><div id="por-lista"></div><form class="novo" id="f-outra"><input id="outra" maxlength="60" placeholder="Outra disciplina" aria-label="Outra disciplina" autocomplete="off"><button type="submit">Pôr</button></form><p class="status" id="por-erro" role="alert"></p><div class="acoes"><button type="button" class="cinza" id="por-fechar">Fechar</button></div></dialog>
+<dialog id="dlg-aulas" aria-labelledby="aulas-titulo"><h2 id="aulas-titulo">Há aulas lançadas na disciplina retirada</h2><ul id="aulas-lista"></ul><p>Se continuar, essas aulas saem dos professores.</p><div class="acoes"><button type="button" class="cinza" id="aulas-nao">Voltar</button><button type="button" class="verm" id="aulas-ok"></button></div></dialog>
+<script>
+const API='https://atlas-api.marinhomalcher.workers.dev',GOOGLE_CLIENT_ID='432003570373-cscu1nvoldack2luihm9lnlsi9q2p115.apps.googleusercontent.com',TOKEN_KEY='atlas_adm_token';
+const $=s=>document.querySelector(s);
+function escapeHTML(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function getToken(){try{return sessionStorage.getItem(TOKEN_KEY)||''}catch{return ''}}
+function setToken(t){try{t?sessionStorage.setItem(TOKEN_KEY,t):sessionStorage.removeItem(TOKEN_KEY)}catch{}}
+function status(el,text,isError=false){el.textContent=text||'';el.classList.toggle('error',!!isError)}
+async function api(path,{method='GET',body}={}){
+  const headers={};const token=getToken();if(token)headers.Authorization='Bearer '+token;if(body!==undefined)headers['Content-Type']='application/json';
+  let response;try{response=await fetch(API+path,{method,headers,body:body===undefined?undefined:JSON.stringify(body),cache:'no-store'})}catch{throw new Error('Sem conexão com o servidor do ATLAS.')}
+  let data={};try{data=await response.json()}catch{}
+  if(response.status===401&&path!=='/api/adm/login'){setToken('');showLogin(data.error||'Sessão expirada. Entre novamente.');throw new Error('__sessao__')}
+  if(!response.ok||!data.ok){const e=new Error(data.error||'A operação falhou.');e.dados=data;e.status=response.status;throw e}
+  return data;
+}
+function loadGoogle(){return new Promise((resolve,reject)=>{if(window.google?.accounts?.id)return resolve();const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.async=true;s.onload=()=>resolve();s.onerror=()=>reject(new Error('Não foi possível carregar o login do Google.'));document.head.appendChild(s)})}
+async function showLogin(message='',isError=true){
+  $('#app-view').hidden=true;$('#login-view').hidden=false;status($('#login-status'),message,isError&&!!message);
+  try{await loadGoogle();google.accounts.id.initialize({client_id:GOOGLE_CLIENT_ID,callback:onCredential,auto_select:false,ux_mode:'popup'});
+    $('#google-button').replaceChildren();google.accounts.id.renderButton($('#google-button'),{theme:'outline',size:'large',text:'signin_with',shape:'pill',locale:'pt-BR'});
+  }catch(e){status($('#login-status'),e.message,true)}
+}
+async function onCredential(resp){
+  status($('#login-status'),'Confirmando login…');
+  try{const data=await atlasEntrarAdm(resp.credential);setToken(data.token);await showApp()}
+  catch(e){if(e.message!=='__sessao__')status($('#login-status'),e.message,true)}
+}
+
+/* CH por série (pedido do Marinho em 25/12/2026, mockup aprovado no mesmo dia). O que é salvo aqui vale nas três unidades e
+   passa a ser a matriz usada em Horários e na Coordenação. */
+const LAB='Laboratório de Física e Química';
+const AREAS=[['Linguagens','#2c6cb4',['Português','Literatura','Redação','Inglês','Artes','Educação Física','Aprofundamento em Linguagens']],
+  ['Matemática','#b94f26',['Matemática','Raciocínio Lógico','Educação Financeira','Aprofundamento em Matemática']],
+  ['Humanas','#80620f',['História','Geografia','Filosofia','Sociologia','Aprofundamento em Humanas']],
+  ['Natureza','#2a7748',['Biologia','Física','Química','Aprofundamento em Natureza',LAB]],
+  ['Formação','#694a97',['Socioemocional']]];
+const CONHECIDAS=AREAS.flatMap(a=>a[2]);
+const SECOES=[['Vestibular (Regular)',[['1EM','1ª série VEST'],['2EM','2ª série VEST'],['3EM','3ª série VEST']]],
+  ['MED e EIXO',[['1MED','1ª série MED'],['2MED','2ª série MED'],['3MED','3ª série MED'],['3EIXO','3ª série EIXO']]],
+  ['MIL e convênios militares',[['1MIL','1ª série MIL'],['2MIL','2ª série MIL'],['3U','3U'],['3AFACIA','3AFACIA'],['3ITAIME','3ITA']]]];
+const NOME=Object.fromEntries(SECOES.flatMap(s=>s[1]));
+let series=new Map(),aberta=null,iniciado=false,salvando=false;
+const tem=(o,k)=>Object.hasOwn(o,k),aulas=n=>n+(n===1?' aula':' aulas');
+const RASC='atlas_ch_rascunho_';
+/* O rascunho fica no aparelho: fechar a página ou receber uma versão nova do ATLAS não perde o que foi digitado. */
+function rascunho(s){try{const r=JSON.parse(localStorage.getItem(RASC+s.grupo)||'null');return r&&r.versao===s.versao&&r.disciplinas?r.disciplinas:null}catch{return null}}
+function guardar(s,d){try{d?localStorage.setItem(RASC+s.grupo,JSON.stringify({versao:s.versao,disciplinas:d})):localStorage.removeItem(RASC+s.grupo)}catch{}}
+const igual=(a,b)=>{const x=Object.keys(a);return x.length===Object.keys(b).length&&x.every(k=>tem(b,k)&&a[k]===b[k])};
+const emEdicao=s=>s.rascunho||s.disciplinas;
+const faltam=d=>Object.values(d).filter(v=>v===null).length;
+/* Total na AM e na CN (sem o laboratório) e na BC. */
+function totais(s,d){const bc=Object.values(d).reduce((a,b)=>a+(b||0),0),un=new Set(s.turmas.map(t=>t.slice(0,2))),outras=[...un].filter(u=>u!=='BC');
+  const semLab=bc-(d[LAB]||0);return {maior:un.has('BC')||!un.size?bc:semLab,texto:d[LAB]&&outras.length&&un.has('BC')?outras.join(' e ')+': '+semLab+' · BC: '+bc:'Total da semana'}}
+function avisar(t,erro=false){const a=$('#aviso');a.textContent=t||'';a.classList.toggle('erro',erro);a.hidden=!t}
+function receber(d){series=new Map(d.series.map(s=>[s.grupo,{...s,rascunho:rascunho(s)}]));for(const s of series.values())if(s.rascunho&&igual(s.rascunho,s.disciplinas))s.rascunho=null}
+function lista(){
+  $('#voltar').hidden=true;$('#painel').hidden=false;$('#titulo').textContent='CH por série 2027';$('#sub').textContent='Toque na série para mudar';$('#rodape').hidden=true;
+  $('#conteudo').innerHTML=SECOES.map(([nome,gs])=>'<h2>'+nome+'</h2>'+gs.map(([g,n])=>{const s=series.get(g),d=emEdicao(s),f=faltam(d),q=Object.keys(d).length,qtd=q+(q===1?' disciplina':' disciplinas');
+    const st=s.rascunho?['falta','Mudança não salva']:f?['falta','Falta a CH de '+f+(f===1?' disciplina':' disciplinas')]:s.sugerida?['falta','Pelo que já foi lançado; falta salvar']:s.versao?['ok','✓ Salva · '+qtd]:['',qtd];
+    return '<button type="button" class="serie" data-serie="'+g+'"><div><b>'+n+'</b><span class="'+st[0]+'">'+st[1]+'</span></div><div class="t">'+(f?'–':totais(s,d).maior)+'<small>aulas</small></div></button>'}).join('')).join('')}
+function serie(){
+  const s=series.get(aberta),d=emEdicao(s),o=s.disciplinas;
+  $('#voltar').hidden=false;$('#painel').hidden=true;$('#titulo').textContent=NOME[aberta];$('#sub').textContent=s.turmas.length?'Turmas: '+s.turmas.join(', '):'Nenhuma turma cadastrada';$('#rodape').hidden=false;
+  const todas=[...new Set([...Object.keys(o),...Object.keys(d)])],grupos=[...AREAS,['Outras','#4a5568',todas.filter(x=>!CONHECIDAS.includes(x))]];
+  let h=s.sugerida&&!s.rascunho?'<p class="nota">A CH abaixo veio das aulas que a coordenação já lançou. Confira e toque em Salvar para valer.</p>':'';
+  for(const [nome,cor,ds] of grupos){const l=ds.filter(x=>todas.includes(x));if(!l.length)continue;const soma=l.reduce((a,x)=>a+(d[x]||0),0);
+    h+='<section class="area"><h3 style="background:'+cor+'"><span>'+nome+'</span><span>'+(soma||'–')+'</span></h3>'+l.map(x=>{const e=escapeHTML(x);
+      if(!tem(d,x))return '<div class="d fora"><div class="n">'+e+'</div><button type="button" class="volta-d" data-volta="'+e+'">Desfazer</button></div>';
+      const v=d[x],nova=!tem(o,x),mudou=nova||v!==o[x],nota=[x===LAB?'Só na BC':'',nova?'Nova':mudou?'Antes: '+(o[x]??'sem CH'):''].filter(Boolean).join(' · ');
+      return '<div class="d'+(mudou?' mud':'')+'"><div class="n">'+e+(nota?'<small>'+nota+'</small>':'')+'</div><button type="button" class="p" data-menos="'+e+'" aria-label="Menos uma aula de '+e+'"'+(v>1?'':' disabled')+'>−</button><div class="v'+(v===null?' x':'')+'">'+(v??'–')+'</div><button type="button" class="p" data-mais="'+e+'" aria-label="Mais uma aula de '+e+'"'+(v>=20?' disabled':'')+'>+</button><button type="button" class="tira" data-tira="'+e+'" aria-label="Retirar '+e+'">✕</button></div>'}).join('')+'</section>'}
+  h+='<button type="button" class="por" id="por">+ Pôr disciplina</button>'+(s.rascunho?'<button type="button" class="desfaz" id="desfaz">Desfazer todas as mudanças</button>':'');
+  $('#conteudo').innerHTML=h;const t=totais(s,d),f=faltam(d);
+  $('#total').textContent=f?t.texto+' · faltam '+f:t.texto;$('#total').append(Object.assign(document.createElement('b'),{textContent:aulas(t.maior)}));
+  $('#salvar').disabled=salvando||!(s.rascunho||s.sugerida)||!Object.keys(d).length}
+function desenhar(){aberta&&series.has(aberta)?serie():lista()}
+function mudar(f){if(salvando)return;const s=series.get(aberta),d={...emEdicao(s)};f(d);s.rascunho=igual(d,s.disciplinas)?null:d;guardar(s,s.rascunho);avisar('');serie()}
+function abrirPeloEndereco(){const g=location.hash.slice(1);aberta=series.has(g)?g:null;avisar('');desenhar();scrollTo(0,0)}
+function abrirPor(){const d=emEdicao(series.get(aberta));$('#por-titulo').textContent='Pôr disciplina na '+NOME[aberta];$('#por-lista').innerHTML=CONHECIDAS.filter(x=>!tem(d,x)).map(x=>'<button type="button" class="op" data-poe="'+x+'">'+x+'<i>Pôr</i></button>').join('');$('#outra').value='';status($('#por-erro'),'');$('#dlg-por').showModal()}
+function por(nome){const s=series.get(aberta),d=emEdicao(s);nome=nome.normalize('NFC').replace(/\s+/g,' ').trim();
+  nome=CONHECIDAS.find(x=>x.toLowerCase()===nome.toLowerCase())||nome;
+  if(!/^\p{L}[\p{L}\p{N} .,/()-]{1,59}$/u.test(nome))return status($('#por-erro'),'Escreva o nome da disciplina, só com letras e números.',true);
+  if(/^laborat[oó]rio de (f[ií]sica|qu[ií]mica)$/i.test(nome))return status($('#por-erro'),'Use "'+LAB+'", que já conta os dois professores.',true);
+  if(Object.keys(d).some(x=>x.toLowerCase()===nome.toLowerCase()))return status($('#por-erro'),nome+' já está nesta série.',true);
+  $('#dlg-por').close();mudar(x=>{x[nome]=tem(s.disciplinas,nome)?s.disciplinas[nome]:1});
+  [...document.querySelectorAll('[data-mais]')].find(b=>b.dataset.mais===nome)?.closest('.d').scrollIntoView({block:'center'})}
+let orfas=null;
+async function salvar(retirar){
+  const g=aberta,s=series.get(g);if(salvando)return;salvando=true;$('#salvar').disabled=true;$('#salvar').textContent='Salvando…';
+  try{const r=await api('/api/adm/horarios/matrizes/'+g,{method:'PUT',body:{versao:s.versao,disciplinas:emEdicao(s),...(retirar?{retirar_aulas:retirar}:{})}});guardar(s,null);receber(r);salvando=false;desenhar();avisar(NOME[g]+' salva.'+(r.acima.length?' Já há mais aulas lançadas do que a CH nova: '+r.acima.join('; ')+'. A coordenação precisa acertar.':''));scrollTo(0,0)}
+  catch(e){salvando=false;if(e.message==='__sessao__')return;
+    if(e.dados?.aulas_lancadas){orfas=e.dados.aulas_lancadas;const n=orfas.reduce((a,x)=>a+x.aulas,0);$('#aulas-lista').innerHTML=orfas.map(x=>'<li><b>'+escapeHTML(x.nome)+'</b>: '+aulas(x.aulas)+' de '+escapeHTML(x.materia)+' na '+escapeHTML(x.turma)+'</li>').join('');$('#aulas-ok').textContent='Retirar as '+aulas(n);if(n===1)$('#aulas-ok').textContent='Retirar a aula';$('#dlg-aulas').showModal()}
+    else{avisar(e.message,true);scrollTo(0,0)}desenhar()}
+  finally{$('#salvar').textContent='Salvar'}}
+async function carregar(){try{receber(await api('/api/adm/horarios/matrizes'));iniciado=true;abrirPeloEndereco()}catch(e){if(e.message!=='__sessao__')avisar(e.message,true)}}
+async function showApp(){$('#google-button').replaceChildren();$('#login-view').hidden=true;$('#app-view').hidden=false;if(!iniciado)await carregar()}
+$('#conteudo').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;const k=b.dataset;
+  if(k.serie){location.hash=k.serie;return}
+  if(b.id==='por')return abrirPor();if(b.id==='desfaz')return mudar(d=>{for(const x of Object.keys(d))delete d[x];Object.assign(d,series.get(aberta).disciplinas)});
+  const [qual,x]=Object.entries(k).find(([c])=>['mais','menos','tira','volta'].includes(c))||[];if(!qual)return;
+  mudar(d=>{if(qual==='mais')d[x]=Math.min(20,(d[x]??0)+1);else if(qual==='menos')d[x]=Math.max(1,d[x]-1);else if(qual==='tira')delete d[x];else d[x]=series.get(aberta).disciplinas[x]});
+  [...document.querySelectorAll('[data-'+qual+']')].find(y=>y.dataset[qual]===x)?.focus({preventScroll:true})});
+$('#voltar').addEventListener('click',()=>{location.hash=''});addEventListener('hashchange',()=>{if(iniciado){for(const d of document.querySelectorAll('dialog[open]'))d.close();abrirPeloEndereco()}});
+$('#salvar').addEventListener('click',()=>salvar());
+$('#por-lista').addEventListener('click',ev=>{const b=ev.target.closest('[data-poe]');if(b)por(b.dataset.poe)});$('#f-outra').addEventListener('submit',ev=>{ev.preventDefault();por($('#outra').value)});$('#por-fechar').addEventListener('click',()=>$('#dlg-por').close());
+$('#aulas-nao').addEventListener('click',()=>$('#dlg-aulas').close());$('#aulas-ok').addEventListener('click',()=>{$('#dlg-aulas').close();salvar(orfas)});
+(async()=>{if(!getToken()&&!await atlasRetomarAdm())return showLogin();try{await api('/api/adm/sessao');await showApp()}catch(e){if(e.message!=='__sessao__')showLogin(e.message);else if(await atlasRetomarAdm())location.reload()}})();
+</script>
+</body></html>
