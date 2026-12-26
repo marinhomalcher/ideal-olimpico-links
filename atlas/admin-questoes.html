@@ -1,8 +1,8 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
-<script src="atlas-sair-adm.js?v=20261226b"></script>
-<meta name="atlas-versao" content="20261226b"><script src="atlas-versao.js?v=20261226b" defer></script><script src="atlas-botoes.js?v=20261226b"></script>
+<script src="atlas-sair-adm.js?v=20261226c"></script>
+<meta name="atlas-versao" content="20261226c"><script src="atlas-versao.js?v=20261226c" defer></script><script src="atlas-botoes.js?v=20261226c"></script>
 <meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>ATLAS | Questões (Administração)</title>
@@ -129,7 +129,7 @@ dialog .modal-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:1
 .col-dados .meta p.p-bloco,body.modo-leitura .col-dados .meta p.p-bloco{display:block;grid-template-columns:none;white-space:nowrap;overflow-x:auto}.col-dados .meta p.p-bloco strong{display:block;margin-bottom:3px}.col-dados .meta p.p-bloco .caminho-prova{display:block;white-space:normal;word-break:break-all}.classif-falta{background:#fdecec;color:#b3261e;font-weight:700}
 </style>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css" integrity="sha384-WwGtaC6ywCHxA5cstpj/3+xIZvTez8dq2IcBQaXRkenHZ7FVVq1ZROtURwfbtTlG" crossorigin="anonymous">
-<link rel="icon" type="image/png" href="atlas-favicon.png"><link rel="stylesheet" href="atlas-marca.css?v=20261226b"><link rel="stylesheet" href="atlas-visual.css?v=20261226b"><link rel="stylesheet" href="./institucional-a.css?v=20261214d">
+<link rel="icon" type="image/png" href="atlas-favicon.png"><link rel="stylesheet" href="atlas-marca.css?v=20261226c"><link rel="stylesheet" href="atlas-visual.css?v=20261226c"><link rel="stylesheet" href="./institucional-a.css?v=20261214d">
 </head>
 <body class="vn vn-adm">
 <header><div class="brand"><img class="marca-simbolo" src="simbolo-a.png" alt=""><b class="marca-nome">ATLAS</b><span class="area-marca">Banco de questões</span></div><div class="role"><a class="back-link" href="adm/">← Voltar ao painel</a><span id="user-box" class="user" hidden><span id="user-email"></span><button type="button" class="secondary" id="logout">Sair</button></span><span id="role-label">Área do Administrador</span></div><img class="ideal-dir" src="ideal-50-a.png" alt="Ideal 50 anos"></header>
@@ -181,7 +181,9 @@ dialog .modal-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:1
 <select id="f-assunto" aria-label="Assunto" disabled><option value="">Todos os assuntos</option></select>
 <select id="f-subtema" aria-label="Subtema" disabled><option value="">Todos os subtemas</option></select>
 <select id="f-dificuldade" aria-label="Dificuldade"><option value="">Todas as dificuldades</option><option>Fácil</option><option>Média</option><option>Difícil</option></select>
-<select id="f-origem" aria-label="Origem"><option value="">Todas as origens</option><option value="autoral">Autoral</option><option value="outros">Outros</option><option value="acervo">Acervo Ideal</option></select>
+<select id="f-fonte" aria-label="Fonte"><option value="">Todas as fontes</option></select>
+<select id="f-ano" aria-label="Ano da prova"><option value="">Todos os anos</option></select>
+<select id="f-militares" aria-label="Militares"><option value="">Militares e não militares</option><option value="todos">Só militares</option><option value="concursos">Concursos militares</option><option value="colegios">Colégios Militares</option></select>
 <select id="f-bloom" aria-label="Bloom"><option value="">Todos os níveis de Bloom</option><option>Lembrar</option><option>Compreender</option><option>Aplicar</option><option>Analisar</option><option>Avaliar</option><option>Criar</option></select>
 <button type="button" class="secondary" id="f-limpar">Limpar filtros</button></div>
 <p class="hint" id="banco-info"></p></div><div class="caixa col-dados"><h3>Dados da questão</h3><div id="q-dados"><p class="hint">Nenhuma questão na tela.</p></div></div></aside>
@@ -189,9 +191,9 @@ dialog .modal-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:1
 </main></div>
 <dialog id="equation-dialog" aria-labelledby="eq-title"><h2 id="eq-title">Inserir equação</h2><label for="equation-input">Escreva a expressão em LaTeX</label><input id="equation-input" placeholder="Ex.: \tan(\frac{\alpha+\beta}{2})"><p class="hint">Para um expoente solto (cm², H₂O) não precisa de equação: use <strong>Ctrl + .</strong> para sobrescrito e <strong>Ctrl + ,</strong> para subscrito, direto no texto. Aceita LaTeX matemático, incluindo frações, raízes, funções trigonométricas e símbolos gregos. Use \sen para seno em português. Dê dois cliques na equação para editar.</p><div id="equation-preview" aria-label="Prévia da equação"></div><p id="equation-error" class="field-error" role="alert" hidden>Revise a expressão: há um comando ou agrupamento inválido.</p><div class="modal-actions"><button type="button" class="secondary" onclick="this.closest('dialog').close()">Cancelar</button><button type="button" class="primary" id="equation-insert">Inserir</button></div></dialog>
 <script src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js" integrity="sha384-a1WQdjRj162i159OYq041X6I4K8NenkrI09LlPmiHg0YOb7CR+wJOraXwK9abpnE" crossorigin="anonymous"></script>
-<script src="atlas-editor.js?v=20261226b"></script>
-<script src="atlas-tags.js?v=20261226b"></script>
-<script src="atlas-classificacao.js?v=20261226b"></script>
+<script src="atlas-editor.js?v=20261226c"></script>
+<script src="atlas-tags.js?v=20261226c"></script>
+<script src="atlas-classificacao.js?v=20261226c"></script>
 <script>
 const API='https://atlas-api.marinhomalcher.workers.dev',GOOGLE_CLIENT_ID='432003570373-cscu1nvoldack2luihm9lnlsi9q2p115.apps.googleusercontent.com',TOKEN_KEY='atlas_adm_token';
 const $=s=>document.querySelector(s);
@@ -252,7 +254,7 @@ const pendencias={semDisc:0,consertos:0};
 function atualizarPendencias(){const n=pendencias.semDisc+pendencias.consertos;const el=$('#pend-n');el.textContent=String(n);el.hidden=!n}
 /* ---------- Navegar: filtros e lista ---------- */
 let nav=[],pos=0,linhas=new Map(),filtrosProntos=false,pagina=1,porPagina=50,total=0,alvoPos=null,irOcupado=false;
-const FILTROS=[['q','#f-q'],['disciplina','#f-disciplina'],['professor','#f-professor'],['situacao','#f-situacao'],['etapa','#f-etapa'],['assunto','#f-assunto'],['subtema','#f-subtema'],['dificuldade','#f-dificuldade'],['origem','#f-origem'],['bloom','#f-bloom']];
+const FILTROS=[['q','#f-q'],['disciplina','#f-disciplina'],['professor','#f-professor'],['situacao','#f-situacao'],['etapa','#f-etapa'],['assunto','#f-assunto'],['subtema','#f-subtema'],['dificuldade','#f-dificuldade'],['fonte','#f-fonte'],['ano','#f-ano'],['militares','#f-militares'],['bloom','#f-bloom']];
 function preencher(sel,itens,primeira){const cur=sel.value;sel.replaceChildren(new Option(primeira,''),...itens.map(([v,t])=>new Option(t,v)));sel.value=itens.some(([v])=>String(v)===cur)?cur:''}
 /* Paginado (04/12/2026): o servidor entrega 50 questões por vez + o total real; o número e as setas viram a página sozinhos.
    reset=true volta à primeira questão (mudou filtro); sem reset, mantém a página e a questão atuais (depois de salvar, excluir). */
@@ -264,6 +266,8 @@ async function buscar(reset=false,soPagina=false){let p=new URLSearchParams();fo
   if(!soPagina)$('#banco-info').textContent='Carregando…';let data;try{data=await api('/api/adm/banco?'+p)}catch(e){if(e.message!=='__sessao__')$('#banco-info').textContent=e.message;return false}
   if(!filtrosProntos){preencher($('#f-disciplina'),data.disciplinas.map(d=>[d,d]),'Escolha a disciplina');filtrosProntos=true}
   if(!soPagina){
+    preencher($('#f-fonte'),[...(data.fontes||[]).map(f=>[f,f]),['@autoral','Autoral (do professor)'],['@sem','Sem fonte']],'Todas as fontes');
+    preencher($('#f-ano'),(data.anos||[]).map(a=>[String(a),String(a)]),'Todos os anos');
     /* Professor, assunto e subtema só existem depois da disciplina (e o subtema, depois do assunto). */
     const temDisc=!!$('#f-disciplina').value;
     preencher($('#f-professor'),data.professores.map(x=>[String(x.id),x.nome]),temDisc?'Todos os professores':'Escolha a disciplina primeiro');$('#f-professor').disabled=!temDisc;
@@ -402,7 +406,7 @@ async function abrir(codigo){
   if(minha!==vez)return;abrindo('');current=item;esconderForms();$('#item-content').hidden=false;
   const d=item.dados||{};const body=v=>AtlasRich.clean(v||'');
   $('#det-title').innerHTML='Questão '+escapeHTML(item.codigo)+' <span class="sit '+escapeHTML(item.situacao)+'">'+escapeHTML(sitLabel[item.situacao]||item.situacao)+'</span>';
-  const meta=[['Código',item.codigo+(item.versao_atual>1?' (versão '+item.versao_atual+')':'')],['Professor',item.autor],['Disciplina',item.disciplina],['Etapa',d.etapa==='ef2'?'Ensino Fundamental II':'Ensino Médio'],['Origem',originLabel[d.origem]||d.origem],['Fonte',d.fonte],...(item.medida?[['Dificuldade',medidaTexto(item.medida).dif]]:[]),['Assunto principal',d.assunto],['Subtema',d.subtema],['Detalhamento',d.nivel4],['Detalhamento adicional',d.nivel5],['Bloom',d.bloom],['Competência / habilidade',[d.competencia,d.habilidade].filter(Boolean).join(' · ')],['Gabarito',d.gabarito]].filter(([n,v])=>v||obrigClassif(item.disciplina,d.assunto).includes(n));
+  const meta=[['Código',item.codigo+(item.versao_atual>1?' (versão '+item.versao_atual+')':'')],['Professor',item.autor],['Disciplina',item.disciplina],['Etapa',d.etapa==='ef2'?'Ensino Fundamental II':'Ensino Médio'],['Origem',originLabel[d.origem]||d.origem],['Fonte',item.instituicao],['Ano',item.ano_prova],...(item.medida?[['Dificuldade',medidaTexto(item.medida).dif]]:[]),['Assunto principal',d.assunto],['Subtema',d.subtema],['Detalhamento',d.nivel4],['Detalhamento adicional',d.nivel5],['Bloom',d.bloom],['Competência / habilidade',[d.competencia,d.habilidade].filter(Boolean).join(' · ')],['Gabarito',d.gabarito]].filter(([n,v])=>v||obrigClassif(item.disciplina,d.assunto).includes(n));
   const faltaClassif=obrigClassif(item.disciplina,d.assunto).filter(n=>!(meta.find(([m])=>m===n)||[])[1]);
   let html0='';if(item.grupo)html0+='<div class="fix-box"><p><strong>Grupo '+escapeHTML(item.grupo.codigo)+'</strong> — texto-base compartilhado: '+item.grupo.membros.map(m=>escapeHTML(m.codigo+(m.codigo===item.codigo?' (esta)':'')+' — '+(sitNomeG[m.situacao]||m.situacao))).join('; ')+'.</p><p class="hint">Se corrigir o texto-base aqui, a correção vale para todas as questões do grupo.</p></div>';let lado='<div class="meta">'+(faltaClassif.length?'<p class="classif-aviso ruim">⚠ Classificação incompleta — falta: '+escapeHTML(faltaClassif.join(', '))+'</p>':'<p class="classif-aviso bom">✓ Classificação completa</p>')+meta.map(([n,v])=>v?'<p><strong>'+escapeHTML(n)+'</strong>'+escapeHTML(v)+'</p>':'<p class="classif-falta"><strong>'+escapeHTML(n)+'</strong>não preenchido</p>').join('')+(d.tags&&d.tags.length?'<p><strong>Tags</strong>'+AtlasTags.html(d.tags,escapeHTML)+'</p>':'')+'</div>';const base=AtlasRich.textosHTML(d);let html='<div class="q-duas'+(base?' com-base':'')+'">'+(base?'<div class="question q-base">'+base+'</div>':'')+'<div class="q-resp"><div class="question">';
   const command=body(d.comando);html+='<div class="stem">'+command+'</div>';

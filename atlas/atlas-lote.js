@@ -681,8 +681,8 @@ async function enviarTudo(){
       if(qs.length>1){
         const texto=await comImagensSubidas({'texto-base':qs[0].dados['texto-base']||'',referencia:qs[0].dados.referencia||'',textos_extras:qs[0].dados.textos_extras||[]});
         const itens=[];
-        for(const q of qs)itens.push({dados:await comImagensSubidas({...q.dados,'texto-base':'',referencia:'',textos_extras:[]}),avisos:q.avisos||[]});
-        const r=await api(CFG.rotas.grupo,{method:'POST',body:{disciplina:qs[0].disciplina,texto,itens}});
+        for(const q of qs)itens.push({dados:await comImagensSubidas({...q.dados,'texto-base':'',referencia:'',textos_extras:[]}),avisos:q.avisos||[],caminho:(q.original||{}).caminho});
+        const r=await api(CFG.rotas.grupo,{method:'POST',body:{disciplina:qs[0].disciplina,texto,itens,lote:{prova:LOTE.prova}}});
         qs.forEach((q,k)=>{RESULTADO[q.n]={ok:true,codigo:(r.grupo.itens||[])[k]||'',grupo:r.grupo.codigo}});
         const meds=qs.map((q,k)=>q.medida_inep&&(r.grupo.itens||[])[k]?{codigo:r.grupo.itens[k],...q.medida_inep}:null).filter(Boolean);
         if(meds.length&&CFG.adm){try{await api('/api/adm/medidas',{method:'POST',body:{origem:String(LOTE.prova||'ENEM').replace(/_/g,' '),medidas:meds}})}catch(e){for(const q of qs)RESULTADO[q.n].aviso='enviada, mas a dificuldade do INEP não foi gravada ('+e.message+')'}}
@@ -690,8 +690,8 @@ async function enviarTudo(){
         const q=qs[0];
         let r;
         if(q.substitui&&CONFERIDA[q.n]==='trocar')
-          r=await api('/api/adm/itens/'+encodeURIComponent(q.substitui.codigo)+'/substituir',{method:'POST',body:{versao:q.substitui.versao,disciplina:q.disciplina,dados:await comImagensSubidas(q.dados),lote:LOTE.prova}});
-        else r=await api(CFG.rotas.enviar,{method:'POST',body:{disciplina:q.disciplina,dados:await comImagensSubidas(q.dados),avisos:q.avisos||[],...(q.substitui&&CONFERIDA[q.n]==='nova'?{confirmar_repetida:true}:{}),...(LOTE.conserto?{pendencia:LOTE.conserto}:{lote:{prova:LOTE.prova,n:q.n}})}});
+          r=await api('/api/adm/itens/'+encodeURIComponent(q.substitui.codigo)+'/substituir',{method:'POST',body:{versao:q.substitui.versao,disciplina:q.disciplina,dados:await comImagensSubidas(q.dados),lote:LOTE.prova,caminho:(q.original||{}).caminho}});
+        else r=await api(CFG.rotas.enviar,{method:'POST',body:{disciplina:q.disciplina,dados:await comImagensSubidas(q.dados),avisos:q.avisos||[],caminho:(q.original||{}).caminho,...(q.substitui&&CONFERIDA[q.n]==='nova'?{confirmar_repetida:true}:{}),...(LOTE.conserto?{pendencia:LOTE.conserto}:{lote:{prova:LOTE.prova,n:q.n}})}});
         RESULTADO[q.n]={ok:true,codigo:r.item.codigo,trocada:!!(q.substitui&&CONFERIDA[q.n]==='trocar')};
         // ENEM: a dificuldade é a medida do INEP, gravada à parte e travada na régua
         if(q.medida_inep&&CFG.adm){try{await api('/api/adm/medidas',{method:'POST',body:{origem:String(LOTE.prova||'ENEM').replace(/_/g,' '),medidas:[{codigo:r.item.codigo,...q.medida_inep}]}})}
