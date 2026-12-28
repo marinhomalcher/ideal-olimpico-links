@@ -1,11 +1,11 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
-<script src="atlas-ver-como.js?v=20261228d"></script>
-<meta name="atlas-versao" content="20261228d"><script src="atlas-versao.js?v=20261228d" defer></script><script src="atlas-botoes.js?v=20261228d"></script>
+<script src="atlas-ver-como.js?v=20261228e"></script>
+<meta name="atlas-versao" content="20261228e"><script src="atlas-versao.js?v=20261228e" defer></script><script src="atlas-botoes.js?v=20261228e"></script>
 <meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ATLAS | Disponibilidade</title>
-<script>window.ATLAS_AREA='disponibilidade'</script><script src="atlas-ferias.js?v=20261228d"></script><script src="auth.js?v=20261228d"></script>
+<script>window.ATLAS_AREA='disponibilidade'</script><script src="atlas-ferias.js?v=20261228e"></script><script src="auth.js?v=20261228e"></script>
 <style>
 /* Disponibilidade do professor (23/12/2026; desenhos 4 a 7 de 22/12/2026). É a única aba do professor aberta no recesso. */
 :root{--red:#98151d;--soft:#fbecef;--ink:#30282b;--muted:#70676b;--line:#e6dadd;--verde:#1f8a44;--verdeclaro:#e6f4ea}
@@ -37,12 +37,12 @@ aside a.travada{opacity:.55;cursor:not-allowed}aside a.travada::after{content:" 
 @media(max-width:740px){.disp{width:100%!important;border-spacing:3px!important}.disp th,.disp td{width:auto}.disp th:first-child{width:72px}.disp tbody th small{font-size:10.5px;line-height:1.25;white-space:nowrap}.disp td button{height:44px;font-size:18px}.turnos>div{width:100%}.uns{gap:6px}.uns button{flex:1 1 0;padding:8px;font-size:13px;line-height:1.25}.disp td button[data-u]{font-size:13px}.ivs button{font-size:11.5px;padding:9px 0;letter-spacing:-.02em}.panel{padding:14px 10px}.rod .primary{margin:0;width:100%}header .ideal-dir,header .back-link{display:none!important}}
 </style>
 <link rel="icon" type="image/png" href="atlas-favicon.png">
-<link rel="stylesheet" href="atlas-marca.css?v=20261228d">
-<link rel="stylesheet" href="atlas-visual.css?v=20261228d">
+<link rel="stylesheet" href="atlas-marca.css?v=20261228e">
+<link rel="stylesheet" href="atlas-visual.css?v=20261228e">
 <link rel="stylesheet" href="./institucional-a.css?v=20261214d">
 </head>
 <body class="vn vn-professor">
-<header><div class="brand"><img class="marca-simbolo" src="simbolo-a.png" alt=""><b class="marca-nome">ATLAS</b><span class="area-marca">Banco de questões</span></div><div class="role"><a class="back-link" href="index.html">← Voltar ao início</a>Área do Professor · <strong id="professor-nome">Carregando…</strong> <button type="button" onclick="ATLAS_SAIR()" style="margin-left:12px;border:1px solid #cbaeb2;background:#fff;color:#98151d;border-radius:8px;padding:6px 10px;cursor:pointer">Sair</button></div><img class="ideal-dir" src="ideal-50-a.png" alt="Ideal 50 anos"></header>
+<header><div class="brand"><img class="marca-simbolo" src="simbolo-a.png" alt=""><b class="marca-nome">ATLAS</b><span class="area-marca">Banco de questões</span></div><div class="role"><a class="back-link" href="index.html">← Voltar ao início</a><span id="area-nome">Área do Professor</span> · <strong id="professor-nome">Carregando…</strong> <button type="button" onclick="ATLAS_SAIR()" style="margin-left:12px;border:1px solid #cbaeb2;background:#fff;color:#98151d;border-radius:8px;padding:6px 10px;cursor:pointer">Sair</button></div><img class="ideal-dir" src="ideal-50-a.png" alt="Ideal 50 anos"></header>
 <div class="shell">
 <aside class="menu-institucional"><small>ÁREA DO PROFESSOR</small><a id="aba-disponibilidade" class="active" href="disponibilidade.html"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7h22v20H5z M5 13h22 M11 4v5 M21 4v5"/><path stroke="var(--icone-acento, #a07736)" d="M11 20l4 4 7-7"/></svg>Disponibilidade</a><a id="aba-nova" href="professor.html#nova"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 32 32"><use href="icones-a.svg#lapis"/></svg>Inserir questão</a><a id="aba-avaliar" href="professor-avaliar.html"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 32 32"><use href="icones-a.svg#provas"/></svg>Avaliar provas</a><a href="professor-conferir.html"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 32 32"><use href="icones-a.svg#buscar"/></svg>Catalogar questões</a><a id="aba-conteudo" href="professor-conteudo.html"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 32 32"><use href="icones-a.svg#calendario"/></svg>Conteúdo da prova</a><a id="aba-resumo" href="professor.html#resumo"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 32 32"><use href="icones-a.svg#resultados"/></svg>Meu resumo</a></aside>
 <main>
@@ -106,6 +106,12 @@ $('#enviar').addEventListener('click',async()=>{
 });
 ATLAS_AUTH_READY.then(async u=>{
   $('#professor-nome').textContent=u.nome;
+  // O professor revisor vê aqui o menu dele, e não o do professor (28/12/2026).
+  if(u.papel==='supervisor'){
+    $('#area-nome').textContent='Área do Professor Revisor';$('aside small').textContent='ÁREA DO PROFESSOR REVISOR';
+    const eu=$('#aba-disponibilidade');for(const a of document.querySelectorAll('aside a:not(#aba-disponibilidade):not(#aba-redacao)'))a.remove();
+    eu.insertAdjacentHTML('beforebegin',[['supervisor.html','fila','Fila de análise'],['supervisor-selecoes.html','provas','Minhas provas'],['professor-conteudo.html','calendario','Conteúdo da prova']].map(([h,i,t])=>'<a href="'+h+'"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 32 32"><use href="icones-a.svg#'+i+'"/></svg>'+t+'</a>').join(''));
+  }
   // Só a Disponibilidade abre no recesso: as outras abas ficam à vista, com cadeado. Quem não é do banco de questões não as tem.
   for(const a of document.querySelectorAll('aside a:not(#aba-disponibilidade):not(#aba-redacao)')){
     if(!u.disciplina)a.hidden=true;

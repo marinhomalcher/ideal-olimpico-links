@@ -65,8 +65,8 @@ window.ATLAS_AUTH_READY = (async () => {
     throw new Error('Área restrita ao Professor Revisor');
   }
   window.ATLAS_USER = data.usuario;
-  // Disponibilidade no menu do professor (23/12/2026); na própria página ela já vem escrita.
-  if (perfil === 'Professor' && data.usuario.papel !== 'digitador') {
+  // Disponibilidade no menu do professor (23/12/2026) e do professor revisor (28/12/2026); na própria página ela já vem escrita.
+  if (perfil !== 'Disponibilidade' && data.usuario.papel !== 'digitador') {
     const por = () => { const m = document.querySelector('aside.menu-institucional'); if (!m || m.querySelector('#aba-disponibilidade')) return;
       const a = document.createElement('a'); a.id = 'aba-disponibilidade'; a.href = 'disponibilidade.html';
       a.innerHTML = '<svg aria-hidden="true" width="24" height="24" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7h22v20H5z M5 13h22 M11 4v5 M21 4v5"/><path stroke="var(--icone-acento, #a07736)" d="M11 20l4 4 7-7"/></svg>Disponibilidade'; m.append(a); };

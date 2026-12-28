@@ -173,6 +173,17 @@ await page.screenshot({ path: S + 'disp-4-celular.png', fullPage: true }); await
 env.ATLAS_HOJE_TESTE = '2027-02-10'; env.ATLAS_MANUTENCAO = '0';
 await page.goto(base + '/professor-conteudo.html'); await page.waitForSelector('#aba-disponibilidade'); ok('fora do recesso: a aba aparece no menu do professor', (await page.getAttribute('#aba-disponibilidade', 'href')) === 'disponibilidade.html');
 await page.goto(base + '/disponibilidade.html'); await page.waitForSelector('#painel:not([hidden])'); ok('fora do recesso: as outras abas abrem', (await page.getAttribute('#aba-conteudo', 'href')) === 'professor-conteudo.html');
+// Professor revisor (28/12/2026): a mesma aba, com o menu dele
+db.prepare("UPDATE usuarios SET papel = 'supervisor' WHERE id = ?").run(P.eva); await entrar('eva-t');
+const doRevisor = () => page.$$eval('aside a', a => a.map(x => x.textContent.trim()).join('|')), MENU_REVISOR = 'Fila de análise|Minhas provas|Conteúdo da prova|Disponibilidade';
+for (const pg of ['supervisor', 'supervisor-selecoes']) { await page.goto(base + '/' + pg + '.html'); await page.waitForSelector('#aba-disponibilidade'); ok('revisor: a aba aparece em ' + pg, await doRevisor() === MENU_REVISOR, await doRevisor()); if (pg === 'supervisor') await page.screenshot({ path: S + 'disp-6-revisor.png' }); }
+await page.click('#aba-disponibilidade'); await page.waitForSelector('#painel:not([hidden])');
+ok('revisor: a tela abre com o menu dele, sem as abas do professor', await doRevisor() === MENU_REVISOR && (await page.textContent('header')).includes('Área do Professor Revisor') && (await page.getAttribute('aside a:first-of-type', 'href')) === 'supervisor.html', await doRevisor());
+await page.click('[data-k="m-0-0"]'); await page.click('#enviar'); await page.waitForSelector('#ok:not([hidden])'); ok('revisor: envia a disponibilidade', db.prepare('SELECT COUNT(*) n FROM disponibilidades WHERE usuario_id = ?').get(P.eva).n === 1);
+await page.screenshot({ path: S + 'disp-7-revisor.png' });
+env.ATLAS_HOJE_TESTE = '2026-12-28'; env.ATLAS_MANUTENCAO = '1'; await page.reload(); await page.waitForSelector('#painel:not([hidden])');
+ok('revisor: no recesso, as outras abas ficam com cadeado', await page.$$eval('aside a:not(#aba-disponibilidade)', a => a.length === 3 && a.every(x => !x.hasAttribute('href') && getComputedStyle(x, '::after').content.includes('🔒'))));
+db.prepare("UPDATE usuarios SET papel = 'professor' WHERE id = ?").run(P.eva); db.prepare('DELETE FROM disponibilidades WHERE usuario_id = ?').run(P.eva);
 env.ATLAS_HOJE_TESTE = '2026-12-28'; env.ATLAS_MANUTENCAO = '1';
 await page.evaluate(() => { sessionStorage.clear(); sessionStorage.setItem('atlas_adm_token', 'adm-token'); }); await page.goto(base + '/admin-horarios.html');
 await page.waitForFunction(() => /já enviaram/.test(document.querySelector('#disp-resumo').textContent)); ok('ADM: 1 de 7 já enviaram', (await page.textContent('#disp-resumo')).startsWith('1 de 7'), await page.textContent('#disp-resumo'));
