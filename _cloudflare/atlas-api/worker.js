@@ -16,6 +16,7 @@ import { rotaHorariosAdm, DISCIPLINAS_SO_HORARIO, soHorario } from './horarios.j
 import { rotaCoordenacao, ehCoordenador } from './coordenacao.js';
 import { rotaDisponibilidade, rotaDisponibilidadeAdm, AREA_DISPONIBILIDADE } from './disponibilidade.js';
 import { motivoHtmlRecusado } from './html-permitido.js';
+import { copiaInteira, iniciarEtapas, etapaDaCopia, avancoDaCopia } from './copia-seguranca.js';
 import { cotaDe, cicloDe, cicloAnterior, cicloPorMes, linhasDoCiclo, fecharMes, fotoDoMes, mesesDoAno, fimDoAno, gerarXlsx, nomeXlsx, TIPO_XLSX, htmlDoEmail } from './catalogacao-mensal.js';
 import { nomeTurma, turmasDaProva } from './prova-word.js';
 // Administração: login "Entrar com Google", liberado SOMENTE para o e-mail em ADMIN_EMAIL.
@@ -2968,64 +2969,17 @@ const TABELAS_BACKUP = ['meta', 'usuarios', 'retiradas', 'grupos', 'grupo_versoe
   'redacao_turmas', 'redacao_alunos', 'redacao_equipe', 'redacao_professor_turmas', 'redacao_digitalizador_unidades', 'redacao_importacoes', 'redacao_lotes', 'redacao_paginas', 'redacao_correcoes', 'coordenadores', 'redacao_envios', 'provas', 'prova_disciplinas', 'professor_series', 'dias_nao_uteis', 'avaliacao_professores', 'avaliacao_visualizacoes', 'avaliacao_pedidos', 'avaliacao_mensagens', 'avaliacao_votos', 'repetidas_ignoradas', 'conteudo_marcacoes', 'conferencias', 'item_medidas', 'adm_avisos', 'lote_pendencias', 'horario_turmas', 'horario_aulas', 'disponibilidades'];
 const MANTER_BACKUPS = 5;   // 28/12/2026, pedido do Marinho (eram 60): a mais antiga só sai depois que a nova termina
 
-// Em partes (17/12/2026): antes o banco inteiro era montado na memória, como objetos e depois como um texto só. Em
-// 17/12/2026 a cópia chegou a 53 MB (18 MB na véspera) e o limite do servidor é 128 MB: mais um lote grande e a cópia
-// diária pararia sem aviso. Agora o arquivo é escrito aos poucos e enviado ao R2 em partes de 8 MB: a memória usada
-// não cresce com o banco. O arquivo final é o mesmo JSON de antes.
-const PARTE_BACKUP = 8 * 1024 * 1024;   // R2: partes de tamanho igual (mínimo de 5 MiB), menos a última
+// A escrita em partes (17/12/2026) e em etapas com barra de progresso (28/12/2026) fica em copia-seguranca.js.
 async function fazerBackup(env, origem) {
   if (!env.IMAGENS) throw new HttpError(503, 'Armazenamento indisponível para a cópia de segurança.');
-  const criado = agoraIso();
-  const nome = 'backups/atlas-' + criado.replace(/[:]/g, '-') + '.json';
-  const opcoes = { httpMetadata: { contentType: 'application/json' }, customMetadata: { origem } };
-  const envio = typeof env.IMAGENS.createMultipartUpload === 'function' ? await env.IMAGENS.createMultipartUpload(nome, opcoes) : null;
-  const enc = new TextEncoder(), partes = [], inteiro = [];   // inteiro: só quando o armazenamento não aceita envio em partes
-  let fila = [], naFila = 0, bytes = 0, itens = 0;
-  const despejar = async final => {
-    while (naFila >= PARTE_BACKUP || (final && naFila > 0)) {
-      const tam = Math.min(PARTE_BACKUP, naFila), parte = new Uint8Array(tam);
-      for (let pos = 0; pos < tam;) {
-        const p = fila[0], cabe = Math.min(p.length, tam - pos);
-        parte.set(p.subarray(0, cabe), pos); pos += cabe;
-        if (cabe === p.length) fila.shift(); else fila[0] = p.subarray(cabe);
-      }
-      naFila -= tam;
-      if (envio) partes.push(await envio.uploadPart(partes.length + 1, parte)); else inteiro.push(parte);
-    }
-  };
-  const escrever = async texto => { const b = enc.encode(texto); fila.push(b); naFila += b.length; bytes += b.length; if (naFila >= PARTE_BACKUP) await despejar(false); };
-  try {
-    await escrever('{"atlas_backup":1,"criado_em":' + JSON.stringify(criado) + ',"origem":' + JSON.stringify(origem) + ',"tabelas":{');
-    let primeiraTabela = true;
-    for (const tabela of TABELAS_BACKUP) {
-      await escrever((primeiraTabela ? '' : ',') + JSON.stringify(tabela) + ':['); primeiraTabela = false;
-      let primeiraLinha = true;
-      for (let ultimo = -1; ;) {
-        const { results } = await env.DB.prepare('SELECT rowid AS _rowid, * FROM ' + tabela + ' WHERE rowid > ? ORDER BY rowid LIMIT 500').bind(ultimo).all();
-        let bloco = '';
-        for (const r of results) {
-          ultimo = r._rowid; const { _rowid, ...resto } = r;
-          bloco += (primeiraLinha ? '' : ',') + JSON.stringify(resto); primeiraLinha = false;
-          if (tabela === 'itens') itens++;
-        }
-        if (bloco) await escrever(bloco);
-        if (results.length < 500) break;
-      }
-      await escrever(']');
-    }
-    await escrever('}}');
-    await despejar(true);
-    if (envio) await envio.complete(partes);
-    else await env.IMAGENS.put(nome, await new Blob(inteiro).arrayBuffer(), opcoes);
-  } catch (error) {
-    if (envio) { try { await envio.abort(); } catch { /* a parte enviada some sozinha no R2 */ } }
-    throw error;
-  }
-  // Mantém só as mais recentes.
+  return await concluirBackup(env, await copiaInteira(env, origem, agoraIso(), TABELAS_BACKUP));
+}
+// Com o arquivo novo já fechado e conferido, saem as cópias que passam do limite.
+async function concluirBackup(env, st) {
   const lista = await listarBackups(env);
   for (const velho of lista.slice(MANTER_BACKUPS)) await env.IMAGENS.delete(velho.chave);
-  await registrar(env, 'backup_feito', { origem, arquivo: nome, bytes, itens });
-  return { nome: nome.slice('backups/'.length), bytes, itens };
+  await registrar(env, 'backup_feito', { origem: st.origem, arquivo: st.nome, bytes: st.bytes, itens: st.itens });
+  return { nome: st.nome.slice('backups/'.length), bytes: st.bytes, itens: st.itens };
 }
 async function listarBackups(env) {
   const todos = [];
@@ -3119,6 +3073,21 @@ async function rotasBackupAdm(request, env, path, sessao) {
     const permitido = await contarTentativaLogin(env, 'adm-backup-manual', 60, 1);
     if (!permitido) throw new HttpError(429, 'Aguarde um minuto antes de fazer outra cópia.');
     return { ok: true, backup: await fazerBackup(env, 'manual:' + sessao.email) };
+  }
+  // Em etapas (28/12/2026): a tela começa a cópia e chama cada etapa até acabar, mostrando o avanço.
+  if (path === '/api/adm/backups/iniciar' && request.method === 'POST') {
+    if (typeof env.IMAGENS.resumeMultipartUpload !== 'function') throw new HttpError(503, 'Armazenamento indisponível para a cópia de segurança.');
+    const permitido = await contarTentativaLogin(env, 'adm-backup-manual', 60, 1);
+    if (!permitido) throw new HttpError(429, 'Aguarde um minuto antes de fazer outra cópia.');
+    const ultima = (await listarBackups(env))[0];
+    const st = await iniciarEtapas(env, 'manual:' + sessao.email, agoraIso(), TABELAS_BACKUP, ultima ? ultima.bytes : 0);
+    return { ok: true, id: st.id, estimativa: st.estimativa };
+  }
+  if (path === '/api/adm/backups/etapa' && request.method === 'POST') {
+    const b = await request.json().catch(() => null);
+    const st = await etapaDaCopia(env, String(b?.id || ''));
+    if (!st) throw new HttpError(409, 'Esta cópia não está mais em andamento. Veja a data da última cópia e, se precisar, comece outra.');
+    return { ok: true, pronto: st.fim, avanco: avancoDaCopia(st), bytes: st.bytes, backup: st.fim ? await concluirBackup(env, st) : null };
   }
   const m = path.match(/^\/api\/adm\/backups\/(atlas-[0-9TZ-]+\.json)$/);
   if (m && request.method === 'GET') {

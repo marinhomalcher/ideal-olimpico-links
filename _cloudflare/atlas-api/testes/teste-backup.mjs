@@ -122,6 +122,39 @@ await worker.scheduled({cron:'17 6 * * *'},env,cctx);await Promise.all(cctx.p);
 const lista=[...r2store.keys()].filter(k=>k.startsWith('backups/')).sort();
 ok('Cópia automática roda pelo agendamento', db.prepare("SELECT COUNT(*) n FROM eventos WHERE acao='backup_feito' AND detalhe LIKE '%automatico%'").get().n===1);
 ok('Ficam só as 5 mais recentes', lista.length===5 && lista.at(-1).startsWith('backups/atlas-'+new Date().toISOString().slice(0,7))   /* a de agora (mês atual, UTC) */ , lista.length+' '+lista.at(-1));
+// ===== cópia manual em etapas, com barra de progresso (28/12/2026) =====
+// R2 de mentira com envio em partes que sobrevive entre pedidos, etag e gravação condicional
+const envios=new Map();let nEtag=0,falharParte=0,sumirBytes=false;
+{const putA=env.IMAGENS.put,getA=env.IMAGENS.get;const etags=new Map();
+env.IMAGENS.put=async(k,b,o={})=>{if(o.onlyIf&&etags.get(k)!==o.onlyIf.etagMatches)return null;await putA(k,b,o);etags.set(k,'v'+(++nEtag));return{etag:etags.get(k)}};
+env.IMAGENS.get=async k=>{const o=await getA(k);return o&&{...o,etag:etags.get(k)}};
+env.IMAGENS.head=async k=>{const v=r2store.get(k);return v?{size:v.bytes.length}:null};
+const mao=(k,u)=>({uploadId:u,uploadPart:async(n,b)=>{if(falharParte>0){falharParte--;throw new Error('R2 fora do ar (teste)')}const e=envios.get(u);const etag='p'+(++nEtag);e.partes.set(n,{etag,bytes:new Uint8Array(b).slice()});return{partNumber:n,etag}},
+ complete:async l=>{const e=envios.get(u);const ps=l.map(p=>{const x=e.partes.get(p.partNumber);if(!x||x.etag!==p.etag)throw new Error('R2: parte trocada');return x.bytes});if(ps.slice(0,-1).some(p=>p.length!==8388608))throw new Error('R2: tamanho das partes');
+  if(sumirBytes)ps.pop();const tudo=new Uint8Array(ps.reduce((a,p)=>a+p.length,0));let i=0;for(const p of ps){tudo.set(p,i);i+=p.length}r2store.set(k,{bytes:tudo,o:e.o,up:new Date()});envios.delete(u)},
+ abort:async()=>{envios.delete(u)}});
+env.IMAGENS.createMultipartUpload=async(k,o)=>{const u='u'+(++nEtag);envios.set(u,{o,partes:new Map()});return mao(k,u)};
+env.IMAGENS.resumeMultipartUpload=(k,u)=>mao(k,u);}
+const post=(p,b={})=>call('/api/adm/backups/'+p,{method:'POST',token:tAdm,body:b}),livre=()=>db.exec('DELETE FROM login_rate_limits');
+const copias=()=>[...r2store.keys()].filter(k=>k.startsWith('backups/')).sort(),andamento=()=>[...r2store.keys()].filter(k=>k.startsWith('copia-andamento/'));
+{const g=db.prepare("INSERT INTO eventos (usuario_id, acao, detalhe) VALUES (NULL,'grande',?)");for(let k=0;k<6200;k++)g.run(JSON.stringify({k,t:'ção'.repeat(1500)}))}   // ~45 MB
+const antes=copias();
+r=await call('/api/adm/backups/iniciar',{method:'POST',token:tEdi,body:{}});ok('Etapas: só o ADM começa',r.status===401,r.status);
+livre();r=await post('iniciar');const velhoId=r.data.id;ok('Etapas: começa sem criar arquivo na lista nem apagar as antigas',r.status===200&&copias().join()===antes.join(),JSON.stringify(r.data));
+r=await post('iniciar');ok('Etapas: outra em menos de um minuto espera',r.status===429);
+await post('etapa',{id:velhoId});livre();r=await post('iniciar');const id=r.data.id;
+ok('Etapas: começar outra descarta a que ficou pela metade',envios.size===1&&andamento().length===1,envios.size+' '+andamento());
+r=await post('etapa',{id:velhoId});ok('Etapas: a tela antiga é avisada (409)',r.status===409,r.status);
+const passos=[];r=await post('etapa',{id});passos.push(r.data);
+{const erroA=console.error;console.error=()=>{};falharParte=1;r=await post('etapa',{id});console.error=erroA;ok('Etapas: falha no meio não perde o que já foi',r.status>=500&&copias().join()===antes.join(),r.status);}
+{const [a,b]=await Promise.all([post('etapa',{id}),post('etapa',{id})]);const bons=[a,b].filter(x=>x.status===200);ok('Etapas: duas ao mesmo tempo, só uma vale',bons.length===1&&[a,b].some(x=>x.status===409),a.status+' '+b.status);}
+livre();r=await post('iniciar');const id2=r.data.id;passos.length=0;do{r=await post('etapa',{id:id2});if(passos.length===0){falharParte=1;const e0=console.error;console.error=()=>{};await post('etapa',{id:id2});console.error=e0;falharParte=0}passos.push(r.data)}while(r.status===200&&!r.data.pronto&&passos.length<20);
+ok('Etapas: a barra só anda para a frente e termina em 100',passos.length>=2&&passos.every((p,k)=>!k||p.avanco>=passos[k-1].avanco)&&passos.at(-1).avanco===100&&passos.slice(0,-1).every(p=>p.avanco<100),passos.map(p=>p.avanco).join());
+{const k=copias().at(-1),txt=new TextDecoder('utf-8',{fatal:true}).decode(r2store.get(k).bytes),j=JSON.parse(txt);const t=Object.keys(j.tabelas);
+ok('Etapas: o arquivo final tem o banco todo, linha por linha',j.tabelas.eventos.length>=6200+nEventos&&new Set(j.tabelas.eventos.map(e=>e.id)).size===j.tabelas.eventos.length&&j.tabelas.itens.length===3&&t.every(x=>x==='eventos'||x==='meta'||j.tabelas[x].length===db.prepare('SELECT COUNT(*) n FROM '+x).get().n)&&j.tabelas.eventos.filter(e=>e.acao==='grande').every((e,k)=>JSON.parse(e.detalhe).k===k),t.length+' tabelas, '+j.tabelas.eventos.length);
+ok('Etapas: mesmas tabelas da cópia automática e nada sobrando em andamento',t.join()===Object.keys(copia.tabelas).join()&&andamento().length===0&&copias().length===5,andamento()+' '+copias().length);}
+{await new Promise(r=>setTimeout(r,1100));   // o nome do arquivo tem a hora com segundos
+const a=copias();livre();r=await post('iniciar');sumirBytes=true;const e0=console.error;console.error=()=>{};for(let k=0;k<20;k++){const x=await post('etapa',{id:r.data.id});if(x.status!==200)break}console.error=e0;sumirBytes=false;ok('Etapas: arquivo incompleto é recusado e as antigas ficam',copias().join()===a.join(),copias().length);}
 // tela
 const server = http.createServer(async (req, res) => { const chunks=[]; for await (const c of req) chunks.push(c); const request=new Request('https://atlas-api.test'+req.url,{method:req.method,headers:req.headers,body:['GET','HEAD','OPTIONS'].includes(req.method)?undefined:Buffer.concat(chunks)}); const response=await worker.fetch(request,env); res.writeHead(response.status,Object.fromEntries(response.headers)); res.end(Buffer.from(await response.arrayBuffer())); }).listen(8791);
 const K=S+'katexpkg/package/dist/';
@@ -141,7 +174,10 @@ await page.waitForFunction(()=>document.querySelector('#backup-ultimo').textCont
 ok('Tela ADM: mostra a última cópia', true);
 ok('Página "Cópias de segurança" mostra só esse quadro', await page.locator('#sec-copias').isVisible() && await page.locator('#sec-professores').isHidden() && await page.locator('#ret-painel').isHidden() && (await page.locator('#app-view h1').textContent())==='Cópias de segurança');
 db.exec('DELETE FROM login_rate_limits');
-await page.click('#backup-agora');await page.waitForFunction(()=>document.querySelector('#backup-status').textContent.includes('Cópia feita'));
+const vistos=[];await page.exposeFunction('viuBarra',v=>vistos.push(v));await page.evaluate(()=>new MutationObserver(()=>window.viuBarra(document.querySelector('#backup-barra-pct').textContent)).observe(document.querySelector('#backup-barra-pct'),{childList:true}));
+let quedas=1;await page.route('**/api/adm/backups/etapa',async r=>{if(quedas-->0)return r.abort();await r.fallback()});
+await page.click('#backup-agora');await page.waitForFunction(()=>document.querySelector('#backup-status').textContent.includes('Cópia feita'),null,{timeout:30000});await page.screenshot({path:S+'backup-barra.png'});
+ok('Tela ADM: a barra anda até 100% e aguenta uma queda de conexão',vistos.length>=3&&vistos.at(-1)==='100%'&&quedas<0,vistos.join(' '));
 await page.click('#backup-ver');await page.waitForFunction(()=>document.querySelectorAll('#backup-lista tbody tr').length>0);
 ok('Tela ADM: cópia manual e lista', (await page.$$('#backup-lista tbody tr')).length===5);
 await page.goto('https://atlas.provasideal.com.br/atlas/admin.html?secao=retiradas');
