@@ -27,7 +27,7 @@ ATLAS = banco de questões (BQI) do Grupo Ideal + módulo de **Redação** (corr
 | Telas | https://idealolimpico.com.br/atlas/ (GitHub Pages; pasta `atlas/`) |
 | Servidor | Cloudflare Worker `atlas-api` (`worker.js`, `redacao-*.js`, `pessoas.js`), publicado sozinho a cada merge na `main` |
 | Banco | Cloudflare D1 `atlas-teste` (será o oficial). **Schema v25** |
-| Arquivos | R2 `atlas-imagens`: `img/` (imagens das questões), `redacao/` (PDFs originais, privados), `backups/` (cópia diária do D1 às 3h17 de Brasília, guarda 60) |
+| Arquivos | R2 `atlas-imagens`: `img/` (imagens das questões), `redacao/` (PDFs originais, privados), `backups/` (cópia diária do D1 às 3h17 de Brasília, guarda 5 desde 28/12/2026) |
 | E-mails | Microsoft Graph e Cloudflare Email Service, conforme o remetente |
 | Portal de inscrições | mesmo repositório (`index.html`, `inscricoes/`; a homologação `teste-inscricoes/` foi apagada em 28/11/2026) — **NÃO MEXER** (exceção futura: só o "MEU DESEMPENHO", §7) |
 
@@ -238,6 +238,7 @@ cd _cloudflare/atlas-api/testes && ./rodar.sh            # todas
 6. **Backup diário:** inclui `redacao_paginas`, `redacao_correcoes` e `coordenadores`. As cópias guardam os metadados, não os PDFs.
 
 ### 5.1 Novidades de 16/11 a 28/11/2026
+- **O ATLAS começa em 2027** (migração 0047, só dados, 28/12/2026, pedido do Marinho): apaga provas, seleções, avaliações e conteúdos marcados de 2026 e cria as 38 provas do 1º bimestre de 2027 (2.052 questões; 1ª e 2ª séries) com as datas e quantidades dos calendários. As questões, a catalogação e os eventos ficam. As telas não oferecem 2026 (`?ano=2026` em Avaliações e Relatório ainda mostra, para manutenção e testes). Com mais de 12 provas no bimestre, a lista ganha filtro por série e turma.
 - **Tipos de prova e quantidades** (schema 46, 27/12/2026): `provas` ganhou `formato` ('' simulado, SEMANAL, PROPRIA), `nome_prova`, `chamada`, `tambem` (outras turmas da mesma prova) e `travada`. ENEM travado = 45 por área, dividido pelo ADM nos botões "Mudar quantidades"; particular travado = quantidades do calendário. O nome da prova sai de `nomeProva` (`prova-word.js`). **Regra única (28/12/2026):** usou uma vez, não usa mais, em qualquer prova, série, turma ou ano, inclusive nos particulares (`SQL_ITEM_BLOQUEADO`). A questão fica presa desde que o professor revisor finaliza a seleção e volta quando sai dela, quando a seleção é devolvida ou a prova é excluída; rascunho não prende. O "Reaproveitar seleção" saiu. As Avaliações começam em 2027; 2026 só aparece enquanto houver prova dele. A turma REG aparece como **VEST** (`nomeTurma`); no banco continua REG.
 - **Diagramador** (schema 21, PR #155): provas do bimestre em Avaliações (`admin-avaliacoes.html`, `provas.js`); quando todas as disciplinas finalizam, o Word vai por e-mail ao Diagramador (sem login). "Colaborador" é o antigo digitador.
 - **Marca e visual:** logomarca do ATLAS em todas as páginas (`atlas-marca.css`); visual novo por função em `atlas-visual.css` (`body.vn` + `vn-professor`, `vn-supervisor`, `vn-adm`); painel do ADM com cartões coloridos (`adm/adm.css`).

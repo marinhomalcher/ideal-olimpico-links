@@ -23,6 +23,8 @@
 .qtd{margin-top:12px;border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:#faf7f8}.qtd h4{margin:10px 0 4px;font-size:14px;color:#6e2026;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}.qtd h4:first-of-type{margin-top:4px}.qtd h4 .conta{font-weight:bold;color:#1f6b35}.qtd h4 .conta.errada{color:#98151d}
 .qtd .linhas{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,255px),1fr));gap:6px 18px}.qtd .linha{display:flex;align-items:center;gap:8px;padding:3px 0;font-size:14px}.qtd .linha>span{flex:1;min-width:0}.qtd .linha.zero>span{color:var(--muted)}
 .qtd .linha button{width:40px;height:40px;border:1.5px solid #cbaeb2;background:#fff;color:var(--red);border-radius:9px;font-size:20px;font-weight:bold;line-height:1;cursor:pointer;padding:0}.qtd .linha button:disabled{opacity:.4;cursor:default}.qtd .linha input{width:56px;height:40px;text-align:center;border:1px solid #d8cdd0;border-radius:9px;font:inherit;font-weight:bold}
+.filtros{display:flex;gap:8px 20px;flex-wrap:wrap;align-items:center;margin:0 0 14px;font-size:13px}.filtros div{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.filtros b{color:#6e2026}.filtros button{border:1.5px solid #e4d9dc;background:#fff;border-radius:999px;padding:7px 13px;font:inherit;font-weight:bold;cursor:pointer}.filtros button[aria-pressed=true]{background:var(--red);color:#fff;border-color:var(--red)}
+.prova.fechada-na-lista .table-wrap{display:none}.prova .resumo-disc{font-size:13px;color:var(--muted);margin:0}.prova:not(.fechada-na-lista) .resumo-disc{display:none}
 .trava{font-size:13px;color:var(--muted)}.prova .acoes .trava,.qtd .total-qtd{align-self:center}
 @media(max-width:480px){.qtd{padding:12px 10px}.qtd .linha{gap:6px}.qtd .linha input{width:48px}}
 </style>
@@ -54,6 +56,7 @@
     <p class="field-error" id="form-erro" hidden></p>
     <div class="acoes"><button type="button" class="secondary" id="cancelar">Cancelar</button><button type="submit" class="primary" id="salvar">Criar prova</button></div>
   </form>
+  <div class="filtros" id="filtros" hidden><div role="group" aria-label="Série"><b>Série</b><button type="button" data-f="serie" data-v="">Todas</button><button type="button" data-f="serie" data-v="1">1ª</button><button type="button" data-f="serie" data-v="2">2ª</button><button type="button" data-f="serie" data-v="3">3ª</button></div><div role="group" aria-label="Turma"><b>Turma</b><button type="button" data-f="turma" data-v="">Todas</button><button type="button" data-f="turma" data-v="REG">VEST</button><button type="button" data-f="turma" data-v="MED">MED</button><button type="button" data-f="turma" data-v="MIL">MIL</button></div><span class="hint" id="filtros-conta" role="status"></span></div>
   <div id="lista"><div class="empty">Carregando…</div></div>
 </section>
 <section class="panel" id="sec-conteudo"><h2>Conteúdo marcado pelos professores</h2><p class="hint">Até onde do livro cada professor vai cobrar na prova do bimestre escolhido acima. O Excel traz o consolidado (por série e frente vale o professor mais atrasado), todas as marcações e uma aba por professor.</p><div class="topo"><button type="button" class="primary" id="b-conteudo">Baixar Excel do conteúdo</button><span class="status" id="conteudo-status" role="status"></span></div></section>
@@ -105,8 +108,8 @@ const dataBR=d=>d?String(d).slice(0,10).split('-').reverse().join('/'):'—';
 function quando(v){const d=new Date(v);return Number.isNaN(d.getTime())?'—':d.toLocaleString('pt-BR')}
 const nomeProva=p=>p.nome||p.serie+'ª série · '+p.tipo+' · '+(MODAL[p.modalidade]||p.modalidade);
 function msg(t,e=false){status($('#app-status'),t,e)}
-// O ATLAS começa em 2027 (28/12/2026, decisão do Marinho); 2026 só aparece enquanto ainda houver prova dele. O endereço aceita ?ano=2027&bimestre=1.
-const ANO_INICIAL=2027,HOJE=new Date(),PARAMS=new URLSearchParams(location.search);
+// O ATLAS começa em 2027 (28/12/2026, decisão do Marinho). O endereço aceita ?ano=2027&bimestre=1.
+const HOJE=new Date(),PARAMS=new URLSearchParams(location.search),ANO_INICIAL=Math.min(2027,Number(PARAMS.get('ano'))||2027);
 let ano=Number(PARAMS.get('ano'))||Math.max(ANO_INICIAL,HOJE.getFullYear()),bim=Number(PARAMS.get('bimestre'))||(HOJE.getFullYear()<ANO_INICIAL?1:[1,1,1,1,2,2,2,3,3,4,4,4][HOJE.getMonth()]),provas=[],editando=null;
 function montarDiscs(){const box=$('#discs');box.replaceChildren();for(const d of ORDEM){const l=document.createElement('label');const c=document.createElement('input');c.type='checkbox';c.name='disc';c.value=d;const s=document.createElement('span');s.textContent=d;const n=document.createElement('input');n.type='number';n.min='1';n.max='200';n.value='10';n.setAttribute('aria-label','Questões de '+d);l.append(c,s,n);box.append(l)}
   box.addEventListener('input',totalForm);box.addEventListener('change',totalForm)}
@@ -152,17 +155,29 @@ $('#nova-form').addEventListener('submit',async e=>{e.preventDefault();const f=e
 
 async function showApp(email){
   $('#google-button').replaceChildren();/* o quadro do Google, mesmo escondido, ficava com o teclado */$('#login-view').hidden=true;$('#app-view').hidden=false;$('#user-box').hidden=false;$('#role-label').hidden=true;$('#user-email').textContent=email||'';
-  const sel=$('#f-ano');sel.replaceChildren();const ate=Math.max(ANO_INICIAL,HOJE.getFullYear())+1;let antigo=false;try{antigo=(await api('/api/adm/provas?ano=2026')).provas.length>0}catch(e){if(e.message==='__sessao__')return}
-  for(let a=antigo?2026:ANO_INICIAL;a<=ate;a++)sel.append(new Option(String(a),String(a)));if(![...sel.options].some(o=>o.value===String(ano)))ano=ANO_INICIAL;sel.value=String(ano);
+  const sel=$('#f-ano');sel.replaceChildren();const ate=HOJE.getFullYear()+1;
+  for(let a=ANO_INICIAL;a<=ate;a++)sel.append(new Option(String(a),String(a)));if(![...sel.options].some(o=>o.value===String(ano)))ano=ANO_INICIAL;sel.value=String(ano);
   document.querySelectorAll('#bims button').forEach(o=>o.classList.toggle('active',Number(o.dataset.bim)===bim));
   await carregar();
 }
 $('#f-ano').addEventListener('change',()=>{ano=Number($('#f-ano').value);carregar()});
 document.querySelectorAll('#bims button').forEach(b=>b.addEventListener('click',()=>{bim=Number(b.dataset.bim);document.querySelectorAll('#bims button').forEach(o=>o.classList.toggle('active',o===b));carregar()}));
 async function carregar(){const box=$('#lista');let d;try{d=await api('/api/adm/provas?ano='+ano+'&bimestre='+bim)}catch(e){if(e.message!=='__sessao__')msg(e.message,true);return}
-  provas=d.provas;box.replaceChildren();carregarImpasses();
+  provas=d.provas;carregarImpasses();desenharProvas()}
+/* Lista do bimestre (28/12/2026): com muitas provas, filtro por série e turma e as disciplinas recolhidas. */
+const filtro={serie:'',turma:''},abertas=new Set();
+for(const b of document.querySelectorAll('#filtros button'))b.addEventListener('click',()=>{filtro[b.dataset.f]=b.dataset.v;desenharProvas()});
+const turmasDe=p=>[p.tipo,...String(p.tambem||'').split(',')].filter(Boolean);
+function desenharProvas(){const box=$('#lista'),muitas=provas.length>12;box.replaceChildren();$('#filtros').hidden=!muitas;if(!muitas)filtro.serie=filtro.turma='';
+  for(const b of document.querySelectorAll('#filtros button'))b.setAttribute('aria-pressed',String(filtro[b.dataset.f]===b.dataset.v));
   if(!provas.length){const e=document.createElement('div');e.className='empty';e.textContent='Nenhuma prova criada para o '+bim+'º bimestre de '+ano+'. Clique em “+ Nova prova”.';box.append(e);return}
-  for(const p of provas)box.append(cartao(p))}
+  const ver=provas.filter(p=>(!filtro.serie||String(p.serie)===filtro.serie)&&(!filtro.turma||turmasDe(p).includes(filtro.turma)));
+  $('#filtros-conta').textContent=ver.length+(ver.length===1?' prova':' provas');
+  if(!ver.length){const e=document.createElement('div');e.className='empty';e.textContent='Nenhuma prova com este filtro.';box.append(e)}
+  for(const p of ver){const c=cartao(p);if(muitas){c.classList.toggle('fechada-na-lista',!abertas.has(p.id));
+      const b=document.createElement('button');b.type='button';b.className='secondary ver-disc';const rot=()=>{const f=c.classList.contains('fechada-na-lista');b.textContent=f?'Ver disciplinas':'Recolher';b.setAttribute('aria-expanded',String(!f))};
+      b.addEventListener('click',()=>{const f=c.classList.toggle('fechada-na-lista');f?abertas.delete(p.id):abertas.add(p.id);rot()});rot();c.querySelector('.acoes').prepend(b)}
+    box.append(c)}}
 /* Etapa C: impasses (depois da tréplica) para o ADM decidir, e o painel da avaliação de cada seleção (com nomes) com a dispensa de professor. */
 const MSG_TIPO={pedido:'pediu',ajustei:'ajustou a seleção',mantido:'manteve com justificativa',aceite:'aceitou',aceite_auto:'aceite automático',treplica:'não aceitou (tréplica)',decisao_adm:'decisão do administrador'};
 function fiosHTML(mensagens,nomes){return (mensagens||[]).map(m=>'<div class="fio '+m.autor+'"><b>'+escapeHTML((m.autor==='professor'?nomes.professor:m.autor==='supervisor'?nomes.supervisor:m.autor==='adm'?'Você (ADM)':'ATLAS')+' · '+quando(m.criado_em)+' · '+(MSG_TIPO[m.tipo]||m.tipo))+'</b>'+escapeHTML(m.texto)+'</div>').join('')}
@@ -214,6 +229,7 @@ function cartao(p){const d=document.createElement('div');d.className='prova';d.d
   const enviadas=p.disciplinas.filter(x=>x.selecao&&x.selecao.situacao!=='rascunho').length,total=p.disciplinas.reduce((a,x)=>a+x.quantidade,0);
   const sit=p.situacao==='aberta'?'Aguardando seleções ('+enviadas+' de '+p.disciplinas.length+' disciplinas)':p.situacao==='enviada'?'Prova enviada ao Diagramador em '+dataBR(p.enviada_em):SIT[p.situacao]||p.situacao;
   let h='<div class="cab"><h3>'+escapeHTML(nomeProva(p))+'</h3><span class="sit '+p.situacao+'">'+escapeHTML(sit)+'</span><span class="data">Aplicação: <b>'+dataBR(p.aplicacao)+'</b> · '+total+' questões ('+INICIO[p.modalidade]+' a '+(INICIO[p.modalidade]+total-1)+')'+'</span></div>';
+  h+='<p class="resumo-disc">'+escapeHTML(p.disciplinas.map(x=>x.disciplina+' '+x.quantidade).join(' · '))+'</p>';
   h+='<div class="table-wrap"><table><thead><tr><th>Disciplina</th><th>Questões</th><th>Seleção</th><th>Professor Revisor</th><th></th></tr></thead><tbody>';
   for(const x of p.disciplinas){const s=x.selecao;let st,cls;
     if(!s){st='Nenhuma seleção ainda';cls='nada'}else if(s.situacao==='rascunho'&&s.fase==='avaliacao'){st='Em avaliação pelos professores'+(s.prazo_em?' · prazo '+dataBR(s.prazo_em):'');cls='falta'}else if(s.situacao==='rascunho'&&s.fase==='liberada'){st='Aprovada pelos professores · aguardando o professor revisor enviar';cls='falta'}else if(s.situacao==='rascunho'){st='Em escolha: '+s.total+' de '+x.quantidade;cls='falta'}else{st='✓ Enviada em '+dataBR(s.enviada_em);cls='ok'}

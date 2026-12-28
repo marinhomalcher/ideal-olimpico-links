@@ -236,7 +236,7 @@ ok('Tela ADM: lista marca o classificador', (await page.textContent('body')).inc
 await page.click('#add');ok('Tela ADM: cadastro tem a opção Classificador', await page.isVisible('#is-classificador'));
 await page.check('#is-digitador');ok('Tela ADM: digitador esconde a opção Classificador', await page.isHidden('#is-classificador'));
 await page.click('#cancel');
-await page.goto('https://atlas.provasideal.com.br/atlas/admin-relatorio.html');await page.waitForSelector('table.rel');
+await page.goto('https://atlas.provasideal.com.br/atlas/admin-relatorio.html?ano='+new Date().getFullYear());await page.waitForSelector('table.rel');
 ok('Tela Relatório: coluna Classif.', (await page.textContent('table.rel thead')).includes('Classif.'));
 ok('Sem erros de JavaScript nas telas', errors.length===0, errors.join(' | '));
 ok('Nenhum alert/confirm', dialogs.length===0, dialogs.join('|'));

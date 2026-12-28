@@ -115,13 +115,13 @@ const res2=await worker.fetch(new Request('https://atlas-api.test/api/adm/backup
 ok('Professor não baixa cópia', res2.status===401);
 const res3=await worker.fetch(new Request('https://atlas-api.test/img/../backups/'+nome),env);
 ok('Cópia não sai pelo endereço público de imagens', res3.status===404);
-// automática + limite de 60
+// automática + limite de 5
 const cctx={p:[],waitUntil(x){this.p.push(x)}};
 for(let k=0;k<62;k++){r2store.set('backups/atlas-2026-01-'+String(k%28+1).padStart(2,'0')+'T00-00-'+String(k).padStart(2,'0')+'Z.json',{bytes:new Uint8Array(2),o:{},up:new Date()})}
 await worker.scheduled({cron:'17 6 * * *'},env,cctx);await Promise.all(cctx.p);
 const lista=[...r2store.keys()].filter(k=>k.startsWith('backups/')).sort();
 ok('Cópia automática roda pelo agendamento', db.prepare("SELECT COUNT(*) n FROM eventos WHERE acao='backup_feito' AND detalhe LIKE '%automatico%'").get().n===1);
-ok('Ficam só as 60 mais recentes', lista.length===60 && lista.at(-1).startsWith('backups/atlas-'+new Date().toISOString().slice(0,7))   /* a de agora (mês atual, UTC) */ , lista.length+' '+lista.at(-1));
+ok('Ficam só as 5 mais recentes', lista.length===5 && lista.at(-1).startsWith('backups/atlas-'+new Date().toISOString().slice(0,7))   /* a de agora (mês atual, UTC) */ , lista.length+' '+lista.at(-1));
 // tela
 const server = http.createServer(async (req, res) => { const chunks=[]; for await (const c of req) chunks.push(c); const request=new Request('https://atlas-api.test'+req.url,{method:req.method,headers:req.headers,body:['GET','HEAD','OPTIONS'].includes(req.method)?undefined:Buffer.concat(chunks)}); const response=await worker.fetch(request,env); res.writeHead(response.status,Object.fromEntries(response.headers)); res.end(Buffer.from(await response.arrayBuffer())); }).listen(8791);
 const K=S+'katexpkg/package/dist/';
@@ -143,7 +143,7 @@ ok('Página "Cópias de segurança" mostra só esse quadro', await page.locator(
 db.exec('DELETE FROM login_rate_limits');
 await page.click('#backup-agora');await page.waitForFunction(()=>document.querySelector('#backup-status').textContent.includes('Cópia feita'));
 await page.click('#backup-ver');await page.waitForFunction(()=>document.querySelectorAll('#backup-lista tbody tr').length>0);
-ok('Tela ADM: cópia manual e lista', (await page.$$('#backup-lista tbody tr')).length===60);
+ok('Tela ADM: cópia manual e lista', (await page.$$('#backup-lista tbody tr')).length===5);
 await page.goto('https://atlas.provasideal.com.br/atlas/admin.html?secao=retiradas');
 await page.waitForSelector('#ret-painel:not([hidden])');
 ok('Página "Questões retiradas" mostra só esse quadro', await page.locator('#sec-copias').isHidden() && await page.locator('#sec-supervisores').isHidden() && (await page.locator('#app-view h1').textContent())==='Questões retiradas');

@@ -143,7 +143,8 @@ $('#b-limpar').addEventListener('click',async()=>{if(escolha&&!minha(serie,frent
   catch(e){aviso(e.message,true);b.disabled=false}});
 for(const id of ['#sel-ano','#sel-bimestre'])$(id).addEventListener('change',carregar);
 window.ATLAS_AUTH_READY.then(async u=>{EU=u;$('#professor-nome').textContent=u.nome;
-  const p=periodoPadrao(),sa=$('#sel-ano');for(const a of [p.ano-1,p.ano,p.ano+1])sa.append(new Option(String(a),String(a)));sa.value=String(p.ano);$('#sel-bimestre').value=String(p.bimestre);
+  let p=periodoPadrao();if(p.ano<2027)p={ano:2027,bimestre:1};const sa=$('#sel-ano');   // o ATLAS começa em 2027
+  for(let a=Math.max(2027,p.ano-1);a<=Math.max(2027,new Date().getFullYear()+1);a++)sa.append(new Option(String(a),String(a)));sa.value=String(p.ano);$('#sel-bimestre').value=String(p.bimestre);
   await carregar()}).catch(()=>{});
 </script>
 </body></html>

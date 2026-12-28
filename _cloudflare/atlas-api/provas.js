@@ -246,7 +246,7 @@ export async function rotaProvasAdm(request, env, path, url, h) {
   if (path === '/api/adm/provas' && request.method === 'GET') {
     const ano = Number(url.searchParams.get('ano')) || Number(h.hojeSP().slice(0, 4));
     const bim = Number(url.searchParams.get('bimestre'));
-    const { results } = await env.DB.prepare('SELECT * FROM provas WHERE ano = ?' + (bim ? ' AND bimestre = ?' : '') + ' ORDER BY aplicacao DESC, serie, tipo, modalidade').bind(...(bim ? [ano, bim] : [ano])).all();
+    const { results } = await env.DB.prepare('SELECT * FROM provas WHERE ano = ?' + (bim ? ' AND bimestre = ?' : '') + ' ORDER BY aplicacao, serie, tipo, modalidade, id').bind(...(bim ? [ano, bim] : [ano])).all();
     const provas = [];
     for (const p of results) provas.push({ ...provaPublica(p), disciplinas: await disciplinasDaProva(env, p.id) });
     return { ok: true, ano, provas };

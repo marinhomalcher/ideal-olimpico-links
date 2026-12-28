@@ -95,15 +95,20 @@ async function showApp(email){
   $('#google-button').replaceChildren();/* o quadro do Google, mesmo escondido, ficava com o teclado */$('#login-view').hidden=true;$('#app-view').hidden=false;$('#user-box').hidden=false;$('#role-label').hidden=true;$('#user-email').textContent=email||'';
   if(iniciado)return;iniciado=true;
   const anoAtual=Number(new Intl.DateTimeFormat('en',{timeZone:'America/Sao_Paulo',year:'numeric'}).format(new Date()));
-  $('#f-ano').replaceChildren(...Array.from({length:anoAtual-2025+1},(_,k)=>anoAtual-k).map(a=>new Option(String(a),String(a))));
+  $('#f-ano').replaceChildren(...anosDoRelatorio(anoAtual).map(a=>new Option(String(a),String(a))));
   try{const d=await api('/api/adm/professores');professores=(d.professores||[]);disciplinas=d.disciplinas||[]}catch(e){if(e.message!=='__sessao__')msg(e.message,true)}
   gerar();carregarCatalogacao();
 }
+/* O ATLAS começa em 2027 (28/12/2026, pedido do Marinho): 2026 não aparece. Nada foi apagado: ?ano=2026 no endereço ainda mostra. */
+const ANO_INICIAL=Number(new URLSearchParams(location.search).get('ano'))||2027;
+function anosDoRelatorio(atual){const v=[];for(let a=Math.max(atual,ANO_INICIAL);a>=ANO_INICIAL;a--)v.push(a);return v}
 /* Catalogação por mês (18/12/2026) */
 let CM=null,CM_ESCOLHA=null;
 const pct=x=>Math.round((x||0)*100)+'%';
 async function carregarCatalogacao(mes){
   try{CM=await api('/api/adm/relatorio/catalogacao'+(mes?'?mes='+encodeURIComponent(mes):''))}catch(e){if(e.message!=='__sessao__')$('#cm-tabela').innerHTML='<div class="empty">'+escapeHTML(e.message)+'</div>';return}
+  CM.meses=CM.meses.filter(m=>Number(m.mes.slice(0,4))>=ANO_INICIAL);
+  if(!CM.meses.length){$('#cm-abas').replaceChildren();$('#cm-excel').hidden=true;$('#cm-tabela').innerHTML='<div class="empty">A catalogação por mês começa em janeiro de '+ANO_INICIAL+'.</div>';return}
   CM_ESCOLHA=CM_ESCOLHA||CM.mes.mes;desenharCatalogacao();
 }
 function desenharCatalogacao(){

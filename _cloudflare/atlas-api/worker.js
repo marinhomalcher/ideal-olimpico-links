@@ -2966,7 +2966,7 @@ async function rotasSelecoesAdm(request, env, path, url, sessao) {
 // 22/12/2026: saíram as tabelas do Ideal Olímpico (alunos, desempenho, olimpíadas e portal), que agora têm banco e cópia próprios.
 const TABELAS_BACKUP = ['meta', 'usuarios', 'retiradas', 'grupos', 'grupo_versoes', 'itens', 'item_versoes', 'revisoes', 'consertos', 'reservas', 'selecoes', 'selecao_itens', 'eventos',
   'redacao_turmas', 'redacao_alunos', 'redacao_equipe', 'redacao_professor_turmas', 'redacao_digitalizador_unidades', 'redacao_importacoes', 'redacao_lotes', 'redacao_paginas', 'redacao_correcoes', 'coordenadores', 'redacao_envios', 'provas', 'prova_disciplinas', 'professor_series', 'dias_nao_uteis', 'avaliacao_professores', 'avaliacao_visualizacoes', 'avaliacao_pedidos', 'avaliacao_mensagens', 'avaliacao_votos', 'repetidas_ignoradas', 'conteudo_marcacoes', 'conferencias', 'item_medidas', 'adm_avisos', 'lote_pendencias', 'horario_turmas', 'horario_aulas', 'disponibilidades'];
-const MANTER_BACKUPS = 60;
+const MANTER_BACKUPS = 5;   // 28/12/2026, pedido do Marinho (eram 60): a mais antiga só sai depois que a nova termina
 
 // Em partes (17/12/2026): antes o banco inteiro era montado na memória, como objetos e depois como um texto só. Em
 // 17/12/2026 a cópia chegou a 53 MB (18 MB na véspera) e o limite do servidor é 128 MB: mais um lote grande e a cópia
