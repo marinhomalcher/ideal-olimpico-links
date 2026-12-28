@@ -27,7 +27,7 @@ ATLAS = banco de questões (BQI) do Grupo Ideal + módulo de **Redação** (corr
 | Telas | https://idealolimpico.com.br/atlas/ (GitHub Pages; pasta `atlas/`) |
 | Servidor | Cloudflare Worker `atlas-api` (`worker.js`, `redacao-*.js`, `pessoas.js`), publicado sozinho a cada merge na `main` |
 | Banco | Cloudflare D1 `atlas-teste` (será o oficial). **Schema v25** |
-| Arquivos | R2 `atlas-imagens`: `img/` (imagens das questões), `redacao/` (PDFs originais, privados), `backups/` (cópia diária do D1 às 3h17 de Brasília, guarda 60) |
+| Arquivos | R2 `atlas-imagens`: `img/` (imagens das questões), `redacao/` (PDFs originais, privados), `backups/` (cópia diária do D1 às 3h17 de Brasília, guarda 5 desde 28/12/2026; a manual anda em etapas com barra de progresso, `copia-seguranca.js`, e usa `copia-andamento/` enquanto roda) |
 | E-mails | Microsoft Graph e Cloudflare Email Service, conforme o remetente |
 | Portal de inscrições | mesmo repositório (`index.html`, `inscricoes/`; a homologação `teste-inscricoes/` foi apagada em 28/11/2026) — **NÃO MEXER** (exceção futura: só o "MEU DESEMPENHO", §7) |
 
