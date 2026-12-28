@@ -151,7 +151,7 @@ await page.locator('[data-tab="turmas"]').click();
 ok('"Ver alunos" leva à página Alunos do ADM do Olímpico, com a turma', /^https:\/\/idealolimpico\.com\.br\/adm\/alunos-admin\.html\?turma=\d+$/.test(await page.locator('#turmas-lista a', { hasText: 'Ver alunos' }).first().getAttribute('href')));
 for (const f of ['admin.html', 'admin-questoes.html', 'admin-enviar.html', 'admin-relatorio.html', 'admin-selecoes.html']) {
   const html = fs.readFileSync(atlas + f, 'utf8');
-  ok('Sem o menu lateral antigo; "Voltar ao painel" leva à aba ATLAS do /adm/: ' + f, !html.includes('ÁREA DO ADM') && html.includes('<a class="back-link" href="adm/">← Voltar ao painel</a>'));
+  ok('Sem o menu lateral antigo; "Voltar ao painel" leva à aba ATLAS do /adm/: ' + f, !html.includes('ÁREA DO ADM') && html.includes('<a class="back-link" href="adm/' + (f === 'admin-relatorio.html' ? '#pessoas' : '') + '">← Voltar ao painel</a>'));
 }
 ok('Login do ADM volta para as páginas da Redação (Alunos e Mapas de desempenho saíram do ATLAS)', fs.readFileSync(atlas + 'admin.html', 'utf8').includes("['redacao-admin.html','redacao-lotes-admin.html'].includes(v)") && !/alunos-admin|desempenho-admin/.test(fs.readFileSync(atlas + 'admin.html', 'utf8')));
 ok('As telas Alunos e Mapas de desempenho não existem mais no ATLAS', !fs.existsSync(atlas + 'alunos-admin.html') && !fs.existsSync(atlas + 'desempenho-admin.html'));

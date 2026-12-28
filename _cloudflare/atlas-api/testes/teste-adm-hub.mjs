@@ -19,7 +19,7 @@ ok('Tela inicial do ATLAS mantém Professor, Professor Revisor e Coordenação',
 ok('Páginas de destino continuam existindo', ['atlas/admin.html', 'atlas/admin-questoes.html', 'atlas/redacao-admin.html', 'atlas/redacao-lotes-admin.html'].every(f => fs.existsSync(RAIZ + f)));
 ok('Alunos e Mapas de desempenho saíram do ATLAS (22/12/2026: são do ADM do Ideal Olímpico)', ['atlas/alunos-admin.html', 'atlas/desempenho-admin.html', 'atlas/atlas-cartao.js'].every(f => !fs.existsSync(RAIZ + f)));
 const admPaginas = ['admin', 'admin-questoes', 'admin-selecoes', 'admin-relatorio', 'admin-enviar', 'admin-enviar-lote', 'admin-conferir'];
-ok('Páginas admin do ATLAS voltam ao ADM do ATLAS (atlas/adm/) com "← Voltar ao painel"', admPaginas.every(f => ler('atlas/' + f + '.html').includes('<a class="back-link" href="adm/">← Voltar ao painel</a>')));
+ok('Páginas admin do ATLAS voltam ao ADM do ATLAS (atlas/adm/) com "← Voltar ao painel"', admPaginas.every(f => ler('atlas/' + f + '.html').includes('<a class="back-link" href="adm/' + (['admin-relatorio', 'admin-conferir'].includes(f) ? '#pessoas' : '') + '">← Voltar ao painel</a>')));
 ok('Páginas admin do ATLAS não têm mais o menu lateral antigo (cada função abre só pelo painel)', admPaginas.every(f => !/ÁREA DO ADM|<aside><small>/.test(ler('atlas/' + f + '.html'))));
 ok('Redação volta à aba Redação do ADM do ATLAS', ['redacao-admin', 'redacao-lotes-admin'].every(f => ler('atlas/' + f + '.html').includes('href="adm/#redacao">← Voltar ao painel')) && !/Voltar à área do ADM/.test(['redacao-admin', 'redacao-lotes-admin'].map(f => ler('atlas/' + f + '.html')).join('')));
 
@@ -85,13 +85,16 @@ await page.evaluate(() => sessionStorage.setItem('atlas_adm_token', 'tok-teste')
 await page.setViewportSize({ width: 1440, height: 900 });
 await page.goto(ORIGEM + '/atlas/adm/');
 await page.waitForTimeout(600);
-ok('ADM do ATLAS: entra com o token e mostra as abas Questões e provas, Redação, Pessoas e Sistema', await visivel('appSec') && (await page.evaluate(() => [...document.querySelectorAll('.tab')].map(b => b.textContent).join('|'))) === 'Questões e provas|Redação|Pessoas|Sistema');
+ok('ADM do ATLAS: entra com o token e mostra as abas Sistema de avaliação, Redação, Pessoas e Configurações', await visivel('appSec') && (await page.evaluate(() => [...document.querySelectorAll('.tab')].map(b => b.textContent).join('|'))) === 'Sistema de avaliação|Redação|Pessoas|Configurações');
 ok('ADM do ATLAS: sem Inscrições, Olimpíadas, planilha, ponte do Apps Script, Alunos nem Mapas de desempenho', await page.evaluate(() => !/Inscrições|Planilha do portal|Comprovantes|alunos-admin|desempenho-admin/.test(document.body.innerHTML) && !document.getElementById('ponteCoordenador')));
 const linksAtlas = await page.evaluate(() => [...document.querySelectorAll('a.card')].map(a => a.getAttribute('href')));
 ok('ADM do ATLAS: cartões apontam para as páginas do ATLAS (../) e todas existem', linksAtlas.length === 14 && linksAtlas.every(h => h.startsWith('../') && fs_existe(h)), linksAtlas.join('|'));
 ok('ADM do ATLAS: rodapé leva ao ADM das Olimpíadas', await page.getAttribute('footer a', 'href') === 'https://idealolimpico.com.br/adm/');
+const titulos = id => page.evaluate(i => [...document.querySelectorAll('#' + i + ' a.card b')].map(b => b.textContent).join('|'), id);
+ok('ADM do ATLAS: Sistema de avaliação com provas, calendário e questões', (await titulos('aba-questoes')) === 'Avaliações bimestrais|Calendário de dias não úteis|Questões|Enviar questões|Questões retiradas', await titulos('aba-questoes'));
+ok('ADM do ATLAS: Pessoas com cadastros, relatório e catalogação', (await titulos('aba-pessoas')) === 'Professores e colaboradores|Horários 2027|CH por série 2027|Relatório de produtividade|Catalogação pelos professores', await titulos('aba-pessoas'));
 await page.click('#tab-sistema');
-ok('ADM do ATLAS: aba Sistema com Calendário e Cópias de segurança', await visivel('aba-sistema') && /Calendário[\s\S]*Cópias de segurança/.test(await page.textContent('#aba-sistema')) && page.url().endsWith('#sistema'));
+ok('ADM do ATLAS: aba Configurações só com Cópias de segurança', await visivel('aba-sistema') && (await titulos('aba-sistema')) === 'Cópias de segurança' && page.url().endsWith('#sistema'));
 if (process.env.ATLAS_PRINTS) { await page.click('#tab-questoes'); await page.waitForTimeout(200); await page.screenshot({ path: process.env.ATLAS_PRINTS + '/adm-atlas.png', fullPage: true }); }
 ok('ADM do ATLAS: sem erro de JavaScript nem violação de CSP', erros.length === 0 && (await violacoes()).length === 0, erros.join('|'));
 await browser.close();

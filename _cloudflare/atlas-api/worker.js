@@ -2936,7 +2936,7 @@ async function rotasSelecoesAdm(request, env, path, url, sessao) {
   const admId = await admUsuarioId(env);
 
   if (m[2] === '/aplicar' && request.method === 'POST') {
-    if (sel.prova_id) throw new HttpError(409, 'Esta seleção faz parte de uma prova: marque a prova inteira como aplicada em Avaliações.');
+    if (sel.prova_id) throw new HttpError(409, 'Esta seleção faz parte de uma prova: marque a prova inteira como aplicada em Avaliações bimestrais.');
     const ano = await aplicarSelecao(env, sel);
     await registrar(env, 'selecao_aplicada', { adm: sessao.email, selecao: sel.id, ano }, admId);
     return { ok: true, selecao: { id: sel.id, situacao: 'aplicada', ano } };
@@ -3879,7 +3879,7 @@ async function listarPendenciasAdm(env) {
     titulo: 'Impasse na avaliação da prova ' + NOME_SERIE(p.serie) + ' ' + p.tipo, sub: p.disciplina + ' · questão ' + p.codigo + ' · professor e professor revisor discordam', botao: 'Decidir', link: 'admin-avaliacoes.html' });
   const { results: fechadas } = await env.DB.prepare("SELECT id, serie, tipo, aviso FROM provas WHERE situacao = 'fechada' ORDER BY id LIMIT 50").all();
   for (const p of fechadas) pendencias.push({ chave: 'prova:' + p.id, tipo: 'prova', pede: 'acao', icone: 'prova',
-    titulo: 'Prova ' + NOME_SERIE(p.serie) + ' ' + p.tipo + ' fechada, mas o caderno NÃO foi ao Diagramador', sub: umaLinha(p.aviso, 200) || 'Reenvie em Avaliações.', botao: 'Abrir', link: 'admin-avaliacoes.html' });
+    titulo: 'Prova ' + NOME_SERIE(p.serie) + ' ' + p.tipo + ' fechada, mas o caderno NÃO foi ao Diagramador', sub: umaLinha(p.aviso, 200) || 'Reenvie em Avaliações bimestrais.', botao: 'Abrir', link: 'admin-avaliacoes.html' });
   const { results: retiradas } = await env.DB.prepare(
     "SELECT r.id, r.total, r.prazo_em, u.nome FROM retiradas r JOIN usuarios u ON u.id = r.usuario_id WHERE r.situacao = 'ativa' AND r.prazo_em <= ? ORDER BY r.prazo_em LIMIT 50").bind(hojeSP(env)).all();
   for (const r of retiradas) pendencias.push({ chave: 'retirada:' + r.id, tipo: 'retirada', pede: 'decisao', icone: 'retirada',

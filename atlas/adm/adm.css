@@ -56,3 +56,8 @@ button.card.acao.confirmar{background:#fff3d6;border-color:#f2a20c}
 /* "Modo ghost" (17/12/2026): amarelo, a mesma cor da faixa que aparece dentro da tela da pessoa */
 .ver-como{border:2px solid #f2b01e;border-left:10px solid #f2b01e;border-radius:16px;padding:18px 20px;margin:18px 0 0;background:#fff6dc}.ver-como h3{margin:0 0 4px;color:#3d2700;font-size:20px;display:flex;align-items:center;gap:10px}.ver-como p{margin:0 0 12px;color:#6b4e12;font-size:14px}
 .vc-selo{background:#3d2700;color:#fff;font-size:11px;letter-spacing:1px;border-radius:999px;padding:3px 10px}
+
+/* 27/12/2026: "Sistema de avaliação" é mais longo que os nomes antigos: o menu lateral fica mais largo e o nome nunca é cortado. */
+@media(min-width:900px){body #appSec:has(> .tabs):not(.hidden){grid-template-columns:256px minmax(0,1fr)}}
+body #appSec > .tabs .tab{white-space:normal}
+@media(max-width:720px){body #appSec > .tabs .tab svg{display:none}}
