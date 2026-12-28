@@ -1,4 +1,4 @@
-// Provas do bimestre e Diagramador: formato definido pelo ADM, trava de quantidade, reaproveitar, fechamento com Word
+// Provas do bimestre e Diagramador: formato definido pelo ADM, trava de quantidade, fechamento com Word
 // e e-mail ao Diagramador, link assinado, telas (Avaliações, supervisor, cadastro). Dados fictícios.
 import { correio } from './correio.mjs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -111,8 +111,8 @@ const PORTA=8793;
 // mais professores: supervisores de Matemática e de Física (fictícios) e questões aprovadas de cada um
 db.exec("INSERT INTO usuarios (nome,email,disciplina,papel) VALUES ('Sup Mat','sup.mat@grupoideal.com.br','Matemática','supervisor'),('Prof Mat','prof.mat@grupoideal.com.br','Matemática','professor'),('Sup Fis','sup.fis@grupoideal.com.br','Física','supervisor'),('Prof Fis','prof.fis@grupoideal.com.br','Física','professor')");
 const tSupMat=await tok('sup.mat@grupoideal.com.br'), tProfMat=await tok('prof.mat@grupoideal.com.br'), tSupFis=await tok('sup.fis@grupoideal.com.br'), tProfFis=await tok('prof.fis@grupoideal.com.br');
-const mats=[];for(let k=0;k<4;k++)mats.push(await aprovada({assunto:'Funções',comando:'Questão de matemática '+k+' com fórmula <span class="atlas-equation" data-latex="x^2"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>x</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">x^2</annotation></semantics></math></span></span></span>'},tProfMat,tSupMat));
-const fiss=[];for(let k=0;k<2;k++)fiss.push(await aprovada({assunto:'Cinemática',comando:'Questão de física '+k},tProfFis,tSupFis));
+const mats=[];for(let k=0;k<7;k++)mats.push(await aprovada({assunto:'Funções',comando:'Questão de matemática '+k+' com fórmula <span class="atlas-equation" data-latex="x^2"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>x</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">x^2</annotation></semantics></math></span></span></span>'},tProfMat,tSupMat));
+const fiss=[];for(let k=0;k<4;k++)fiss.push(await aprovada({assunto:'Cinemática',comando:'Questão de física '+k},tProfFis,tSupFis));
 const dataAplic=ANO+'-12-18';
 let r=await call('/api/saude');
 ok('Schema 46', r.data.schema === '46', r.data.schema);
@@ -164,7 +164,7 @@ r=await call('/api/supervisor/selecoes/'+sMat,{method:'PUT',token:tSupMat,body:{
 ok('Série e turma da seleção de prova não mudam pelo corpo', r.status===200 && db.prepare('SELECT serie, tipo FROM selecoes WHERE id=?').get(sMat).tipo==='MED', JSON.stringify(r.data));
 r=await call('/api/supervisor/selecoes/'+sMat+'/enviar',{method:'POST',token:tSupMat,body:{}});
 ok('Trava: não finaliza com menos questões', r.status===409 && /Faltam 1/.test(r.data.error), r.data.error);
-await call('/api/supervisor/selecoes/'+sMat,{method:'PUT',token:tSupMat,body:{itens:mats}});
+await call('/api/supervisor/selecoes/'+sMat,{method:'PUT',token:tSupMat,body:{itens:mats.slice(0,4)}});
 r=await call('/api/supervisor/selecoes/'+sMat+'/enviar',{method:'POST',token:tSupMat,body:{}});
 ok('Trava: não finaliza com mais questões', r.status===409 && /1 questões a mais/.test(r.data.error), r.data.error);
 await call('/api/supervisor/selecoes/'+sMat,{method:'PUT',token:tSupMat,body:{itens:mats.slice(0,3)}});
@@ -179,16 +179,15 @@ ok('ADM não tira disciplina com seleção', r.status===409, r.data.error);
 r=await call('/api/adm/provas/'+P1+'/word',{token:tAdm});
 ok('Word só depois de fechar', r.status===409, r.data?.error);
 
-// ===== reaproveitar (MED -> MIL) =====
-r=await call('/api/supervisor/selecoes',{method:'POST',token:tSupMat,body:{prova_id:P2,reaproveitar:sMat}});
-const sMatMil=r.data.selecao.id;
-ok('Reaproveitar copia as 3 questões da MED para a MIL', r.status===200 && r.data.copiadas===3 && r.data.ignoradas.length===0 && db.prepare('SELECT COUNT(*) n FROM selecao_itens WHERE selecao_id=?').get(sMatMil).n===3, JSON.stringify(r.data));
-r=await call('/api/supervisor/selecoes',{method:'POST',token:tSupMat,body:{prova_id:P3,reaproveitar:sMat}});
-ok('Reaproveitar em outra série/turma também funciona (nada aplicado ainda)', r.status===200 && r.data.copiadas===3, JSON.stringify(r.data));
+// ===== excluir rascunho =====
+r=await call('/api/supervisor/selecoes',{method:'POST',token:tSupMat,body:{prova_id:P3}});
 await call('/api/supervisor/selecoes/'+r.data.selecao.id,{method:'DELETE',token:tSupMat});
 ok('Excluir o rascunho libera a prova para começar de novo', db.prepare('SELECT selecao_id FROM prova_disciplinas WHERE prova_id=? AND disciplina=?').get(P3,'Matemática').selecao_id===null);
-r=await call('/api/supervisor/selecoes',{method:'POST',token:tMarcio,body:{prova_id:P3,reaproveitar:sMat}});
-ok('Não reaproveita seleção de outra disciplina', r.status===404, r.data.error);
+r=await call('/api/supervisor/selecoes',{method:'POST',token:tSupMat,body:{prova_id:P2,reaproveitar:sMat}});
+const sMatMil=r.data.selecao.id;
+ok('Reaproveitar saiu (28/12/2026): a seleção nova começa vazia', r.status===200 && db.prepare('SELECT COUNT(*) n FROM selecao_itens WHERE selecao_id=?').get(sMatMil).n===0);
+r=await call('/api/supervisor/selecoes/'+sMatMil,{method:'PUT',token:tSupMat,body:{itens:mats.slice(0,3)}});
+ok('Regra única: a questão da prova da MED não entra na prova da MIL', r.status===409 && r.data.error.includes(mats[0]), r.data.error);
 
 // ===== Diagramador no cadastro e fechamento da prova =====
 r=await call('/api/adm/pessoas',{method:'POST',token:tAdm,body:{nome:'Diagramador Fictício',email:'diagramador.teste',diagramador:true}});
@@ -198,7 +197,7 @@ r=await call('/api/login/codigo',{method:'POST',body:{email:'diagramador.teste@g
 ok('Diagramador não recebe código de acesso', r.status===403 && /não entra/.test(r.data.error), r.data.error);
 r=await call('/api/supervisor/selecoes',{method:'POST',token:tSupFis,body:{prova_id:P1}});
 const sFis=r.data.selecao.id;
-await call('/api/supervisor/selecoes/'+sFis,{method:'PUT',token:tSupFis,body:{itens:fiss}});
+await call('/api/supervisor/selecoes/'+sFis,{method:'PUT',token:tSupFis,body:{itens:fiss.slice(0,2)}});
 n0=mails.length;
 r=await call('/api/supervisor/selecoes/'+sFis+'/enviar',{method:'POST',token:tSupFis,body:{}}); await espera();
 const prova1=db.prepare('SELECT * FROM provas WHERE id=?').get(P1);
@@ -230,25 +229,18 @@ r=await call('/api/adm/selecoes/'+sFis+'/aplicar',{method:'POST',token:tAdm,body
 ok('Seleção de prova não é aplicada sozinha', r.status===409 && /Avaliações/.test(r.data.error), r.data.error);
 r=await call('/api/adm/provas/'+P1+'/aplicar',{method:'POST',token:tAdm,body:{}});
 ok('ADM marca a prova como aplicada: as duas seleções ficam aplicadas', r.status===200 && db.prepare("SELECT COUNT(*) n FROM selecoes WHERE prova_id=? AND situacao='aplicada'").get(P1).n===2 && db.prepare('SELECT situacao s FROM provas WHERE id=?').get(P1).s==='aplicada', JSON.stringify(r.data));
-r=await call('/api/supervisor/selecoes',{method:'POST',token:tSupMat,body:{prova_id:P3,reaproveitar:sMat}});
-ok('Reaproveitar para outra turma (2ª REG) depois de aplicada na MED: as 3 entram', r.status===200 && r.data.copiadas===3, JSON.stringify(r.data));
-await call('/api/supervisor/selecoes/'+r.data.selecao.id,{method:'DELETE',token:tSupMat});
 r=await call('/api/supervisor/selecoes',{method:'POST',token:tSupMat,body:{serie:2,tipo:'MED'}});
 const sLivre=r.data.selecao.id;
 r=await call('/api/supervisor/selecoes/'+sLivre,{method:'PUT',token:tSupMat,body:{itens:mats.slice(0,3)}});
 ok('Mesma turma (2ª MED) já aplicada: as 3 questões ficam bloqueadas', r.status===409, r.data.error);
 r=await call('/api/supervisor/selecoes/'+sLivre,{method:'PUT',token:tSupMat,body:{itens:[mats[3]]}});
 ok('A questão não usada continua disponível para a 2ª MED', r.status===200);
-r=await call('/api/supervisor/selecoes',{method:'POST',token:tSupMat,body:{serie:2,tipo:'MIL'}});
-const sLivreMil=r.data.selecao.id;
-r=await call('/api/supervisor/selecoes/'+sLivreMil,{method:'PUT',token:tSupMat,body:{itens:mats.slice(0,3)}});
-ok('MIL é outra turma: as questões aplicadas na MED continuam livres para a MIL', r.status===200, r.data.error);
-await call('/api/supervisor/selecoes/'+sLivreMil,{method:'DELETE',token:tSupMat});
+await call('/api/supervisor/selecoes/'+sLivre,{method:'DELETE',token:tSupMat});
 
 // ===== prova fechada sem Diagramador =====
 db.exec("UPDATE usuarios SET ativo=0 WHERE email='diagramador.teste@grupoideal.com.br'");
 r=await call('/api/supervisor/selecoes',{method:'POST',token:tSupFis,body:{prova_id:P2}});
-const sFisMil=r.data.selecao.id;await call('/api/supervisor/selecoes/'+sFisMil,{method:'PUT',token:tSupFis,body:{itens:fiss}});
+const sFisMil=r.data.selecao.id;await call('/api/supervisor/selecoes/'+sFisMil,{method:'PUT',token:tSupFis,body:{itens:fiss.slice(2)}});await call('/api/supervisor/selecoes/'+sMatMil,{method:'PUT',token:tSupMat,body:{itens:mats.slice(4)}});
 await call('/api/supervisor/selecoes/'+sFisMil+'/enviar',{method:'POST',token:tSupFis,body:{}});
 await call('/api/supervisor/selecoes/'+sMatMil+'/enviar',{method:'POST',token:tSupMat,body:{}}); await espera();
 const p2=db.prepare('SELECT situacao, aviso, arquivo FROM provas WHERE id=?').get(P2);
@@ -273,7 +265,8 @@ await ctx.route('https://atlas-api.marinhomalcher.workers.dev/**', async route=>
 const page=await ctx.newPage(); const errors=[]; page.on('pageerror',e=>errors.push(e.message)); const dialogs=[];page.on('dialog',d=>{dialogs.push(d.message());d.dismiss()});
 // --- ADM: Avaliações ---
 await page.addInitScript(t=>{try{sessionStorage.setItem('atlas_adm_token',t)}catch{}},tAdm);
-await page.goto('https://atlas.provasideal.com.br/atlas/admin-avaliacoes.html');await page.waitForSelector('.prova');
+await page.goto('https://atlas.provasideal.com.br/atlas/admin-avaliacoes.html?ano='+ANO+'&bimestre=4');await page.waitForSelector('.prova');
+ok('Tela Avaliações: 2026 só aparece porque ainda há prova dele',(await page.$$eval('#f-ano option',o=>o.map(x=>x.value).join())).startsWith(ANO===2026?'2026,2027':'2027'));
 let txt=await page.textContent('#lista');
 ok('Tela Avaliações: provas do 4º bimestre com selo verde "Prova enviada ao Diagramador" e disciplinas enviadas', txt.includes('2ª série · MED · Simulado ENEM · 2º dia') && txt.includes('Prova enviada ao Diagramador') && (await page.$$('.sit.enviada')).length>=1 && txt.includes('Enviada em'), txt.slice(0,200));
 ok('Tela Avaliações: prova aplicada com o selo e sem Reenviar', (await page.$$('.sit.aplicada')).length===1);
@@ -340,15 +333,7 @@ await adm({...parte,travada:true,disciplinas:D({Artes:6,'Física':4})},PA);
 const w=await import(pathToFileURL(REPO+'_cloudflare/atlas-api/prova-word.js').href);
 ok('Nomes: tipos, turmas e chamada na tela, no arquivo e no caderno',w.nomeProva(linhaP(E1))==='1ª série · VEST + MED · Simulado ENEM · 1º dia'&&w.nomeProva(linhaP(SE))==='1ª série · MED + MIL · Semanal: Linguagens'&&w.nomeProva(linhaP(EP))==='1ª série · MIL · 2ª chamada · Simulado EPCAR'&&w.nomeProva(linhaP(PA))==='1ª série · VEST · Simulado particular (CESUPA)'
   &&w.nomeArquivoProva(linhaP(EP))==='Prova_1MIL_1BIM_SIMULADO_EPCAR_2CHAMADA_'+ANO+'.docx'&&w.nomeArquivoProva(linhaP(SE))==='Prova_1MED-MIL_1BIM_SEMANAL_LINGUAGENS_'+ANO+'.docx'&&w.cabecalhoProva(linhaP(SE),'Artes')==='ARTES/1ª SÉRIE - MED E MIL/SEMANAL: LINGUAGENS',[w.nomeProva(linhaP(EP)),w.nomeArquivoProva(linhaP(EP))].join(' '));
-// Questão aplicada numa prova da REG + MED fica bloqueada para as duas turmas, e não para a MIL.
-r=await adm({tambem:'MED',formato:'SEMANAL',nome_prova:'Matemática',serie:3,disciplinas:D({'Matemática':1})}); const PC=r.data.prova.id;
-r=await call('/api/supervisor/selecoes',{method:'POST',token:tSupMat,body:{prova_id:PC}}); const sC=r.data.selecao.id;
-await call('/api/supervisor/selecoes/'+sC,{method:'PUT',token:tSupMat,body:{itens:[mats[0]]}}); db.prepare("UPDATE selecoes SET situacao='aplicada', ano=? WHERE id=?").run(ANO,sC);
-const oferece=async tipo=>{const p=(await adm({tipo,serie:3,formato:'SEMANAL',nome_prova:'Matemática '+tipo,disciplinas:D({'Matemática':1})})).data.prova.id;const s=(await call('/api/supervisor/selecoes',{method:'POST',token:tSupMat,body:{prova_id:p}})).data.selecao.id;
-  const b=await call('/api/supervisor/banco?selecao='+s,{token:tSupMat});const g=await call('/api/supervisor/selecoes/'+s,{method:'PUT',token:tSupMat,body:{itens:[mats[0]]}});return b.data.itens.some(i=>i.codigo===mats[0])+'/'+g.status};
-const of=[await oferece('REG'),await oferece('MED'),await oferece('MIL')]; ok('Prova comum aplicada bloqueia a questão para a REG e para a MED, não para a MIL',of.join()==='false/409,false/409,true/200',of.join());
-const comum=(await adm({tipo:'MIL',tambem:'MED',serie:3,formato:'SEMANAL',nome_prova:'Dupla',disciplinas:D({'Matemática':1})})).data.prova.id; const sD=(await call('/api/supervisor/selecoes',{method:'POST',token:tSupMat,body:{prova_id:comum}})).data.selecao.id;
-r=await call('/api/supervisor/selecoes/'+sD,{method:'PUT',token:tSupMat,body:{itens:[mats[0]]}}); ok('Prova da MIL + MED não aceita questão já aplicada na MED',r.status===409,r.data.error);
+db.exec("DELETE FROM selecao_itens");   // começa sem nenhuma questão usada
 // ===== Reserva das questões desde o envio aos professores (27/12/2026) =====
 { // 3ª MIL: sX em rascunho não reserva; ao entrar em avaliação reserva; ao sair da seleção, volta.
   const banco=async s=>(await call('/api/supervisor/banco?selecao='+s,{token:tSupMat})).data.itens.map(i=>i.codigo);
@@ -363,9 +348,9 @@ r=await call('/api/supervisor/selecoes/'+sD,{method:'PUT',token:tSupMat,body:{it
   ok('Reserva: quem já tinha a questão no rascunho é avisado ao finalizar',r.status===409&&r.data.error.includes(mats[1]),r.data.error);
   r=await call('/api/supervisor/selecoes/'+X,{token:tSupMat}); ok('Reserva: a própria prova não fica bloqueada por ela mesma',r.data.selecao.itens.length===2&&r.data.selecao.itens.every(i=>!i.bloqueado),JSON.stringify(r.data.selecao.itens.map(i=>i.bloqueado)));
   db.prepare("UPDATE selecoes SET fase='liberada' WHERE id=?").run(X); ok('Reserva: aprovada pelos professores, continua presa',!(await banco(Y)).includes(mats[1]));
-  const Z=await nova('Outro ano',1,ANO+1,1),V=await nova('Mesma turma no ano seguinte',1,ANO+1,2);
-  ok('Reserva: vale o ano da prova (a 1ª do ano que vem é outra turma)',(await banco(Z)).includes(mats[1]));
-  db.prepare("UPDATE selecoes SET serie=1 WHERE id=?").run(X); ok('Reserva: acompanha a turma quando ela passa de série',!(await banco(V)).includes(mats[1])); db.prepare("UPDATE selecoes SET serie=3, fase='avaliacao' WHERE id=?").run(X);
+  const outras=[];for(const [tipo,serie,ano] of [['REG',3,ANO],['MED',1,ANO],['MIL',1,ANO+1]]){const p=(await adm({tipo,serie,ano,nome_prova:'Particular '+tipo,disciplinas:D({'Matemática':1})})).data.prova.id;const s=(await call('/api/supervisor/selecoes',{method:'POST',token:tSupMat,body:{prova_id:p}})).data.selecao.id;outras.push((await banco(s)).includes(mats[1])+'/'+(await por(s,[mats[1]])).status)}
+  ok('Regra única: presa também para outra turma, outra série, outro ano e nos particulares',outras.join()==='false/409,false/409,false/409',outras.join());
+  db.prepare("UPDATE selecoes SET fase='avaliacao' WHERE id=?").run(X);
   // Um professor pediu a troca: com o pedido aberto, a seleção pode ser alterada; a questão que sai volta ao banco.
   const prof=db.prepare("SELECT id FROM usuarios WHERE email='andrey.uchoa@grupoideal.com.br'").get().id,item=db.prepare('SELECT id FROM itens WHERE codigo=?').get(mats[1]).id;
   const cols=db.prepare('PRAGMA table_info(avaliacao_pedidos)').all().filter(c=>c.notnull&&c.dflt_value===null&&!c.pk).map(c=>c.name);
@@ -377,7 +362,7 @@ r=await call('/api/supervisor/selecoes/'+sD,{method:'PUT',token:tSupMat,body:{it
   db.prepare("UPDATE selecoes SET fase=NULL WHERE id=?").run(X); ok('Reserva: prova devolvida solta as questões',(await banco(Y)).includes(mats[2])); }
 // --- tela ---
 await page.evaluate(()=>{sessionStorage.clear();localStorage.removeItem('atlas_user_auth')});await page.addInitScript(t=>sessionStorage.setItem('atlas_adm_token',t),tAdm);
-await page.goto('https://atlas.provasideal.com.br/atlas/admin-avaliacoes.html');await page.waitForSelector('#app-view:not([hidden])');await page.click('#bims button[data-bim="1"]');await page.waitForSelector('.prova[data-id="'+E1+'"]');
+await page.goto('https://atlas.provasideal.com.br/atlas/admin-avaliacoes.html?ano='+ANO);await page.waitForSelector('#app-view:not([hidden])');await page.click('#bims button[data-bim="1"]');await page.waitForSelector('.prova[data-id="'+E1+'"]');
 const cE='.prova[data-id="'+E1+'"] ',cP='.prova[data-id="'+PA+'"] ',L=d=>cE+'.linha[data-disc="'+d+'"] ';
 ok('Tela: particular travado mostra o cadeado e não o botão',(await page.textContent(cP+'.acoes')).includes('travadas')&&!(await page.textContent(cP+'.acoes')).includes('Mudar quantidades'));
 await page.click(cE+'.acoes button:has-text("Mudar quantidades")');

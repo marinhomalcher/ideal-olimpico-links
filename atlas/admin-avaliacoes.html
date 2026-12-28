@@ -105,7 +105,9 @@ const dataBR=d=>d?String(d).slice(0,10).split('-').reverse().join('/'):'—';
 function quando(v){const d=new Date(v);return Number.isNaN(d.getTime())?'—':d.toLocaleString('pt-BR')}
 const nomeProva=p=>p.nome||p.serie+'ª série · '+p.tipo+' · '+(MODAL[p.modalidade]||p.modalidade);
 function msg(t,e=false){status($('#app-status'),t,e)}
-let ano=new Date().getFullYear(),bim=4,provas=[],editando=null;
+// O ATLAS começa em 2027 (28/12/2026, decisão do Marinho); 2026 só aparece enquanto ainda houver prova dele. O endereço aceita ?ano=2027&bimestre=1.
+const ANO_INICIAL=2027,HOJE=new Date(),PARAMS=new URLSearchParams(location.search);
+let ano=Number(PARAMS.get('ano'))||Math.max(ANO_INICIAL,HOJE.getFullYear()),bim=Number(PARAMS.get('bimestre'))||(HOJE.getFullYear()<ANO_INICIAL?1:[1,1,1,1,2,2,2,3,3,4,4,4][HOJE.getMonth()]),provas=[],editando=null;
 function montarDiscs(){const box=$('#discs');box.replaceChildren();for(const d of ORDEM){const l=document.createElement('label');const c=document.createElement('input');c.type='checkbox';c.name='disc';c.value=d;const s=document.createElement('span');s.textContent=d;const n=document.createElement('input');n.type='number';n.min='1';n.max='200';n.value='10';n.setAttribute('aria-label','Questões de '+d);l.append(c,s,n);box.append(l)}
   box.addEventListener('input',totalForm);box.addEventListener('change',totalForm)}
 function discsForm(){return [...document.querySelectorAll('#discs label')].filter(l=>l.querySelector('[type=checkbox]').checked).map(l=>({disciplina:l.querySelector('[type=checkbox]').value,quantidade:Number(l.querySelector('[type=number]').value)}))}
@@ -150,7 +152,9 @@ $('#nova-form').addEventListener('submit',async e=>{e.preventDefault();const f=e
 
 async function showApp(email){
   $('#google-button').replaceChildren();/* o quadro do Google, mesmo escondido, ficava com o teclado */$('#login-view').hidden=true;$('#app-view').hidden=false;$('#user-box').hidden=false;$('#role-label').hidden=true;$('#user-email').textContent=email||'';
-  const sel=$('#f-ano');sel.replaceChildren();for(let a=ano-1;a<=ano+1;a++)sel.append(new Option(String(a),String(a)));sel.value=String(ano);
+  const sel=$('#f-ano');sel.replaceChildren();const ate=Math.max(ANO_INICIAL,HOJE.getFullYear())+1;let antigo=false;try{antigo=(await api('/api/adm/provas?ano=2026')).provas.length>0}catch(e){if(e.message==='__sessao__')return}
+  for(let a=antigo?2026:ANO_INICIAL;a<=ate;a++)sel.append(new Option(String(a),String(a)));if(![...sel.options].some(o=>o.value===String(ano)))ano=ANO_INICIAL;sel.value=String(ano);
+  document.querySelectorAll('#bims button').forEach(o=>o.classList.toggle('active',Number(o.dataset.bim)===bim));
   await carregar();
 }
 $('#f-ano').addEventListener('change',()=>{ano=Number($('#f-ano').value);carregar()});
@@ -224,7 +228,7 @@ function cartao(p){const d=document.createElement('div');d.className='prova';d.d
   if(p.situacao==='aberta'){if(p.travada&&p.modalidade==='PART'){const t=document.createElement('span');t.className='trava';t.textContent='🔒 Quantidades travadas pelo calendário';ac.append(t)}else{const b=bt('Mudar quantidades','secondary',()=>painelQuantidades(p,d,b));b.setAttribute('aria-expanded','false')}}
   if(p.situacao!=='aberta')bt('Baixar Word','secondary',()=>baixarWord(p));
   if(p.situacao==='fechada')bt('Enviar ao Diagramador','primary',()=>enviar(p,false));
-  if(p.situacao==='enviada'){bt('Reenviar e-mail','secondary',()=>enviar(p,true));bt('Marcar como aplicada','primary',()=>confirmar(cf,'Marcar a prova como aplicada? Faça isso depois de aplicar a prova aos alunos: as questões, que já estavam reservadas desde o envio, ficam registradas como usadas por esta turma.','Confirmar: prova aplicada',()=>acao(p,'aplicar','Prova marcada como aplicada.')))}
+  if(p.situacao==='enviada'){bt('Reenviar e-mail','secondary',()=>enviar(p,true));bt('Marcar como aplicada','primary',()=>confirmar(cf,'Marcar a prova como aplicada? Faça isso depois de aplicar a prova aos alunos: as questões, que já estavam reservadas desde o envio, ficam registradas como usadas.','Confirmar: prova aplicada',()=>acao(p,'aplicar','Prova marcada como aplicada.')))}
   if(p.situacao==='aberta')bt('Editar formato','secondary',()=>abrirForm(p));
   if(p.situacao==='aberta'||p.situacao==='fechada'){const nSel=p.disciplinas.filter(x=>x.selecao).length;bt('Excluir prova','danger',()=>confirmar(cf,'Excluir esta prova? Ela será apagada de tudo e não há como desfazer.'+(nSel?' As '+nSel+' seleção(ões) já começadas pelos professores revisores também serão apagadas, e as questões voltam a ficar disponíveis no banco.':''),'Excluir de vez',()=>acao(p,'excluir','Prova excluída.')))}
   return d}

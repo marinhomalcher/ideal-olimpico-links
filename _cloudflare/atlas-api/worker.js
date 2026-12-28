@@ -2563,20 +2563,16 @@ const turmasTexto = p => turmasDaProva(p).map(nomeTurma).join(' + ');
 function anoAtualSP() {
   return Number(new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo', year: 'numeric' }).format(new Date()));
 }
-// Questão indisponível para a turma (27/12/2026, decisão do Marinho): desde que o professor revisor finaliza a seleção (em avaliação,
-// aprovada, enviada ou aplicada), e não só depois de aplicada, porque várias provas são montadas ao mesmo tempo. Ela volta a ficar
-// disponível quando sai da seleção, quando a seleção é devolvida ou quando a prova é excluída. O rascunho não reserva nada.
-// Vale para todas as turmas da mesma prova (provas.tambem) e acompanha a turma nos anos seguintes (série - ano).
-// Use com .bind(..., contextoDaSelecao(...)).
+// Questão indisponível (28/12/2026, decisão do Marinho): usou uma vez, não usa mais, em qualquer prova, série, turma ou ano.
+// Ela fica presa desde que o professor revisor finaliza a seleção (em avaliação, aprovada, enviada ou aplicada). Só volta quando sai
+// da seleção, quando a seleção é devolvida ou quando a prova é excluída. O rascunho não prende nada.
+// Use com .bind(..., id da própria seleção).
 const SQL_ITEM_BLOQUEADO =
-  "EXISTS (SELECT 1 FROM (SELECT ? AS j) q JOIN selecao_itens bi ON bi.item_id = i.id JOIN selecoes bs ON bs.id = bi.selecao_id LEFT JOIN provas bp ON bp.id = bs.prova_id " +
-  "WHERE bs.id <> json_extract(q.j, '$.selecao') AND (bs.situacao IN ('enviada','aplicada') OR bs.fase IN ('avaliacao','liberada')) " +
-  "AND EXISTS (SELECT 1 FROM json_each(q.j, '$.turmas') bt WHERE bt.value = bs.tipo OR instr(',' || COALESCE(bp.tambem, '') || ',', ',' || bt.value || ',') > 0) " +
-  "AND COALESCE(bs.ano, bp.ano, json_extract(q.j, '$.hoje')) <= json_extract(q.j, '$.ano') " +
-  "AND bs.serie - COALESCE(bs.ano, bp.ano, json_extract(q.j, '$.hoje')) = json_extract(q.j, '$.serie') - json_extract(q.j, '$.ano'))";
+  "EXISTS (SELECT 1 FROM selecao_itens bi JOIN selecoes bs ON bs.id = bi.selecao_id " +
+  "WHERE bi.item_id = i.id AND bs.id <> ? AND (bs.situacao IN ('enviada','aplicada') OR bs.fase IN ('avaliacao','liberada')))";
 
 // Questão de grupo só entra quando todas as questões do grupo (fora as descartadas) estão aprovadas
-// e nenhuma delas está indisponível para a turma. Use com .bind(..., contextoDaSelecao(...)).
+// e nenhuma delas está indisponível. Use com .bind(..., id da própria seleção).
 const SQL_GRUPO_DISPONIVEL =
   "(i.grupo_id IS NULL OR (NOT EXISTS (SELECT 1 FROM itens g2 WHERE g2.grupo_id = i.grupo_id AND g2.situacao NOT IN ('aprovado','descartado')) " +
   "AND NOT EXISTS (SELECT 1 FROM itens g3 WHERE g3.grupo_id = i.grupo_id AND g3.situacao = 'aprovado' AND " +
@@ -2626,15 +2622,7 @@ async function selecaoDaDisciplina(env, id, disciplina) {
   return sel;
 }
 
-// O que SQL_ITEM_BLOQUEADO precisa saber da seleção: as turmas (a dela e as outras da mesma prova), a série e o ano da prova.
-async function contextoDaSelecao(env, sel, { serie = sel.serie, tipo = sel.tipo } = {}) {
-  const p = sel.prova_id ? await env.DB.prepare('SELECT tambem, ano FROM provas WHERE id = ?').bind(sel.prova_id).first() : null;
-  const hoje = anoAtualSP();
-  return JSON.stringify({ selecao: sel.id, turmas: [tipo, ...String((p && p.tambem) || '').split(',').filter(Boolean)], serie, ano: sel.ano || (p && p.ano) || hoje, hoje });
-}
-
 async function itensDaSelecao(env, sel, comDados) {
-  const ctx = await contextoDaSelecao(env, sel);
   const { results } = await env.DB.prepare(
     "SELECT i.id, i.codigo, i.versao_atual, i.situacao AS situacao_item, si.ordem, si.versao, si.grupo_versao, i.grupo_id, u.nome AS autor, " +
     "json_extract(v.dados, '$.assunto') AS assunto, json_extract(v.dados, '$.subtema') AS subtema, " +
@@ -2646,7 +2634,7 @@ async function itensDaSelecao(env, sel, comDados) {
     // Rascunho mostra a versão atual; enviada/aplicada mostra a versão congelada no envio.
     "JOIN item_versoes v ON v.item_id = i.id AND v.versao = CASE WHEN ? = 'rascunho' THEN i.versao_atual ELSE si.versao END " +
     "WHERE si.selecao_id = ? ORDER BY si.ordem"
-  ).bind(ctx, sel.situacao, sel.id).all();
+  ).bind(sel.id, sel.situacao, sel.id).all();
   const out = [];
   for (const { id, dados, grupo_id, grupo_versao, ...r } of results) {
     const versaoGrupo = sel.situacao === 'rascunho' ? null : grupo_versao;
@@ -2663,8 +2651,7 @@ async function rotasSelecoesSupervisor(request, env, path, url, user) {
   // Banco: questões aprovadas da disciplina, do Ensino Médio, elegíveis para a série/tipo da seleção.
   if (path === '/api/supervisor/banco' && request.method === 'GET') {
     const sel = await selecaoDaDisciplina(env, url.searchParams.get('selecao'), user.disciplina);
-    const ctx = await contextoDaSelecao(env, sel);
-    const filtros = []; const args = [user.disciplina, ctx, ctx];
+    const filtros = []; const args = [user.disciplina, sel.id, sel.id];
     const f = (campo, nome) => { const v = (url.searchParams.get(nome) || '').trim(); if (v) { filtros.push((campo === 'dificuldade' ? SQL_DIFICULDADE_MEDIDA : "json_extract(v.dados, '$." + campo + "')") + ' = ?'); args.push(v.slice(0, 200)); } };
     f('assunto', 'assunto'); f('subtema', 'subtema'); f('nivel4', 'nivel4'); f('nivel5', 'nivel5'); f('dificuldade', 'dificuldade'); f('origem', 'origem'); f('bloom', 'bloom');
     const q = (url.searchParams.get('q') || '').trim().slice(0, 100);
@@ -2739,24 +2726,12 @@ async function rotasSelecoesSupervisor(request, env, path, url, user) {
     // Seleção de uma prova do bimestre (fluxo atual): série e turma vêm da prova. Sem prova, vale o fluxo antigo (série + tipo).
     const prova = body.prova_id ? await provaParaNovaSelecao(env, user.disciplina, body.prova_id) : null;
     const { serie, tipo } = prova ? { serie: prova.serie, tipo: prova.tipo } : validarSerieTipo(body);
-    // Reaproveitar: a seleção de origem é conferida antes de criar a nova (para não deixar rascunho pela metade).
-    const origem = body.reaproveitar ? await env.DB.prepare('SELECT id FROM selecoes WHERE id = ? AND disciplina = ?').bind(Number(body.reaproveitar), user.disciplina).first() : null;
-    if (body.reaproveitar && !origem) throw new HttpError(404, 'Seleção para reaproveitar não encontrada.');
     const row = await env.DB.prepare(
       'INSERT INTO selecoes (disciplina, supervisor_id, serie, tipo, titulo, prova_id) VALUES (?, ?, ?, ?, ?, ?) RETURNING id'
     ).bind(user.disciplina, user.id, serie, tipo, titulo, prova ? prova.id : null).first();
     if (prova) await ligarSelecao(env, prova.id, user.disciplina, row.id);
     await registrar(env, 'selecao_criada', { selecao: row.id, serie, tipo, prova: prova ? prova.id : null }, user.id);
-    // Reaproveitar: começa com as questões de outra seleção do supervisor (as já aplicadas para a turma nova ficam de fora).
-    let copiadas = 0, ignoradas = [];
-    if (origem) {
-      const { results: its } = await env.DB.prepare('SELECT i.codigo FROM selecao_itens si JOIN itens i ON i.id = si.item_id WHERE si.selecao_id = ? ORDER BY si.ordem').bind(origem.id).all();
-      const sel = await selecaoDaDisciplina(env, row.id, user.disciplina);
-      const r = await gravarItensSelecao(env, user, sel, { serie, tipo, titulo, codigos: its.map(i => i.codigo), tolerante: true });
-      copiadas = r.total; ignoradas = r.ignoradas;
-      await registrar(env, 'selecao_reaproveitada', { selecao: row.id, origem: origem.id, copiadas, ignoradas }, user.id);
-    }
-    return { ok: true, selecao: { id: row.id }, copiadas, ignoradas };
+    return { ok: true, selecao: { id: row.id } };
   }
 
   const m = path.match(/^\/api\/supervisor\/selecoes\/(\d+)(\/enviar)?$/);
@@ -2799,7 +2774,7 @@ async function rotasSelecoesSupervisor(request, env, path, url, user) {
     // Durante a avaliação, as versões congeladas das questões que continuam na seleção são preservadas:
     // só a resposta "ajustei" congela de novo (e é assim que o servidor sabe o que mudou).
     const congeladas = ajustandoPedido ? (await env.DB.prepare('SELECT item_id, versao, grupo_versao FROM selecao_itens WHERE selecao_id = ?').bind(sel.id).all()).results : [];
-    const r = await gravarItensSelecao(env, user, sel, { serie, tipo, titulo, codigos, tolerante: false });
+    const r = await gravarItensSelecao(env, user, sel, { serie, tipo, titulo, codigos });
     if (congeladas.length) await env.DB.batch(congeladas.map(c => env.DB.prepare('UPDATE selecao_itens SET versao = ?, grupo_versao = ? WHERE selecao_id = ? AND item_id = ?').bind(c.versao, c.grupo_versao, sel.id, c.item_id)));
     if (ajustandoPedido) await registrar(env, 'selecao_ajustada_na_avaliacao', { selecao: sel.id, total: r.total }, user.id);
     return { ok: true, selecao: { id: sel.id, total: r.total } };
@@ -2854,27 +2829,22 @@ async function rotasSelecoesSupervisor(request, env, path, url, user) {
   throw new HttpError(404, 'Rota indisponível.');
 }
 
-// Grava as questões de um rascunho (PUT e reaproveitar). Com tolerante = true, as que não podem entrar ficam de fora
-// (devolvidas em "ignoradas") em vez de recusar tudo.
-async function gravarItensSelecao(env, user, sel, { serie, tipo, titulo, codigos, tolerante }) {
-  const ano = anoAtualSP();
+// Grava as questões de um rascunho. Devolve { total }.
+async function gravarItensSelecao(env, user, sel, { serie, tipo, titulo, codigos }) {
   {
     codigos = codigos.map(c => String(c).toUpperCase());
     if (codigos.length > MAX_ITENS_SELECAO) throw new HttpError(400, 'Uma seleção pode ter até ' + MAX_ITENS_SELECAO + ' questões.');
     if (new Set(codigos).size !== codigos.length) throw new HttpError(400, 'Há questões repetidas na seleção.');
-    const ctx = await contextoDaSelecao(env, sel, { serie, tipo });
     // Candidatas válidas: aprovadas, da disciplina, do Ensino Médio e elegíveis para a série/tipo.
     const { results } = await env.DB.prepare(
       "SELECT i.id, i.codigo, i.versao_atual, i.grupo_id, i.ordem_grupo FROM itens i JOIN item_versoes v ON v.item_id = i.id AND v.versao = i.versao_atual " +
       "WHERE i.disciplina = ? AND i.situacao = 'aprovado' AND json_extract(v.dados, '$.etapa') = 'em' AND NOT " + SQL_ITEM_BLOQUEADO + " AND " + SQL_GRUPO_DISPONIVEL
-    ).bind(user.disciplina, ctx, ctx).all();
+    ).bind(user.disciplina, sel.id, sel.id).all();
     const validas = new Map(results.map(r => [r.codigo, r]));
     const ignoradas = codigos.filter(c => !validas.has(c));
-    if (ignoradas.length && !tolerante) {
-      throw new HttpError(409, 'Estas questões não podem entrar nesta seleção (não aprovadas, de outra disciplina ou já usadas em outra prova da ' +
-        NOME_SERIE(serie) + ' ' + nomeTurma(tipo) + '): ' + ignoradas.slice(0, 20).join(', ') + '.');
+    if (ignoradas.length) {
+      throw new HttpError(409, 'Estas questões não podem entrar nesta seleção (não aprovadas, de outra disciplina ou já usadas em outra prova): ' + ignoradas.slice(0, 20).join(', ') + '.');
     }
-    if (tolerante) codigos = codigos.filter(c => validas.has(c));
     // Grupo (testlet) vai inteiro e com as questões juntas, na ordem do grupo.
     const membrosGrupo = new Map();
     for (const r of results) if (r.grupo_id) { if (!membrosGrupo.has(r.grupo_id)) membrosGrupo.set(r.grupo_id, []); membrosGrupo.get(r.grupo_id).push(r); }
@@ -2887,7 +2857,6 @@ async function gravarItensSelecao(env, user, sel, { serie, tipo, titulo, codigos
       const membros = membrosGrupo.get(r.grupo_id);
       const faltam = membros.filter(m => !codigos.includes(m.codigo)).map(m => m.codigo);
       if (faltam.length) {
-        if (tolerante) { gruposPostos.add(r.grupo_id); ignoradas.push(...membros.map(m => m.codigo).filter(x => codigos.includes(x))); continue; }
         throw new HttpError(409, 'Questões de grupo (texto compartilhado) entram juntas. Inclua também: ' + faltam.join(', ') + '.');
       }
       gruposPostos.add(r.grupo_id); for (const m of membros) ordenados.push(m.codigo);
@@ -2901,7 +2870,7 @@ async function gravarItensSelecao(env, user, sel, { serie, tipo, titulo, codigos
         .bind(sel.id, validas.get(c).id, k + 1, validas.get(c).versao_atual))
     ];
     await env.DB.batch(ops);
-    return { total: codigos.length, ignoradas };
+    return { total: codigos.length };
   }
 }
 
@@ -2910,9 +2879,9 @@ async function aplicarSelecao(env, sel) {
   const ano = anoAtualSP();
   const { results: conflitos } = await env.DB.prepare(
     "SELECT i.codigo FROM selecao_itens si JOIN itens i ON i.id = si.item_id WHERE si.selecao_id = ? AND " + SQL_ITEM_BLOQUEADO.replace("(bs.situacao IN ('enviada','aplicada') OR bs.fase IN ('avaliacao','liberada'))", "bs.situacao = 'aplicada'")
-  ).bind(sel.id, await contextoDaSelecao(env, { ...sel, ano })).all();
+  ).bind(sel.id, sel.id).all();
   if (conflitos.length) {
-    throw new HttpError(409, 'Estas questões já foram aplicadas para esta turma (' + NOME_SERIE(sel.serie) + ' ' + nomeTurma(sel.tipo) + '): ' +
+    throw new HttpError(409, 'Estas questões já foram aplicadas em outra prova: ' +
       conflitos.map(c => c.codigo).join(', ') + '. Devolva a seleção ao Professor Revisor para trocá-las.');
   }
   const ok = await env.DB.prepare(

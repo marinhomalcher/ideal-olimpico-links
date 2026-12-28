@@ -95,10 +95,18 @@ const espera=()=>new Promise(r=>setTimeout(r,30));
 const tAdm=(await call('/api/adm/login',{method:'POST',body:{credential:await jwt({})}})).data.token;
 async function aprovada(extra={},token=tEdi,tSup=tMarcio){const c=(await call('/api/itens',{method:'POST',token,body:{dados:{...base,...extra}}})).data.item.codigo;
   if(tSup)await call('/api/supervisor/itens/'+c+'/decisao',{method:'POST',token:tSup,body:{decisao:'aprovar',motivo:'',versao:1}});return c}
-const q1=await aprovada({assunto:'Romantismo',comando:'Sobre Álvares de Azevedo',dificuldade:'Fácil'});
-const q2=await aprovada({assunto:'Barroco',subtema:'Poesia',nivel4:'Sátira',nivel5:'Crítica social',comando:'Gregório de Matos',origem:'enem'});
-const q3=await aprovada({assunto:'Barroco',comando:'Padre Vieira',bloom:'Analisar',gabarito:'E'});
-const q4=await aprovada({assunto:'Modernismo',comando:'Semana de 22'});
+// Cópia de uma questão, com código novo: desde 28/12/2026 a mesma questão não entra em duas provas.
+let nCopia = 0;
+function copia(codigo) {
+  const cols = t => db.prepare('PRAGMA table_info(' + t + ')').all().map(c => c.name), it = db.prepare('SELECT * FROM itens WHERE codigo = ?').get(codigo), novo = codigo[0] + String(9000001 + nCopia++);
+  const ci = cols('itens').filter(c => c !== 'id'), id = Number(db.prepare('INSERT INTO itens (' + ci.join() + ') VALUES (' + ci.map(() => '?').join() + ')').run(...ci.map(c => c === 'codigo' ? novo : it[c])).lastInsertRowid);
+  const cv = cols('item_versoes').filter(c => c !== 'id'); for (const v of db.prepare('SELECT * FROM item_versoes WHERE item_id = ?').all(it.id)) db.prepare('INSERT INTO item_versoes (' + cv.join() + ') VALUES (' + cv.map(() => '?').join() + ')').run(...cv.map(c => c === 'item_id' ? id : v[c]));
+  return novo;
+}
+let q1=await aprovada({assunto:'Romantismo',comando:'Sobre Álvares de Azevedo',dificuldade:'Fácil'});
+let q2=await aprovada({assunto:'Barroco',subtema:'Poesia',nivel4:'Sátira',nivel5:'Crítica social',comando:'Gregório de Matos',origem:'enem'});
+let q3=await aprovada({assunto:'Barroco',comando:'Padre Vieira',bloom:'Analisar',gabarito:'E'});
+let q4=await aprovada({assunto:'Modernismo',comando:'Semana de 22'});
 const qEf=await aprovada({etapa:'ef2',comando:'Questão do fundamental'});
 const qAn=await aprovada({comando:'Ainda em análise'},tEdi,null);
 const qQ=await aprovada({assunto:'Estequiometria',comando:'Mols'},tProfQ,tSupQ);
@@ -172,22 +180,13 @@ const banco=async id=>(await call('/api/supervisor/banco?selecao='+id,{token:tMa
 const s1r=await nova(1,'REG'), s1m=await nova(1,'MED'), s2r=await nova(2,'REG');
 let b=await banco(s1r);
 ok('Mesma série/tipo no mesmo ano: aplicadas somem', !b.some(i=>[q3,q4,q2].includes(i.codigo)) && b.some(i=>i.codigo===q1));
-b=await banco(s1m);
-ok('Outro tipo (MED) continua oferecendo', [q3,q4,q2].every(c=>b.some(i=>i.codigo===c)));
-b=await banco(s2r);
-ok('Outra série no mesmo ano continua oferecendo', [q3,q4,q2].every(c=>b.some(i=>i.codigo===c)));
-ok('Mostra onde a questão foi aplicada', b.find(i=>i.codigo===q3).usos.some(u=>u.situacao==='aplicada' && u.serie===1 && u.tipo==='VEST' && u.ano===ANO));
-r=await call('/api/supervisor/selecoes/'+s1r,{method:'PUT',token:tMarcio,body:{itens:[q3]}});
-ok('Servidor recusa questão já usada para a turma', r.status===409);
-// coorte: aplicada na 1ª REG no ano passado -> bloqueia a 2ª REG deste ano, libera a 1ª REG deste ano
-db.prepare('UPDATE selecoes SET ano=? WHERE id=?').run(ANO-1,s1);
-b=await banco(s2r);
-ok('Coorte: aplicada na 1ª no ano passado não aparece para a 2ª deste ano (mesmo tipo)', !b.some(i=>[q3,q4,q2].includes(i.codigo)));
-b=await banco(s1r);
-ok('Coorte: a 1ª série deste ano (nova turma) pode usar', [q3,q4,q2].every(c=>b.some(i=>i.codigo===c)));
-b=await banco(await nova(3,'REG'));
-ok('Coorte: 3ª deste ano não é a mesma turma', [q3,q4,q2].every(c=>b.some(i=>i.codigo===c)));
+for (const [nome,id] of [['outra turma (MED)',s1m],['outra série',s2r]]) { b=await banco(id); ok('Regra única: aplicada não aparece para '+nome, !b.some(i=>[q3,q4,q2].includes(i.codigo)) && b.some(i=>i.codigo===q1)); }
+r=await call('/api/supervisor/selecoes/'+s1m,{method:'PUT',token:tMarcio,body:{itens:[q3]}});
+ok('Servidor recusa questão já usada', r.status===409);
+db.prepare('UPDATE selecoes SET ano=? WHERE id=?').run(ANO-3,s1);
+b=await banco(s1r); ok('Regra única: nem anos depois volta', !b.some(i=>[q3,q4,q2].includes(i.codigo)));
 db.prepare('UPDATE selecoes SET ano=? WHERE id=?').run(ANO,s1);
+db.prepare("UPDATE selecoes SET situacao='rascunho' WHERE id=?").run(s1);   // solta as questões para os testes seguintes
 // conflito na aplicação e item que fica indisponível no rascunho
 const sa=await nova(2,'MED'), sb=await nova(2,'MED');
 await call('/api/supervisor/selecoes/'+sa,{method:'PUT',token:tMarcio,body:{itens:[q1]}});
@@ -197,7 +196,7 @@ r=await call('/api/supervisor/selecoes/'+sb+'/enviar',{method:'POST',token:tMarc
 ok('Questão que já está em outra seleção enviada da turma: não deixa enviar de novo', r.status===409 && r.data.error.includes(q1), r.data.error);
 db.prepare("UPDATE selecoes SET situacao='enviada' WHERE id=?").run(sb);   // duas enviadas antes da regra de 27/12/2026: o ADM ainda é avisado ao aplicar
 r=await call('/api/supervisor/banco?selecao='+s1m,{token:tMarcio});
-ok('Mostra que a questão está em outra seleção enviada', r.data.itens.find(i=>i.codigo===q1).usos.some(u=>u.situacao==='enviada'));
+ok('A que está em outra seleção enviada não é oferecida', !r.data.itens.some(i=>i.codigo===q1));
 await call('/api/adm/selecoes/'+sa+'/aplicar',{method:'POST',token:tAdm,body:{}});
 r=await call('/api/adm/selecoes/'+sb+'/aplicar',{method:'POST',token:tAdm,body:{}});
 ok('Aplicar recusa questão já aplicada para a turma', r.status===409 && r.data.error.includes(q1));
@@ -228,6 +227,7 @@ const page=await ctx.newPage(); const errors=[]; page.on('pageerror',e=>errors.p
 const paste=(sel,text)=>page.evaluate(([sel,text])=>{const el=document.querySelector(sel);el.focus();const dt=new DataTransfer();dt.setData('text/plain',text);el.dispatchEvent(new ClipboardEvent('paste',{clipboardData:dt,bubbles:true,cancelable:true}))},[sel,text]);
 async function login(card,user){db.exec('DELETE FROM login_rate_limits');await page.goto('https://atlas.provasideal.com.br/atlas/');await page.evaluate(()=>{sessionStorage.clear();localStorage.removeItem('atlas_user_auth')});await page.goto('https://atlas.provasideal.com.br/atlas/');await page.click(`[data-role="${card}"]`);await page.fill('#email',user);await page.click('#loginButton');await page.waitForSelector('#code-step:not([hidden])');await page.fill('#code',lastCode());await page.click('#verifyButton');}
 
+q1=copia(q1);q2=copia(q2);q3=copia(q3);q4=copia(q4);   // questões ainda não usadas para a tela
 await login('Supervisor','marcio.alex');await page.waitForURL(/supervisor\.html/);
 await page.click('aside a[href="supervisor-selecoes.html"]');await page.waitForURL(/supervisor-selecoes\.html/);
 await page.waitForFunction(()=>document.querySelectorAll('#lista tbody tr').length>0);
@@ -242,7 +242,7 @@ ok('Tela Sup: seleção nova abre com a questão no centro', (await page.textCon
 const lay=await page.evaluate(()=>{const g=getComputedStyle(document.querySelector('#editor-bloco')).gridTemplateColumns.split(' ').map(x=>Math.round(parseFloat(x)));const nav=document.querySelector('.navq'),h=document.querySelector('header');
   return {cols:[g[0],g[g.length-1]],navSticky:getComputedStyle(nav).position==='sticky',headerSticky:getComputedStyle(h).position==='sticky',navTop:Math.round(parseFloat(getComputedStyle(nav).top)),hHeight:Math.round(h.getBoundingClientRect().height),voltarNaBarra:!!nav.querySelector('#voltar'),tituloNaBarra:!!nav.querySelector('#sel-titulo'),notice:document.querySelector('#notice').textContent,noticeVisivel:document.querySelector('#notice').offsetHeight>0,origem:!!document.querySelector('#f-origem'),dica:document.querySelector('#enviar').title}});
 ok('Tela Sup: laterais de 230 px, barra travada logo abaixo do cabeçalho travado, Voltar e título na barra', lay.cols[0]===230 && lay.cols[1]===230 && lay.navSticky && lay.headerSticky && lay.navTop===lay.hHeight && lay.voltarNaBarra && lay.tituloNaBarra, JSON.stringify(lay));
-ok('Tela Sup: sem o aviso de "só contam como usadas" (virou dica em Finalizar prova) e sem o filtro de origem', lay.notice==='' && !lay.noticeVisivel && !lay.origem && /só contam como usadas/.test(lay.dica), JSON.stringify(lay));
+ok('Tela Sup: sem o aviso sobre questão usada (virou dica em Finalizar prova) e sem o filtro de origem', lay.notice==='' && !lay.noticeVisivel && !lay.origem && /ficam reservadas/.test(lay.dica), JSON.stringify(lay));
 const largAntes=await page.evaluate(()=>document.querySelector('#q-corpo').getBoundingClientRect().width);await page.click('#laterais');
 const semLat=await page.evaluate(()=>({asides:[...document.querySelectorAll('#editor-bloco>aside')].every(a=>a.offsetHeight===0),larg:document.querySelector('#q-corpo').getBoundingClientRect().width,rotulo:document.querySelector('#laterais').textContent}));
 ok('Recolher laterais esconde as duas colunas e alarga a questão', semLat.asides && semLat.larg>largAntes+300 && semLat.rotulo==='Mostrar laterais', JSON.stringify(semLat));
@@ -258,7 +258,7 @@ ok('Dados da questão: sem medida diz que não foi medido e sem código ou autor
   const acerto=[...box.querySelectorAll('dt')].find(n=>n.textContent==='Acertos (%)');
   return !titulos.includes('Código')&&!titulos.includes('Autor (código)')&&acerto?.nextElementSibling.textContent==='ainda não medido'&&!box.textContent.includes('vai aparecer aqui');
 }));
-ok('Tela Sup: dados da questão mostram o histórico de uso', await page.evaluate(t=>{for(let k=0;k<nav.length;k++){ir(k);if(document.querySelector('#q-dados').textContent.includes(t))return true}return false},'Aplicada: 1ª VEST '+ANO));
+ok('Tela Sup: o banco só oferece questão nunca aplicada (regra única)', await page.evaluate(t=>{for(let k=0;k<nav.length;k++){ir(k);if(!document.querySelector('#q-dados').textContent.includes(t))return false}return nav.length>0},'Nunca aplicada'));
 await page.evaluate(()=>ir(0));await pronta();await page.click('#q-corpo');await page.keyboard.press('ArrowRight');
 ok('Tela Sup: seta do teclado avança a questão', await page.inputValue('#nav-num')==='1');
 await page.click('#nav-ant');ok('Tela Sup: botão ← volta', await page.inputValue('#nav-num')==='0' && await page.isDisabled('#nav-primeira'));

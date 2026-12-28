@@ -50,7 +50,7 @@ for (const [t, id, e] of [['paulo', P, 'paulo.exemplo'], ['sup', SUP, 'marcia.ex
 
 // questões do acervo com o professor, uma na mão do supervisor, e uma prova em avaliação
 const dados = { etapa: 'em', ano: '2', origem: 'autoral', dificuldade: 'Média', assunto: 'Soluções', bloom: 'Aplicar', tags: ['teste', 'ficticia'], comando: 'C', 'alt-a': '2%', 'alt-b': '4%', 'alt-c': '5%', 'alt-d': '20%', 'alt-e': '24%', gabarito: 'B' };
-const TEMAS = ['Concentração de uma solução salina em água', 'Ligação iônica entre sódio e cloro', 'Velocidade da reação do magnésio com ácido', 'Nomenclatura do hidrocarboneto ramificado', 'Entalpia da combustão completa do etanol', 'Pilha de zinco e cobre em laboratório'];
+const TEMAS = ['Concentração de uma solução salina em água', 'Ligação iônica entre sódio e cloro', 'Velocidade da reação do magnésio com ácido', 'Nomenclatura do hidrocarboneto ramificado', 'Entalpia da combustão completa do etanol', 'Pilha de zinco e cobre em laboratório', 'Chuva ácida e corrosão do mármore', 'Isótopos radioativos na medicina'];
 const cods = [];
 for (const t of TEMAS) { const r = await call('/api/itens', { method: 'POST', token: 'paulo', body: { confirmar_repetida: true, dados: { ...dados, comando: t + ' (questão fictícia).', 'alt-a': t.slice(0, 9) } } }); cods.push(r.data.item.codigo); }
 const iid = c => db.prepare('SELECT id FROM itens WHERE codigo = ?').get(c).id;
@@ -60,9 +60,9 @@ const prova = Number(db.prepare("INSERT INTO provas (ano,bimestre,serie,tipo,mod
 db.prepare("INSERT INTO prova_disciplinas (prova_id,disciplina,quantidade) VALUES (?,'Química',2)").run(prova);
 const sel = Number(db.prepare("INSERT INTO selecoes (disciplina,supervisor_id,serie,tipo,prova_id,fase,avaliacao_aberta_em,avaliacao_prazo_em) VALUES ('Química',?,2,'MED',?,'avaliacao','2026-11-12T12:00:00Z','2026-11-18T12:00:00Z')").run(SUP, prova).lastInsertRowid);
 const rasc = Number(db.prepare("INSERT INTO selecoes (disciplina,supervisor_id,serie,tipo,titulo) VALUES ('Química',?,1,'REG','Rascunho fictício')").run(SUP).lastInsertRowid);
-db.exec("UPDATE itens SET situacao = 'aprovado' WHERE codigo IN ('" + cods[4] + "','" + cods[5] + "')");
+db.exec("UPDATE itens SET situacao = 'aprovado' WHERE codigo IN ('" + cods[4] + "','" + cods[5] + "','" + cods[6] + "','" + cods[7] + "')");   // as duas últimas ficam livres para o rascunho (regra única)
 [cods[4], cods[5]].forEach((c, k) => { db.prepare('INSERT INTO selecao_itens (selecao_id,item_id,ordem,versao) VALUES (?,?,?,1)').run(sel, iid(c), k + 1); });
-db.prepare('INSERT INTO selecao_itens (selecao_id,item_id,ordem,versao) VALUES (?,?,1,1)').run(rasc, iid(cods[4]));
+db.prepare('INSERT INTO selecao_itens (selecao_id,item_id,ordem,versao) VALUES (?,?,1,1)').run(rasc, iid(cods[6]));
 db.prepare('INSERT INTO avaliacao_professores (selecao_id, professor_id) VALUES (?, ?)').run(sel, P);
 
 // Redação: um lote de 2 folhas para a professora
