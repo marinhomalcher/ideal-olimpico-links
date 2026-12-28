@@ -312,7 +312,11 @@ await page.screenshot({path:S+'sup-prova.png'});
   const mig=fs.readFileSync(REPO+'_cloudflare/atlas-api/migrations/0047_comeca_em_2027.sql','utf8');m.exec(mig);m.exec(mig);
   ok('Migração 0047: 2026 sai, as questões ficam e a prova de 2027 que já existia não muda',n('SELECT COUNT(*) FROM provas WHERE ano=2026')===0&&n('SELECT COUNT(*) FROM itens')===2&&n('SELECT COUNT(*) FROM selecoes')===1&&n('SELECT COUNT(*) FROM selecao_itens WHERE selecao_id=2')===1&&m.prepare('PRAGMA foreign_key_check').all().length===0);
   const soma=s=>n("SELECT SUM(d.quantidade) FROM prova_disciplinas d JOIN provas p ON p.id=d.prova_id WHERE p.ano=2027 AND p.bimestre=1 AND p.serie="+s);
-  ok('Migração 0047: 38 provas, 1.018 questões na 1ª série e 1.034 na 2ª, sem repetir ao rodar de novo',n('SELECT COUNT(*) FROM provas WHERE ano=2027 AND bimestre=1')===38&&soma(1)===1018&&soma(2)===1034,soma(1)+' / '+soma(2)); }
+  ok('Migração 0047: 38 provas, 1.018 questões na 1ª série e 1.034 na 2ª, sem repetir ao rodar de novo',n('SELECT COUNT(*) FROM provas WHERE ano=2027 AND bimestre=1')===38&&soma(1)===1018&&soma(2)===1034,soma(1)+' / '+soma(2));
+  m.exec("INSERT INTO provas (id,ano,bimestre,serie,tipo,modalidade,aplicacao,formato,nome_prova) VALUES (900,2027,1,3,'MIL','PART','2027-03-01','PROPRIA','Com seleção');INSERT INTO selecoes (id,disciplina,supervisor_id,serie,tipo,prova_id) VALUES (900,'Química',1,3,'MIL',900);");
+  const foto=()=>JSON.stringify(m.prepare("SELECT p.id,p.serie,p.tipo,p.modalidade,p.nome_prova,p.chamada,p.aplicacao,p.travada,d.disciplina,d.quantidade FROM provas p JOIN prova_disciplinas d ON d.prova_id=p.id WHERE p.tipo<>'MIL' ORDER BY 1,9").all()),antes=foto();
+  const m48=fs.readFileSync(REPO+'_cloudflare/atlas-api/migrations/0048_sem_militar_por_enquanto.sql','utf8');m.exec(m48);m.exec(m48);
+  ok('Migração 0048: sai o Militar (menos prova com seleção) e o resto não muda',n("SELECT COUNT(*) FROM provas WHERE tipo='MIL'")===1&&n("SELECT COUNT(*) FROM provas WHERE tambem LIKE '%MIL%'")===0&&foto()===antes&&n("SELECT COUNT(*) FROM provas WHERE ano=2027 AND bimestre=1 AND tipo<>'MIL'")===22&&m.prepare('PRAGMA foreign_key_check').all().length===0,'questões: '+soma(1)+' / '+soma(2)); }
 const D=o=>Object.entries(o).map(([disciplina,quantidade])=>({disciplina,quantidade}));
 const HUM={'História':15,Geografia:15,Filosofia:8,Sociologia:7};
 const adm=(body,id)=>call('/api/adm/provas'+(id?'/'+id:''),{method:id?'PUT':'POST',token:tAdm,body:{ano:ANO,bimestre:1,serie:1,tipo:'REG',modalidade:'PART',aplicacao:ANO+'-03-13',...body}});

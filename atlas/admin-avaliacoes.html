@@ -1,8 +1,8 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
-<script src="atlas-sair-adm.js?v=20261228b"></script>
-<meta name="atlas-versao" content="20261228b"><script src="atlas-versao.js?v=20261228b" defer></script><script src="atlas-botoes.js?v=20261228b"></script>
+<script src="atlas-sair-adm.js?v=20261228c"></script>
+<meta name="atlas-versao" content="20261228c"><script src="atlas-versao.js?v=20261228c" defer></script><script src="atlas-botoes.js?v=20261228c"></script>
 <meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ATLAS | Avaliações bimestrais</title>
 <style>
@@ -28,7 +28,7 @@
 .trava{font-size:13px;color:var(--muted)}.prova .acoes .trava,.qtd .total-qtd{align-self:center}
 @media(max-width:480px){.qtd{padding:12px 10px}.qtd .linha{gap:6px}.qtd .linha input{width:48px}}
 </style>
-<link rel="icon" type="image/png" href="atlas-favicon.png"><link rel="stylesheet" href="atlas-marca.css?v=20261228b"><link rel="stylesheet" href="atlas-visual.css?v=20261228b"><link rel="stylesheet" href="./institucional-a.css?v=20261214d">
+<link rel="icon" type="image/png" href="atlas-favicon.png"><link rel="stylesheet" href="atlas-marca.css?v=20261228c"><link rel="stylesheet" href="atlas-visual.css?v=20261228c"><link rel="stylesheet" href="./institucional-a.css?v=20261214d">
 </head>
 <body class="vn vn-adm">
 <header><div class="brand"><img class="marca-simbolo" src="simbolo-a.png" alt=""><b class="marca-nome">ATLAS</b><span class="area-marca">Banco de questões</span></div><div class="role"><a class="back-link" href="adm/">← Voltar ao painel</a><span id="user-box" class="user" hidden><span id="user-email"></span><button type="button" class="secondary" id="logout">Sair</button></span><span id="role-label">Área do Administrador</span></div><img class="ideal-dir" src="ideal-50-a.png" alt="Ideal 50 anos"></header>
@@ -169,6 +169,9 @@ const filtro={serie:'',turma:''},abertas=new Set();
 for(const b of document.querySelectorAll('#filtros button'))b.addEventListener('click',()=>{filtro[b.dataset.f]=b.dataset.v;desenharProvas()});
 const turmasDe=p=>[p.tipo,...String(p.tambem||'').split(',')].filter(Boolean);
 function desenharProvas(){const box=$('#lista'),muitas=provas.length>12;box.replaceChildren();$('#filtros').hidden=!muitas;if(!muitas)filtro.serie=filtro.turma='';
+  const temNaLista={serie:v=>provas.some(p=>String(p.serie)===v),turma:v=>provas.some(p=>turmasDe(p).includes(v))};   // só mostra o filtro que tem prova
+  for(const f of ['serie','turma'])if(filtro[f]&&!temNaLista[f](filtro[f]))filtro[f]='';
+  for(const b of document.querySelectorAll('#filtros button'))b.hidden=!!b.dataset.v&&!temNaLista[b.dataset.f](b.dataset.v);
   for(const b of document.querySelectorAll('#filtros button'))b.setAttribute('aria-pressed',String(filtro[b.dataset.f]===b.dataset.v));
   if(!provas.length){const e=document.createElement('div');e.className='empty';e.textContent='Nenhuma prova criada para o '+bim+'º bimestre de '+ano+'. Clique em “+ Nova prova”.';box.append(e);return}
   const ver=provas.filter(p=>(!filtro.serie||String(p.serie)===filtro.serie)&&(!filtro.turma||turmasDe(p).includes(filtro.turma)));
