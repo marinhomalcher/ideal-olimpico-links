@@ -238,6 +238,7 @@ cd _cloudflare/atlas-api/testes && ./rodar.sh            # todas
 6. **Backup diário:** inclui `redacao_paginas`, `redacao_correcoes` e `coordenadores`. As cópias guardam os metadados, não os PDFs.
 
 ### 5.1 Novidades de 16/11 a 28/11/2026
+- **Tipos de prova e quantidades** (schema 46, 27/12/2026): `provas` ganhou `formato` ('' simulado, SEMANAL, PROPRIA), `nome_prova`, `chamada`, `tambem` (outras turmas da mesma prova) e `travada`. ENEM travado = 45 por área, dividido pelo ADM nos botões "Mudar quantidades"; particular travado = quantidades do calendário. O nome da prova sai de `nomeProva` (`prova-word.js`). Questão aplicada numa prova comum fica bloqueada para todas as turmas dela.
 - **Diagramador** (schema 21, PR #155): provas do bimestre em Avaliações (`admin-avaliacoes.html`, `provas.js`); quando todas as disciplinas finalizam, o Word vai por e-mail ao Diagramador (sem login). "Colaborador" é o antigo digitador.
 - **Marca e visual:** logomarca do ATLAS em todas as páginas (`atlas-marca.css`); visual novo por função em `atlas-visual.css` (`body.vn` + `vn-professor`, `vn-supervisor`, `vn-adm`); painel do ADM com cartões coloridos (`adm/adm.css`).
 - **Professor:** tela "Inserir questão" refeita (seções coloridas); sem versos e sem "Formato na prova"; referência escondida; aviso de **alternativas idênticas** (no navegador e no servidor); tags sem acento.

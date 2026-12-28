@@ -1,8 +1,8 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
-<script src="atlas-sair-adm.js?v=20261227a"></script>
-<meta name="atlas-versao" content="20261227a"><script src="atlas-versao.js?v=20261227a" defer></script><script src="atlas-botoes.js?v=20261227a"></script>
+<script src="atlas-sair-adm.js?v=20261228a"></script>
+<meta name="atlas-versao" content="20261228a"><script src="atlas-versao.js?v=20261228a" defer></script><script src="atlas-botoes.js?v=20261228a"></script>
 <meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ATLAS | Avaliações bimestrais</title>
 <style>
@@ -20,8 +20,13 @@
 .fio{border-left:4px solid #e4d9dc;padding:7px 12px;margin:6px 0;background:#faf8f9;border-radius:0 12px 12px 0;font-size:14px}.fio b{display:block;font-size:12px;color:#7b7075;margin-bottom:2px}.fio.professor{border-left-color:#d9480f}.fio.supervisor{border-left-color:#4f5bd5}.fio.adm{border-left-color:#98151d}
 .decisao{background:var(--soft);border-radius:12px;padding:12px 14px}.decisao .tabs2{display:flex;gap:8px;margin:8px 0}.decisao .tabs2 button{border:1.5px solid #e4d9dc;background:#fff;border-radius:999px;padding:7px 14px;font-weight:bold;font-size:13px;cursor:pointer}.decisao .tabs2 button.on{background:var(--red);color:#fff;border-color:var(--red)}.decisao textarea{width:100%;min-height:80px;border:1px solid #d8cdd0;border-radius:10px;padding:9px 11px;font:inherit;resize:vertical}
 .painel-aval{margin-top:10px;border:1px dashed #cbaeb2;border-radius:10px;padding:10px 12px;background:#fffafa}.painel-aval table{min-width:0;width:100%}.painel-aval .disp{border:1px solid #cbaeb2;background:#fff;color:var(--red);border-radius:8px;padding:4px 9px;font-size:12px;font-weight:bold;cursor:pointer}
+.qtd{margin-top:12px;border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:#faf7f8}.qtd h4{margin:10px 0 4px;font-size:14px;color:#6e2026;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}.qtd h4:first-of-type{margin-top:4px}.qtd h4 .conta{font-weight:bold;color:#1f6b35}.qtd h4 .conta.errada{color:#98151d}
+.qtd .linhas{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,255px),1fr));gap:6px 18px}.qtd .linha{display:flex;align-items:center;gap:8px;padding:3px 0;font-size:14px}.qtd .linha>span{flex:1;min-width:0}.qtd .linha.zero>span{color:var(--muted)}
+.qtd .linha button{width:40px;height:40px;border:1.5px solid #cbaeb2;background:#fff;color:var(--red);border-radius:9px;font-size:20px;font-weight:bold;line-height:1;cursor:pointer;padding:0}.qtd .linha button:disabled{opacity:.4;cursor:default}.qtd .linha input{width:56px;height:40px;text-align:center;border:1px solid #d8cdd0;border-radius:9px;font:inherit;font-weight:bold}
+.trava{font-size:13px;color:var(--muted)}.prova .acoes .trava,.qtd .total-qtd{align-self:center}
+@media(max-width:480px){.qtd{padding:12px 10px}.qtd .linha{gap:6px}.qtd .linha input{width:48px}}
 </style>
-<link rel="icon" type="image/png" href="atlas-favicon.png"><link rel="stylesheet" href="atlas-marca.css?v=20261227a"><link rel="stylesheet" href="atlas-visual.css?v=20261227a"><link rel="stylesheet" href="./institucional-a.css?v=20261214d">
+<link rel="icon" type="image/png" href="atlas-favicon.png"><link rel="stylesheet" href="atlas-marca.css?v=20261228a"><link rel="stylesheet" href="atlas-visual.css?v=20261228a"><link rel="stylesheet" href="./institucional-a.css?v=20261214d">
 </head>
 <body class="vn vn-adm">
 <header><div class="brand"><img class="marca-simbolo" src="simbolo-a.png" alt=""><b class="marca-nome">ATLAS</b><span class="area-marca">Banco de questões</span></div><div class="role"><a class="back-link" href="adm/">← Voltar ao painel</a><span id="user-box" class="user" hidden><span id="user-email"></span><button type="button" class="secondary" id="logout">Sair</button></span><span id="role-label">Área do Administrador</span></div><img class="ideal-dir" src="ideal-50-a.png" alt="Ideal 50 anos"></header>
@@ -29,7 +34,7 @@
 <div class="panel"><h1>Área do Administrador</h1><p>Entre com a sua conta Google de administrador.</p><div id="google-button"></div><p class="status" id="login-status" role="status"></p></div>
 </section>
 <div class="shell" id="app-view" hidden><main>
-<div class="crumb">Administrador / Avaliações bimestrais</div><h1>Avaliações bimestrais</h1><p class="lead">O formato de cada prova do bimestre: série, turma, modalidade, data de aplicação e quantas questões de cada disciplina. Os professores revisores só conseguem enviar a quantidade exata, e o Diagramador recebe o caderno por e-mail quando todas as disciplinas enviarem.</p>
+<div class="crumb">Administrador / Avaliações bimestrais</div><h1>Avaliações bimestrais</h1><p class="lead">O formato de cada prova do bimestre: série, turma, tipo, data de aplicação e quantas questões de cada disciplina. Os professores revisores só conseguem enviar a quantidade exata, e o Diagramador recebe o caderno por e-mail quando todas as disciplinas enviarem.</p>
 <p class="status" id="app-status" role="status"></p>
 <section class="panel impasses" id="impasses" hidden><h2>Impasses para decidir</h2><p class="hint">Professor e professor revisor não chegaram a acordo depois da tréplica. Você decide, e a decisão fica registrada para os dois.</p><div id="impasses-lista"></div></section>
 <section class="panel">
@@ -37,12 +42,15 @@
   <form class="form" id="nova-form" hidden>
     <h3 id="form-titulo">Nova prova</h3>
     <label class="t">Série</label><div class="opts"><label><input type="radio" name="serie" value="1">1ª série</label><label><input type="radio" name="serie" value="2">2ª série</label><label><input type="radio" name="serie" value="3">3ª série</label></div>
-    <label class="t">Turma</label><div class="opts"><label><input type="radio" name="tipo" value="REG">REG</label><label><input type="radio" name="tipo" value="MED">MED</label><label><input type="radio" name="tipo" value="MIL">MIL</label></div>
-    <label class="t">Modalidade</label><div class="opts"><label><input type="radio" name="modalidade" value="PART">Simulado particular</label><label><input type="radio" name="modalidade" value="ENEM1">Simulado ENEM · 1º dia</label><label><input type="radio" name="modalidade" value="ENEM2">Simulado ENEM · 2º dia</label></div>
+    <label class="t">Turma <span class="hint">(marque mais de uma quando a prova for a mesma)</span></label><div class="opts"><label><input type="checkbox" name="tipo" value="REG">REG</label><label><input type="checkbox" name="tipo" value="MED">MED</label><label><input type="checkbox" name="tipo" value="MIL">MIL</label></div>
+    <label class="t">Tipo de prova</label><div class="opts"><label><input type="radio" name="modalidade" value="PART">Simulado particular</label><label><input type="radio" name="modalidade" value="ENEM1">Simulado ENEM · 1º dia</label><label><input type="radio" name="modalidade" value="ENEM2">Simulado ENEM · 2º dia</label><label><input type="radio" name="modalidade" value="SEMANAL">Semanal</label><label><input type="radio" name="modalidade" value="PROPRIA">Outro simulado</label></div>
+    <div id="f-nome-bloco" hidden><label class="t" for="f-nome" id="f-nome-rotulo">Nome</label><input type="text" id="f-nome" maxlength="60" list="f-nomes" autocomplete="off"><datalist id="f-nomes"></datalist></div>
+    <label class="t">Chamada</label><div class="opts"><label><input type="radio" name="chamada" value="1" checked>1ª chamada</label><label><input type="radio" name="chamada" value="2">2ª chamada</label></div>
     <label class="t" for="f-aplicacao">Data de aplicação (obrigatória)</label><input type="date" id="f-aplicacao" required>
     <label class="t">Disciplinas e quantidade de questões <span class="hint">(na ordem do caderno)</span> <span class="hint" id="f-regra"></span></label>
     <div class="discs" id="discs"></div>
     <p class="total">Total: <b id="f-total">0</b> questões <span class="hint" id="f-numeracao"></span></p>
+    <p id="f-trava-bloco" hidden><label><input type="checkbox" id="f-trava"> Travar as quantidades de cada disciplina (definidas no calendário)</label></p>
     <p class="field-error" id="form-erro" hidden></p>
     <div class="acoes"><button type="button" class="secondary" id="cancelar">Cancelar</button><button type="submit" class="primary" id="salvar">Criar prova</button></div>
   </form>
@@ -83,31 +91,55 @@ const INICIO={PART:1,ENEM1:1,ENEM2:91};
 // Regra do Marinho (24/11/2026): ENEM 1º dia = linguagens e humanas; ENEM 2º dia = biologia, física, química e matemática; particular = todas.
 const DIA2=['Biologia','Física','Química','Matemática'];
 const permitida=(d,m)=>m==='ENEM1'?!DIA2.includes(d):m==='ENEM2'?DIA2.includes(d):true;
+// ENEM: 45 questões por área, sempre (27/12/2026). O ADM divide entre as disciplinas da área, inclusive com zero.
+const LINGUAGENS=['Português','Literatura','Inglês','Artes','Educação Física'],HUMANAS=['História','Geografia','Filosofia','Sociologia'],NATUREZA=['Biologia','Física','Química'];
+const AREAS=[['Linguagens',LINGUAGENS],['Ciências Humanas',HUMANAS],['Ciências da Natureza',NATUREZA],['Matemática',['Matemática']]];
+const areasDoTipo=m=>m==='ENEM1'?AREAS.slice(0,2):m==='ENEM2'?AREAS.slice(2):AREAS;
+const POR_AREA=45;
+// Divisão padrão do ENEM; a 2ª série não tem Artes.
+const PADRAO=(m,serie)=>m==='ENEM2'?{Biologia:15,'Física':15,'Química':15,'Matemática':45}:{...(serie===2?{'Português':31,Literatura:7}:{'Português':28,Literatura:5,Artes:5}),'Inglês':5,'Educação Física':2,'História':15,Geografia:15,Filosofia:8,Sociologia:7};
+const SUGESTOES={SEMANAL:['Linguagens','Humanas','Natureza','Matemática'],PART:['CESUPA / FACI Wyden','CESUPA Medicina'],PROPRIA:['Simulado EPCAR','Simulado AFA','Simulado FUVEST','ITA/IME: Prova 1','ITA/IME: Prova 2','Complementar']};
 const SIT={aberta:'Aguardando seleções',fechada:'Fechada · Word pronto',enviada:'Prova enviada ao Diagramador',aplicada:'Aplicada'};
 function escapeHTML(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 const dataBR=d=>d?String(d).slice(0,10).split('-').reverse().join('/'):'—';
 function quando(v){const d=new Date(v);return Number.isNaN(d.getTime())?'—':d.toLocaleString('pt-BR')}
-const nomeProva=p=>p.serie+'ª série · '+p.tipo+' · '+(MODAL[p.modalidade]||p.modalidade);
+const nomeProva=p=>p.nome||p.serie+'ª série · '+p.tipo+' · '+(MODAL[p.modalidade]||p.modalidade);
 function msg(t,e=false){status($('#app-status'),t,e)}
 let ano=new Date().getFullYear(),bim=4,provas=[],editando=null;
 function montarDiscs(){const box=$('#discs');box.replaceChildren();for(const d of ORDEM){const l=document.createElement('label');const c=document.createElement('input');c.type='checkbox';c.name='disc';c.value=d;const s=document.createElement('span');s.textContent=d;const n=document.createElement('input');n.type='number';n.min='1';n.max='200';n.value='10';n.setAttribute('aria-label','Questões de '+d);l.append(c,s,n);box.append(l)}
   box.addEventListener('input',totalForm);box.addEventListener('change',totalForm)}
 function discsForm(){return [...document.querySelectorAll('#discs label')].filter(l=>l.querySelector('[type=checkbox]').checked).map(l=>({disciplina:l.querySelector('[type=checkbox]').value,quantidade:Number(l.querySelector('[type=number]').value)}))}
-function totalForm(){const m=document.querySelector('[name=modalidade]:checked');
+const tipoMarcado=()=>{const r=document.querySelector('[name=modalidade]:checked');return r?r.value:''};
+const base=t=>t==='ENEM1'||t==='ENEM2'?t:'PART';
+let padraoPosto='';
+function porPadrao(){const t=tipoMarcado(),f=$('#nova-form');if(editando||base(t)==='PART'){if(padraoPosto&&!editando){for(const c of document.querySelectorAll('#discs [type=checkbox]'))c.checked=false;padraoPosto=''}return}
+  const chaveP=t+f.serie.value;if(chaveP===padraoPosto||!f.serie.value)return;padraoPosto=chaveP;const q=PADRAO(t,Number(f.serie.value));
+  for(const l of document.querySelectorAll('#discs label')){const c=l.querySelector('[type=checkbox]');c.checked=!!q[c.value];l.querySelector('[type=number]').value=String(q[c.value]||10)}}
+function tipoForm(){const t=tipoMarcado(),comNome=['PART','SEMANAL','PROPRIA'].includes(t);$('#f-nome-bloco').hidden=!comNome;
+  $('#f-nome-rotulo').textContent=t==='SEMANAL'?'Área da prova semanal':t==='PROPRIA'?'Nome do simulado':'Vestibular (opcional)';
+  $('#f-nomes').replaceChildren(...(SUGESTOES[t]||[]).map(n=>new Option(n,n)));
+  $('#f-trava-bloco').hidden=t!=='PART';porPadrao();totalForm()}
+function totalForm(){const r=document.querySelector('[name=modalidade]:checked');const m=r?{value:base(r.value)}:null;
   for(const l of document.querySelectorAll('#discs label')){const c=l.querySelector('[type=checkbox]');const ok=!m||permitida(c.value,m.value);l.classList.toggle('fora',!ok);c.disabled=!ok;if(!ok)c.checked=false}
-  $('#f-regra').textContent=!m?'':m.value==='ENEM1'?'ENEM 1º dia: só linguagens e humanas.':m.value==='ENEM2'?'ENEM 2º dia: só Biologia, Física, Química e Matemática.':'Simulado particular: qualquer disciplina.';
+  $('#f-regra').textContent=!m?'':m.value==='ENEM1'?'ENEM 1º dia: só linguagens e humanas.':m.value==='ENEM2'?'ENEM 2º dia: só Biologia, Física, Química e Matemática.':'Qualquer disciplina.';
   const lista=discsForm();const t=lista.reduce((a,b)=>a+(b.quantidade||0),0);$('#f-total').textContent=t;$('#f-numeracao').textContent=t&&m?'· questões '+INICIO[m.value]+' a '+(INICIO[m.value]+t-1):''}
-document.querySelectorAll('[name=modalidade]').forEach(r=>r.addEventListener('change',totalForm));
-function abrirForm(p){editando=p||null;const f=$('#nova-form');f.reset();$('#form-erro').hidden=true;$('#form-titulo').textContent=p?'Editar prova':'Nova prova';$('#salvar').textContent=p?'Salvar prova':'Criar prova';
+document.querySelectorAll('[name=modalidade]').forEach(r=>r.addEventListener('change',()=>{if(!editando)$('#f-trava').checked=r.value==='PART';tipoForm()}));
+document.querySelectorAll('[name=serie]').forEach(r=>r.addEventListener('change',tipoForm));
+const turmasForm=()=>[...document.querySelectorAll('[name=tipo]:checked')].map(c=>c.value);
+function abrirForm(p){editando=p||null;padraoPosto='';const f=$('#nova-form');f.reset();$('#form-erro').hidden=true;$('#form-titulo').textContent=p?'Editar prova':'Nova prova';$('#salvar').textContent=p?'Salvar prova':'Criar prova';
   for(const l of document.querySelectorAll('#discs label')){l.querySelector('[type=checkbox]').checked=false;l.querySelector('[type=number]').value='10'}
-  if(p){f.serie.value=String(p.serie);f.tipo.value=p.tipo;f.modalidade.value=p.modalidade;$('#f-aplicacao').value=p.aplicacao;
+  if(p){f.serie.value=String(p.serie);const ts=[p.tipo,...String(p.tambem||'').split(',')];for(const c of document.querySelectorAll('[name=tipo]'))c.checked=ts.includes(c.value);f.modalidade.value=p.formato||p.modalidade;f.chamada.value=String(p.chamada||1);$('#f-nome').value=p.nome_prova||'';$('#f-trava').checked=!!p.travada;$('#f-aplicacao').value=p.aplicacao;
     for(const d of p.disciplinas){const l=[...document.querySelectorAll('#discs label')].find(x=>x.querySelector('[type=checkbox]').value===d.disciplina);if(l){l.querySelector('[type=checkbox]').checked=true;l.querySelector('[type=number]').value=String(d.quantidade)}}}
-  totalForm();f.hidden=false;f.scrollIntoView({behavior:'smooth',block:'start'})}
+  tipoForm();f.hidden=false;f.scrollIntoView({behavior:'smooth',block:'start'})}
 $('#nova').addEventListener('click',()=>abrirForm(null));
 $('#cancelar').addEventListener('click',()=>{$('#nova-form').hidden=true;editando=null});
 $('#nova-form').addEventListener('submit',async e=>{e.preventDefault();const f=e.target,err=$('#form-erro');const erro=t=>{err.textContent=t;err.hidden=false};
-  const body={ano,bimestre:bim,serie:Number(f.serie.value),tipo:f.tipo.value,modalidade:f.modalidade.value,aplicacao:$('#f-aplicacao').value,disciplinas:discsForm()};
-  if(!body.serie||!body.tipo||!body.modalidade)return erro('Escolha a série, a turma e a modalidade.');
+  const body={ano,bimestre:bim,serie:Number(f.serie.value),modalidade:tipoMarcado()&&base(tipoMarcado()),formato:['SEMANAL','PROPRIA'].includes(tipoMarcado())?tipoMarcado():'',nome_prova:$('#f-nome-bloco').hidden?'':$('#f-nome').value.trim(),chamada:Number(f.chamada.value),aplicacao:$('#f-aplicacao').value,disciplinas:discsForm()};
+  // Ao editar, a turma principal continua a mesma enquanto estiver marcada.
+  const ts=turmasForm();body.tipo=editando&&ts.includes(editando.tipo)?editando.tipo:ts[0]||'';body.tambem=ts.filter(t=>t!==body.tipo);
+  body.travada=base(tipoMarcado())!=='PART'?(editando&&editando.modalidade===body.modalidade?!!editando.travada:true):tipoMarcado()==='PART'&&$('#f-trava').checked;
+  if(!body.serie||!body.tipo||!body.modalidade)return erro('Escolha a série, a turma e o tipo de prova.');
+  if(body.formato&&!body.nome_prova)return erro(body.formato==='SEMANAL'?'Escreva a área da prova semanal.':'Escreva o nome do simulado.');
   if(!body.aplicacao)return erro('Informe a data de aplicação.');
   if(!body.disciplinas.length)return erro('Marque pelo menos uma disciplina.');
   if(body.disciplinas.some(d=>!(d.quantidade>=1)))return erro('Cada disciplina marcada precisa de pelo menos 1 questão.');
@@ -150,6 +182,30 @@ async function painelSelecao(selecaoId,alvo){if(alvo.querySelector('.painel-aval
   for(const b of box.querySelectorAll('.disp'))b.addEventListener('click',async()=>{if(b.dataset.confirmar!=='1'){b.dataset.confirmar='1';b.textContent='Confirmar: dispensar';return}b.disabled=true;
     try{await api('/api/adm/avaliacoes/'+selecaoId+'/dispensar/'+b.dataset.prof,{method:'POST',body:{motivo:''}});msg('Professor dispensado desta avaliação (registrado).');await carregar()}catch(e){if(e.message!=='__sessao__')msg(e.message,true);b.disabled=false}});
   alvo.append(box)}
+/* Botões das quantidades (27/12/2026, pedido do Marinho): ele muda sozinho, inclusive para zero, sem abrir o formulário.
+   No ENEM a soma de cada área fica em 45; nos simulados particulares travados o botão não aparece. */
+const corpoDaProva=(p,disciplinas)=>({ano:p.ano,bimestre:p.bimestre,serie:p.serie,tipo:p.tipo,tambem:p.tambem||'',modalidade:p.modalidade,formato:p.formato||'',nome_prova:p.nome_prova||'',chamada:p.chamada||1,travada:!!p.travada,aplicacao:p.aplicacao,disciplinas});
+function painelQuantidades(p,d,abrir){const aberto=d.querySelector('.qtd');if(aberto){aberto.remove();abrir.setAttribute('aria-expanded','false');return}
+  abrir.setAttribute('aria-expanded','true');
+  const q=new Map(p.disciplinas.map(x=>[x.disciplina,x.quantidade])),antes=new Map(q),presa=new Set(p.disciplinas.filter(x=>x.selecao&&(x.selecao.situacao!=='rascunho'||x.selecao.fase)).map(x=>x.disciplina)),comecada=new Set(p.disciplinas.filter(x=>x.selecao).map(x=>x.disciplina));
+  const enem=p.modalidade!=='PART'&&p.travada;let areas=areasDoTipo(p.modalidade);if(p.formato==='SEMANAL'){const so=areas.filter(a=>a[1].some(n=>q.has(n)));if(so.length)areas=so}
+  const box=document.createElement('div');box.className='qtd';
+  for(const [nome,lista] of areas){const h=document.createElement('h4');h.innerHTML='<span></span><span class="conta" aria-live="polite"></span>';h.firstChild.textContent=nome;const g=document.createElement('div');g.className='linhas';
+    for(const n of ORDEM.filter(x=>lista.includes(x))){const l=document.createElement('div');l.className='linha';l.dataset.disc=n;l.innerHTML='<span></span><button type="button" class="menos">−</button><input type="text" inputmode="numeric" maxlength="3"><button type="button" class="mais">+</button>';
+      l.firstChild.textContent=n+(presa.has(n)?' (seleção pronta)':'');const i=l.querySelector('input'),a=l.querySelector('.menos'),b=l.querySelector('.mais');
+      i.setAttribute('aria-label','Questões de '+n);a.setAttribute('aria-label','Tirar uma questão de '+n);b.setAttribute('aria-label','Pôr uma questão em '+n);i.disabled=presa.has(n);
+      const por=v=>{q.set(n,Math.max(comecada.has(n)?1:0,Math.min(200,v||0)));pintar()};
+      a.addEventListener('click',()=>por((q.get(n)||0)-1));b.addEventListener('click',()=>por((q.get(n)||0)+1));i.addEventListener('change',()=>por(parseInt(i.value,10)));i.addEventListener('focus',()=>i.select());g.append(l)}
+    box.append(h,g)}
+  const pe=document.createElement('div');pe.className='acoes';pe.innerHTML='<button type="button" class="primary salvar-qtd">Salvar quantidades</button><button type="button" class="secondary cancelar-qtd">Cancelar</button><span class="hint total-qtd" aria-live="polite"></span>';box.append(pe);
+  const salvar=pe.querySelector('.salvar-qtd');
+  function pintar(){let certo=true,total=0;[...box.querySelectorAll('h4')].forEach((h,k)=>{const soma=areas[k][1].reduce((s,n)=>s+(q.get(n)||0),0);total+=soma;const c=h.querySelector('.conta'),dif=POR_AREA-soma;
+      c.textContent=!enem?soma+(soma===1?' questão':' questões'):dif===0?'45 de 45 ✓':soma+' de 45 · '+(dif>0?(dif===1?'falta 1':'faltam '+dif):(dif===-1?'sobra 1':'sobram '+-dif));c.classList.toggle('errada',enem&&dif!==0);if(enem&&dif!==0)certo=false});
+    for(const l of box.querySelectorAll('.linha')){const n=l.dataset.disc,v=q.get(n)||0;l.querySelector('input').value=String(v);l.classList.toggle('zero',!v);l.querySelector('.menos').disabled=presa.has(n)||v<=(comecada.has(n)?1:0);l.querySelector('.mais').disabled=presa.has(n)}
+    const mudou=ORDEM.some(n=>(q.get(n)||0)!==(antes.get(n)||0));pe.querySelector('.total-qtd').textContent='Total: '+total+' questões';salvar.disabled=!certo||!mudou||!total}
+  pe.querySelector('.cancelar-qtd').addEventListener('click',()=>{box.remove();abrir.setAttribute('aria-expanded','false');abrir.focus()});
+  salvar.addEventListener('click',async()=>{salvar.disabled=true;try{await api('/api/adm/provas/'+p.id,{method:'PUT',body:corpoDaProva(p,ORDEM.filter(n=>q.get(n)).map(n=>({disciplina:n,quantidade:q.get(n)})))});msg('Quantidades salvas: '+nomeProva(p)+'.');await carregar()}catch(e){if(e.message!=='__sessao__')msg(e.message,true);salvar.disabled=false}});
+  d.querySelector('.table-wrap').after(box);pintar()}
 function cartao(p){const d=document.createElement('div');d.className='prova';d.dataset.id=p.id;
   const enviadas=p.disciplinas.filter(x=>x.selecao&&x.selecao.situacao!=='rascunho').length,total=p.disciplinas.reduce((a,x)=>a+x.quantidade,0);
   const sit=p.situacao==='aberta'?'Aguardando seleções ('+enviadas+' de '+p.disciplinas.length+' disciplinas)':p.situacao==='enviada'?'Prova enviada ao Diagramador em '+dataBR(p.enviada_em):SIT[p.situacao]||p.situacao;
@@ -165,6 +221,7 @@ function cartao(p){const d=document.createElement('div');d.className='prova';d.d
   d.innerHTML=h;const ac=d.querySelector('.acoes'),cf=d.querySelector('.confirma');
   for(const b of d.querySelectorAll('.painel-btn'))b.addEventListener('click',()=>painelSelecao(Number(b.dataset.sel),d));
   const bt=(t,c,f)=>{const b=document.createElement('button');b.type='button';b.className=c;b.textContent=t;b.addEventListener('click',f);ac.append(b);return b};
+  if(p.situacao==='aberta'){if(p.travada&&p.modalidade==='PART'){const t=document.createElement('span');t.className='trava';t.textContent='🔒 Quantidades travadas pelo calendário';ac.append(t)}else{const b=bt('Mudar quantidades','secondary',()=>painelQuantidades(p,d,b));b.setAttribute('aria-expanded','false')}}
   if(p.situacao!=='aberta')bt('Baixar Word','secondary',()=>baixarWord(p));
   if(p.situacao==='fechada')bt('Enviar ao Diagramador','primary',()=>enviar(p,false));
   if(p.situacao==='enviada'){bt('Reenviar e-mail','secondary',()=>enviar(p,true));bt('Marcar como aplicada','primary',()=>confirmar(cf,'Marcar a prova como aplicada? Faça isso depois de aplicar a prova aos alunos: as questões deixam de ser oferecidas para esta turma.','Confirmar: prova aplicada',()=>acao(p,'aplicar','Prova marcada como aplicada.')))}

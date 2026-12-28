@@ -4,7 +4,7 @@
 // Quando todas as disciplinas finalizam, a prova fecha: o caderno vira Word e vai por e-mail aos Diagramadores
 // (sem gabarito). O ADM acompanha em "Avaliações", baixa o Word, reenvia o e-mail e marca a prova como aplicada.
 import { RedacaoError } from './redacao-cadastros.js';
-import { gerarCadernoDocx, ORDEM_DISCIPLINAS, NOME_MODALIDADE, INICIO_NUMERACAO, nomeArquivoProva, dataBR } from './prova-word.js';
+import { gerarCadernoDocx, ORDEM_DISCIPLINAS, INICIO_NUMERACAO, nomeArquivoProva, nomeProva, dataBR } from './prova-word.js';
 import { listarDiagramadores } from './pessoas.js';
 
 const erro = (status, mensagem) => { throw new RedacaoError(status, mensagem); };
@@ -12,12 +12,19 @@ export const TIPOS_PROVA = Object.freeze(['REG', 'MED', 'MIL']);
 export const MODALIDADES = Object.freeze(['PART', 'ENEM1', 'ENEM2']);
 // Regra do Marinho (24/11/2026): ENEM 1º dia = linguagens e humanas; ENEM 2º dia = Biologia, Física, Química e Matemática.
 const DIA2 = Object.freeze(['Biologia', 'Física', 'Química', 'Matemática']);
+/* ENEM (27/12/2026): o total de cada área não muda (45); o ADM divide como quiser entre as disciplinas dela. */
+const AREAS_ENEM = Object.freeze({
+  ENEM1: [['Ciências Humanas', ['História', 'Geografia', 'Filosofia', 'Sociologia']], ['Linguagens', null]],
+  ENEM2: [['Ciências da Natureza', ['Biologia', 'Física', 'Química']], ['Matemática', ['Matemática']]]
+});
+const QUESTOES_POR_AREA = 45;
+export const FORMATOS = Object.freeze(['', 'SEMANAL', 'PROPRIA']);
 export const disciplinaPermitida = (disciplina, modalidade) => modalidade === 'ENEM1' ? !DIA2.includes(disciplina) : modalidade === 'ENEM2' ? DIA2.includes(disciplina) : true;
 const API_PUBLICA = 'https://atlas-api.marinhomalcher.workers.dev';
 const ANEXO_MAX = 2.5 * 1024 * 1024;        // acima disso o e-mail vai só com o link (limite do envio pela Microsoft)
 const LINK_VALIDADE_SEG = 30 * 24 * 3600;
 const agora = () => new Date().toISOString().replace(/\.\d{3}Z$/, 'Z');
-export const nomeProva = p => p.serie + 'ª série · ' + p.tipo + ' · ' + (NOME_MODALIDADE[p.modalidade] || p.modalidade);
+export { nomeProva };
 const ordem = d => { const i = ORDEM_DISCIPLINAS.indexOf(d); return i < 0 ? 99 : i; };
 
 // ---------- leitura ----------
@@ -40,22 +47,22 @@ async function disciplinasDaProva(env, provaId) {
 }
 function provaPublica(p) {
   const { arquivo, ...resto } = p;
-  return { ...resto, enviada_para: p.enviada_para ? JSON.parse(p.enviada_para) : null, tem_word: !!arquivo };
+  return { ...resto, nome: nomeProva(p), enviada_para: p.enviada_para ? JSON.parse(p.enviada_para) : null, tem_word: !!arquivo };
 }
 /* Dados da prova que acompanham uma seleção (supervisor e ADM). */
 export async function provaDaSelecao(env, sel) {
   if (!sel || !sel.prova_id) return null;
-  const p = await env.DB.prepare('SELECT p.id, p.ano, p.bimestre, p.serie, p.tipo, p.modalidade, p.aplicacao, p.situacao, pd.quantidade FROM provas p JOIN prova_disciplinas pd ON pd.prova_id = p.id AND pd.disciplina = ? WHERE p.id = ?')
+  const p = await env.DB.prepare('SELECT p.id, p.ano, p.bimestre, p.serie, p.tipo, p.tambem, p.formato, p.nome_prova, p.chamada, p.modalidade, p.aplicacao, p.situacao, pd.quantidade FROM provas p JOIN prova_disciplinas pd ON pd.prova_id = p.id AND pd.disciplina = ? WHERE p.id = ?')
     .bind(sel.disciplina, sel.prova_id).first();
-  return p || null;
+  return p ? { ...p, nome: nomeProva(p) } : null;
 }
 /* Provas abertas em que a disciplina entra, com a seleção já ligada (se houver). */
 export async function provasAbertasDaDisciplina(env, disciplina) {
   const { results } = await env.DB.prepare(
-    "SELECT p.id, p.ano, p.bimestre, p.serie, p.tipo, p.modalidade, p.aplicacao, pd.quantidade, pd.selecao_id FROM provas p JOIN prova_disciplinas pd ON pd.prova_id = p.id " +
+    "SELECT p.id, p.ano, p.bimestre, p.serie, p.tipo, p.tambem, p.formato, p.nome_prova, p.chamada, p.modalidade, p.aplicacao, pd.quantidade, pd.selecao_id FROM provas p JOIN prova_disciplinas pd ON pd.prova_id = p.id " +
     "WHERE p.situacao = 'aberta' AND pd.disciplina = ? ORDER BY p.aplicacao, p.serie, p.tipo"
   ).bind(disciplina).all();
-  return results.map(r => ({ ...r, disciplina }));
+  return results.map(r => ({ ...r, nome: nomeProva(r), disciplina }));
 }
 /* O supervisor começa a seleção de uma prova: a disciplina precisa estar na prova e ainda sem seleção. */
 export async function provaParaNovaSelecao(env, disciplina, provaId) {
@@ -193,6 +200,20 @@ function validarFormato(body, h, atual = null) {
   if (![1, 2, 3].includes(serie)) erro(400, 'Escolha a série (1ª, 2ª ou 3ª).');
   if (!TIPOS_PROVA.includes(tipo)) erro(400, 'Escolha a turma (REG, MED ou MIL).');
   if (!MODALIDADES.includes(modalidade)) erro(400, 'Escolha a modalidade: Simulado particular ou Simulado ENEM (1º ou 2º dia).');
+  // Tipos de 2027 (27/12/2026): semanal, outro simulado, 2ª chamada e a mesma prova para mais de uma turma.
+  const formato = String(body.formato ?? (atual && atual.formato) ?? '').toUpperCase();
+  if (!FORMATOS.includes(formato)) erro(400, 'Tipo de prova inválido.');
+  if (formato && modalidade !== 'PART') erro(400, 'A prova do ENEM não pode ser semanal nem outro simulado.');
+  const nome_prova = String(body.nome_prova ?? (atual && atual.nome_prova) ?? '').replace(/\s+/g, ' ').trim();
+  if (formato && !nome_prova) erro(400, formato === 'SEMANAL' ? 'Escreva a área da prova semanal (ex.: Linguagens).' : 'Escreva o nome do simulado (ex.: Simulado EPCAR).');
+  if (nome_prova.length > 60) erro(400, 'O nome da prova pode ter até 60 caracteres.');
+  const chamada = Number(body.chamada ?? (atual && atual.chamada) ?? 1);
+  if (![1, 2].includes(chamada)) erro(400, 'Escolha 1ª ou 2ª chamada.');
+  const outras = body.tambem ?? (atual && atual.tambem) ?? [];
+  const pedidas = (Array.isArray(outras) ? outras : String(outras).split(',')).map(x => String(x).trim().toUpperCase()).filter(Boolean);
+  if (pedidas.some(x => !TIPOS_PROVA.includes(x))) erro(400, 'Escolha a turma (REG, MED ou MIL).');
+  const tambem = TIPOS_PROVA.filter(x => x !== tipo && pedidas.includes(x)).join(',');
+  const travada = (body.travada ?? (atual ? !!atual.travada : modalidade !== 'PART')) ? 1 : 0;
   const aplicacao = String(body.aplicacao ?? (atual && atual.aplicacao) ?? '').trim();
   if (!/^\d{4}-\d{2}-\d{2}$/.test(aplicacao) || Number.isNaN(Date.parse(aplicacao + 'T12:00:00Z'))) erro(400, 'Informe a data de aplicação.');
   const lista = Array.isArray(body.disciplinas) ? body.disciplinas : null;
@@ -203,12 +224,20 @@ function validarFormato(body, h, atual = null) {
     const nome = String(d && d.disciplina || ''), q = Number(d && d.quantidade);
     if (!h.DISCIPLINAS.includes(nome)) erro(400, 'Disciplina inválida: ' + nome);
     if (vistas.has(nome)) erro(400, nome + ' aparece duas vezes.');
-    if (!Number.isInteger(q) || q < 1 || q > 200) erro(400, 'Quantidade de ' + nome + ' inválida (1 a 200).');
+    if (!Number.isInteger(q) || q < 0 || q > 200) erro(400, 'Quantidade de ' + nome + ' inválida (0 a 200).');
     if (!disciplinaPermitida(nome, modalidade)) erro(400, modalidade === 'ENEM1' ? nome + ' não entra no ENEM 1º dia (só linguagens e humanas).' : nome + ' não entra no ENEM 2º dia (só Biologia, Física, Química e Matemática).');
-    vistas.add(nome); disciplinas.push({ disciplina: nome, quantidade: q });
+    vistas.add(nome); if (q) disciplinas.push({ disciplina: nome, quantidade: q });   // zero = a disciplina sai da prova
+  }
+  if (!disciplinas.length) erro(400, 'A prova precisa de pelo menos uma questão.');
+  if (travada && AREAS_ENEM[modalidade]) {
+    const fora = new Set(AREAS_ENEM[modalidade].flatMap(a => a[1] || []));
+    for (const [area, lista] of AREAS_ENEM[modalidade]) {
+      const n = disciplinas.filter(d => lista ? lista.includes(d.disciplina) : !fora.has(d.disciplina)).reduce((a, d) => a + d.quantidade, 0);
+      if (n !== QUESTOES_POR_AREA) erro(400, area + ' no ENEM tem sempre ' + QUESTOES_POR_AREA + ' questões: ' + (n < QUESTOES_POR_AREA ? 'faltam ' + (QUESTOES_POR_AREA - n) : 'há ' + (n - QUESTOES_POR_AREA) + ' a mais') + '.');
+    }
   }
   disciplinas.sort((a, b) => ordem(a.disciplina) - ordem(b.disciplina));
-  return { ano, bimestre, serie, tipo, modalidade, aplicacao, disciplinas };
+  return { ano, bimestre, serie, tipo, modalidade, formato, nome_prova, chamada, tambem, travada, aplicacao, disciplinas };
 }
 
 // ---------- rotas do ADM ----------
@@ -224,8 +253,8 @@ export async function rotaProvasAdm(request, env, path, url, h) {
   }
   if (path === '/api/adm/provas' && request.method === 'POST') {
     const f = validarFormato(await h.readJson(request), h);
-    const r = await env.DB.prepare('INSERT INTO provas (ano, bimestre, serie, tipo, modalidade, aplicacao) VALUES (?, ?, ?, ?, ?, ?) RETURNING id')
-      .bind(f.ano, f.bimestre, f.serie, f.tipo, f.modalidade, f.aplicacao).first();
+    const r = await env.DB.prepare('INSERT INTO provas (ano, bimestre, serie, tipo, modalidade, formato, nome_prova, chamada, tambem, travada, aplicacao) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id')
+      .bind(f.ano, f.bimestre, f.serie, f.tipo, f.modalidade, f.formato, f.nome_prova, f.chamada, f.tambem, f.travada, f.aplicacao).first();
     await env.DB.batch(f.disciplinas.map(d => env.DB.prepare('INSERT INTO prova_disciplinas (prova_id, disciplina, quantidade) VALUES (?, ?, ?)').bind(r.id, d.disciplina, d.quantidade)));
     await h.registrar(env, 'prova_criada', { adm: h.sessao.email, prova: r.id, ...f });
     return { ok: true, prova: { id: r.id } };
@@ -239,13 +268,19 @@ export async function rotaProvasAdm(request, env, path, url, h) {
     if (prova.situacao !== 'aberta') erro(409, 'Esta prova já foi fechada: o formato não muda mais.');
     const f = validarFormato(await h.readJson(request), h, prova);
     const comSelecao = discs.filter(d => d.selecao);
-    if (comSelecao.length && (f.serie !== prova.serie || f.tipo !== prova.tipo || f.modalidade !== prova.modalidade)) erro(409, 'Série, turma e modalidade não mudam depois que um professor revisor começou a seleção.');
+    if (comSelecao.length && (f.serie !== prova.serie || f.tipo !== prova.tipo || f.tambem !== prova.tambem || f.modalidade !== prova.modalidade)) erro(409, 'Série, turma e modalidade não mudam depois que um professor revisor começou a seleção.');
+    // Quantidades travadas (simulado particular do calendário): só mudam depois de desmarcar a trava em "Editar formato".
+    if (prova.travada && f.travada && f.modalidade === 'PART') {
+      const lista = ds => ds.map(d => d.disciplina + ':' + d.quantidade).sort().join();
+      if (lista(discs) !== lista(f.disciplinas)) erro(409, 'As quantidades desta prova estão travadas (definidas no calendário). Para mudar, desmarque a trava em "Editar formato".');
+    }
     for (const d of comSelecao) {
       const nova = f.disciplinas.find(x => x.disciplina === d.disciplina);
       if (!nova) erro(409, d.disciplina + ' já tem seleção (#' + d.selecao.id + ') e não pode sair da prova.');
+      if (d.selecao.situacao === 'rascunho' && d.selecao.fase && nova.quantidade !== d.quantidade) erro(409, d.disciplina + ' está em avaliação pelos professores com ' + d.quantidade + ' questões: a quantidade não muda agora.');
       if (d.selecao.situacao !== 'rascunho' && nova.quantidade !== d.quantidade) erro(409, d.disciplina + ' já finalizou com ' + d.quantidade + ' questões; devolva a seleção ao professor revisor antes de mudar a quantidade.');
     }
-    const ops = [env.DB.prepare('UPDATE provas SET ano = ?, bimestre = ?, serie = ?, tipo = ?, modalidade = ?, aplicacao = ?, atualizado_em = ? WHERE id = ?').bind(f.ano, f.bimestre, f.serie, f.tipo, f.modalidade, f.aplicacao, agora(), prova.id),
+    const ops = [env.DB.prepare('UPDATE provas SET ano = ?, bimestre = ?, serie = ?, tipo = ?, modalidade = ?, formato = ?, nome_prova = ?, chamada = ?, tambem = ?, travada = ?, aplicacao = ?, atualizado_em = ? WHERE id = ?').bind(f.ano, f.bimestre, f.serie, f.tipo, f.modalidade, f.formato, f.nome_prova, f.chamada, f.tambem, f.travada, f.aplicacao, agora(), prova.id),
       env.DB.prepare('DELETE FROM prova_disciplinas WHERE prova_id = ?').bind(prova.id),
       ...f.disciplinas.map(d => { const ant = comSelecao.find(x => x.disciplina === d.disciplina); return env.DB.prepare('INSERT INTO prova_disciplinas (prova_id, disciplina, quantidade, selecao_id) VALUES (?, ?, ?, ?)').bind(prova.id, d.disciplina, d.quantidade, ant ? ant.selecao.id : null); })];
     await env.DB.batch(ops);

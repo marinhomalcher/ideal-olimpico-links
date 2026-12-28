@@ -11,7 +11,7 @@
 // ("GRUPO IDEAL · uso interno" + código do professor): inibe cópia, não impede foto de tela.
 import { RedacaoError } from './redacao-cadastros.js';
 import { diasNaoUteis, prazoEmDiasUteis, diasUteisAte } from './diasuteis.js';
-import { NOME_MODALIDADE, dataBR } from './prova-word.js';
+import { nomeProva, dataBR } from './prova-word.js';
 import { tabelaDeCodigos } from './codigo-supervisor.js';
 
 const erro = (status, mensagem) => { throw new RedacaoError(status, mensagem); };
@@ -21,7 +21,7 @@ const PEDIDO_HORAS = 24;                         // horas corridas para o superv
 const TIPOS_PEDIDO = Object.freeze({ trocar: 'Trocar a questão', corrigir: 'Corrigir texto ou gabarito' });
 const PEDIDO_ENCERRADO = "('aceito','aceito_auto','decidido_adm')";
 const agora = () => new Date().toISOString().replace(/\.\d{3}Z$/, 'Z');
-export const nomeProva = p => p.serie + 'ª série · ' + p.tipo + ' · ' + (NOME_MODALIDADE[p.modalidade] || p.modalidade);
+export { nomeProva };
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 /* "AAAA-MM-DDTHH:MM:SSZ" -> "DD/MM/AAAA às HHhMM" no relógio de Belém (UTC-3 o ano todo). */
 export function dataHoraBelem(iso) {
@@ -142,7 +142,7 @@ async function codigoDoProfessor(env, id) {
 const SQL_AVALIACAO =
   'SELECT ap.selecao_id, ap.professor_id, ap.visto_ate, ap.visto_completo_em, ap.decisao, ap.decidido_em, ' +
   's.disciplina, s.situacao, s.fase, s.avaliacao_aberta_em, s.avaliacao_prazo_em, s.liberada_em, s.supervisor_id, ' +
-  'p.id AS prova_id, p.serie, p.tipo, p.modalidade, p.bimestre, p.ano, p.aplicacao, p.situacao AS prova_situacao, ' +
+  'p.id AS prova_id, p.serie, p.tipo, p.tambem, p.formato, p.nome_prova, p.chamada, p.modalidade, p.bimestre, p.ano, p.aplicacao, p.situacao AS prova_situacao, ' +
   '(SELECT COUNT(*) FROM selecao_itens si WHERE si.selecao_id = s.id) AS total, ' +
   '(SELECT COUNT(*) FROM avaliacao_votos vo WHERE vo.selecao_id = s.id AND vo.professor_id = ap.professor_id) AS concordo, ' +
   '(SELECT COUNT(*) FROM avaliacao_pedidos pe WHERE pe.selecao_id = s.id AND pe.professor_id = ap.professor_id) AS pedidos, ' +
@@ -239,9 +239,9 @@ async function concluirSePronto(env, selecaoId, professorId, h) {
 }
 const mais24h = t => new Date(Date.parse(t) + PEDIDO_HORAS * 3600000).toISOString().replace(/\.\d{3}Z$/, 'Z');
 async function cabecalhoDaSelecao(env, selecaoId) {
-  const s = await env.DB.prepare('SELECT s.*, p.serie AS p_serie, p.tipo AS p_tipo, p.modalidade, p.bimestre, p.aplicacao, (SELECT COUNT(*) FROM selecao_itens si WHERE si.selecao_id = s.id) AS total FROM selecoes s LEFT JOIN provas p ON p.id = s.prova_id WHERE s.id = ?').bind(selecaoId).first();
+  const s = await env.DB.prepare('SELECT s.*, p.serie AS p_serie, p.tipo AS p_tipo, p.tambem, p.formato, p.nome_prova, p.chamada, p.modalidade, p.bimestre, p.aplicacao, (SELECT COUNT(*) FROM selecao_itens si WHERE si.selecao_id = s.id) AS total FROM selecoes s LEFT JOIN provas p ON p.id = s.prova_id WHERE s.id = ?').bind(selecaoId).first();
   if (!s) erro(404, 'Seleção não encontrada.');
-  s.nome = s.prova_id ? nomeProva({ serie: s.p_serie, tipo: s.p_tipo, modalidade: s.modalidade }) : s.serie + 'ª série ' + s.tipo;
+  s.nome = s.prova_id ? nomeProva({ ...s, serie: s.p_serie, tipo: s.p_tipo }) : s.serie + 'ª série ' + s.tipo;
   return s;
 }
 async function ordemDoItem(env, selecaoId, itemId) {
