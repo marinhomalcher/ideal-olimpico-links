@@ -303,7 +303,7 @@ await login('Supervisor','marcio.alex');await page.waitForURL(/supervisor\.html/
 await page.goto('https://atlas.provasideal.com.br/atlas/supervisor-selecoes.html');await page.waitForSelector('#nova');
 await page.click('#nova');await page.waitForSelector('input[name=prova]');
 txt=await page.textContent('#provas-abertas');
-ok('Tela Sup: lista a prova aberta de Literatura com quantidade e data', txt.includes('1ª série · REG · Simulado particular') && txt.includes('2 questões de Literatura') && txt.includes('19/12/'+ANO), txt);
+ok('Tela Sup: lista a prova aberta de Literatura com quantidade e data', txt.includes('1ª série · VEST · Simulado particular') && txt.includes('2 questões de Literatura') && txt.includes('19/12/'+ANO), txt);
 ok('Tela Sup: sem campo de título', !(await page.$('#novo-titulo')));
 await page.check('input[name=prova][value="'+PT+'"]');await page.click('#nova-form button[type=submit]');await page.waitForSelector('#sel-view:not([hidden])');
 ok('Tela Sup: caixa "A prova" mostra a prova e a trava "Faltam 2"', (await page.textContent('#prova-info')).includes('2 questões de Literatura') && (await page.textContent('#meta-prova')).includes('Faltam 2') && await page.isDisabled('#enviar') && await page.isHidden('#campos-livres'), await page.textContent('#meta-prova'));
@@ -338,7 +338,7 @@ r=await adm({...parte,aplicacao:ANO+'-03-06',disciplinas:D({Artes:5,'Física':5}
 r=await adm({...parte,travada:false,disciplinas:D({Artes:6,'Física':4})},PA); ok('Particular: desmarcando a trava, muda',r.status===200&&qtd(PA,'Artes')===6,r.data.error);
 await adm({...parte,travada:true,disciplinas:D({Artes:6,'Física':4})},PA);
 const w=await import(pathToFileURL(REPO+'_cloudflare/atlas-api/prova-word.js').href);
-ok('Nomes: tipos, turmas e chamada na tela, no arquivo e no caderno',w.nomeProva(linhaP(E1))==='1ª série · REG + MED · Simulado ENEM · 1º dia'&&w.nomeProva(linhaP(SE))==='1ª série · MED + MIL · Semanal: Linguagens'&&w.nomeProva(linhaP(EP))==='1ª série · MIL · 2ª chamada · Simulado EPCAR'&&w.nomeProva(linhaP(PA))==='1ª série · REG · Simulado particular (CESUPA)'
+ok('Nomes: tipos, turmas e chamada na tela, no arquivo e no caderno',w.nomeProva(linhaP(E1))==='1ª série · VEST + MED · Simulado ENEM · 1º dia'&&w.nomeProva(linhaP(SE))==='1ª série · MED + MIL · Semanal: Linguagens'&&w.nomeProva(linhaP(EP))==='1ª série · MIL · 2ª chamada · Simulado EPCAR'&&w.nomeProva(linhaP(PA))==='1ª série · VEST · Simulado particular (CESUPA)'
   &&w.nomeArquivoProva(linhaP(EP))==='Prova_1MIL_1BIM_SIMULADO_EPCAR_2CHAMADA_'+ANO+'.docx'&&w.nomeArquivoProva(linhaP(SE))==='Prova_1MED-MIL_1BIM_SEMANAL_LINGUAGENS_'+ANO+'.docx'&&w.cabecalhoProva(linhaP(SE),'Artes')==='ARTES/1ª SÉRIE - MED E MIL/SEMANAL: LINGUAGENS',[w.nomeProva(linhaP(EP)),w.nomeArquivoProva(linhaP(EP))].join(' '));
 // Questão aplicada numa prova da REG + MED fica bloqueada para as duas turmas, e não para a MIL.
 r=await adm({tambem:'MED',formato:'SEMANAL',nome_prova:'Matemática',serie:3,disciplinas:D({'Matemática':1})}); const PC=r.data.prova.id;
@@ -349,6 +349,32 @@ const oferece=async tipo=>{const p=(await adm({tipo,serie:3,formato:'SEMANAL',no
 const of=[await oferece('REG'),await oferece('MED'),await oferece('MIL')]; ok('Prova comum aplicada bloqueia a questão para a REG e para a MED, não para a MIL',of.join()==='false/409,false/409,true/200',of.join());
 const comum=(await adm({tipo:'MIL',tambem:'MED',serie:3,formato:'SEMANAL',nome_prova:'Dupla',disciplinas:D({'Matemática':1})})).data.prova.id; const sD=(await call('/api/supervisor/selecoes',{method:'POST',token:tSupMat,body:{prova_id:comum}})).data.selecao.id;
 r=await call('/api/supervisor/selecoes/'+sD,{method:'PUT',token:tSupMat,body:{itens:[mats[0]]}}); ok('Prova da MIL + MED não aceita questão já aplicada na MED',r.status===409,r.data.error);
+// ===== Reserva das questões desde o envio aos professores (27/12/2026) =====
+{ // 3ª MIL: sX em rascunho não reserva; ao entrar em avaliação reserva; ao sair da seleção, volta.
+  const banco=async s=>(await call('/api/supervisor/banco?selecao='+s,{token:tSupMat})).data.itens.map(i=>i.codigo);
+  const nova=async(nome,q,ano=ANO,serie=3)=>{const p=(await adm({ano,tipo:'MIL',serie,formato:'SEMANAL',nome_prova:nome,disciplinas:D({'Matemática':q})})).data.prova.id;return (await call('/api/supervisor/selecoes',{method:'POST',token:tSupMat,body:{prova_id:p}})).data.selecao.id};
+  const por=(s,itens)=>call('/api/supervisor/selecoes/'+s,{method:'PUT',token:tSupMat,body:{itens}});
+  const X=await nova('Reserva X',2),Y=await nova('Reserva Y',1); await por(X,[mats[1],mats[2]]); await por(Y,[mats[1]]);
+  ok('Reserva: rascunho não prende a questão',(await banco(Y)).includes(mats[1]));
+  db.prepare("UPDATE selecoes SET fase='avaliacao' WHERE id=?").run(X); // é o que "Finalizar prova" grava
+  const b=await banco(Y); r=await por(Y,[mats[2]]);
+  ok('Reserva: enviada aos professores, a questão some do banco das outras provas da turma e não entra',!b.includes(mats[1])&&!b.includes(mats[2])&&r.status===409,JSON.stringify(b)+r.status);
+  r=await call('/api/supervisor/selecoes/'+Y+'/enviar',{method:'POST',token:tSupMat,body:{}});
+  ok('Reserva: quem já tinha a questão no rascunho é avisado ao finalizar',r.status===409&&r.data.error.includes(mats[1]),r.data.error);
+  r=await call('/api/supervisor/selecoes/'+X,{token:tSupMat}); ok('Reserva: a própria prova não fica bloqueada por ela mesma',r.data.selecao.itens.length===2&&r.data.selecao.itens.every(i=>!i.bloqueado),JSON.stringify(r.data.selecao.itens.map(i=>i.bloqueado)));
+  db.prepare("UPDATE selecoes SET fase='liberada' WHERE id=?").run(X); ok('Reserva: aprovada pelos professores, continua presa',!(await banco(Y)).includes(mats[1]));
+  const Z=await nova('Outro ano',1,ANO+1,1),V=await nova('Mesma turma no ano seguinte',1,ANO+1,2);
+  ok('Reserva: vale o ano da prova (a 1ª do ano que vem é outra turma)',(await banco(Z)).includes(mats[1]));
+  db.prepare("UPDATE selecoes SET serie=1 WHERE id=?").run(X); ok('Reserva: acompanha a turma quando ela passa de série',!(await banco(V)).includes(mats[1])); db.prepare("UPDATE selecoes SET serie=3, fase='avaliacao' WHERE id=?").run(X);
+  // Um professor pediu a troca: com o pedido aberto, a seleção pode ser alterada; a questão que sai volta ao banco.
+  const prof=db.prepare("SELECT id FROM usuarios WHERE email='andrey.uchoa@grupoideal.com.br'").get().id,item=db.prepare('SELECT id FROM itens WHERE codigo=?').get(mats[1]).id;
+  const cols=db.prepare('PRAGMA table_info(avaliacao_pedidos)').all().filter(c=>c.notnull&&c.dflt_value===null&&!c.pk).map(c=>c.name);
+  const val={selecao_id:X,professor_id:prof,item_id:item,tipo:'trocar',texto:'Trocar',estado:'aberto',rodada:1,criado_em:'2026-11-13T12:00:00Z',atualizado_em:'2026-11-13T12:00:00Z',prazo_em:'2026-11-14T12:00:00Z',versao:1};
+  db.prepare('INSERT INTO avaliacao_pedidos ('+[...new Set([...cols,'estado'])].join()+') VALUES ('+[...new Set([...cols,'estado'])].map(()=>'?').join()+')').run(...[...new Set([...cols,'estado'])].map(c=>val[c]));
+  ok('Reserva: o pedido sozinho não solta a questão',!(await banco(Y)).includes(mats[1]));
+  r=await por(X,[mats[3],mats[2]]); const d=await banco(Y);
+  ok('Reserva: trocada a questão, a que saiu volta e a que entrou fica presa',r.status===200&&d.includes(mats[1])&&!d.includes(mats[3])&&!d.includes(mats[2]),JSON.stringify(r.data)+JSON.stringify(d));
+  db.prepare("UPDATE selecoes SET fase=NULL WHERE id=?").run(X); ok('Reserva: prova devolvida solta as questões',(await banco(Y)).includes(mats[2])); }
 // --- tela ---
 await page.evaluate(()=>{sessionStorage.clear();localStorage.removeItem('atlas_user_auth')});await page.addInitScript(t=>sessionStorage.setItem('atlas_adm_token',t),tAdm);
 await page.goto('https://atlas.provasideal.com.br/atlas/admin-avaliacoes.html');await page.waitForSelector('#app-view:not([hidden])');await page.click('#bims button[data-bim="1"]');await page.waitForSelector('.prova[data-id="'+E1+'"]');
@@ -368,7 +394,7 @@ const marc=()=>page.evaluate(()=>discsForm().map(d=>d.disciplina+d.quantidade).j
 ok('Tela: ENEM da 2ª série já vem com a divisão padrão, sem Artes',(await marc())==='Inglês5,Português31,Literatura7,Educação Física2,Filosofia8,Sociologia7,História15,Geografia15'&&(await page.textContent('#f-total'))==='90',await marc());
 await page.check('[name=tipo][value="REG"]');await page.check('[name=tipo][value="MED"]');await page.check('[name=chamada][value="2"]');await page.fill('#f-aplicacao',ANO+'-03-22');await page.screenshot({path:S+'qtd-nova.png',fullPage:true});
 await page.click('#salvar');await page.waitForFunction(()=>document.querySelector('#app-status').textContent.includes('Prova criada'));
-ok('Tela: cria a 2ª chamada do ENEM para REG + MED',(await page.textContent('#lista')).includes('2ª série · REG + MED · 2ª chamada · Simulado ENEM · 1º dia'));
+ok('Tela: cria a 2ª chamada do ENEM para REG + MED',(await page.textContent('#lista')).includes('2ª série · VEST + MED · 2ª chamada · Simulado ENEM · 1º dia'));
 await page.click('#nova');await page.check('[name=serie][value="1"]');await page.check('[name=tipo][value="MIL"]');await page.check('[name=modalidade][value="PROPRIA"]');await page.fill('#f-aplicacao',ANO+'-03-20');
 await page.evaluate(()=>{const l=[...document.querySelectorAll('#discs label')].find(x=>x.textContent.includes('Matemática'));l.querySelector('[type=checkbox]').checked=true;totalForm()});await page.click('#salvar');
 ok('Tela: outro simulado sem nome avisa',(await page.textContent('#form-erro')).includes('nome do simulado'));await page.click('#cancelar');

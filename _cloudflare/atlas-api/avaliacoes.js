@@ -11,7 +11,7 @@
 // ("GRUPO IDEAL · uso interno" + código do professor): inibe cópia, não impede foto de tela.
 import { RedacaoError } from './redacao-cadastros.js';
 import { diasNaoUteis, prazoEmDiasUteis, diasUteisAte } from './diasuteis.js';
-import { nomeProva, dataBR } from './prova-word.js';
+import { nomeProva, nomeTurma, dataBR } from './prova-word.js';
 import { tabelaDeCodigos } from './codigo-supervisor.js';
 
 const erro = (status, mensagem) => { throw new RedacaoError(status, mensagem); };
@@ -125,7 +125,7 @@ export async function liberarSeCompleta(env, selecaoId, h) {
   if (criador) destinos.add(criador.email);
   const atual = await h.supervisorDaDisciplina(env, s.disciplina);
   if (atual) destinos.add(atual.email);
-  const nomeP = prova ? nomeProva(prova) : s.serie + 'ª série ' + s.tipo;
+  const nomeP = prova ? nomeProva(prova) : s.serie + 'ª série ' + nomeTurma(s.tipo);
   for (const para of destinos) {
     h.avisar(env, para, 'ATLAS: os professores aprovaram a prova ' + nomeP + ' — pode enviar ao Diagramador',
       'Todos os professores de ' + s.disciplina + ' da ' + s.serie + 'ª série aprovaram a seleção #' + s.id + ' (' + nomeP + ').\n\n' +
@@ -241,7 +241,7 @@ const mais24h = t => new Date(Date.parse(t) + PEDIDO_HORAS * 3600000).toISOStrin
 async function cabecalhoDaSelecao(env, selecaoId) {
   const s = await env.DB.prepare('SELECT s.*, p.serie AS p_serie, p.tipo AS p_tipo, p.tambem, p.formato, p.nome_prova, p.chamada, p.modalidade, p.bimestre, p.aplicacao, (SELECT COUNT(*) FROM selecao_itens si WHERE si.selecao_id = s.id) AS total FROM selecoes s LEFT JOIN provas p ON p.id = s.prova_id WHERE s.id = ?').bind(selecaoId).first();
   if (!s) erro(404, 'Seleção não encontrada.');
-  s.nome = s.prova_id ? nomeProva({ ...s, serie: s.p_serie, tipo: s.p_tipo }) : s.serie + 'ª série ' + s.tipo;
+  s.nome = s.prova_id ? nomeProva({ ...s, serie: s.p_serie, tipo: s.p_tipo }) : s.serie + 'ª série ' + nomeTurma(s.tipo);
   return s;
 }
 async function ordemDoItem(env, selecaoId, itemId) {

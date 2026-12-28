@@ -198,7 +198,7 @@ function validarFormato(body, h, atual = null) {
   if (![1, 2, 3, 4].includes(bimestre)) erro(400, 'Escolha o bimestre.');
   const serie = Number(body.serie ?? (atual && atual.serie)), tipo = String(body.tipo ?? (atual && atual.tipo) ?? '').toUpperCase(), modalidade = String(body.modalidade ?? (atual && atual.modalidade) ?? '').toUpperCase();
   if (![1, 2, 3].includes(serie)) erro(400, 'Escolha a série (1ª, 2ª ou 3ª).');
-  if (!TIPOS_PROVA.includes(tipo)) erro(400, 'Escolha a turma (REG, MED ou MIL).');
+  if (!TIPOS_PROVA.includes(tipo)) erro(400, 'Escolha a turma (VEST, MED ou MIL).');
   if (!MODALIDADES.includes(modalidade)) erro(400, 'Escolha a modalidade: Simulado particular ou Simulado ENEM (1º ou 2º dia).');
   // Tipos de 2027 (27/12/2026): semanal, outro simulado, 2ª chamada e a mesma prova para mais de uma turma.
   const formato = String(body.formato ?? (atual && atual.formato) ?? '').toUpperCase();
@@ -211,7 +211,7 @@ function validarFormato(body, h, atual = null) {
   if (![1, 2].includes(chamada)) erro(400, 'Escolha 1ª ou 2ª chamada.');
   const outras = body.tambem ?? (atual && atual.tambem) ?? [];
   const pedidas = (Array.isArray(outras) ? outras : String(outras).split(',')).map(x => String(x).trim().toUpperCase()).filter(Boolean);
-  if (pedidas.some(x => !TIPOS_PROVA.includes(x))) erro(400, 'Escolha a turma (REG, MED ou MIL).');
+  if (pedidas.some(x => !TIPOS_PROVA.includes(x))) erro(400, 'Escolha a turma (VEST, MED ou MIL).');
   const tambem = TIPOS_PROVA.filter(x => x !== tipo && pedidas.includes(x)).join(',');
   const travada = (body.travada ?? (atual ? !!atual.travada : modalidade !== 'PART')) ? 1 : 0;
   const aplicacao = String(body.aplicacao ?? (atual && atual.aplicacao) ?? '').trim();

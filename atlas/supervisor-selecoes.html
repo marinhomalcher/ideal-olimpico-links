@@ -144,7 +144,7 @@ body.modo-editor header{position:sticky;top:0;z-index:7}body.modo-editor main{pa
         <h3>A prova</h3>
         <div class="prova-info" id="prova-info" hidden></div>
         <div class="campos" id="campos-livres"><label for="sel-serie">Série</label><select id="sel-serie"><option value="1">1ª série</option><option value="2">2ª série</option><option value="3">3ª série</option></select>
-          <label for="sel-tipo">Tipo</label><select id="sel-tipo"><option>REG</option><option>MED</option><option>MIL</option></select></div>
+          <label for="sel-tipo">Tipo</label><select id="sel-tipo"><option value="REG">VEST</option><option>MED</option><option>MIL</option></select></div>
         <input id="sel-nome" class="campo" maxlength="120" placeholder="Título (opcional)" aria-label="Título da seleção" hidden>
         <p class="total"><strong id="qtd">0</strong> <span id="qtd-txt">questões escolhidas</span><span class="savestate" id="savestate"></span></p>
         <p class="meta-prova" id="meta-prova" hidden></p>
@@ -204,8 +204,8 @@ function enunciadoHTML(d){const body=v=>AtlasRich.clean(v||'');let html='<div cl
   return html+'</div>'}
 function questaoHTML(d){let html=enunciadoHTML(d).slice(0,-6);
   html+='<p class="hint">Gabarito: '+escapeHTML(d.gabarito)+'</p>';if(d.resolucao)html+='<div class="stem"><b>Resolução e comentários:</b><br>'+AtlasRich.clean(d.resolucao)+'</div>';return html+'</div>'}
-function serieTipo(s){return s.serie+'ª série '+s.tipo}
-function usoTexto(u){return u.situacao==='aplicada'?'Aplicada: '+u.serie+'ª '+u.tipo+' '+u.ano:'Na seleção #'+u.selecao+' ('+u.serie+'ª '+u.tipo+', enviada)'}
+function serieTipo(s){return s.serie+'ª série '+(s.tipo||'').replace('REG','VEST')}
+function usoTexto(u){return u.situacao==='aplicada'?'Aplicada: '+u.serie+'ª '+u.tipo+' '+u.ano:'Na seleção #'+u.selecao+' ('+u.serie+'ª '+u.tipo+', '+(u.situacao==='enviada'?'enviada':'em avaliação')+')'}
 const DIFS=[['Fácil','facil'],['Média','media'],['Difícil','dificil']];
 const difClasse=v=>(DIFS.find(([n])=>n===v)||[,'sem'])[1];
 const BLOOM=['Lembrar','Compreender','Aplicar','Analisar','Avaliar','Criar'];
@@ -367,7 +367,7 @@ async function buscar(){if(!atual||atual.situacao!=='rascunho')return;const p=ne
     filtro.value=opcoes.includes(valor)?valor:'';filtro.hidden=!opcoes.length&&!filtro.value;
   }
   ultimoBanco=data.itens;for(const i of data.itens)cacheBanco.set(i.codigo,{...cacheBanco.get(i.codigo),...i});montarNav();
-  $('#banco-info').textContent=nav.length?(nav.length+(nav.length===1?' questão disponível':' questões disponíveis')+' para '+(atual.prova?nomeProva(atual.prova):serieTipo(atual))+(data.mais?' (mostrando as primeiras; use os filtros)':'')+'. Já usadas para esta turma não aparecem.'):'Nenhuma questão disponível com estes filtros.';
+  $('#banco-info').textContent=nav.length?(nav.length+(nav.length===1?' questão disponível':' questões disponíveis')+' para '+(atual.prova?nomeProva(atual.prova):serieTipo(atual))+(data.mais?' (mostrando as primeiras; use os filtros)':'')+'. Já usadas ou em outra prova desta turma não aparecem.'):'Nenhuma questão disponível com estes filtros.';
   desenharResumo();mostrar()}
 async function salvar(extra={}){desenharEscolhidas();desenharResumo();atualizarAcao();$('#savestate').textContent='Salvando…';
   const corpo={itens:escolhidas,serie:Number($('#sel-serie').value),tipo:$('#sel-tipo').value,titulo:$('#sel-nome').value,...extra};

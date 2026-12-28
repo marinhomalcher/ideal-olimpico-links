@@ -219,6 +219,7 @@ ok('Lista do supervisor traz pedidos_abertos por seleção', r.data.selecoes.eve
 // ===== telas =====
 // Cenário das telas: prova nova (3º bimestre) com pedido da Edi na questão 1; Telma já aprovou.
 const P4 = Number(db.prepare("INSERT INTO provas (ano, bimestre, serie, tipo, modalidade, aplicacao) VALUES (?, 3, 2, 'REG', 'PART', ?)").run(ANO, ANO + '-09-10').lastInsertRowid); db.prepare('INSERT INTO prova_disciplinas (prova_id, disciplina, quantidade) VALUES (?, ?, ?)').run(P4, 'Literatura', 2);
+db.exec("UPDATE selecoes SET tipo = 'MIL'");   // as provas anteriores desta turma prendem as mesmas questões (regra de 27/12/2026)
 const s4 = await selecao(P4, [q3, q4]);
 await ver(s4, tTelma, 2); await voto(s4, tTelma, 1); await voto(s4, tTelma, 2); await finalizar(s4, tTelma);
 await ver(s4, tEdi, 2); await voto(s4, tEdi, 2); r = await pedido(s4, tEdi, 1, 'corrigir', 'O enunciado da questão 1 está ambíguo.'); const ped4 = r.data.pedido.id; await finalizar(s4, tEdi);

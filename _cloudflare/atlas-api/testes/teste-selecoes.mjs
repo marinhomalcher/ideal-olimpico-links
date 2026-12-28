@@ -143,7 +143,7 @@ ok('Salva questões na ordem', r.status===200 && r.data.selecao.total===3);
 r=await call('/api/supervisor/selecoes/'+s1,{token:tMarcio});
 ok('Ordem preservada', r.data.selecao.itens.map(i=>i.codigo).join()===[q3,q1,q2].join());
 let n0=mails.length; r=await call('/api/supervisor/selecoes/'+s1+'/enviar',{method:'POST',token:tMarcio,body:{}}); await espera();
-ok('Envia ao ADM; ADM avisado nas Pendências, sem e-mail', r.status===200 && mails.length===n0 && !!db.prepare("SELECT 1 FROM adm_avisos WHERE tipo='selecao' AND titulo LIKE '%1ª série REG%' AND link LIKE 'admin-selecoes.html?id=%'").get(), JSON.stringify(mails.at(-1)?.assunto));
+ok('Envia ao ADM; ADM avisado nas Pendências, sem e-mail', r.status===200 && mails.length===n0 && !!db.prepare("SELECT 1 FROM adm_avisos WHERE tipo='selecao' AND titulo LIKE '%1ª série VEST%' AND link LIKE 'admin-selecoes.html?id=%'").get(), JSON.stringify(mails.at(-1)?.assunto));
 r=await call('/api/supervisor/selecoes/'+s1,{method:'PUT',token:tMarcio,body:{itens:[q1]}});
 ok('Seleção enviada não é editada pelo Supervisor', r.status===409);
 r=await call('/api/supervisor/selecoes/'+s1,{method:'DELETE',token:tMarcio});
@@ -176,7 +176,7 @@ b=await banco(s1m);
 ok('Outro tipo (MED) continua oferecendo', [q3,q4,q2].every(c=>b.some(i=>i.codigo===c)));
 b=await banco(s2r);
 ok('Outra série no mesmo ano continua oferecendo', [q3,q4,q2].every(c=>b.some(i=>i.codigo===c)));
-ok('Mostra onde a questão foi aplicada', b.find(i=>i.codigo===q3).usos.some(u=>u.situacao==='aplicada' && u.serie===1 && u.tipo==='REG' && u.ano===ANO));
+ok('Mostra onde a questão foi aplicada', b.find(i=>i.codigo===q3).usos.some(u=>u.situacao==='aplicada' && u.serie===1 && u.tipo==='VEST' && u.ano===ANO));
 r=await call('/api/supervisor/selecoes/'+s1r,{method:'PUT',token:tMarcio,body:{itens:[q3]}});
 ok('Servidor recusa questão já usada para a turma', r.status===409);
 // coorte: aplicada na 1ª REG no ano passado -> bloqueia a 2ª REG deste ano, libera a 1ª REG deste ano
@@ -193,7 +193,9 @@ const sa=await nova(2,'MED'), sb=await nova(2,'MED');
 await call('/api/supervisor/selecoes/'+sa,{method:'PUT',token:tMarcio,body:{itens:[q1]}});
 await call('/api/supervisor/selecoes/'+sb,{method:'PUT',token:tMarcio,body:{itens:[q1,q4]}});
 await call('/api/supervisor/selecoes/'+sa+'/enviar',{method:'POST',token:tMarcio,body:{}});
-await call('/api/supervisor/selecoes/'+sb+'/enviar',{method:'POST',token:tMarcio,body:{}});
+r=await call('/api/supervisor/selecoes/'+sb+'/enviar',{method:'POST',token:tMarcio,body:{}});
+ok('Questão que já está em outra seleção enviada da turma: não deixa enviar de novo', r.status===409 && r.data.error.includes(q1), r.data.error);
+db.prepare("UPDATE selecoes SET situacao='enviada' WHERE id=?").run(sb);   // duas enviadas antes da regra de 27/12/2026: o ADM ainda é avisado ao aplicar
 r=await call('/api/supervisor/banco?selecao='+s1m,{token:tMarcio});
 ok('Mostra que a questão está em outra seleção enviada', r.data.itens.find(i=>i.codigo===q1).usos.some(u=>u.situacao==='enviada'));
 await call('/api/adm/selecoes/'+sa+'/aplicar',{method:'POST',token:tAdm,body:{}});
@@ -256,7 +258,7 @@ ok('Dados da questão: sem medida diz que não foi medido e sem código ou autor
   const acerto=[...box.querySelectorAll('dt')].find(n=>n.textContent==='Acertos (%)');
   return !titulos.includes('Código')&&!titulos.includes('Autor (código)')&&acerto?.nextElementSibling.textContent==='ainda não medido'&&!box.textContent.includes('vai aparecer aqui');
 }));
-ok('Tela Sup: dados da questão mostram o histórico de uso', await page.evaluate(t=>{for(let k=0;k<nav.length;k++){ir(k);if(document.querySelector('#q-dados').textContent.includes(t))return true}return false},'Aplicada: 1ª REG '+ANO));
+ok('Tela Sup: dados da questão mostram o histórico de uso', await page.evaluate(t=>{for(let k=0;k<nav.length;k++){ir(k);if(document.querySelector('#q-dados').textContent.includes(t))return true}return false},'Aplicada: 1ª VEST '+ANO));
 await page.evaluate(()=>ir(0));await pronta();await page.click('#q-corpo');await page.keyboard.press('ArrowRight');
 ok('Tela Sup: seta do teclado avança a questão', await page.inputValue('#nav-num')==='1');
 await page.click('#nav-ant');ok('Tela Sup: botão ← volta', await page.inputValue('#nav-num')==='0' && await page.isDisabled('#nav-primeira'));

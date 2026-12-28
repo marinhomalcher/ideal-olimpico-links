@@ -126,7 +126,7 @@ ok('Cópia de segurança inclui as tabelas da aprovação (etapas A e B)', /'pro
 
 // ---- e-mail de aviso: só o aviso, sem a prova ----
 { const m = aval.emailAvisoAvaliacao({ nome: 'Telma <Paes>', disciplina: 'Literatura', prova: { serie: 2, tipo: 'REG', modalidade: 'ENEM1', bimestre: 4, aplicacao: '2026-12-03' }, prazoEm: '2026-12-02T13:30:00Z', total: 12 });
-  ok('E-mail: assunto e texto com a prova, o prazo (horário de Belém) e o link, sem conteúdo', /aguardando a sua aprovação/.test(m.assunto) && /2ª série · REG · Simulado ENEM · 1º dia/.test(m.texto) && /até 02\/12\/2026 às 10h30/.test(m.texto) && m.texto.includes('professor-avaliar.html') && /não vai neste e-mail/.test(m.texto), m.texto);
+  ok('E-mail: assunto e texto com a prova, o prazo (horário de Belém) e o link, sem conteúdo', /aguardando a sua aprovação/.test(m.assunto) && /2ª série · VEST · Simulado ENEM · 1º dia/.test(m.texto) && /até 02\/12\/2026 às 10h30/.test(m.texto) && m.texto.includes('professor-avaliar.html') && /não vai neste e-mail/.test(m.texto), m.texto);
   ok('E-mail HTML: título, prazo destacado, botão AVALIAR AGORA e nome escapado', m.html.includes('Há uma avaliação aguardando a sua aprovação') && m.html.includes('AVALIAR AGORA') && m.html.includes('Prazo: 3 dias úteis, até 02/12/2026 às 10h30') && m.html.includes('Telma &lt;Paes&gt;') && !m.html.includes('<Paes>'), m.html.length);
   ok('dataHoraBelem converte UTC para o relógio de Belém', aval.dataHoraBelem('2026-12-02T02:30:00Z') === '01/12/2026 às 23h30', aval.dataHoraBelem('2026-12-02T02:30:00Z')); }
 
@@ -177,7 +177,7 @@ r = await call('/api/avaliacoes/' + s1 + '/questao/1', { origin: 'https://outro.
 ok('Origem de fora é recusada', r.status === 403);
 r = await call('/api/avaliacoes', { token: tEdi });
 const a1 = r.data.avaliacoes[0];
-ok('Edi: 1 avaliação pendente, com prova, total, prazo e dias úteis restantes; código P-XXXX para a marca-d\'água', r.status === 200 && r.data.pendentes === 1 && r.data.avaliacoes.length === 1 && a1.id === s1 && a1.prova.nome === '2ª série · REG · Simulado particular' && a1.total === 2 && a1.decisao === 'pendente' && a1.visto_ate === 0 && a1.dias_uteis_restantes === dias.diasUteisAte('2026-11-13', sel1.avaliacao_prazo_em, naoUteis) && a1.dias_uteis_restantes >= 3 && /^P-[A-Z2-9]{4}$/.test(r.data.codigo), JSON.stringify(a1) + ' ' + r.data.codigo);
+ok('Edi: 1 avaliação pendente, com prova, total, prazo e dias úteis restantes; código P-XXXX para a marca-d\'água', r.status === 200 && r.data.pendentes === 1 && r.data.avaliacoes.length === 1 && a1.id === s1 && a1.prova.nome === '2ª série · VEST · Simulado particular' && a1.total === 2 && a1.decisao === 'pendente' && a1.visto_ate === 0 && a1.dias_uteis_restantes === dias.diasUteisAte('2026-11-13', sel1.avaliacao_prazo_em, naoUteis) && a1.dias_uteis_restantes >= 3 && /^P-[A-Z2-9]{4}$/.test(r.data.codigo), JSON.stringify(a1) + ' ' + r.data.codigo);
 ok('diasUteisAte: de sexta 13/11 até quarta 18/11 são 3 dias úteis; prazo já passado dá 0', dias.diasUteisAte('2026-11-13', '2026-11-18T13:00:00Z', naoUteis) === 3 && dias.diasUteisAte('2026-11-13', '2026-11-13T23:00:00Z', naoUteis) === 0 && dias.diasUteisAte('2026-11-19', '2026-11-25T13:00:00Z', naoUteis) === 3);
 
 // ---- abrir as questões ----

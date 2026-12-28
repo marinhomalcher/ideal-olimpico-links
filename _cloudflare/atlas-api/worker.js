@@ -17,6 +17,7 @@ import { rotaCoordenacao, ehCoordenador } from './coordenacao.js';
 import { rotaDisponibilidade, rotaDisponibilidadeAdm, AREA_DISPONIBILIDADE } from './disponibilidade.js';
 import { motivoHtmlRecusado } from './html-permitido.js';
 import { cotaDe, cicloDe, cicloAnterior, cicloPorMes, linhasDoCiclo, fecharMes, fotoDoMes, mesesDoAno, fimDoAno, gerarXlsx, nomeXlsx, TIPO_XLSX, htmlDoEmail } from './catalogacao-mensal.js';
+import { nomeTurma, turmasDaProva } from './prova-word.js';
 // Administração: login "Entrar com Google", liberado SOMENTE para o e-mail em ADMIN_EMAIL.
 // Professores e Supervisores: login por código no e-mail institucional.
 // Questões: enviadas pelo Professor e analisadas pelo Supervisor da disciplina (tabelas itens/item_versoes/revisoes).
@@ -2555,21 +2556,27 @@ const SERIES_SELECAO = [1, 2, 3];
 const TIPOS_SELECAO = ['REG', 'MED', 'MIL'];
 const MAX_ITENS_SELECAO = 200;
 const NOME_SERIE = s => s + 'ª série';
-// Turmas da seleção para mostrar na tela: "REG" ou "REG + MED" quando a prova é a mesma.
-const SQL_TURMAS = "(s.tipo || COALESCE((SELECT ' + ' || REPLACE(tp.tambem, ',', ' + ') FROM provas tp WHERE tp.id = s.prova_id AND tp.tambem <> ''), ''))";
-const turmasTexto = p => [p.tipo, ...String(p.tambem || '').split(',').filter(Boolean)].join(' + ');
+// Turmas da seleção para mostrar na tela: "VEST" ou "VEST + MED" quando a prova é a mesma. No banco, VEST continua gravada como REG.
+const SQL_TURMAS = "REPLACE(s.tipo || COALESCE((SELECT ' + ' || REPLACE(tp.tambem, ',', ' + ') FROM provas tp WHERE tp.id = s.prova_id AND tp.tambem <> ''), ''), 'REG', 'VEST')";
+const turmasTexto = p => turmasDaProva(p).map(nomeTurma).join(' + ');
 
 function anoAtualSP() {
   return Number(new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo', year: 'numeric' }).format(new Date()));
 }
-// Desde 27/12/2026 a mesma prova pode ser de mais de uma turma (provas.tambem): a questão fica bloqueada para todas elas.
-// Use com .bind(..., turmas em JSON (turmasDaSelecao), ano, serie, ano).
+// Questão indisponível para a turma (27/12/2026, decisão do Marinho): desde que o professor revisor finaliza a seleção (em avaliação,
+// aprovada, enviada ou aplicada), e não só depois de aplicada, porque várias provas são montadas ao mesmo tempo. Ela volta a ficar
+// disponível quando sai da seleção, quando a seleção é devolvida ou quando a prova é excluída. O rascunho não reserva nada.
+// Vale para todas as turmas da mesma prova (provas.tambem) e acompanha a turma nos anos seguintes (série - ano).
+// Use com .bind(..., contextoDaSelecao(...)).
 const SQL_ITEM_BLOQUEADO =
-  "EXISTS (SELECT 1 FROM selecao_itens bi JOIN selecoes bs ON bs.id = bi.selecao_id " +
-  "WHERE bi.item_id = i.id AND bs.situacao = 'aplicada' AND EXISTS (SELECT 1 FROM json_each(?) bt WHERE bt.value = bs.tipo OR instr(',' || COALESCE((SELECT bp.tambem FROM provas bp WHERE bp.id = bs.prova_id), '') || ',', ',' || bt.value || ',') > 0) AND bs.ano <= ? AND (bs.serie - bs.ano) = (? - ?))";
+  "EXISTS (SELECT 1 FROM (SELECT ? AS j) q JOIN selecao_itens bi ON bi.item_id = i.id JOIN selecoes bs ON bs.id = bi.selecao_id LEFT JOIN provas bp ON bp.id = bs.prova_id " +
+  "WHERE bs.id <> json_extract(q.j, '$.selecao') AND (bs.situacao IN ('enviada','aplicada') OR bs.fase IN ('avaliacao','liberada')) " +
+  "AND EXISTS (SELECT 1 FROM json_each(q.j, '$.turmas') bt WHERE bt.value = bs.tipo OR instr(',' || COALESCE(bp.tambem, '') || ',', ',' || bt.value || ',') > 0) " +
+  "AND COALESCE(bs.ano, bp.ano, json_extract(q.j, '$.hoje')) <= json_extract(q.j, '$.ano') " +
+  "AND bs.serie - COALESCE(bs.ano, bp.ano, json_extract(q.j, '$.hoje')) = json_extract(q.j, '$.serie') - json_extract(q.j, '$.ano'))";
 
 // Questão de grupo só entra quando todas as questões do grupo (fora as descartadas) estão aprovadas
-// e nenhuma delas já foi usada para a turma. Use com .bind(..., turmas em JSON, ano, serie, ano).
+// e nenhuma delas está indisponível para a turma. Use com .bind(..., contextoDaSelecao(...)).
 const SQL_GRUPO_DISPONIVEL =
   "(i.grupo_id IS NULL OR (NOT EXISTS (SELECT 1 FROM itens g2 WHERE g2.grupo_id = i.grupo_id AND g2.situacao NOT IN ('aprovado','descartado')) " +
   "AND NOT EXISTS (SELECT 1 FROM itens g3 WHERE g3.grupo_id = i.grupo_id AND g3.situacao = 'aprovado' AND " +
@@ -2588,7 +2595,7 @@ function validarSerieTipo(body) {
   const serie = Number(body.serie);
   const tipo = String(body.tipo || '').toUpperCase();
   if (!SERIES_SELECAO.includes(serie)) throw new HttpError(400, 'Escolha a série (1ª, 2ª ou 3ª).');
-  if (!TIPOS_SELECAO.includes(tipo)) throw new HttpError(400, 'Escolha a turma (REG, MED ou MIL).');
+  if (!TIPOS_SELECAO.includes(tipo)) throw new HttpError(400, 'Escolha a turma (VEST, MED ou MIL).');
   return { serie, tipo };
 }
 function validarTitulo(v) {
@@ -2601,7 +2608,7 @@ function validarTitulo(v) {
 async function usosDaDisciplina(env, disciplina) {
   const { results } = await env.DB.prepare(
     "SELECT si.item_id, s.id, s.serie, " + SQL_TURMAS + " AS tipo, s.ano, s.situacao FROM selecao_itens si JOIN selecoes s ON s.id = si.selecao_id " +
-    "WHERE s.disciplina = ? AND s.situacao IN ('enviada','aplicada')"
+    "WHERE s.disciplina = ? AND (s.situacao IN ('enviada','aplicada') OR s.fase IN ('avaliacao','liberada'))"
   ).bind(disciplina).all();
   const mapa = new Map();
   for (const r of results) {
@@ -2619,26 +2626,27 @@ async function selecaoDaDisciplina(env, id, disciplina) {
   return sel;
 }
 
-// Turmas da seleção, em JSON: a dela e, se for de uma prova, as outras turmas da mesma prova.
-async function turmasDaSelecao(env, sel, tipo = sel.tipo) {
-  const p = sel.prova_id ? await env.DB.prepare('SELECT tambem FROM provas WHERE id = ?').bind(sel.prova_id).first() : null;
-  return JSON.stringify([tipo, ...String((p && p.tambem) || '').split(',').filter(Boolean)]);
+// O que SQL_ITEM_BLOQUEADO precisa saber da seleção: as turmas (a dela e as outras da mesma prova), a série e o ano da prova.
+async function contextoDaSelecao(env, sel, { serie = sel.serie, tipo = sel.tipo } = {}) {
+  const p = sel.prova_id ? await env.DB.prepare('SELECT tambem, ano FROM provas WHERE id = ?').bind(sel.prova_id).first() : null;
+  const hoje = anoAtualSP();
+  return JSON.stringify({ selecao: sel.id, turmas: [tipo, ...String((p && p.tambem) || '').split(',').filter(Boolean)], serie, ano: sel.ano || (p && p.ano) || hoje, hoje });
 }
 
 async function itensDaSelecao(env, sel, comDados) {
-  const ano = anoAtualSP(), turmas = await turmasDaSelecao(env, sel);
+  const ctx = await contextoDaSelecao(env, sel);
   const { results } = await env.DB.prepare(
     "SELECT i.id, i.codigo, i.versao_atual, i.situacao AS situacao_item, si.ordem, si.versao, si.grupo_versao, i.grupo_id, u.nome AS autor, " +
     "json_extract(v.dados, '$.assunto') AS assunto, json_extract(v.dados, '$.subtema') AS subtema, " +
     "" + SQL_DIFICULDADE_MEDIDA + " AS dificuldade, json_extract(v.dados, '$.origem') AS origem, " +
     "json_extract(v.dados, '$.bloom') AS bloom, json_extract(v.dados, '$.gabarito') AS gabarito, " +
     (comDados ? "v.dados AS dados, " : "substr(json_extract(v.dados, '$.comando'), 1, 800) AS comando, ") +
-    "(" + SQL_ITEM_BLOQUEADO + " AND NOT EXISTS (SELECT 1 FROM selecao_itens pi WHERE pi.selecao_id = ? AND pi.item_id = i.id AND ? = 'aplicada')) AS bloqueado " +
+    SQL_ITEM_BLOQUEADO + " AS bloqueado " +
     "FROM selecao_itens si JOIN itens i ON i.id = si.item_id JOIN usuarios u ON u.id = i.autor_id " +
     // Rascunho mostra a versão atual; enviada/aplicada mostra a versão congelada no envio.
     "JOIN item_versoes v ON v.item_id = i.id AND v.versao = CASE WHEN ? = 'rascunho' THEN i.versao_atual ELSE si.versao END " +
     "WHERE si.selecao_id = ? ORDER BY si.ordem"
-  ).bind(turmas, sel.ano || ano, sel.serie, sel.ano || ano, sel.id, sel.situacao, sel.situacao, sel.id).all();
+  ).bind(ctx, sel.situacao, sel.id).all();
   const out = [];
   for (const { id, dados, grupo_id, grupo_versao, ...r } of results) {
     const versaoGrupo = sel.situacao === 'rascunho' ? null : grupo_versao;
@@ -2655,8 +2663,8 @@ async function rotasSelecoesSupervisor(request, env, path, url, user) {
   // Banco: questões aprovadas da disciplina, do Ensino Médio, elegíveis para a série/tipo da seleção.
   if (path === '/api/supervisor/banco' && request.method === 'GET') {
     const sel = await selecaoDaDisciplina(env, url.searchParams.get('selecao'), user.disciplina);
-    const turmas = await turmasDaSelecao(env, sel);
-    const filtros = []; const args = [user.disciplina, turmas, ano, sel.serie, ano, turmas, ano, sel.serie, ano];
+    const ctx = await contextoDaSelecao(env, sel);
+    const filtros = []; const args = [user.disciplina, ctx, ctx];
     const f = (campo, nome) => { const v = (url.searchParams.get(nome) || '').trim(); if (v) { filtros.push((campo === 'dificuldade' ? SQL_DIFICULDADE_MEDIDA : "json_extract(v.dados, '$." + campo + "')") + ' = ?'); args.push(v.slice(0, 200)); } };
     f('assunto', 'assunto'); f('subtema', 'subtema'); f('nivel4', 'nivel4'); f('nivel5', 'nivel5'); f('dificuldade', 'dificuldade'); f('origem', 'origem'); f('bloom', 'bloom');
     const q = (url.searchParams.get('q') || '').trim().slice(0, 100);
@@ -2838,9 +2846,9 @@ async function rotasSelecoesSupervisor(request, env, path, url, user) {
       const f = await fecharProvaSeCompleta(env, prova.id, ajudantesProvas(env));
       return { ok: true, selecao: { id: sel.id, situacao: 'enviada' }, prova_fechada: !!f.fechada, prova_enviada: !!f.enviada, faltam: f.faltam || [] };
     }
-    await avisoAdm(env, 'selecao', 'Seleção de ' + user.disciplina + ' recebida (' + NOME_SERIE(sel.serie) + ' ' + sel.tipo + ')',
+    await avisoAdm(env, 'selecao', 'Seleção de ' + user.disciplina + ' recebida (' + NOME_SERIE(sel.serie) + ' ' + nomeTurma(sel.tipo) + ')',
       user.nome + ' (Professor Revisor de ' + user.disciplina + ') enviou a seleção #' + sel.id + (sel.titulo ? ' — ' + sel.titulo : '') +
-      ', com ' + itens.length + ' questões para a ' + NOME_SERIE(sel.serie) + ' ' + sel.tipo + '.', 'admin-selecoes.html?id=' + sel.id);
+      ', com ' + itens.length + ' questões para a ' + NOME_SERIE(sel.serie) + ' ' + nomeTurma(sel.tipo) + '.', 'admin-selecoes.html?id=' + sel.id);
     return { ok: true, selecao: { id: sel.id, situacao: 'enviada' } };
   }
   throw new HttpError(404, 'Rota indisponível.');
@@ -2854,17 +2862,17 @@ async function gravarItensSelecao(env, user, sel, { serie, tipo, titulo, codigos
     codigos = codigos.map(c => String(c).toUpperCase());
     if (codigos.length > MAX_ITENS_SELECAO) throw new HttpError(400, 'Uma seleção pode ter até ' + MAX_ITENS_SELECAO + ' questões.');
     if (new Set(codigos).size !== codigos.length) throw new HttpError(400, 'Há questões repetidas na seleção.');
-    const turmas = await turmasDaSelecao(env, sel, tipo);
+    const ctx = await contextoDaSelecao(env, sel, { serie, tipo });
     // Candidatas válidas: aprovadas, da disciplina, do Ensino Médio e elegíveis para a série/tipo.
     const { results } = await env.DB.prepare(
       "SELECT i.id, i.codigo, i.versao_atual, i.grupo_id, i.ordem_grupo FROM itens i JOIN item_versoes v ON v.item_id = i.id AND v.versao = i.versao_atual " +
       "WHERE i.disciplina = ? AND i.situacao = 'aprovado' AND json_extract(v.dados, '$.etapa') = 'em' AND NOT " + SQL_ITEM_BLOQUEADO + " AND " + SQL_GRUPO_DISPONIVEL
-    ).bind(user.disciplina, turmas, ano, serie, ano, turmas, ano, serie, ano).all();
+    ).bind(user.disciplina, ctx, ctx).all();
     const validas = new Map(results.map(r => [r.codigo, r]));
     const ignoradas = codigos.filter(c => !validas.has(c));
     if (ignoradas.length && !tolerante) {
-      throw new HttpError(409, 'Estas questões não podem entrar nesta seleção (não aprovadas, de outra disciplina ou já usadas para ' +
-        NOME_SERIE(serie) + ' ' + tipo + '): ' + ignoradas.slice(0, 20).join(', ') + '.');
+      throw new HttpError(409, 'Estas questões não podem entrar nesta seleção (não aprovadas, de outra disciplina ou já usadas em outra prova da ' +
+        NOME_SERIE(serie) + ' ' + nomeTurma(tipo) + '): ' + ignoradas.slice(0, 20).join(', ') + '.');
     }
     if (tolerante) codigos = codigos.filter(c => validas.has(c));
     // Grupo (testlet) vai inteiro e com as questões juntas, na ordem do grupo.
@@ -2901,10 +2909,10 @@ async function gravarItensSelecao(env, user, sel, { serie, tipo, titulo, codigos
 async function aplicarSelecao(env, sel) {
   const ano = anoAtualSP();
   const { results: conflitos } = await env.DB.prepare(
-    "SELECT i.codigo FROM selecao_itens si JOIN itens i ON i.id = si.item_id WHERE si.selecao_id = ? AND " + SQL_ITEM_BLOQUEADO
-  ).bind(sel.id, await turmasDaSelecao(env, sel), ano, sel.serie, ano).all();
+    "SELECT i.codigo FROM selecao_itens si JOIN itens i ON i.id = si.item_id WHERE si.selecao_id = ? AND " + SQL_ITEM_BLOQUEADO.replace("(bs.situacao IN ('enviada','aplicada') OR bs.fase IN ('avaliacao','liberada'))", "bs.situacao = 'aplicada'")
+  ).bind(sel.id, await contextoDaSelecao(env, { ...sel, ano })).all();
   if (conflitos.length) {
-    throw new HttpError(409, 'Estas questões já foram aplicadas para esta turma (' + NOME_SERIE(sel.serie) + ' ' + sel.tipo + '): ' +
+    throw new HttpError(409, 'Estas questões já foram aplicadas para esta turma (' + NOME_SERIE(sel.serie) + ' ' + nomeTurma(sel.tipo) + '): ' +
       conflitos.map(c => c.codigo).join(', ') + '. Devolva a seleção ao Professor Revisor para trocá-las.');
   }
   const ok = await env.DB.prepare(
@@ -2972,7 +2980,7 @@ async function rotasSelecoesAdm(request, env, path, url, sessao) {
     if (atual) destinos.add(atual.email);
     for (const para of destinos) {
       avisar(env, para, 'ATLAS: seleção #' + sel.id + ' devolvida pelo administrador',
-        'O administrador devolveu a seleção #' + sel.id + ' (' + NOME_SERIE(sel.serie) + ' ' + sel.tipo + ') para ajustes:\n\n' + motivo +
+        'O administrador devolveu a seleção #' + sel.id + ' (' + NOME_SERIE(sel.serie) + ' ' + nomeTurma(sel.tipo) + ') para ajustes:\n\n' + motivo +
         '\n\n' + LINK_ATLAS + 'supervisor-selecoes.html?id=' + sel.id);
     }
     return { ok: true, selecao: { id: sel.id, situacao: 'rascunho' } };
@@ -3888,10 +3896,10 @@ async function listarPendenciasAdm(env) {
   const { results: impasses } = await env.DB.prepare(
     "SELECT p.id, i.codigo, s.disciplina, s.serie, s.tipo FROM avaliacao_pedidos p JOIN itens i ON i.id = p.item_id JOIN selecoes s ON s.id = p.selecao_id WHERE p.estado = 'adm' ORDER BY p.id LIMIT 100").all();
   for (const p of impasses) pendencias.push({ chave: 'impasse:' + p.id, tipo: 'impasse', pede: 'decisao', icone: 'impasse',
-    titulo: 'Impasse na avaliação da prova ' + NOME_SERIE(p.serie) + ' ' + p.tipo, sub: p.disciplina + ' · questão ' + p.codigo + ' · professor e professor revisor discordam', botao: 'Decidir', link: 'admin-avaliacoes.html' });
+    titulo: 'Impasse na avaliação da prova ' + NOME_SERIE(p.serie) + ' ' + nomeTurma(p.tipo), sub: p.disciplina + ' · questão ' + p.codigo + ' · professor e professor revisor discordam', botao: 'Decidir', link: 'admin-avaliacoes.html' });
   const { results: fechadas } = await env.DB.prepare("SELECT id, serie, tipo, aviso FROM provas WHERE situacao = 'fechada' ORDER BY id LIMIT 50").all();
   for (const p of fechadas) pendencias.push({ chave: 'prova:' + p.id, tipo: 'prova', pede: 'acao', icone: 'prova',
-    titulo: 'Prova ' + NOME_SERIE(p.serie) + ' ' + p.tipo + ' fechada, mas o caderno NÃO foi ao Diagramador', sub: umaLinha(p.aviso, 200) || 'Reenvie em Avaliações bimestrais.', botao: 'Abrir', link: 'admin-avaliacoes.html' });
+    titulo: 'Prova ' + NOME_SERIE(p.serie) + ' ' + nomeTurma(p.tipo) + ' fechada, mas o caderno NÃO foi ao Diagramador', sub: umaLinha(p.aviso, 200) || 'Reenvie em Avaliações bimestrais.', botao: 'Abrir', link: 'admin-avaliacoes.html' });
   const { results: retiradas } = await env.DB.prepare(
     "SELECT r.id, r.total, r.prazo_em, u.nome FROM retiradas r JOIN usuarios u ON u.id = r.usuario_id WHERE r.situacao = 'ativa' AND r.prazo_em <= ? ORDER BY r.prazo_em LIMIT 50").bind(hojeSP(env)).all();
   for (const r of retiradas) pendencias.push({ chave: 'retirada:' + r.id, tipo: 'retirada', pede: 'decisao', icone: 'retirada',
