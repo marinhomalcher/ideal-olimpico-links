@@ -1231,3 +1231,10 @@ ALTER TABLE provas ADD COLUMN tambem TEXT NOT NULL DEFAULT '';
 ALTER TABLE provas ADD COLUMN travada INTEGER NOT NULL DEFAULT 0 CHECK (travada IN (0,1));
 
 UPDATE meta SET valor = '46' WHERE chave = 'schema_versao';
+
+-- ---------- v47 ----------
+-- v47: fluxo de preparo das provas (28/12/2026). Só acrescenta uma coluna.
+-- fluxo: dias de cada etapa do preparo e a folga depois dela, em JSON (fluxo.js). Vazio = padrão do tipo de prova.
+ALTER TABLE provas ADD COLUMN fluxo TEXT NOT NULL DEFAULT '';
+
+UPDATE meta SET valor = '47' WHERE chave = 'schema_versao';

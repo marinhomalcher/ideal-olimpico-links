@@ -115,7 +115,7 @@ const mats=[];for(let k=0;k<7;k++)mats.push(await aprovada({assunto:'Funções',
 const fiss=[];for(let k=0;k<4;k++)fiss.push(await aprovada({assunto:'Cinemática',comando:'Questão de física '+k},tProfFis,tSupFis));
 const dataAplic=ANO+'-12-18';
 let r=await call('/api/saude');
-ok('Schema 46', r.data.schema === '46', r.data.schema);
+ok('Schema 47', r.data.schema === '47', r.data.schema);
 
 // ===== ADM: formato da prova =====
 r=await call('/api/adm/provas',{method:'POST',token:tMarcio,body:{}});
@@ -305,7 +305,7 @@ await page.screenshot({path:S+'sup-prova.png'});
 { const m=new DatabaseSync(':memory:'),sql=fs.readFileSync(REPO+'_cloudflare/atlas-api/schema.sql','utf8').split('-- ---------- v46 ----------');m.exec(sql[0]);
   m.exec("INSERT INTO provas (ano,bimestre,serie,tipo,modalidade,aplicacao) VALUES (2026,4,2,'MED','ENEM1','2026-12-01'); INSERT INTO prova_disciplinas (prova_id,disciplina,quantidade) VALUES (1,'Artes',3);");
   const mig=fs.readFileSync(REPO+'_cloudflare/atlas-api/migrations/0046_tipos_de_prova.sql','utf8');m.exec(mig);const p=m.prepare('SELECT * FROM provas').get();
-  ok('Migração 0046: sobe para o schema 46, igual ao schema.sql, sem mexer na prova que já existia',m.prepare("SELECT valor v FROM meta WHERE chave='schema_versao'").get().v==='46'&&sql[1].trim()===mig.trim()&&p.modalidade==='ENEM1'&&p.formato===''&&p.chamada===1&&p.tambem===''&&p.travada===0&&m.prepare('SELECT quantidade q FROM prova_disciplinas').get().q===3); }
+  ok('Migração 0046: sobe para o schema 46, igual ao schema.sql, sem mexer na prova que já existia',m.prepare("SELECT valor v FROM meta WHERE chave='schema_versao'").get().v==='46'&&sql[1].split('-- ---------- v47 ----------')[0].trim()===mig.trim()&&p.modalidade==='ENEM1'&&p.formato===''&&p.chamada===1&&p.tambem===''&&p.travada===0&&m.prepare('SELECT quantidade q FROM prova_disciplinas').get().q===3); }
 // ===== Começo em 2027: sai a demonstração de 2026 e entram as 38 provas do 1º bimestre (28/12/2026) =====
 { const m=new DatabaseSync(':memory:');m.exec(fs.readFileSync(REPO+'_cloudflare/atlas-api/schema.sql','utf8'));const n=q=>Object.values(m.prepare(q).get())[0];
   m.exec("INSERT INTO usuarios (id,nome,email,papel,disciplina) VALUES (1,'Sup','sup@example.com','supervisor','Química');INSERT INTO itens (id,disciplina,autor_id) VALUES (1,'Química',1),(2,'Química',1);INSERT INTO provas (id,ano,bimestre,serie,tipo,modalidade,aplicacao) VALUES (1,2026,4,3,'MED','PART','2026-12-01'),(2,2027,4,3,'MED','PART','2027-12-01');INSERT INTO prova_disciplinas (prova_id,disciplina,quantidade) VALUES (1,'Química',2),(2,'Química',2);INSERT INTO selecoes (id,disciplina,supervisor_id,serie,tipo,prova_id,situacao) VALUES (1,'Química',1,3,'MED',1,'aplicada'),(2,'Química',1,3,'MED',2,'rascunho');INSERT INTO selecao_itens (selecao_id,item_id,ordem,versao) VALUES (1,1,1,1),(2,2,1,1);");

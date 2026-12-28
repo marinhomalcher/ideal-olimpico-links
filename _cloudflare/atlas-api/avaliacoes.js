@@ -10,13 +10,13 @@
 // da questão não sai; o e-mail não leva conteúdo da prova. O navegador desenha a questão em imagem com marca-d'água
 // ("GRUPO IDEAL · uso interno" + código do professor): inibe cópia, não impede foto de tela.
 import { RedacaoError } from './redacao-cadastros.js';
-import { diasNaoUteis, prazoEmDiasUteis, diasUteisAte } from './diasuteis.js';
+import { diasNaoUteis, diasUteisAte } from './diasuteis.js';
+import { prazoDosProfessores } from './fluxo.js';
 import { nomeProva, nomeTurma, dataBR } from './prova-word.js';
 import { tabelaDeCodigos } from './codigo-supervisor.js';
 
 const erro = (status, mensagem) => { throw new RedacaoError(status, mensagem); };
 const LINK_ATLAS = 'https://atlas.provasideal.com.br/';
-const PRAZO_DIAS_UTEIS = 3;
 const PEDIDO_HORAS = 24;                         // horas corridas para o supervisor responder (usado pela etapa C)
 const TIPOS_PEDIDO = Object.freeze({ trocar: 'Trocar a questão', corrigir: 'Corrigir texto ou gabarito' });
 const PEDIDO_ENCERRADO = "('aceito','aceito_auto','decidido_adm')";
@@ -51,7 +51,7 @@ export function emailAvisoAvaliacao({ nome, disciplina, prova, prazoEm, total })
   const texto = 'Olá, ' + nome + '!\n\n' +
     'O professor revisor de ' + disciplina + ' escolheu as ' + total + ' questões de ' + disciplina + ' da prova ' + nomeP +
     ' (' + prova.bimestre + 'º bimestre), que será aplicada em ' + dataBR(prova.aplicacao) + '.\n\n' +
-    'Prazo: ' + PRAZO_DIAS_UTEIS + ' dias úteis, até ' + prazoTxt + '.\n\n' +
+    'Prazo: até ' + prazoTxt + '.\n\n' +
     'Avalie no ATLAS: ' + link + '\n\n' +
     'Por segurança, a prova não vai neste e-mail: você a vê dentro do ATLAS, com o seu login.\n\nATLAS · Grupo Educacional Ideal';
   const html = '<!doctype html><html lang="pt-BR"><body style="margin:0;padding:24px;background:#eeeaeb;font-family:Arial,Helvetica,sans-serif;color:#30282b">' +
@@ -61,7 +61,7 @@ export function emailAvisoAvaliacao({ nome, disciplina, prova, prazoEm, total })
     '<tr><td style="padding:26px 34px 10px;font-size:13px;color:#70676b">Para: ' + esc(nome) + '</td></tr>' +
     '<tr><td style="padding:0 34px 12px;font-size:24px;line-height:1.25;font-weight:bold;color:#98151d">Há uma avaliação aguardando a sua aprovação</td></tr>' +
     '<tr><td style="padding:0 34px 18px;font-size:16px;line-height:1.5">O professor revisor de ' + esc(disciplina) + ' escolheu as ' + total + ' questões de ' + esc(disciplina) + ' da prova <b>' + esc(nomeP) + '</b> (' + prova.bimestre + 'º bimestre), que será aplicada em <b>' + esc(dataBR(prova.aplicacao)) + '</b>.</td></tr>' +
-    '<tr><td style="padding:0 34px 22px"><div style="border:2px solid #f2a20c;background:#fff6e0;border-radius:12px;padding:14px 18px;font-size:16px;font-weight:bold;color:#7a5600">Prazo: ' + PRAZO_DIAS_UTEIS + ' dias úteis, até ' + esc(prazoTxt) + '</div></td></tr>' +
+    '<tr><td style="padding:0 34px 22px"><div style="border:2px solid #f2a20c;background:#fff6e0;border-radius:12px;padding:14px 18px;font-size:16px;font-weight:bold;color:#7a5600">Prazo: até ' + esc(prazoTxt) + '</div></td></tr>' +
     '<tr><td style="padding:0 34px 20px" align="center"><a href="' + link + '" style="display:block;background:#e8690b;background-image:linear-gradient(90deg,#f2a20c,#e8500f);color:#fff;text-decoration:none;font-size:18px;font-weight:bold;letter-spacing:.04em;padding:18px 24px;border-radius:999px;text-align:center">AVALIAR AGORA →</a></td></tr>' +
     '<tr><td style="padding:0 34px 30px;font-size:13px;color:#70676b;line-height:1.5">Por segurança, a prova não vai neste e-mail: você a vê dentro do ATLAS, com o seu login.<br>Se o botão não abrir, copie este endereço: ' + link + '</td></tr>' +
     '</table></td></tr></table></body></html>';
@@ -72,9 +72,10 @@ export function emailAvisoAvaliacao({ nome, disciplina, prova, prazoEm, total })
 /* Congela as versões das questões, grava a fase e o prazo, cria uma linha por professor e manda os avisos.
    Devolve null quando não há professor para avaliar (a seleção nasce "liberada"); senão { fase, prazo_em, professores }. */
 export async function abrirAvaliacao(env, sel, prova, h) {
-  const profs = await professoresQueAvaliam(env, sel.disciplina, prova.serie);
+  // 2ª chamada não passa pelos professores: vai direto ao diagramador (28/12/2026). O prazo da 1ª vem do fluxo de preparo.
+  const profs = Number(prova.chamada) === 2 ? [] : await professoresQueAvaliam(env, sel.disciplina, prova.serie);
   const t = agora();
-  const prazo = prazoEmDiasUteis(t, PRAZO_DIAS_UTEIS, await diasNaoUteis(env));
+  const prazo = profs.length ? await prazoDosProfessores(env, prova, t) : null;
   const fase = profs.length ? 'avaliacao' : 'liberada';
   const ops = [
     env.DB.prepare('DELETE FROM avaliacao_mensagens WHERE pedido_id IN (SELECT id FROM avaliacao_pedidos WHERE selecao_id = ?)').bind(sel.id),
