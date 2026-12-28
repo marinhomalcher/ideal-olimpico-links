@@ -122,7 +122,7 @@ r = await api(M); ok('3EIXO: sugere o que já foi lançado', serie('3EIXO').suge
 { // migração 0045 sobre o banco anterior
   const m = new DatabaseSync(':memory:'), sql = fs.readFileSync(repo + '_cloudflare/atlas-api/schema.sql', 'utf8').split('-- ---------- v45 ----------'); m.exec(sql[0]);
   const mig = fs.readFileSync(repo + '_cloudflare/atlas-api/migrations/0045_horario_matrizes.sql', 'utf8'); m.exec(mig);
-  ok('migração 0045 sobe para o schema 45 e é igual ao schema.sql', m.prepare("SELECT valor v FROM meta WHERE chave='schema_versao'").get().v === '45' && sql[1].trim() === mig.trim()); }
+  ok('migração 0045 sobe para o schema 45 e é igual ao schema.sql', m.prepare("SELECT valor v FROM meta WHERE chave='schema_versao'").get().v === '45' && sql[1].split('-- ---------- v46 ----------')[0].trim() === mig.trim()); }
 
 // ---------- tela, no celular ----------
 await page.addInitScript(() => sessionStorage.setItem('atlas_adm_token', 'adm-token'));

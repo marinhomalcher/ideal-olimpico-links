@@ -254,7 +254,7 @@ ok('Tela ADM: envia questão de História', (await page.textContent('#es-ok')).i
 ok('Tela ADM: sem o menu lateral antigo; "Voltar ao painel" leva à aba ATLAS do /adm/', await page.locator('#app-view aside').count()===0 && (await page.getAttribute('a.back-link','href'))==='adm/');
 await page.screenshot({path:S+'adm-enviar.png',fullPage:false});
 // --- ADM: relatório ---
-await page.goto('https://atlas.provasideal.com.br/atlas/admin-relatorio.html');await page.waitForSelector('table.rel');
+await page.goto('https://atlas.provasideal.com.br/atlas/admin-relatorio.html?ano='+new Date().getFullYear());await page.waitForSelector('table.rel');
 const tx=await page.textContent('#rel-tabela');
 ok('Tela Relatório: mostra Edi, ADM e o digitador', tx.includes('Edi Franco')&&tx.includes('ADM')&&tx.includes('Helio'), tx.slice(0,200));
 await page.selectOption('#f-recorte','area');await page.selectOption('#f-valor','CH');await page.click('#f-gerar');await page.waitForFunction(()=>document.querySelector('#rel-titulo').textContent.includes('Humanas'));

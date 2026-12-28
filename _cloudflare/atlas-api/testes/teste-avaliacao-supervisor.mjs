@@ -92,10 +92,18 @@ async function aprovada(extra = {}, token = tEdi, tSup = tMarcio) {
   return c;
 }
 const TEXTO_SECRETO = 'Triste Bahia oh quão dessemelhante';
-const q1 = await aprovada({ comando: 'Sobre Álvares de Azevedo e a segunda geração romântica', dificuldade: 'Fácil' });
-const q2 = await aprovada({ assunto: 'Barroco', comando: 'No poema de Gregório de Matos: ' + TEXTO_SECRETO, gabarito: 'E' });
-const q3 = await aprovada({ assunto: 'Barroco', comando: 'Padre Vieira e o sermão' });
-const q4 = await aprovada({ assunto: 'Modernismo', comando: 'Semana de 22 com fórmula <span class="atlas-equation" data-latex="x^2"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>x</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">x^2</annotation></semantics></math></span></span></span>' });
+// Cópia de uma questão, com código novo: desde 28/12/2026 a mesma questão não entra em duas provas.
+let nCopia = 0;
+function copia(codigo) {
+  const cols = t => db.prepare('PRAGMA table_info(' + t + ')').all().map(c => c.name), it = db.prepare('SELECT * FROM itens WHERE codigo = ?').get(codigo), novo = codigo[0] + String(9000001 + nCopia++);
+  const ci = cols('itens').filter(c => c !== 'id'), id = Number(db.prepare('INSERT INTO itens (' + ci.join() + ') VALUES (' + ci.map(() => '?').join() + ')').run(...ci.map(c => c === 'codigo' ? novo : it[c])).lastInsertRowid);
+  const cv = cols('item_versoes').filter(c => c !== 'id'); for (const v of db.prepare('SELECT * FROM item_versoes WHERE item_id = ?').all(it.id)) db.prepare('INSERT INTO item_versoes (' + cv.join() + ') VALUES (' + cv.map(() => '?').join() + ')').run(...cv.map(c => c === 'item_id' ? id : v[c]));
+  return novo;
+}
+let q1 = await aprovada({ comando: 'Sobre Álvares de Azevedo e a segunda geração romântica', dificuldade: 'Fácil' });
+let q2 = await aprovada({ assunto: 'Barroco', comando: 'No poema de Gregório de Matos: ' + TEXTO_SECRETO, gabarito: 'E' });
+let q3 = await aprovada({ assunto: 'Barroco', comando: 'Padre Vieira e o sermão' });
+let q4 = await aprovada({ assunto: 'Modernismo', comando: 'Semana de 22 com fórmula <span class="atlas-equation" data-latex="x^2"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>x</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">x^2</annotation></semantics></math></span></span></span>' });
 const qQ = await aprovada({ assunto: 'Estequiometria', comando: 'Mols e massa molar' }, tProfQ, tSupQ);
 const itemId = codigo => db.prepare('SELECT id FROM itens WHERE codigo = ?').get(codigo).id;
 
@@ -184,7 +192,7 @@ r = await call('/api/adm/avaliacoes/pedidos/' + ped2 + '/decidir', { method: 'PO
 ok('ADM decide trocar: pedido volta "aberto" na rodada 3; professor e supervisor avisados', r.status === 200 && r.data.pedido.estado === 'aberto' && r.data.pedido.rodada === 3 && mails.slice(n0).filter(m => /decisão do administrador/.test(m.assunto)).length === 2, JSON.stringify(r.data.pedido).slice(0, 200));
 r = await responder(s2, ped2, 'mantido', 'Insisto.');
 ok('Depois da decisão de trocar, o supervisor não pode manter', r.status === 409);
-await call('/api/supervisor/selecoes/' + s2, { method: 'PUT', token: tMarcio, body: { itens: [q1] } });
+q1 = copia(q1); await call('/api/supervisor/selecoes/' + s2, { method: 'PUT', token: tMarcio, body: { itens: [q1] } });
 r = await responder(s2, ped2, 'ajustei', 'Troquei conforme a decisão.'); await espera();
 ok('Troca decidida pelo ADM: pedido encerrado ("decidido_adm"); Edi e Telma voltam a avaliar a questão nova', r.status === 200 && r.data.pedido.estado === 'decidido_adm' && decisaoDe(s2, EDI) === 'pendente' && decisaoDe(s2, TELMA) === 'pendente', JSON.stringify(r.data).slice(0, 200));
 await ver(s2, tEdi, 1); await voto(s2, tEdi, 1); await finalizar(s2, tEdi); await ver(s2, tTelma, 1); await voto(s2, tTelma, 1); r = await finalizar(s2, tTelma); await espera();
@@ -219,6 +227,7 @@ ok('Lista do supervisor traz pedidos_abertos por seleção', r.data.selecoes.eve
 // ===== telas =====
 // Cenário das telas: prova nova (3º bimestre) com pedido da Edi na questão 1; Telma já aprovou.
 const P4 = Number(db.prepare("INSERT INTO provas (ano, bimestre, serie, tipo, modalidade, aplicacao) VALUES (?, 3, 2, 'REG', 'PART', ?)").run(ANO, ANO + '-09-10').lastInsertRowid); db.prepare('INSERT INTO prova_disciplinas (prova_id, disciplina, quantidade) VALUES (?, ?, ?)').run(P4, 'Literatura', 2);
+q3 = copia(q3); q4 = copia(q4);
 const s4 = await selecao(P4, [q3, q4]);
 await ver(s4, tTelma, 2); await voto(s4, tTelma, 1); await voto(s4, tTelma, 2); await finalizar(s4, tTelma);
 await ver(s4, tEdi, 2); await voto(s4, tEdi, 2); r = await pedido(s4, tEdi, 1, 'corrigir', 'O enunciado da questão 1 está ambíguo.'); const ped4 = r.data.pedido.id; await finalizar(s4, tEdi);
@@ -263,7 +272,7 @@ await page.waitForFunction(() => document.querySelector('#v-notice').textContent
 ok('Tela Prof: segunda recusa manda o impasse ao ADM', db.prepare('SELECT estado FROM avaliacao_pedidos WHERE id = ?').get(ped4).estado === 'adm');
 // --- ADM: decide o impasse e abre o painel com nomes ---
 await page.addInitScript(t => { try { sessionStorage.setItem('atlas_adm_token', t); } catch {} }, tAdm);
-await page.goto('https://atlas.provasideal.com.br/atlas/admin-avaliacoes.html'); await page.click('#bims button[data-bim="3"]'); await page.waitForSelector('#impasses:not([hidden]) .impasse');
+await page.goto('https://atlas.provasideal.com.br/atlas/admin-avaliacoes.html?ano=' + ANO + '&bimestre=3'); await page.click('#bims button[data-bim="3"]'); await page.waitForSelector('#impasses:not([hidden]) .impasse');
 txt = await page.textContent('#impasses');
 ok('Tela ADM: impasse listado com os nomes, a prova, a questão e as 5 mensagens', txt.includes('Edi Franco') && txt.includes('Márcio Alex') && txt.includes('questão 1') && (await page.$$('#impasses .fio')).length === 5, txt.slice(0, 300));
 await page.screenshot({ path: S + 'aval-c-adm-impasse.png', fullPage: true });
@@ -275,7 +284,7 @@ txt = await page.textContent('.painel-aval');
 ok('Tela ADM: painel dos professores com nomes e situação', txt.includes('Edi Franco') && txt.includes('Telma Paes') && txt.includes('Aprovou'), txt.slice(0, 200));
 // --- supervisor: "Ajustar a seleção" com pedido em aberto ---
 const P5 = Number(db.prepare("INSERT INTO provas (ano, bimestre, serie, tipo, modalidade, aplicacao) VALUES (?, 3, 2, 'MED', 'PART', ?)").run(ANO, ANO + '-09-11').lastInsertRowid); db.prepare('INSERT INTO prova_disciplinas (prova_id, disciplina, quantidade) VALUES (?, ?, ?)').run(P5, 'Literatura', 1);
-const s5 = await selecao(P5, [q2]);
+q2 = copia(q2); const s5 = await selecao(P5, [q2]);
 await ver(s5, tEdi, 1); await pedido(s5, tEdi, 1, 'trocar', 'Já caiu em outra prova.'); await finalizar(s5, tEdi);
 await login('Supervisor', 'marcio.alex'); await page.waitForURL(/supervisor\.html/);
 await page.goto('https://atlas.provasideal.com.br/atlas/supervisor-selecoes.html?id=' + s5); await page.waitForSelector('.pedido-card.aguarda .pc-ajustar');

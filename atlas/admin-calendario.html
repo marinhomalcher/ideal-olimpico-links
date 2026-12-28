@@ -1,8 +1,8 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
-<script src="atlas-sair-adm.js?v=20261228a"></script>
-<meta name="atlas-versao" content="20261228a"><script src="atlas-versao.js?v=20261228a" defer></script><script src="atlas-botoes.js?v=20261228a"></script>
+<script src="atlas-sair-adm.js?v=20261228b"></script>
+<meta name="atlas-versao" content="20261228b"><script src="atlas-versao.js?v=20261228b" defer></script><script src="atlas-botoes.js?v=20261228b"></script>
 <meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>ATLAS | Calendário de dias não úteis</title>
@@ -30,7 +30,7 @@
 .tipo{display:inline-block;margin-left:6px;border-radius:999px;padding:1px 7px;font-size:10.5px;font-weight:bold;vertical-align:1px}.tipo.digitador{background:#eef1fb;color:#2e4b8f}.tipo.adm{background:#fff4dc;color:#7a5600}.tipo.supervisor{background:#fbecef;color:#98151d}
 .legenda{font-size:12px;color:var(--muted);margin:12px 0 0}
 </style>
-<link rel="icon" type="image/png" href="atlas-favicon.png"><link rel="stylesheet" href="atlas-marca.css?v=20261228a"><link rel="stylesheet" href="atlas-visual.css?v=20261228a"><link rel="stylesheet" href="./institucional-a.css?v=20261214d">
+<link rel="icon" type="image/png" href="atlas-favicon.png"><link rel="stylesheet" href="atlas-marca.css?v=20261228b"><link rel="stylesheet" href="atlas-visual.css?v=20261228b"><link rel="stylesheet" href="./institucional-a.css?v=20261214d">
 </head>
 <body class="vn vn-adm">
 <header><div class="brand"><img class="marca-simbolo" src="simbolo-a.png" alt=""><b class="marca-nome">ATLAS</b><span class="area-marca">Banco de questões</span></div><div class="role"><a class="back-link" href="adm/">← Voltar ao painel</a><span id="user-box" class="user" hidden><span id="user-email"></span><button type="button" class="secondary" id="logout">Sair</button></span><span id="role-label">Área do Administrador</span></div><img class="ideal-dir" src="ideal-50-a.png" alt="Ideal 50 anos"></header>
@@ -48,7 +48,7 @@
 <div class="cal" id="mes-grade" role="grid" aria-label="Calendário do mês"></div>
 <p class="legenda leg"><span style="background:#98151d;color:#fff">vinho</span> não útil · <span style="background:#fff3d6;color:#7a4a00">amarelo</span> ponto facultativo que conta como útil · cinza: fim de semana. Clique num dia para editar ou adicionar.</p></section>
 <section class="panel"><div class="cal-top"><h2 id="lista-titulo">Dias especiais</h2><span><button type="button" class="primary" id="btn-add">+ Adicionar dia</button> <button type="button" class="secondary" id="btn-carregar">Carregar ano seguinte</button></span></div>
-<form class="form-dia" id="form-dia" hidden><div class="linha"><div><label for="f-data">Data</label><input type="date" id="f-data" min="2026-01-01" max="2100-12-31" required></div><div><label for="f-motivo">Motivo</label><input type="text" id="f-motivo" maxlength="120" placeholder="Ex.: Recesso da escola" required></div></div>
+<form class="form-dia" id="form-dia" hidden><div class="linha"><div><label for="f-data">Data</label><input type="date" id="f-data" min="2027-01-01" max="2100-12-31" required></div><div><label for="f-motivo">Motivo</label><input type="text" id="f-motivo" maxlength="120" placeholder="Ex.: Recesso da escola" required></div></div>
 <label class="marca" style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" id="f-ativo" checked style="width:auto"> Conta como dia NÃO útil</label>
 <div class="acoes"><button type="submit" class="primary" id="f-salvar">Salvar</button><button type="button" class="secondary" id="f-cancelar">Cancelar</button><button type="button" class="secondary" id="f-apagar" hidden>Apagar este dia</button></div></form>
 <div class="table-wrap"><table id="lista"><thead><tr><th>Data</th><th>Motivo</th><th>Não útil</th></tr></thead><tbody></tbody></table></div></section>
@@ -134,7 +134,7 @@ function desenharLista(){
 function atualizar(){desenharGrade();desenharLista()}
 async function mudarMes(delta){
   let m=mes+delta,a=ano;if(m<0){m=11;a--}if(m>11){m=0;a++}
-  if(a<2026||a>2100)return;
+  if(a<2027||a>2100)return;
   msg('Carregando…');try{await carregarAno(a)}catch(e){if(e.message!=='__sessao__')msg(e.message,true);return}
   ano=a;mes=m;msg('');atualizar();
 }
@@ -172,7 +172,7 @@ async function showApp(email){
   $('#google-button').replaceChildren();/* o quadro do Google, mesmo escondido, ficava com o teclado */$('#login-view').hidden=true;$('#app-view').hidden=false;$('#user-box').hidden=false;$('#role-label').hidden=true;$('#user-email').textContent=email||'';
   if(iniciado)return;iniciado=true;
   const hoje=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Belem',year:'numeric',month:'2-digit'}).format(new Date()).split('-');
-  ano=Math.max(2026,Number(hoje[0]));mes=Number(hoje[1])-1;
+  ano=Math.max(2027,Number(hoje[0]));mes=Number(hoje[0])<2027?0:Number(hoje[1])-1;   // o ATLAS começa em 2027
   try{await carregarAno(ano);atualizar()}catch(e){if(e.message!=='__sessao__')msg(e.message,true)}
 }
 $('#mes-ant').addEventListener('click',()=>mudarMes(-1));$('#mes-prox').addEventListener('click',()=>mudarMes(1));

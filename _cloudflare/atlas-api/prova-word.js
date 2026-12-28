@@ -399,8 +399,23 @@ function listaTextos(d) {
   const extras = Array.isArray(d.textos_extras) ? d.textos_extras : [];
   return [{ texto: d['texto-base'] || '', referencia: d.referencia || '' }, ...extras.map(t => ({ texto: t && t.texto || '', referencia: t && t.referencia || '' }))].filter(t => t.texto || t.referencia);
 }
-export function nomeArquivoProva(p) { return 'Prova_' + p.serie + p.tipo + '_' + p.bimestre + 'BIM_' + (p.modalidade === 'PART' ? 'PART' : p.modalidade === 'ENEM1' ? 'ENEM_1DIA' : 'ENEM_2DIA') + '_' + p.ano + '.docx'; }
-export function cabecalhoProva(p, disciplina) { return disciplina.toUpperCase() + '/' + p.serie + 'ª SÉRIE - ' + p.tipo + '/' + NOME_MODALIDADE_CAB[p.modalidade]; }
+/* Turmas que fazem a prova (27/12/2026): a principal e as que fazem a mesma prova. */
+// A turma REG aparece como VEST (27/12/2026, pedido do Marinho); o código gravado no banco não muda.
+export const nomeTurma = t => t === 'REG' ? 'VEST' : t;
+export const turmasDaProva = p => [p.tipo, ...String(p.tambem || '').split(',').filter(Boolean)];
+/* Nome do tipo de prova: Semanal: Linguagens · Simulado EPCAR · Simulado ENEM · 1º dia · Simulado particular (CESUPA). */
+export function nomeModalidade(p) {
+  const nome = String(p.nome_prova || '');
+  const base = p.formato === 'SEMANAL' ? 'Semanal: ' + nome : p.formato === 'PROPRIA' ? nome : (NOME_MODALIDADE[p.modalidade] || p.modalidade) + (nome ? ' (' + nome + ')' : '');
+  return (Number(p.chamada) === 2 ? '2ª chamada · ' : '') + base;
+}
+export const nomeProva = p => p.serie + 'ª série · ' + turmasDaProva(p).map(nomeTurma).join(' + ') + ' · ' + nomeModalidade(p);
+const paraArquivo = s => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 40);
+export function nomeArquivoProva(p) {
+  const tipo = p.formato ? paraArquivo((p.formato === 'SEMANAL' ? 'SEMANAL ' : '') + p.nome_prova) : p.modalidade === 'PART' ? 'PART' : p.modalidade === 'ENEM1' ? 'ENEM_1DIA' : 'ENEM_2DIA';
+  return 'Prova_' + p.serie + turmasDaProva(p).map(nomeTurma).join('-') + '_' + p.bimestre + 'BIM_' + tipo + (Number(p.chamada) === 2 ? '_2CHAMADA' : '') + '_' + p.ano + '.docx';
+}
+export function cabecalhoProva(p, disciplina) { return disciplina.toUpperCase() + '/' + p.serie + 'ª SÉRIE - ' + turmasDaProva(p).map(nomeTurma).join(' E ') + '/' + (p.formato ? nomeModalidade({ ...p, chamada: 1 }).toUpperCase() : NOME_MODALIDADE_CAB[p.modalidade]) + (Number(p.chamada) === 2 ? '/2ª CHAMADA' : ''); }
 
 /* prova: { serie, tipo, modalidade, bimestre, ano, aplicacao }
    blocos: [{ disciplina, itens: [{ codigo, dados, grupo: {codigo}|null }] }], já na ordem do caderno
@@ -485,7 +500,7 @@ export async function gerarCadernoDocx(prova, blocos, lerImagem) {
     }
   }
 
-  const nomeRodape = 'ATLAS · ' + prova.serie + 'ª série ' + prova.tipo + ' · ' + (NOME_MODALIDADE[prova.modalidade] || prova.modalidade) + ' · ' + prova.bimestre + 'º bimestre de ' + prova.ano + ' · página ';
+  const nomeRodape = 'ATLAS · ' + prova.serie + 'ª série ' + turmasDaProva(prova).map(nomeTurma).join(' + ') + ' · ' + nomeModalidade(prova) + ' · ' + prova.bimestre + 'º bimestre de ' + prova.ano + ' · página ';
   const documento = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
     '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math">' +
     '<w:body>' + corpo.join('') +

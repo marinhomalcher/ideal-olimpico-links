@@ -119,9 +119,9 @@ const { FRENTES } = await import(pathToFileURL(REPO + '_cloudflare/atlas-api/con
   ok('Livros das outras 11 disciplinas: 984 capítulos, frentes iguais às do servidor, assuntos do catálogo',Object.keys(FRENTES).length===12&&caps===984&&!ruins.length,caps+' '+ruins.join(' ; '));
   ok('Fora: Educação Física, Espanhol e Redação; Artes sem 2ª série',!FRENTES['Educação Física']&&!FRENTES['Espanhol']&&!FRENTES['Redação']&&!FRENTES['Artes'][2]);
 }
-const ANO_P=2026;   // env.ATLAS_HOJE_TESTE é 2026-11-13: vale de 2025 a 2027
+const ANO_P=2027;   // o ATLAS começa em 2027 (28/12/2026); env.ATLAS_HOJE_TESTE é 2026-11-13, que aceita até 2027
 let r=await call('/api/saude');
-ok('Schema 45', r.data.schema==='45', r.data.schema);
+ok('Schema 46', r.data.schema==='46', r.data.schema);
 ok('Árvore do livro: 3 séries, frentes A–D na 1ª e 2ª e 1–4 na 3ª', ['A','B','C','D'].every(f=>ARV.series['1'].frentes.some(x=>x.id===f)) && ['1','2','3','4'].every(f=>ARV.series['3'].frentes.some(x=>x.id===f)));
 const cf=ARV.series['1'].frentes.find(f=>f.id==='A').itens.find(i=>i.nome==='Complemento de funções');
 ok('Complemento de funções abre nos subtópicos do professor (par e ímpar, crescente, composta, inversa…)', cf && cf.subs.map(s=>s.nome).join('|').includes('Função par e função ímpar') && cf.subs.some(s=>s.nome==='Função inversa'), JSON.stringify(cf&&cf.subs.map(s=>s.nome)));

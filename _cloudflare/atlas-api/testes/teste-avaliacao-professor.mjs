@@ -93,15 +93,23 @@ async function aprovada(extra = {}, token = tEdi, tSup = tMarcio) {
   return c;
 }
 const TEXTO_SECRETO = 'Triste Bahia oh quão dessemelhante';
-const q1 = await aprovada({ comando: 'Sobre Álvares de Azevedo e a segunda geração romântica', dificuldade: 'Fácil' });
-const q2 = await aprovada({ assunto: 'Barroco', comando: 'No poema de Gregório de Matos: ' + TEXTO_SECRETO, gabarito: 'E' });
-const q3 = await aprovada({ assunto: 'Barroco', comando: 'Padre Vieira e o sermão' });
-const q4 = await aprovada({ assunto: 'Modernismo', comando: 'Semana de 22 com fórmula <span class="atlas-equation" data-latex="x^2"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>x</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">x^2</annotation></semantics></math></span></span></span>' });
+// Cópia de uma questão, com código novo: desde 28/12/2026 a mesma questão não entra em duas provas.
+let nCopia = 0;
+function copia(codigo) {
+  const cols = t => db.prepare('PRAGMA table_info(' + t + ')').all().map(c => c.name), it = db.prepare('SELECT * FROM itens WHERE codigo = ?').get(codigo), novo = codigo[0] + String(9000001 + nCopia++);
+  const ci = cols('itens').filter(c => c !== 'id'), id = Number(db.prepare('INSERT INTO itens (' + ci.join() + ') VALUES (' + ci.map(() => '?').join() + ')').run(...ci.map(c => c === 'codigo' ? novo : it[c])).lastInsertRowid);
+  const cv = cols('item_versoes').filter(c => c !== 'id'); for (const v of db.prepare('SELECT * FROM item_versoes WHERE item_id = ?').all(it.id)) db.prepare('INSERT INTO item_versoes (' + cv.join() + ') VALUES (' + cv.map(() => '?').join() + ')').run(...cv.map(c => c === 'item_id' ? id : v[c]));
+  return novo;
+}
+let q1 = await aprovada({ comando: 'Sobre Álvares de Azevedo e a segunda geração romântica', dificuldade: 'Fácil' });
+let q2 = await aprovada({ assunto: 'Barroco', comando: 'No poema de Gregório de Matos: ' + TEXTO_SECRETO, gabarito: 'E' });
+let q3 = await aprovada({ assunto: 'Barroco', comando: 'Padre Vieira e o sermão' });
+let q4 = await aprovada({ assunto: 'Modernismo', comando: 'Semana de 22 com fórmula <span class="atlas-equation" data-latex="x^2"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>x</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">x^2</annotation></semantics></math></span></span></span>' });
 const qQ = await aprovada({ assunto: 'Estequiometria', comando: 'Mols e massa molar' }, tProfQ, tSupQ);
 const itemId = codigo => db.prepare('SELECT id FROM itens WHERE codigo = ?').get(codigo).id;
 
 let r = await call('/api/saude');
-ok('Schema 45', r.data.schema === '45', r.data.schema);
+ok('Schema 46', r.data.schema === '46', r.data.schema);
 { const m = new DatabaseSync(':memory:');
   m.exec(SQL.split('-- ---------- v23 ----------')[0]); m.exec(fs.readFileSync(REPO + '_cloudflare/atlas-api/migrations/0023_avaliacao_votos.sql', 'utf8'));
   ok('Migração 0023 cria avaliacao_votos sobre o schema 22 e marca a versão 23', m.prepare("SELECT COUNT(*) AS n FROM sqlite_master WHERE name = 'avaliacao_votos'").get().n === 1 && m.prepare("SELECT valor FROM meta WHERE chave = 'schema_versao'").get().valor === '23');
@@ -126,7 +134,7 @@ ok('Cópia de segurança inclui as tabelas da aprovação (etapas A e B)', /'pro
 
 // ---- e-mail de aviso: só o aviso, sem a prova ----
 { const m = aval.emailAvisoAvaliacao({ nome: 'Telma <Paes>', disciplina: 'Literatura', prova: { serie: 2, tipo: 'REG', modalidade: 'ENEM1', bimestre: 4, aplicacao: '2026-12-03' }, prazoEm: '2026-12-02T13:30:00Z', total: 12 });
-  ok('E-mail: assunto e texto com a prova, o prazo (horário de Belém) e o link, sem conteúdo', /aguardando a sua aprovação/.test(m.assunto) && /2ª série · REG · Simulado ENEM · 1º dia/.test(m.texto) && /até 02\/12\/2026 às 10h30/.test(m.texto) && m.texto.includes('professor-avaliar.html') && /não vai neste e-mail/.test(m.texto), m.texto);
+  ok('E-mail: assunto e texto com a prova, o prazo (horário de Belém) e o link, sem conteúdo', /aguardando a sua aprovação/.test(m.assunto) && /2ª série · VEST · Simulado ENEM · 1º dia/.test(m.texto) && /até 02\/12\/2026 às 10h30/.test(m.texto) && m.texto.includes('professor-avaliar.html') && /não vai neste e-mail/.test(m.texto), m.texto);
   ok('E-mail HTML: título, prazo destacado, botão AVALIAR AGORA e nome escapado', m.html.includes('Há uma avaliação aguardando a sua aprovação') && m.html.includes('AVALIAR AGORA') && m.html.includes('Prazo: 3 dias úteis, até 02/12/2026 às 10h30') && m.html.includes('Telma &lt;Paes&gt;') && !m.html.includes('<Paes>'), m.html.length);
   ok('dataHoraBelem converte UTC para o relógio de Belém', aval.dataHoraBelem('2026-12-02T02:30:00Z') === '01/12/2026 às 23h30', aval.dataHoraBelem('2026-12-02T02:30:00Z')); }
 
@@ -177,7 +185,7 @@ r = await call('/api/avaliacoes/' + s1 + '/questao/1', { origin: 'https://outro.
 ok('Origem de fora é recusada', r.status === 403);
 r = await call('/api/avaliacoes', { token: tEdi });
 const a1 = r.data.avaliacoes[0];
-ok('Edi: 1 avaliação pendente, com prova, total, prazo e dias úteis restantes; código P-XXXX para a marca-d\'água', r.status === 200 && r.data.pendentes === 1 && r.data.avaliacoes.length === 1 && a1.id === s1 && a1.prova.nome === '2ª série · REG · Simulado particular' && a1.total === 2 && a1.decisao === 'pendente' && a1.visto_ate === 0 && a1.dias_uteis_restantes === dias.diasUteisAte('2026-11-13', sel1.avaliacao_prazo_em, naoUteis) && a1.dias_uteis_restantes >= 3 && /^P-[A-Z2-9]{4}$/.test(r.data.codigo), JSON.stringify(a1) + ' ' + r.data.codigo);
+ok('Edi: 1 avaliação pendente, com prova, total, prazo e dias úteis restantes; código P-XXXX para a marca-d\'água', r.status === 200 && r.data.pendentes === 1 && r.data.avaliacoes.length === 1 && a1.id === s1 && a1.prova.nome === '2ª série · VEST · Simulado particular' && a1.total === 2 && a1.decisao === 'pendente' && a1.visto_ate === 0 && a1.dias_uteis_restantes === dias.diasUteisAte('2026-11-13', sel1.avaliacao_prazo_em, naoUteis) && a1.dias_uteis_restantes >= 3 && /^P-[A-Z2-9]{4}$/.test(r.data.codigo), JSON.stringify(a1) + ' ' + r.data.codigo);
 ok('diasUteisAte: de sexta 13/11 até quarta 18/11 são 3 dias úteis; prazo já passado dá 0', dias.diasUteisAte('2026-11-13', '2026-11-18T13:00:00Z', naoUteis) === 3 && dias.diasUteisAte('2026-11-13', '2026-11-13T23:00:00Z', naoUteis) === 0 && dias.diasUteisAte('2026-11-19', '2026-11-25T13:00:00Z', naoUteis) === 3);
 
 // ---- abrir as questões ----
@@ -269,9 +277,9 @@ const selQ = db.prepare('SELECT * FROM selecoes WHERE id = ?').get(sQ);
 ok('Sem professor da série: seleção nasce liberada e segue direto (enviada), sem avisos a professores', r.status === 200 && r.data.selecao.situacao === 'enviada' && selQ.fase === 'liberada' && !!selQ.liberada_em && !mails.slice(n0).some(m => /aguardando a sua aprovação/.test(m.assunto)), JSON.stringify(r.data));
 
 // ---- P2 (tela) e P3 (liberada) ----
-const s2 = await selecao(P2, [q2, q4]);
+q2 = copia(q2); const s2 = await selecao(P2, [q2, q4]);
 await call('/api/supervisor/selecoes/' + s2 + '/enviar', { method: 'POST', token: tMarcio, body: {} }); await espera();
-const s3 = await selecao(P3, [q3]);
+q3 = copia(q3); const s3 = await selecao(P3, [q3]);
 await call('/api/supervisor/selecoes/' + s3 + '/enviar', { method: 'POST', token: tMarcio, body: {} }); await espera();
 for (const t of [tEdi, tTelma]) { await call('/api/avaliacoes/' + s3 + '/questao/1', { token: t }); await call('/api/avaliacoes/' + s3 + '/questao/1/voto', { method: 'POST', token: t, body: { voto: 'concordo' } }); await call('/api/avaliacoes/' + s3 + '/finalizar', { method: 'POST', token: t, body: {} }); }
 ok('Seleção da MIL liberada pelos dois professores', db.prepare('SELECT fase FROM selecoes WHERE id = ?').get(s3).fase === 'liberada');
@@ -339,7 +347,7 @@ await page.click('#enviar-diagramador'); await page.waitForFunction(() => docume
 ok('Tela Sup: botão verde envia a seleção (situação enviada)', db.prepare('SELECT situacao FROM selecoes WHERE id = ?').get(s3).situacao === 'enviada');
 // --- ADM: Avaliações mostra a fase ---
 await page.addInitScript(t => { try { sessionStorage.setItem('atlas_adm_token', t); } catch {} }, tAdm);
-await page.goto('https://atlas.provasideal.com.br/atlas/admin-avaliacoes.html'); await page.waitForSelector('.prova');
+await page.goto('https://atlas.provasideal.com.br/atlas/admin-avaliacoes.html?ano=' + ANO + '&bimestre=4'); await page.waitForSelector('.prova');
 txt = await page.textContent('#lista');
 ok('Tela ADM Avaliações: disciplina "Em avaliação pelos professores" com o prazo', txt.includes('Em avaliação pelos professores') && txt.includes('prazo '), txt.slice(0, 200));
 await ctx.unrouteAll({ behavior: 'ignoreErrors' }); await browser.close(); server.close();

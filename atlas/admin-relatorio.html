@@ -1,8 +1,8 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
-<script src="atlas-sair-adm.js?v=20261228a"></script>
-<meta name="atlas-versao" content="20261228a"><script src="atlas-versao.js?v=20261228a" defer></script><script src="atlas-botoes.js?v=20261228a"></script>
+<script src="atlas-sair-adm.js?v=20261228b"></script>
+<meta name="atlas-versao" content="20261228b"><script src="atlas-versao.js?v=20261228b" defer></script><script src="atlas-botoes.js?v=20261228b"></script>
 <meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>ATLAS | Relatório de produtividade</title>
@@ -31,7 +31,7 @@
 .cm{width:100%;border-collapse:collapse;font-size:14px}.cm th,.cm td{padding:9px 10px;border-bottom:1px solid #f0e8ea;text-align:left}.cm th{color:#6f6468;font-size:12px;text-transform:uppercase}.cm td.n,.cm th.n{text-align:center}
 .cm-mini{height:12px;border-radius:999px;background:#efe7e9;overflow:hidden;width:220px}.cm-mini i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#9b1b22 0%,#d0452c 22%,#ec8a2a 45%,#f2c230 62%,#9cc43c 82%,#1f8a45 100%);background-size:220px 100%}
 </style>
-<link rel="icon" type="image/png" href="atlas-favicon.png"><link rel="stylesheet" href="atlas-marca.css?v=20261228a"><link rel="stylesheet" href="atlas-visual.css?v=20261228a"><link rel="stylesheet" href="./institucional-a.css?v=20261214d">
+<link rel="icon" type="image/png" href="atlas-favicon.png"><link rel="stylesheet" href="atlas-marca.css?v=20261228b"><link rel="stylesheet" href="atlas-visual.css?v=20261228b"><link rel="stylesheet" href="./institucional-a.css?v=20261214d">
 </head>
 <body class="vn vn-adm">
 <header><div class="brand"><img class="marca-simbolo" src="simbolo-a.png" alt=""><b class="marca-nome">ATLAS</b><span class="area-marca">Banco de questões</span></div><div class="role"><a class="back-link" href="adm/#pessoas">← Voltar ao painel</a><span id="user-box" class="user" hidden><span id="user-email"></span><button type="button" class="secondary" id="logout">Sair</button></span><span id="role-label">Área do Administrador</span></div><img class="ideal-dir" src="ideal-50-a.png" alt="Ideal 50 anos"></header>
@@ -95,15 +95,20 @@ async function showApp(email){
   $('#google-button').replaceChildren();/* o quadro do Google, mesmo escondido, ficava com o teclado */$('#login-view').hidden=true;$('#app-view').hidden=false;$('#user-box').hidden=false;$('#role-label').hidden=true;$('#user-email').textContent=email||'';
   if(iniciado)return;iniciado=true;
   const anoAtual=Number(new Intl.DateTimeFormat('en',{timeZone:'America/Sao_Paulo',year:'numeric'}).format(new Date()));
-  $('#f-ano').replaceChildren(...Array.from({length:anoAtual-2025+1},(_,k)=>anoAtual-k).map(a=>new Option(String(a),String(a))));
+  $('#f-ano').replaceChildren(...anosDoRelatorio(anoAtual).map(a=>new Option(String(a),String(a))));
   try{const d=await api('/api/adm/professores');professores=(d.professores||[]);disciplinas=d.disciplinas||[]}catch(e){if(e.message!=='__sessao__')msg(e.message,true)}
   gerar();carregarCatalogacao();
 }
+/* O ATLAS começa em 2027 (28/12/2026, pedido do Marinho): 2026 não aparece. Nada foi apagado: ?ano=2026 no endereço ainda mostra. */
+const ANO_INICIAL=Number(new URLSearchParams(location.search).get('ano'))||2027;
+function anosDoRelatorio(atual){const v=[];for(let a=Math.max(atual,ANO_INICIAL);a>=ANO_INICIAL;a--)v.push(a);return v}
 /* Catalogação por mês (18/12/2026) */
 let CM=null,CM_ESCOLHA=null;
 const pct=x=>Math.round((x||0)*100)+'%';
 async function carregarCatalogacao(mes){
   try{CM=await api('/api/adm/relatorio/catalogacao'+(mes?'?mes='+encodeURIComponent(mes):''))}catch(e){if(e.message!=='__sessao__')$('#cm-tabela').innerHTML='<div class="empty">'+escapeHTML(e.message)+'</div>';return}
+  CM.meses=CM.meses.filter(m=>Number(m.mes.slice(0,4))>=ANO_INICIAL);
+  if(!CM.meses.length){$('#cm-abas').replaceChildren();$('#cm-excel').hidden=true;$('#cm-tabela').innerHTML='<div class="empty">A catalogação por mês começa em janeiro de '+ANO_INICIAL+'.</div>';return}
   CM_ESCOLHA=CM_ESCOLHA||CM.mes.mes;desenharCatalogacao();
 }
 function desenharCatalogacao(){

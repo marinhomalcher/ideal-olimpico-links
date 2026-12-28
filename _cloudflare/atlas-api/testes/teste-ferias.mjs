@@ -185,7 +185,7 @@ await page.evaluate(()=>{sessionStorage.clear();localStorage.removeItem('atlas_u
 await page.click('[data-role="Professor"]');await page.fill('#email','edi.franco');await page.click('#loginButton');await page.waitForSelector('#atlas-ferias');
 ok('Tela inicial: pedir código nas férias mostra FÉRIAS', (await page.textContent('#atlas-ferias')).includes('FÉRIAS'));
 await page.click('#atlas-ferias button');
-await page.goto('https://atlas.provasideal.com.br/atlas/admin-relatorio.html');await page.evaluate(t=>sessionStorage.setItem('atlas_adm_token',t),tAdm);await page.reload();await page.waitForSelector('table.rel');
+await page.goto('https://atlas.provasideal.com.br/atlas/admin-relatorio.html?ano='+new Date().getFullYear());await page.evaluate(t=>sessionStorage.setItem('atlas_adm_token',t),tAdm);await page.reload();await page.waitForSelector('table.rel');
 ok('Tela ADM funciona nas férias', !(await page.$('#atlas-ferias')));
 ok('Sem erros de JavaScript', errors.filter(e=>!/FÉRIAS|MANUTENÇÃO/.test(e)).length===0, errors.join(' | '));
 ok('Nenhum alert/confirm', dialogs.length===0);
