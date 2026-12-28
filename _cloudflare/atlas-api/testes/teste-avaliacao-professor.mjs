@@ -109,7 +109,7 @@ const qQ = await aprovada({ assunto: 'Estequiometria', comando: 'Mols e massa mo
 const itemId = codigo => db.prepare('SELECT id FROM itens WHERE codigo = ?').get(codigo).id;
 
 let r = await call('/api/saude');
-ok('Schema 46', r.data.schema === '46', r.data.schema);
+ok('Schema 47', r.data.schema === '47', r.data.schema);
 { const m = new DatabaseSync(':memory:');
   m.exec(SQL.split('-- ---------- v23 ----------')[0]); m.exec(fs.readFileSync(REPO + '_cloudflare/atlas-api/migrations/0023_avaliacao_votos.sql', 'utf8'));
   ok('Migração 0023 cria avaliacao_votos sobre o schema 22 e marca a versão 23', m.prepare("SELECT COUNT(*) AS n FROM sqlite_master WHERE name = 'avaliacao_votos'").get().n === 1 && m.prepare("SELECT valor FROM meta WHERE chave = 'schema_versao'").get().valor === '23');
@@ -135,7 +135,7 @@ ok('Cópia de segurança inclui as tabelas da aprovação (etapas A e B)', /'pro
 // ---- e-mail de aviso: só o aviso, sem a prova ----
 { const m = aval.emailAvisoAvaliacao({ nome: 'Telma <Paes>', disciplina: 'Literatura', prova: { serie: 2, tipo: 'REG', modalidade: 'ENEM1', bimestre: 4, aplicacao: '2026-12-03' }, prazoEm: '2026-12-02T13:30:00Z', total: 12 });
   ok('E-mail: assunto e texto com a prova, o prazo (horário de Belém) e o link, sem conteúdo', /aguardando a sua aprovação/.test(m.assunto) && /2ª série · VEST · Simulado ENEM · 1º dia/.test(m.texto) && /até 02\/12\/2026 às 10h30/.test(m.texto) && m.texto.includes('professor-avaliar.html') && /não vai neste e-mail/.test(m.texto), m.texto);
-  ok('E-mail HTML: título, prazo destacado, botão AVALIAR AGORA e nome escapado', m.html.includes('Há uma avaliação aguardando a sua aprovação') && m.html.includes('AVALIAR AGORA') && m.html.includes('Prazo: 3 dias úteis, até 02/12/2026 às 10h30') && m.html.includes('Telma &lt;Paes&gt;') && !m.html.includes('<Paes>'), m.html.length);
+  ok('E-mail HTML: título, prazo destacado, botão AVALIAR AGORA e nome escapado', m.html.includes('Há uma avaliação aguardando a sua aprovação') && m.html.includes('AVALIAR AGORA') && m.html.includes('Prazo: até 02/12/2026 às 10h30') && m.html.includes('Telma &lt;Paes&gt;') && !m.html.includes('<Paes>'), m.html.length);
   ok('dataHoraBelem converte UTC para o relógio de Belém', aval.dataHoraBelem('2026-12-02T02:30:00Z') === '01/12/2026 às 23h30', aval.dataHoraBelem('2026-12-02T02:30:00Z')); }
 
 // ---- provas (direto no banco: o formato do ADM já é testado em teste-provas) ----
@@ -154,7 +154,7 @@ const sel1 = db.prepare('SELECT * FROM selecoes WHERE id = ?').get(s1);
 ok('Finalizar prova: seleção continua rascunho, fase "avaliacao", 2 professores (Edi e Telma; Lit3, Química e o colaborador ficam de fora)', r.status === 200 && r.data.selecao.fase === 'avaliacao' && r.data.avaliacao.professores === 2 && sel1.situacao === 'rascunho' && sel1.fase === 'avaliacao' && !!sel1.avaliacao_aberta_em &&
   db.prepare('SELECT professor_id FROM avaliacao_professores WHERE selecao_id = ? ORDER BY professor_id').all(s1).map(x => x.professor_id).join() === [uid('edi.franco@grupoideal.com.br'), uid('telma.paes@grupoideal.com.br')].join(), JSON.stringify(r.data));
 const naoUteis = new Set(db.prepare('SELECT data FROM dias_nao_uteis WHERE ativo = 1').all().map(x => x.data));
-ok('Prazo = 3 dias úteis depois da abertura (calendário de Belém)', sel1.avaliacao_prazo_em === dias.prazoEmDiasUteis(sel1.avaliacao_aberta_em, 3, naoUteis), sel1.avaliacao_prazo_em);
+ok('Prazo: os 5 dias úteis do fluxo de preparo, contados do envio (calendário de Belém)', sel1.avaliacao_prazo_em === dias.prazoEmDiasUteis(sel1.avaliacao_aberta_em, 5, naoUteis), sel1.avaliacao_prazo_em);
 ok('Versões das questões congeladas ao abrir a avaliação', db.prepare('SELECT COUNT(*) AS n FROM selecao_itens WHERE selecao_id = ? AND versao IS NOT NULL').get(s1).n === 2);
 ok('Prova continua aberta: nada foi ao Diagramador', db.prepare('SELECT situacao FROM provas WHERE id = ?').get(P1).situacao === 'aberta');
 const avisos = mails.slice(n0).filter(m => /aguardando a sua aprovação/.test(m.assunto));

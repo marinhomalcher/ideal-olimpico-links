@@ -6,6 +6,7 @@
 import { RedacaoError } from './redacao-cadastros.js';
 import { gerarCadernoDocx, ORDEM_DISCIPLINAS, INICIO_NUMERACAO, nomeArquivoProva, nomeProva, dataBR } from './prova-word.js';
 import { listarDiagramadores } from './pessoas.js';
+import { fluxoDaProva, salvarFluxo } from './fluxo.js';
 
 const erro = (status, mensagem) => { throw new RedacaoError(status, mensagem); };
 export const TIPOS_PROVA = Object.freeze(['REG', 'MED', 'MIL']);
@@ -47,7 +48,7 @@ async function disciplinasDaProva(env, provaId) {
 }
 function provaPublica(p) {
   const { arquivo, ...resto } = p;
-  return { ...resto, nome: nomeProva(p), enviada_para: p.enviada_para ? JSON.parse(p.enviada_para) : null, tem_word: !!arquivo };
+  return { ...resto, fluxo: fluxoDaProva(p), nome: nomeProva(p), enviada_para: p.enviada_para ? JSON.parse(p.enviada_para) : null, tem_word: !!arquivo };
 }
 /* Dados da prova que acompanham uma seleção (supervisor e ADM). */
 export async function provaDaSelecao(env, sel) {
@@ -259,6 +260,7 @@ export async function rotaProvasAdm(request, env, path, url, h) {
     await h.registrar(env, 'prova_criada', { adm: h.sessao.email, prova: r.id, ...f });
     return { ok: true, prova: { id: r.id } };
   }
+  if (path === '/api/adm/provas/fluxo' && request.method === 'PUT') return await salvarFluxo(env, await h.readJson(request), h);
   const m = path.match(/^\/api\/adm\/provas\/(\d+)(\/enviar|\/word|\/aplicar)?$/);
   if (!m) erro(404, 'Rota indisponível.');
   const prova = await provaPorId(env, m[1]);
