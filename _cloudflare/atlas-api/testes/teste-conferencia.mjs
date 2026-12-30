@@ -147,6 +147,18 @@ r = await call('/api/supervisor/fila?situacao=analise', { token: tSup });
 ok('Enquanto está com o professor, a questão não aparece na fila do supervisor',
   !r.data.itens.some(i => codigos.includes(i.codigo)) && r.data.itens.some(i => i.codigo === rProf.data.item.codigo), JSON.stringify(r.data.itens.map(i => i.codigo)));
 
+{ // trava (30/12): sem nada esperando e com a distribuição travada, o professor não recebe questão nova
+  const antes = db.prepare('SELECT * FROM conferencias').all();
+  db.exec('DELETE FROM conferencias');
+  env.ATLAS_DISTRIBUICAO = '0';
+  r = await call('/api/itens/conferir', { token: tAna });
+  ok('trava: professor não recebe questão', r.status === 200 && r.data.itens.length === 0 && db.prepare('SELECT COUNT(*) n FROM conferencias').get().n === 0, JSON.stringify(r.data).slice(0, 150));
+  const d = await call('/api/adm/conferencia/distribuir', { method: 'POST', token: tAdm, body: { disciplina: 'Geografia' } });
+  ok('trava: distribuição pelo ADM também é recusada', d.status === 409, d.status);
+  delete env.ATLAS_DISTRIBUICAO;
+  const cols = Object.keys(antes[0]);
+  for (const l of antes) db.prepare('INSERT INTO conferencias (' + cols.join() + ') VALUES (' + cols.map(() => '?').join() + ')').run(...cols.map(c => l[c]));
+}
 r = await call('/api/itens/conferir', { token: tAna });
 // 16/12/2026: a fila do professor não é mais mostrada a ele (vem só a próxima questão); o teste lê a fila no banco
 const filaNoBanco = email => db.prepare("SELECT i.codigo FROM conferencias c JOIN itens i ON i.id=c.item_id JOIN usuarios u ON u.id=c.professor_id WHERE u.email=? AND c.estado='esperando' AND i.situacao='analise' ORDER BY i.id").all(email).map(x => x.codigo);
