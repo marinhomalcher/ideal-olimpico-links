@@ -81,15 +81,15 @@ const turmas = async () => (await api('/api/adm/horarios')).data.turmas, antes =
 const pegar = async (u, c) => (await turmas()).find(t => t.unidade === u && t.codigo === c);
 
 r = await api(M);
-ok('12 séries, na ordem pedida', r.data.series.map(s => s.grupo).join() === '1EM,2EM,3EM,1MED,2MED,3MED,3EIXO,1MIL,2MIL,3U,3AFACIA,3ITAIME', r.data.series?.map(s => s.grupo).join());
+ok('18 séries, na ordem pedida', r.data.series.map(s => s.grupo).join() === '6EF,7EF,8EF,9EF,9MED,9MIL,1EM,2EM,3EM,1MED,2MED,3MED,3EIXO,1MIL,2MIL,3U,3AFACIA,3ITAIME', r.data.series?.map(s => s.grupo).join());
 ok('regular começa com a matriz atual: 36, 40 e 40 com o laboratório contado uma vez', ['1EM', '2EM', '3EM'].map(g => soma(serie(g).disciplinas)).join() === '36,40,40' && serie('1EM').disciplinas[LAB] === 2 && !(LAB in serie('3EM').disciplinas));
 ok('MED sem CH vem com as disciplinas em branco', serie('1MED').disciplinas['Matemática'] === null && serie('1MED').disciplinas['Raciocínio Lógico'] === 1 && serie('1MED').versao === 0);
-ok('toda turma do Médio pertence a uma série', (await turmas()).filter(t => t.segmento === 'EM').length === r.data.series.reduce((a, s) => a + s.turmas.length, 0));
+ok('toda turma pertence a uma série', (await turmas()).length === r.data.series.reduce((a, s) => a + s.turmas.length, 0));
 for (const tk of ['outro', '']) { const x = await api(M, 'GET', undefined, tk), y = await api(M + '/3U', 'PUT', { versao: 0, disciplinas: { Artes: 1 } }, tk); ok('sem login de ADM não lê nem salva', [401, 403].includes(x.status) && [401, 403].includes(y.status), x.status + ',' + y.status); }
 
 const salvar = (g, disciplinas, versao, extra = {}) => api(M + '/' + g, 'PUT', { disciplinas, versao, ...extra });
 for (const [n, d] of [['vazia', {}], ['zero aulas', { Artes: 0 }], ['número quebrado', { Artes: 1.5 }], ['21 aulas', { Artes: 21 }], ['texto no número', { Artes: '2' }], ['nome com HTML', { '<b>x</b>': 1 }], ['repetida', { Artes: 1, artes: 2 }], ['laboratório separado', { 'Laboratório de Física': 2 }], ['nome reservado', { constructor: 1 }], ['lista', []]]) { const x = await salvar('3U', d, 0); ok('recusa: ' + n, x.status === 400, x.status); }
-ok('série desconhecida', (await salvar('9MIL', { Artes: 1 }, 0)).status === 404);
+ok('série desconhecida', (await salvar('5EF', { Artes: 1 }, 0)).status === 404);
 ok('nada foi gravado nas recusas', db.prepare('SELECT COUNT(*) n FROM horario_matrizes').get().n === 0 && JSON.stringify((await turmas()).map(t => t.matriz)) === antes);
 
 r = await salvar('1MED', { 'Matemática': 6, 'Física': 5, 'Robótica': 1, [LAB]: 3 }, 0);
@@ -130,7 +130,7 @@ page.on('console', m => { if (m.type() === 'error' && !/favicon|Failed to load r
 const linha = n => page.locator('.d').filter({ has: page.locator('.n', { hasText: new RegExp('^' + n) }) }).first();
 const botao = (qual, n) => page.locator(`[data-${qual}="${n}"]`), total = () => page.textContent('#total b');
 await page.goto(base + '/admin-ch.html'); await page.waitForSelector('.serie');
-ok('tela: 12 séries com os nomes do Marinho', (await page.locator('.serie b').allTextContents()).join() === '1ª série VEST,2ª série VEST,3ª série VEST,1ª série MED,2ª série MED,3ª série MED,3ª série EIXO,1ª série MIL,2ª série MIL,3U,3AFACIA,3ITA');
+ok('tela: 18 séries', (await page.locator('.serie b').allTextContents()).join() === '6º ano,7º ano,8º ano,9º ano,9º ano MED,9º ano MIL,1ª série VEST,2ª série VEST,3ª série VEST,1ª série MED,2ª série MED,3ª série MED,3ª série EIXO,1ª série MIL,2ª série MIL,3U,3AFACIA,3ITA');
 await page.screenshot({ path: S + 'ch-1.png', fullPage: true });
 await page.click('[data-serie="2EM"]'); await page.waitForSelector('#salvar:visible');
 ok('tela: total de 40 e Salvar parado sem mudança', await total() === '40 aulas' && /AM e CN: 38 · BC: 40/.test(await page.textContent('#total')) && await page.isDisabled('#salvar'), await page.textContent('#total'));
@@ -146,12 +146,12 @@ await page.click('#por'); await page.click('[data-poe="Artes"]'); ok('tela: pôr
 await page.click('#por'); await page.fill('#outra', '<img src=x>'); await page.click('#f-outra button'); ok('tela: recusa nome estranho', await page.isVisible('#por-erro') && (await page.textContent('#por-erro')).length > 5);
 await page.fill('#outra', 'artes'); await page.click('#f-outra button'); ok('tela: recusa repetida', /já está/.test(await page.textContent('#por-erro')));
 await page.screenshot({ path: S + 'ch-3.png' });
-await page.fill('#outra', '  Projeto   de Vida '); await page.click('#f-outra button'); ok('tela: pôr outra disciplina', await total() === '41 aulas' && await linha('Projeto de Vida').isVisible());
+await page.fill('#outra', '  Robótica   Livre '); await page.click('#f-outra button'); ok('tela: pôr outra disciplina', await total() === '41 aulas' && await linha('Robótica Livre').isVisible());
 await page.evaluate(() => scrollTo(0, 0)); await botao('mais', 'Português').click(); await page.screenshot({ path: S + 'ch-2.png' });
 await page.reload(); await page.waitForSelector('#salvar:visible'); ok('tela: recarregar não perde a mudança e fica na mesma série', await total() === '42 aulas' && await page.textContent('#titulo') === '2ª série VEST');
 await page.goBack(); await page.waitForSelector('.serie'); ok('tela: o Voltar do celular volta para a lista, com o aviso de não salva', await page.isHidden('#topo-total') && /Mudança não salva/.test(await page.textContent('[data-serie="2EM"]')));
 await page.click('[data-serie="2EM"]'); await page.click('#salvar'); await page.waitForSelector('#aviso:not([hidden])');
-const b2 = await pegar('AM', '2EMA'); ok('tela: salvou no banco', /2ª série VEST salva/.test(await page.textContent('#aviso')) && b2.matriz['Português'] === 3 && b2.matriz['Projeto de Vida'] === 1 && b2.matriz.Artes === 1 && !('Aprofundamento em Linguagens' in b2.matriz) && await page.isDisabled('#salvar'));
+const b2 = await pegar('AM', '2EMA'); ok('tela: salvou no banco', /2ª série VEST salva/.test(await page.textContent('#aviso')) && b2.matriz['Português'] === 3 && b2.matriz['Robótica Livre'] === 1 && b2.matriz.Artes === 1 && !('Aprofundamento em Linguagens' in b2.matriz) && await page.isDisabled('#salvar'));
 /* retirar com aula lançada */
 await api('/api/adm/horarios/aulas', 'PUT', { usuario_id: ana, turma_id: b2.id, aulas: 2 });
 await botao('tira', 'Matemática').click(); await page.click('#salvar'); await page.waitForSelector('#dlg-aulas[open]');
@@ -165,6 +165,16 @@ await page.click('#voltar'); await page.click('[data-serie="3EIXO"]'); await pag
 for (const w of [320, 390, 1280]) { await page.setViewportSize({ width: w, height: 800 }); ok('sem rolagem lateral em ' + w, await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)); }
 ok('sem erros na tela', errors.length === 0, errors.join(' | '));
 
+{ // fundamental: o padrão vem preenchido e o que é salvo vale; o laboratório do 9º regular só na BC
+  const s = async () => (await api(M)).data.series.find(x => x.grupo === '9EF');
+  const d = (await s()).disciplinas;
+  ok('9º ano começa com o padrão, com o laboratório', d['Português'] === 4 && d['Laboratório Física/Química'] === 1);
+  const x = await salvar('9EF', { ...d, 'Português': 5 }, 0);
+  const t = await turmas(), de = (u, c) => t.find(y => y.unidade === u && y.codigo === c).matriz;
+  ok('9º ano salvo vale nas unidades; laboratório só na BC', x.status === 200 && de('AM', '9EFA')['Português'] === 5 && de('BC', '9EFA')['Laboratório Física/Química'] === 1 && !('Laboratório Física/Química' in de('AM', '9EFA')));
+  await page.setViewportSize({ width: 390, height: 844 }); await page.goto(base + '/admin-ch.html'); await page.waitForSelector('.serie');
+  await page.screenshot({ path: S + 'ch-fund.png' });
+}
 await browser.close(); server.close();
 for (const x of results) console.log(x.join(' · '));
 const f = results.filter(x => x[0] !== 'OK').length;
