@@ -36,6 +36,8 @@ GOOGLE_CLIENT_ID = "432003570373-cscu1nvoldack2luihm9lnlsi9q2p115.apps.googleuse
 ADMIN_EMAIL = "marinhomalcher@gmail.com"
 # Avisos por e-mail via Microsoft Graph.
 ATLAS_AVISOS_ATIVOS = "1"
+# "0" = nenhuma questão é distribuída para catalogação (pedido do Marinho em 30/12/2026, fase de cadastro). Para liberar: "1" e novo deploy.
+ATLAS_DISTRIBUICAO = "0"
 # Envio pela Microsoft como olimpiadas@grupoideal.com.br (aplicativo "ATLAS - envio de e-mails" no Entra ID).
 # O segredo do aplicativo fica só no painel da Cloudflare, como MS_CLIENT_SECRET. Sem ele, os avisos de e-mail não são enviados.
 MS_TENANT_ID = "84ccf0a0-7901-47f8-9c1a-4a4b95689d19"

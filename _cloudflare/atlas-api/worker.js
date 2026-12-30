@@ -3238,6 +3238,7 @@ async function rotasConferenciaAdm(request, env, path, sessao) {
   if (path === '/api/adm/conferencia/distribuir' && request.method === 'POST') {
     // 18/12/2026: a fila ficou automática (cada professor puxa 10 por vez, até a cota do mês) e a tela do ADM não mostra
     // mais o botão de distribuir. A rota fica só para uso técnico (testes e redistribuição excepcional).
+    if (distribuicaoTravada(env)) throw new HttpError(409, 'A distribuição de questões está travada durante o cadastro dos professores.');
     await limparConferenciasVencidas(env);
     const body = await readJson(request);
     const disciplina = limparDisciplina(body.disciplina);
@@ -3306,8 +3307,10 @@ const BLOCO_CATALOGACAO = 10;
 const SQL_GABARITO_IA = "EXISTS (SELECT 1 FROM eventos eg WHERE eg.item_id = i.id AND eg.acao = 'item_enviado' AND eg.detalhe LIKE '%Gabarito sugerido pela IA%')";
 const SQL_ORDEM_FILA = "ORDER BY CASE WHEN json_extract(v.dados, '$.origem') = 'enem' THEN 3 " +
   "WHEN COALESCE(json_extract(v.dados, '$.assunto'), '') = '' THEN 0 WHEN " + SQL_GABARITO_IA + " THEN 1 ELSE 2 END, i.id";
+const distribuicaoTravada = env => String((env && env.ATLAS_DISTRIBUICAO) || '') === '0';
 async function abastecerFila(env, user, mes) {
-  if (!mes.cota || env.__verComo) return;
+  // 30/12/2026: ATLAS_DISTRIBUICAO = "0" (wrangler.toml) enquanto os professores estão sendo cadastrados.
+  if (!mes.cota || env.__verComo || distribuicaoTravada(env)) return;
   const r = await env.DB.prepare("SELECT COUNT(*) n FROM conferencias c JOIN itens i ON i.id = c.item_id WHERE c.professor_id = ? AND c.estado = 'esperando' AND i.situacao = 'analise'").bind(user.id).first();
   const esperando = Number(r && r.n) || 0;
   const vagas = Math.min(BLOCO_CATALOGACAO - esperando, mes.cota - mes.feitas - esperando);
