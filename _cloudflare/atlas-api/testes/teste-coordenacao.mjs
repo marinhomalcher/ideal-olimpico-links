@@ -230,12 +230,12 @@ await page.selectOption('#f-turma', String(med1)); ok('filtro por turma', await 
 await page.click(`tr[data-id="${bruno}"] .editar`); await page.fill(`[data-turma="${med1}"]`, '4'); await page.click('#outra');
 await page.locator('#blocos select').last().selectOption('Redação'); await page.locator(`[data-turma="${med1}"]`).last().fill('2'); await page.screenshot({ path: S + 'coord-11-duas.png' });
 await page.click('#salvar'); await page.waitForFunction(() => document.querySelector('#aviso').textContent.includes('Bruno'));
-ok('duas disciplinas na mesma turma', linhas(bruno).length === 2 && (await page.textContent(`tr[data-id="${bruno}"]`)).includes('Português e Redação') && (await page.textContent(`tr[data-id="${bruno}"]`)).includes('1MED Redação · 2'), await page.textContent(`tr[data-id="${bruno}"]`));
+ok('duas disciplinas na mesma turma', linhas(bruno).length === 2 && (await page.textContent(`tr[data-id="${bruno}"]`)).includes('Português e Produção Textual') && (await page.textContent(`tr[data-id="${bruno}"]`)).includes('1MED Produção Textual · 2'), await page.textContent(`tr[data-id="${bruno}"]`));
 await page.selectOption('#f-disc', 'Redação'); ok('o filtro Redação acha quem dá as duas', await page.locator(`#lista tr[data-id="${bruno}"]`).count() === 1); await page.selectOption('#f-disc', ''); await page.screenshot({ path: S + 'coord-12-lista-duas.png' });
 // Mapa da turma: clicar na turma mostra cada disciplina, quem dá e o que falta.
 await page.click(`.turma[data-id="${med1}"]`); await page.waitForSelector('#mapa table');
 { const m = await page.evaluate(() => [...document.querySelectorAll('#mapa tbody tr')].map(tr => ({ d: tr.children[0].textContent, q: tr.children[1].textContent, falta: tr.className === 'falta' })));
-  const banco = db.prepare('SELECT SUM(aulas) n FROM horario_aulas WHERE turma_id = ?').get(med1).n, topo = await page.textContent('#mapa .resumo'), pt = m.find(x => x.d === 'Português'), rd = m.find(x => x.d === 'Redação');
+  const banco = db.prepare('SELECT SUM(aulas) n FROM horario_aulas WHERE turma_id = ?').get(med1).n, topo = await page.textContent('#mapa .resumo'), pt = m.find(x => x.d === 'Português'), rd = m.find(x => x.d === 'Produção Textual');
   ok('mapa: Bruno aparece em Português e em Redação', pt.q.includes('Bruno Reis4 aulas') && rd.q.includes('Bruno Reis2 aulas'), JSON.stringify([pt, rd]));
   ok('mapa: CH total da turma é a do banco', topo.includes('CH total da turma' + banco + ' aulas'), topo);
   ok('mapa: destaca as disciplinas sem professor', m.some(x => x.falta) && m.every(x => x.falta === x.q.includes('Sem professor')) && topo.includes(m.filter(x => x.falta).length + ' de ' + m.length), topo); }
@@ -275,7 +275,7 @@ for (const [nome, email, a, b, ficha] of [['Pedro Duas', 'pedro.duas', 'Matemát
   await page.locator(`[data-turma="${med1}"]`).last().fill('2'); if (b === 'Português') { await page.locator('#rot-discs').scrollIntoViewIfNeeded(); await page.setViewportSize({ width: 1280, height: 1300 }); await page.screenshot({ path: S + 'coord-16-novo-duas.png' }); await page.setViewportSize({ width: 1280, height: 900 }); }
   await page.click('#salvar'); await page.waitForFunction(n => document.querySelector('#aviso').textContent.includes(n), nome);
   const u = db.prepare('SELECT id, disciplina FROM usuarios WHERE email = ?').get(email + '@grupoideal.com.br'), l = db.prepare('SELECT materia, aulas FROM horario_aulas WHERE usuario_id = ? AND turma_id = ? ORDER BY aulas DESC').all(u.id, med1).map(x => x.materia + x.aulas).join();
-  const outra = ficha === a ? b : a; ok(nome + ': as duas gravadas na mesma turma', u.disciplina === ficha && l === a + '3,' + b + '2' && (await page.textContent(`tr[data-id="${u.id}"]`)).includes(ficha + ' e ' + outra), u.disciplina + ' ' + l);
+  const outra = ficha === a ? b : a; ok(nome + ': as duas gravadas na mesma turma', u.disciplina === ficha && l === a + '3,' + b + '2' && (await page.textContent(`tr[data-id="${u.id}"]`)).includes(ficha + ' e ' + (outra === 'Redação' ? 'Produção Textual' : outra)), u.disciplina + ' ' + l);
 }
 await page.click('#incluir'); await page.click('#novo'); await page.check('#disciplinas input[value="Artes"]'); await page.check('#disciplinas input[value="História"]'); await page.uncheck('#disciplinas input[value="Artes"]'); ok('desmarcar tira só aquela', await page.locator('#blocos select').count() === 1 && await selec('first') === 'História'); await page.click('#cancelar');
 await page.setViewportSize({ width: 390, height: 844 }); ok('sem rolagem lateral no celular', await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)); await page.screenshot({ path: S + 'coord-5-celular.png' }); await page.setViewportSize({ width: 1280, height: 900 });

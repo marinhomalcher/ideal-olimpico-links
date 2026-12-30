@@ -52,9 +52,13 @@ const temSocio = t => /^[123]MED|^[12]MIL/.test(t.codigo);
 /* CH por série (admin-ch.html, pedido do Marinho em 25/12/2026): o que o ADM salvou vale nas três unidades e no lugar do
    padrão acima. Física e Química do laboratório são uma linha só, porque ocorrem no mesmo horário, e só a BC tem. */
 const LAB_JUNTO = 'Laboratório de Física e Química';
-const GRUPOS = { '1EM': 1, '2EM': 2, '3EM': 3, '1MED': 1, '2MED': 2, '3MED': 3, '3EIXO': 3, '1MIL': 1, '2MIL': 2, '3U': 3, '3AFACIA': 3, '3ITAIME': 3 };
+const LAB_EF = 'Laboratório Física/Química';   // no 9º ano regular, só a BC tem
+const GRUPOS = { '6EF': 6, '7EF': 7, '8EF': 8, '9EF': 9, '9MED': 9, '9MIL': 9, '1EM': 1, '2EM': 2, '3EM': 3, '1MED': 1, '2MED': 2, '3MED': 3, '3EIXO': 3, '1MIL': 1, '2MIL': 2, '3U': 3, '3AFACIA': 3, '3ITAIME': 3 };
 export function grupoDaTurma(t) {
-  if (t.segmento !== 'EM') return null;
+  if (t.segmento !== 'EM') {
+    const g = (/^(9MED|9MIL)/.exec(t.codigo) || [])[1] || (/^[6-9]EF/.exec(t.codigo) || [])[0];
+    return g && Object.hasOwn(GRUPOS, g) ? g : null;
+  }
   const c = t.codigo, g = /^3AFA/.test(c) ? '3AFACIA' : /^3ITA/.test(c) ? '3ITAIME' : (/^(3EIXO|3U|[123]MED|[12]MIL|[123]EM)/.exec(c) || [])[1];
   return g && Object.hasOwn(GRUPOS, g) ? g : null;
 }
@@ -65,6 +69,7 @@ async function matrizesSalvas(env) {
 function matrizSalva(t, materias) {
   const m = {};
   for (const [nome, n] of Object.entries(materias)) {
+    if (nome === LAB_EF && t.unidade !== 'BC' && grupoDaTurma(t) === '9EF') continue;
     if (nome !== LAB_JUNTO) m[nome] = n ?? MAX_SEM_MATRIZ;
     else if (t.unidade === 'BC') m['Laboratório de Física'] = m['Laboratório de Química'] = n ?? MAX_SEM_MATRIZ;
   }
@@ -169,7 +174,7 @@ export async function alterarTurma(env, id, b) {
 /* A linha da tela e a matéria do banco: o laboratório é uma linha e duas matérias. */
 const naTela = materia => ['Laboratório de Física', 'Laboratório de Química'].includes(materia) ? LAB_JUNTO : materia;
 const disciplinasPadrao = grupo => {
-  const t = { unidade: 'BC', segmento: 'EM', serie: GRUPOS[grupo], codigo: /^[123]EM$/.test(grupo) ? grupo + 'A' : grupo }, d = {};
+  const t = { unidade: 'BC', segmento: GRUPOS[grupo] > 3 ? 'EF2' : 'EM', serie: GRUPOS[grupo], codigo: /(EM|EF)$/.test(grupo) ? grupo + 'A' : grupo }, d = {};
   for (const [materia, n] of Object.entries(matrizDaTurma(t))) d[naTela(materia)] = n === MAX_SEM_MATRIZ ? null : n;
   return d;
 };
