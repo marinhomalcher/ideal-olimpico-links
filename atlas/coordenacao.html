@@ -1,11 +1,11 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
-<script src="atlas-ver-como.js?v=20261230a"></script>
-<meta name="atlas-versao" content="20261230a"><script src="atlas-versao.js?v=20261230a" defer></script><script src="atlas-botoes.js?v=20261230a"></script>
+<script src="atlas-ver-como.js?v=20261230b"></script>
+<meta name="atlas-versao" content="20261230b"><script src="atlas-versao.js?v=20261230b" defer></script><script src="atlas-botoes.js?v=20261230b"></script>
 <meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ATLAS | Coordenação</title>
-<script src="atlas-ferias.js?v=20261230a"></script>
+<script src="atlas-ferias.js?v=20261230b"></script>
 <style>
 /* Área da Coordenação (22/12/2026, pedido do Marinho): ver e incluir professores, ligar às turmas e definir as aulas. */
 :root{--red:#98151d;--vinho:#640d23;--ouro:#c9a063;--ink:#2b2326;--muted:#6d6367;--line:#e4d9dc}
@@ -185,7 +185,7 @@ $('#nova-turma').addEventListener('click',()=>abrirTurma(null));$('#t-cancelar')
 $('#cancelar').addEventListener('click',()=>$('#dlg').close());$('#incluir').addEventListener('click',incluir);$('#procura').addEventListener('input',existentes);$('#novo').addEventListener('click',()=>{const n=$('#procura').value.trim();abrir(null);$('#nome').value=n});
 for(const id of ['#busca','#f-disc','#f-turma'])$(id).addEventListener('input',listar);
 $('#sair').addEventListener('click',async()=>{try{await api('/api/login/sair','POST',{})}catch{}esquecer();location.href='index.html'});
-$('#disciplinas').append(...['Artes','Biologia','Ciências','Educação Física','Filosofia','Física','Geografia','História','Inglês','Laboratório de Física','Laboratório de Química','Literatura','Matemática','Português','Química','Redação','Sociologia'].map(x=>{const l=el('label'),i=el('input');i.type='checkbox';i.value=x;l.append(i,x);return l}));
+$('#disciplinas').append(...['Artes','Biologia','Ciências','Educação Física','Filosofia','Física','Geografia','História','Inglês','Laboratório de Física','Laboratório de Química','Literatura','Matemática','Português','Química','Redação','Sociologia'].map(x=>{const l=el('label'),i=el('input');i.type='checkbox';i.value=x;l.append(i,nm(x));return l}));
 api('/api/coordenacao').then(receber).catch(e=>avisar(e.message,true));
 </script>
 </body>
