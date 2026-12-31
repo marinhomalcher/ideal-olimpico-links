@@ -78,6 +78,7 @@ function matrizSalva(t, materias) {
     if (nome === LAB_EF && t.unidade !== 'BC' && grupoDaTurma(t) === '9EF') continue;
     if ((nome === BILINGUE || nome === PRODUCAO) && t.unidade !== 'BC') continue;
     if (nome === MUNDO && t.unidade !== 'AM') continue;
+    if (nome === 'Aprofundamento em Linguagens' && t.serie === 1 && t.segmento === 'EM' && t.unidade !== 'AM') continue;
     if (nome !== LAB_JUNTO) m[nome] = n ?? MAX_SEM_MATRIZ;
     else if (t.unidade === 'BC') m['Laboratório de Física'] = m['Laboratório de Química'] = n ?? MAX_SEM_MATRIZ;
   }
