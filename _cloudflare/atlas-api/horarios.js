@@ -79,7 +79,9 @@ function matrizSalva(t, materias) {
     if ((nome === BILINGUE || nome === PRODUCAO) && t.unidade !== 'BC') continue;
     if (nome === MUNDO && t.unidade !== 'AM') continue;
     if (nome === 'Aprofundamento em Linguagens' && t.serie === 1 && t.segmento === 'EM' && t.unidade !== 'AM') continue;
-    if (nome !== LAB_JUNTO) m[nome] = n ?? MAX_SEM_MATRIZ;
+    /* No 9º MIL, Português são 5 na AM e na CN, 6 na BC (Marinho, 31/12/2026). */
+    if (nome === 'Português' && t.codigo === '9MIL' && t.unidade !== 'BC') m[nome] = Math.min(n ?? 5, 5);
+    else if (nome !== LAB_JUNTO) m[nome] = n ?? MAX_SEM_MATRIZ;
     else if (t.unidade === 'BC') m['Laboratório de Física'] = m['Laboratório de Química'] = n ?? MAX_SEM_MATRIZ;
   }
   return m;
