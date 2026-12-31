@@ -63,7 +63,7 @@
 const API='https://atlas-api.marinhomalcher.workers.dev',GOOGLE_CLIENT_ID='432003570373-cscu1nvoldack2luihm9lnlsi9q2p115.apps.googleusercontent.com',TOKEN_KEY='atlas_adm_token';
 const $=s=>document.querySelector(s);
 /* Nome na tela (30/12/2026): no banco continuam Redação e Socioemocional. */
-const NA_TELA={'Redação':'Produção Textual','Socioemocional':'Projeto de Vida'},nm=m=>NA_TELA[m]||m;
+const NA_TELA={'Redação':'Produção Textual','Socioemocional':'Projeto de Vida'},nm=(m,t)=>m==='Redação'&&t&&typeof t==='object'&&t.segmento!=='EM'?'Redação':NA_TELA[m]||m;
 function escapeHTML(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function getToken(){try{return sessionStorage.getItem(TOKEN_KEY)||''}catch{return ''}}
 function setToken(t){try{t?sessionStorage.setItem(TOKEN_KEY,t):sessionStorage.removeItem(TOKEN_KEY)}catch{}}
@@ -119,7 +119,7 @@ function opcoesTurma(){
 function opcoesMateria(){
   const p=profAtual(),t=turmaDe(Number($('#a-turma').value)),sel=$('#a-materia');
   const ja=new Set((p?.aulas||[]).filter(a=>a.turma_id===t?.id).map(a=>a.materia)),lista=t?Object.keys(t.matriz).filter(m=>!ja.has(m)):[];
-  sel.replaceChildren(new Option(t?'Escolha':'—',''),...lista.map(m=>new Option(nm(m),m)));
+  sel.replaceChildren(new Option(t?'Escolha':'—',''),...lista.map(m=>new Option(nm(m,t),m)));
   const d=p&&t?padrao(p.disciplina,t.matriz):'';sel.value=lista.includes(d)?d:'';opcoesAulas();
 }
 function opcoesAulas(){const t=turmaDe(Number($('#a-turma').value)),n=t?.matriz[$('#a-materia').value];$('#a-aulas').replaceChildren(new Option(n?'Escolha':'—',''),...numeros(n))}
@@ -129,9 +129,9 @@ function desenharProfessor(){
   const linhas=p.aulas.map(a=>({a,t:turmaDe(a.turma_id)})).sort((x,y)=>(x.t.unidade+x.t.codigo+x.a.materia).localeCompare(y.t.unidade+y.t.codigo+y.a.materia));
   for(const {a,t} of linhas){
     const tr=document.createElement('tr');const c1=document.createElement('td');c1.innerHTML='<b>'+escapeHTML(t.codigo)+'</b><small>'+UNIDADES[t.unidade]+'</small>';
-    const cm=document.createElement('td');cm.textContent=nm(a.materia);
-    const c2=document.createElement('td');const i=document.createElement('select');i.append(...numeros(t.matriz[a.materia],a.aulas));i.value=a.aulas;i.setAttribute('aria-label','Aulas por semana de '+nm(a.materia)+' em '+t.codigo);i.addEventListener('change',()=>gravarAulas(t.id,a.materia,Number(i.value)));c2.append(i);
-    const c3=document.createElement('td');const x=document.createElement('button');x.type='button';x.className='danger';x.textContent='✕';x.setAttribute('aria-label','Retirar '+nm(a.materia)+' de '+t.codigo);x.addEventListener('click',()=>gravarAulas(t.id,a.materia,0));c3.append(x);
+    const cm=document.createElement('td');cm.textContent=nm(a.materia,t);
+    const c2=document.createElement('td');const i=document.createElement('select');i.append(...numeros(t.matriz[a.materia],a.aulas));i.value=a.aulas;i.setAttribute('aria-label','Aulas por semana de '+nm(a.materia,t)+' em '+t.codigo);i.addEventListener('change',()=>gravarAulas(t.id,a.materia,Number(i.value)));c2.append(i);
+    const c3=document.createElement('td');const x=document.createElement('button');x.type='button';x.className='danger';x.textContent='✕';x.setAttribute('aria-label','Retirar '+nm(a.materia,t)+' de '+t.codigo);x.addEventListener('click',()=>gravarAulas(t.id,a.materia,0));c3.append(x);
     tr.append(c1,cm,c2,c3);corpo.append(tr);
   }
   if(!linhas.length){const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=4;td.className='empty';td.textContent='Nenhuma turma lançada para este professor.';tr.append(td);corpo.append(tr)}
