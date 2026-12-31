@@ -73,6 +73,8 @@ function matrizSalva(t, materias) {
   for (const [nome, n] of Object.entries(materias)) {
     if (nome === LAB_EF && t.unidade !== 'BC' && grupoDaTurma(t) === '9EF') continue;
     if (nome === BILINGUE && t.unidade !== 'BC') continue;
+    /* Na AM e na CN, Produção Textual no 6º ao 9º ano regular são 2 aulas (Marinho, 31/12/2026). */
+    if (nome === 'Redação' && t.unidade !== 'BC' && /^[6-9]EF$/.test(grupoDaTurma(t))) { m[nome] = Math.min(n ?? 2, 2); continue; }
     if (nome !== LAB_JUNTO) m[nome] = n ?? MAX_SEM_MATRIZ;
     else if (t.unidade === 'BC') m['Laboratório de Física'] = m['Laboratório de Química'] = n ?? MAX_SEM_MATRIZ;
   }
@@ -241,7 +243,7 @@ async function salvarMatriz(env, grupo, b, registrar, adm) {
   const agora = await retrato(env), soma = new Map(), acima = [];
   for (const p of agora.professores) for (const a of p.aulas) { const k = a.turma_id + '|' + a.materia; soma.set(k, (soma.get(k) || 0) + a.aulas); }
   for (const t of agora.turmas) if (t.ativa && grupoDaTurma(t) === grupo) for (const [materia, max] of Object.entries(t.matriz)) {
-    const n = soma.get(t.id + '|' + materia) || 0;
+    const n = (soma.get(t.id + '|' + materia) || 0) / (materia === LAB_EF ? 2 : 1);   // turma dividida: cada professor vale metade
     if (n > max) acima.push(materia + ' na ' + t.unidade + ' ' + t.codigo + ' (' + n + ' lançadas, CH ' + max + ')');
   }
   return { ...await matrizes(env), acima };
