@@ -76,8 +76,8 @@ async function onCredential(resp){
 
 /* CH por série (pedido do Marinho em 25/12/2026, mockup aprovado no mesmo dia). O que é salvo aqui vale nas três unidades e
    passa a ser a matriz usada em Horários e na Coordenação. */
-const LAB='Laboratório de Física e Química',LAB_EF='Laboratório Física/Química';
-const AREAS=[['Linguagens','#2c6cb4',['Português','Literatura','Redação','Inglês','Artes','Educação Física','Aprofundamento em Linguagens']],
+const LAB='Laboratório de Física e Química',LAB_EF='Laboratório Física/Química',BIL='Inglês (Bilíngue)';
+const AREAS=[['Linguagens','#2c6cb4',['Português','Literatura','Redação','Inglês',BIL,'Artes','Educação Física','Aprofundamento em Linguagens']],
   ['Matemática','#b94f26',['Matemática','Raciocínio Lógico','Educação Financeira','Aprofundamento em Matemática']],
   ['Humanas','#80620f',['História','Geografia','Filosofia','Sociologia','Aprofundamento em Humanas']],
   ['Natureza','#2a7748',['Ciências','Biologia','Física','Química','Aprofundamento em Natureza',LAB,LAB_EF]],
@@ -99,9 +99,9 @@ function guardar(s,d){try{d?localStorage.setItem(RASC+s.grupo,JSON.stringify({ve
 const igual=(a,b)=>{const x=Object.keys(a);return x.length===Object.keys(b).length&&x.every(k=>tem(b,k)&&a[k]===b[k])};
 const emEdicao=s=>s.rascunho||s.disciplinas;
 const faltam=d=>Object.values(d).filter(v=>v===null).length;
-/* Total na AM e na CN (sem o laboratório) e na BC. */
+/* Total na AM e na CN (sem o que só a BC tem: laboratório e bilíngue) e na BC. */
 function totais(s,d){const bc=Object.values(d).reduce((a,b)=>a+(b||0),0),un=new Set(s.turmas.map(t=>t.slice(0,2))),outras=[...un].filter(u=>u!=='BC');
-  const lab=s.grupo==='9EF'?LAB_EF:LAB,semLab=bc-(d[lab]||0);return {maior:un.has('BC')||!un.size?bc:semLab,texto:d[lab]&&outras.length&&un.has('BC')?outras.join(' e ')+': '+semLab+' · BC: '+bc:'Total da semana'}}
+  const lab=s.grupo==='9EF'?LAB_EF:LAB,soBC=(d[lab]||0)+(d[BIL]||0),semLab=bc-soBC;return {maior:un.has('BC')||!un.size?bc:semLab,texto:soBC&&outras.length&&un.has('BC')?outras.join(' e ')+': '+semLab+' · BC: '+bc:'Total da semana'}}
 function avisar(t,erro=false){const a=$('#aviso');a.textContent=t||'';a.classList.toggle('erro',erro);a.hidden=!t}
 function receber(d){series=new Map(d.series.map(s=>[s.grupo,{...s,rascunho:rascunho(s)}]));for(const s of series.values())if(s.rascunho&&igual(s.rascunho,s.disciplinas))s.rascunho=null}
 function lista(){
@@ -117,7 +117,7 @@ function serie(){
   for(const [nome,cor,ds] of grupos){const l=ds.filter(x=>todas.includes(x));if(!l.length)continue;const soma=l.reduce((a,x)=>a+(d[x]||0),0);
     h+='<section class="area"><h3 style="background:'+cor+'"><span>'+nome+'</span><span>'+(soma||'–')+'</span></h3>'+l.map(x=>{const e=escapeHTML(x),t=escapeHTML(nm(x));
       if(!tem(d,x))return '<div class="d fora"><div class="n">'+t+'</div><button type="button" class="volta-d" data-volta="'+e+'">Desfazer</button></div>';
-      const v=d[x],nova=!tem(o,x),mudou=nova||v!==o[x],nota=[x===LAB||x===LAB_EF&&aberta==='9EF'?'Só na BC':'',nova?'Nova':mudou?'Antes: '+(o[x]??'sem CH'):''].filter(Boolean).join(' · ');
+      const v=d[x],nova=!tem(o,x),mudou=nova||v!==o[x],nota=[x===LAB||x===BIL||x===LAB_EF&&aberta==='9EF'?'Só na BC':'',nova?'Nova':mudou?'Antes: '+(o[x]??'sem CH'):''].filter(Boolean).join(' · ');
       return '<div class="d'+(mudou?' mud':'')+'"><div class="n">'+t+(nota?'<small>'+nota+'</small>':'')+'</div><button type="button" class="p" data-menos="'+e+'" aria-label="Menos uma aula de '+t+'"'+(v>1?'':' disabled')+'>−</button><div class="v'+(v===null?' x':'')+'">'+(v??'–')+'</div><button type="button" class="p" data-mais="'+e+'" aria-label="Mais uma aula de '+t+'"'+(v>=20?' disabled':'')+'>+</button><button type="button" class="tira" data-tira="'+e+'" aria-label="Retirar '+t+'">✕</button></div>'}).join('')+'</section>'}
   h+='<button type="button" class="por" id="por">+ Pôr disciplina</button>'+(s.rascunho?'<button type="button" class="desfaz" id="desfaz">Desfazer todas as mudanças</button>':'');
   $('#conteudo').innerHTML=h;const t=totais(s,d),f=faltam(d);

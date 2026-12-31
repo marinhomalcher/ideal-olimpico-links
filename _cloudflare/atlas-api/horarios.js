@@ -53,6 +53,8 @@ const temSocio = t => /^[123]MED|^[12]MIL/.test(t.codigo);
    padrão acima. Física e Química do laboratório são uma linha só, porque ocorrem no mesmo horário, e só a BC tem. */
 const LAB_JUNTO = 'Laboratório de Física e Química';
 const LAB_EF = 'Laboratório Física/Química';   // no 9º ano regular, só a BC tem
+/* Do 6º ao 8º ano, a 3ª aula de Inglês é a do bilíngue e só a BC tem (Marinho, 31/12/2026). */
+const BILINGUE = 'Inglês (Bilíngue)';
 const GRUPOS = { '6EF': 6, '7EF': 7, '8EF': 8, '9EF': 9, '9MED': 9, '9MIL': 9, '1EM': 1, '2EM': 2, '3EM': 3, '1MED': 1, '2MED': 2, '3MED': 3, '3EIXO': 3, '1MIL': 1, '2MIL': 2, '3U': 3, '3AFACIA': 3, '3ITAIME': 3 };
 export function grupoDaTurma(t) {
   if (t.segmento !== 'EM') {
@@ -70,6 +72,7 @@ function matrizSalva(t, materias) {
   const m = {};
   for (const [nome, n] of Object.entries(materias)) {
     if (nome === LAB_EF && t.unidade !== 'BC' && grupoDaTurma(t) === '9EF') continue;
+    if (nome === BILINGUE && t.unidade !== 'BC') continue;
     if (nome !== LAB_JUNTO) m[nome] = n ?? MAX_SEM_MATRIZ;
     else if (t.unidade === 'BC') m['Laboratório de Física'] = m['Laboratório de Química'] = n ?? MAX_SEM_MATRIZ;
   }
@@ -81,7 +84,7 @@ export function matrizDaTurma(t) {
   if (t.segmento === 'EM' && !semMatriz(t)) return { ...EM_REGULAR[t.serie], ...labMedio(t) };
   // Convênio (3ª série) não tem Educação Física em nenhuma unidade (Marinho, 23/12/2026).
   if (t.segmento === 'EM') return { ...Object.fromEntries(MATERIAS_EM.filter(m => t.serie !== 3 || m !== 'Educação Física').map(m => [m, MAX_SEM_MATRIZ])), ...(/^3MED/.test(t.codigo) ? CONVENIO : {}), ...(t.serie === 1 ? ITINERARIOS_1 : {}), ...(t.serie <= 2 ? { 'Educação Financeira': 1 } : {}), ...(temSocio(t) ? { 'Socioemocional': 1 } : {}), ...labMedio(t) };
-  if (t.serie <= 8) return EF6A8;
+  if (t.serie <= 8) return t.unidade === 'BC' ? { ...EF6A8, [BILINGUE]: 1 } : EF6A8;
   if (/MIL/.test(t.codigo)) return EF9_MIL;
   if (/MED/.test(t.codigo)) return EF9_MED;
   return t.unidade === 'BC' ? { ...EF9, ...LAB } : EF9;
@@ -125,7 +128,7 @@ export async function retrato(env) {
     const chHorarios = minhas.length ? minhas.reduce((s, a) => s + (porTurma.get(a.turma_id).conta_ch ? a.aulas : 0), 0) : null;
     // Quem dá mais de uma disciplina (ex.: Português e Redação): as que não são a do cadastro, em qualquer turma.
     const disciplina = p.disciplina || 'Redação';
-    const tambem = [...new Set(minhas.filter(a => a.materia !== materiaPadrao(disciplina, porTurma.get(a.turma_id).matriz)).map(a => a.materia))].filter(m => m !== disciplina).sort((a, b) => a.localeCompare(b, 'pt-BR'));
+    const tambem = [...new Set(minhas.filter(a => a.materia !== materiaPadrao(disciplina, porTurma.get(a.turma_id).matriz)).map(a => a.materia))].filter(m => m !== disciplina && !(disciplina === 'Inglês' && m === BILINGUE)).sort((a, b) => a.localeCompare(b, 'pt-BR'));
     return { id: p.id, nome: p.nome, disciplina, tambem, carga_horaria: p.carga_horaria ?? null, aulas: minhas, total, ch_horarios: chHorarios };
   });
   return { ok: true, ano: ANO_HORARIOS, turmas, professores };
