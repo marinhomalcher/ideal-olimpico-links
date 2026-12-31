@@ -81,7 +81,7 @@ function avisar(t,erro=false){const a=$('#aviso');a.textContent=t;a.classList.to
 const nomeTurma=t=>new Set(D.turmas.map(x=>x.unidade)).size>1?t.codigo+' ('+t.unidade+')':t.codigo;
 const turmaDe=id=>D.turmas.find(t=>t.id===id);
 /* Nome na tela (30/12/2026): no banco continuam Redação e Socioemocional. */
-const NA_TELA={'Redação':'Produção Textual','Socioemocional':'Projeto de Vida'},nm=m=>NA_TELA[m]||m;
+const NA_TELA={'Redação':'Produção Textual','Socioemocional':'Projeto de Vida'},nm=(m,t)=>m==='Redação'&&(t&&typeof t==='object'?t.segmento!=='EM':!!D?.turmas?.length&&D.turmas.every(x=>x.segmento!=='EM'))?'Redação':NA_TELA[m]||m;
 const materias=()=>[...new Set(D.turmas.flatMap(t=>Object.keys(t.matriz)))].sort(cmp);
 function padrao(disc){const m=materias();if(m.includes(disc))return disc;
   if(['Biologia','Física','Química'].includes(disc)&&m.includes('Ciências'))return 'Ciências';
@@ -110,7 +110,7 @@ function desenharMapa(t){const m=$('#mapa');m.hidden=!t;if(!t)return m.replaceCh
     total+=n;prevista+=max;porDisc[d]=n;if(!ps.length)faltam.push(d);const tr=el('tr',!ps.length?'falta':fixa&&n!==max?'parte':''),q=el('td');
     if(ps.length)for(const p of ps){const l=el('div','prof');l.append(el('span','',p.nome),el('b','',aulas(p.n)));q.append(l)}else q.textContent='⚠ Sem professor';
     const s=el('td','st',fixa?n.toLocaleString('pt-BR')+' de '+max:ps.length?n.toLocaleString('pt-BR'):'–');if(ps.length&&fixa)s.append(el('div',n===max?'ok':'',n===max?'✓ completa':n<max?(max-n===1?'falta 1 aula':'faltam '+(max-n)+' aulas'):'passou '+aulas(n-max)));
-    const td=el('td','',nm(d));if(meio)td.append(el('div','nota','Turma dividida: conta pela metade'));tr.append(td,q,s);return tr});
+    const td=el('td','',nm(d,t));if(meio)td.append(el('div','nota','Turma dividida: conta pela metade'));tr.append(td,q,s);return tr});
   /* Laboratório de Física e de Química são no mesmo horário, com a turma dividida: na grade da turma valem uma vez só. */
   const LF='Laboratório de Física',LQ='Laboratório de Química',juntos=t.matriz[LF]&&t.matriz[LQ];if(juntos){total-=Math.min(porDisc[LF],porDisc[LQ]);prevista-=Math.min(t.matriz[LF],t.matriz[LQ])}
   const r=el('div','resumo'),a=el('div',fixa&&total===prevista?'certo':''),b=el('div',faltam.length?'alerta':'certo');a.append(el('span','','CH total da turma'),el('b','',fixa?total+' de '+aulas(prevista):aulas(total)));
@@ -126,7 +126,7 @@ function listar(){
   $('#lista').replaceChildren(...ps.map(p=>{
     const tr=el('tr');tr.dataset.id=p.id;const n=el('td');n.append(el('b','',p.nome),el('small','',p.email));
     const c=el('td'),ch=el('div','chips');
-    for(const t of D.turmas)for(const a of p.aulas.filter(x=>x.turma_id===t.id)){const x=el('span','chip',nomeTurma(t)+(a.materia===padrao(p.disciplina)?'':' '+nm(a.materia))+' · ');x.append(el('b','',a.aulas));ch.append(x)}
+    for(const t of D.turmas)for(const a of p.aulas.filter(x=>x.turma_id===t.id)){const x=el('span','chip',nomeTurma(t)+(a.materia===padrao(p.disciplina)?'':' '+nm(a.materia,t))+' · ');x.append(el('b','',a.aulas));ch.append(x)}
     if(p.outras)ch.append(el('span','chip fora','outras coordenações: '+p.outras));if(!p.total)ch.append(el('span','sem','Sem turma'));c.append(ch);
     const f=el('td'),b=el('button','b menor editar','Editar turmas');b.type='button';b.setAttribute('aria-label','Editar turmas de '+p.nome);b.addEventListener('click',()=>abrir(p));f.append(b);
     tr.append(n,el('td','',discs(p).map(nm).join(' e ')),c,el('td','total',p.total),f);return tr}));
