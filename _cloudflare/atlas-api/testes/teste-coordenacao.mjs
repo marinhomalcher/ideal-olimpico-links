@@ -298,6 +298,11 @@ await page.goto(base + '/coordenacao.html'); await page.click(`.turma[data-id="$
   const antes = await cartao(); por(lab[0], 'Português', antes.p - antes.n); const depois = await cartao();
   ok('CH incompleta não fica verde; completa fica', antes.n < antes.p && !antes.verde && depois.n === depois.p && depois.verde, JSON.stringify([antes, depois])); }
 }
+// Laboratório do 9º ano: turma dividida, dois professores com 1 aula contam 1.
+{ const l = await page.evaluate(() => { const nome = 'Laboratório Física/Química', t = { id: -1, matriz: { [nome]: 1 } };
+    D.professores.push(...['Um', 'Dois'].map(n => ({ nome: n, aulas: [{ turma_id: -1, materia: nome, aulas: 1 }] }))); desenharMapa(t);
+    const r = [document.querySelector('#mapa tbody tr').lastChild.textContent, document.querySelector('#mapa .resumo>div').textContent]; D.professores.splice(-2); return r; });
+  ok('laboratório do 9º: 2 professores = 1 de 1, na linha e no total', l[0].startsWith('1 de 1') && l[1].includes('1 de 1 aula'), l.join(' | ')); }
 await page.evaluate(() => { const d = document.querySelector('#dlg-t'); d.style.maxHeight = 'none'; }); await page.setViewportSize({ width: 1280, height: 1250 }); await page.screenshot({ path: S + 'coord-14-mapa-1ema.png' });
 ok('sem erros na página', errors.length === 0, errors.join(' | '));
 await browser.close(); server.close();

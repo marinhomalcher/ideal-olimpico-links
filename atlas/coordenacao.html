@@ -106,11 +106,11 @@ function abrirTurma(t){edT=t;erroT('');$('#t-titulo').textContent=t?t.codigo+' �
 /* Mapa da turma: as disciplinas são as da matriz dela. Turma sem matriz (MED, MIL e outras do Médio) não tem o número de aulas por disciplina: só mostra quem falta. */
 function desenharMapa(t){const m=$('#mapa');m.hidden=!t;if(!t)return m.replaceChildren();
   const fixa=!t.sem_matriz,aulas=n=>n+(n===1?' aula':' aulas');let total=0,prevista=0;const faltam=[],porDisc={};
-  const linhas=Object.keys(t.matriz).sort(cmp).map(d=>{const max=t.matriz[d],ps=D.professores.flatMap(p=>p.aulas.filter(a=>a.turma_id===t.id&&a.materia===d).map(a=>({nome:p.nome,n:a.aulas}))).sort((a,b)=>cmp(a.nome,b.nome)),n=ps.reduce((s,p)=>s+p.n,0);
+  const linhas=Object.keys(t.matriz).sort(cmp).map(d=>{const max=t.matriz[d],ps=D.professores.flatMap(p=>p.aulas.filter(a=>a.turma_id===t.id&&a.materia===d).map(a=>({nome:p.nome,n:a.aulas}))).sort((a,b)=>cmp(a.nome,b.nome)),meio=d==='Laboratório Física/Química',n=ps.reduce((s,p)=>s+p.n,0)/(meio?2:1);
     total+=n;prevista+=max;porDisc[d]=n;if(!ps.length)faltam.push(d);const tr=el('tr',!ps.length?'falta':fixa&&n!==max?'parte':''),q=el('td');
     if(ps.length)for(const p of ps){const l=el('div','prof');l.append(el('span','',p.nome),el('b','',aulas(p.n)));q.append(l)}else q.textContent='⚠ Sem professor';
-    const s=el('td','st',fixa?n+' de '+max:ps.length?String(n):'–');if(ps.length&&fixa)s.append(el('div',n===max?'ok':'',n===max?'✓ completa':n<max?(max-n===1?'falta 1 aula':'faltam '+(max-n)+' aulas'):'passou '+aulas(n-max)));
-    tr.append(el('td','',nm(d)),q,s);return tr});
+    const s=el('td','st',fixa?n.toLocaleString('pt-BR')+' de '+max:ps.length?n.toLocaleString('pt-BR'):'–');if(ps.length&&fixa)s.append(el('div',n===max?'ok':'',n===max?'✓ completa':n<max?(max-n===1?'falta 1 aula':'faltam '+(max-n)+' aulas'):'passou '+aulas(n-max)));
+    const td=el('td','',nm(d));if(meio)td.append(el('div','nota','Turma dividida: conta pela metade'));tr.append(td,q,s);return tr});
   /* Laboratório de Física e de Química são no mesmo horário, com a turma dividida: na grade da turma valem uma vez só. */
   const LF='Laboratório de Física',LQ='Laboratório de Química',juntos=t.matriz[LF]&&t.matriz[LQ];if(juntos){total-=Math.min(porDisc[LF],porDisc[LQ]);prevista-=Math.min(t.matriz[LF],t.matriz[LQ])}
   const r=el('div','resumo'),a=el('div',fixa&&total===prevista?'certo':''),b=el('div',faltam.length?'alerta':'certo');a.append(el('span','','CH total da turma'),el('b','',fixa?total+' de '+aulas(prevista):aulas(total)));
