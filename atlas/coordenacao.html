@@ -113,7 +113,7 @@ function desenharMapa(t){const m=$('#mapa');m.hidden=!t;if(!t)return m.replaceCh
     tr.append(el('td','',nm(d)),q,s);return tr});
   /* Laboratório de Física e de Química são no mesmo horário, com a turma dividida: na grade da turma valem uma vez só. */
   const LF='Laboratório de Física',LQ='Laboratório de Química',juntos=t.matriz[LF]&&t.matriz[LQ];if(juntos){total-=Math.min(porDisc[LF],porDisc[LQ]);prevista-=Math.min(t.matriz[LF],t.matriz[LQ])}
-  const r=el('div','resumo'),a=el('div'),b=el('div',faltam.length?'alerta':'certo');a.append(el('span','','CH total da turma'),el('b','',fixa?total+' de '+aulas(prevista):aulas(total)));
+  const r=el('div','resumo'),a=el('div',fixa&&total===prevista?'certo':''),b=el('div',faltam.length?'alerta':'certo');a.append(el('span','','CH total da turma'),el('b','',fixa?total+' de '+aulas(prevista):aulas(total)));
   b.append(el('span','',faltam.length?'Disciplinas sem professor':'Disciplinas'),el('b','',faltam.length?faltam.length+' de '+linhas.length:'Todas com professor'));r.append(a,b);
   const tb=el('table'),h=el('thead'),hr=el('tr'),c=el('tbody');for(const x of ['Disciplina','Professor e CH na turma','CH da disciplina'])hr.append(el('th','',x));h.append(hr);c.append(...linhas);tb.append(h,c);m.replaceChildren(r,tb);if(juntos)m.append(el('p','nota','Laboratório de Física e de Química são no mesmo horário, com a turma dividida. Por isso, no total da turma, '+(Math.min(t.matriz[LF],t.matriz[LQ])===1?'é 1 aula':'são '+Math.min(t.matriz[LF],t.matriz[LQ])+' aulas')+', e não '+(t.matriz[LF]+t.matriz[LQ])+'.'))}
 async function salvarTurma(extra){erroT('');const [unidade,segmento]=$('#t-area').value.split('|');
