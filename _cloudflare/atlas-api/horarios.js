@@ -57,6 +57,8 @@ const LAB_EF = 'Laboratório Física/Química';   // no 9º ano regular, só a B
 const BILINGUE = 'Inglês (Bilíngue)';
 /* No Fundamental a matéria 'Redação' aparece como Redação; a BC tem, além dela, 1 aula de Produção Textual (Marinho, 31/12/2026). */
 const PRODUCAO = 'Produção Textual';
+/* Itinerário de Natureza da 1ª série que só a AM tem (Marinho, 31/12/2026). */
+const MUNDO = 'Mundo Sustentável';
 const GRUPOS = { '6EF': 6, '7EF': 7, '8EF': 8, '9EF': 9, '9MED': 9, '9MIL': 9, '1EM': 1, '2EM': 2, '3EM': 3, '1MED': 1, '2MED': 2, '3MED': 3, '3EIXO': 3, '1MIL': 1, '2MIL': 2, '3U': 3, '3AFACIA': 3, '3ITAIME': 3 };
 export function grupoDaTurma(t) {
   if (t.segmento !== 'EM') {
@@ -75,6 +77,7 @@ function matrizSalva(t, materias) {
   for (const [nome, n] of Object.entries(materias)) {
     if (nome === LAB_EF && t.unidade !== 'BC' && grupoDaTurma(t) === '9EF') continue;
     if ((nome === BILINGUE || nome === PRODUCAO) && t.unidade !== 'BC') continue;
+    if (nome === MUNDO && t.unidade !== 'AM') continue;
     if (nome !== LAB_JUNTO) m[nome] = n ?? MAX_SEM_MATRIZ;
     else if (t.unidade === 'BC') m['Laboratório de Física'] = m['Laboratório de Química'] = n ?? MAX_SEM_MATRIZ;
   }
