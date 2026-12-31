@@ -292,7 +292,12 @@ await page.goto(base + '/coordenacao.html'); await page.click(`.turma[data-id="$
   const por = (u, m, q) => db.prepare('INSERT INTO horario_aulas (usuario_id, turma_id, materia, aulas) VALUES (?, ?, ?, ?)').run(u, reg, m, q);
   const total = async () => { await page.goto(base + '/coordenacao.html'); await page.click(`.turma[data-id="${reg}"]`); await page.waitForSelector('#mapa table'); return (await page.textContent('#mapa')).match(/CH total da turma(\d+) de/)[1]; };
   por(lab[0], 'Laboratório de Física', 2); const um = await total(); por(lab[1], 'Laboratório de Química', 2); const dois = await total();
-  ok('laboratórios: 2 de Física e 2 de Química somam 2 na turma', +um === +semLab + 2 && dois === um, [semLab, um, dois].join()); }
+  ok('laboratórios: 2 de Física e 2 de Química somam 2 na turma', +um === +semLab + 2 && dois === um, [semLab, um, dois].join());
+// Cartão da CH fica verde quando as aulas lançadas fecham o número previsto.
+{ const cartao = async () => { await total(); return page.evaluate(() => { const c = document.querySelector('#mapa .resumo>div'); const [, n, p] = c.textContent.match(/(\d+) de (\d+)/); return { n: +n, p: +p, verde: c.classList.contains('certo') }; }); };
+  const antes = await cartao(); por(lab[0], 'Português', antes.p - antes.n); const depois = await cartao();
+  ok('CH incompleta não fica verde; completa fica', antes.n < antes.p && !antes.verde && depois.n === depois.p && depois.verde, JSON.stringify([antes, depois])); }
+}
 await page.evaluate(() => { const d = document.querySelector('#dlg-t'); d.style.maxHeight = 'none'; }); await page.setViewportSize({ width: 1280, height: 1250 }); await page.screenshot({ path: S + 'coord-14-mapa-1ema.png' });
 ok('sem erros na página', errors.length === 0, errors.join(' | '));
 await browser.close(); server.close();
