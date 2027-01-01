@@ -282,8 +282,9 @@ export function htmlParaParagrafos(html, ctx) {
         return;
       }
       case 'ul': case 'ol': {
-        let k = 0;
         const numeradas = t === 'ol' && cls.includes('atlas-linhas');   // texto com as linhas numeradas: só o número, como no ENEM
+        const inicio = numeradas && /^[1-9]\d{0,3}$/.test(no.attrs?.start || '') ? Number(no.attrs.start) : 1;   // trecho que começa, por exemplo, na linha 150
+        let k = inicio - 1;
         for (const li of no.children) {
           if (typeof li === 'string' || li.tag !== 'li') continue;
           k++;
