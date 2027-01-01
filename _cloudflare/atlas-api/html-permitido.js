@@ -40,7 +40,7 @@ function estiloPermitido(valor) {
   }
   return true;
 }
-function atributosPermitidos(texto) {
+function atributosPermitidos(texto, marca) {
   RE_ATRIBUTO.lastIndex = 0;
   let pos = 0;
   const fim = texto.replace(/\s*\/?\s*$/, '').length;   // tolera "<br />"
@@ -50,6 +50,7 @@ function atributosPermitidos(texto) {
     if (!m || m.index !== pos || RE_ATRIBUTO.lastIndex === pos) return 'atributo ilegível';
     pos = RE_ATRIBUTO.lastIndex;
     const nome = m[1].toLowerCase(), valor = m[2] ?? m[3] ?? m[4] ?? '';
+    if (nome === 'start' && marca === 'ol') { if (!/^[1-9]\d{0,3}$/.test(valor)) return 'valor de start'; continue; }   // linhas numeradas que não começam no 1 (01/01/2027)
     if (!ATRIBUTOS.has(nome)) return 'atributo ' + nome;
     if (nome === 'style') { if (!estiloPermitido(valor)) return 'estilo'; }
     else if (nome === 'xmlns') { if (!XMLNS.has(valor)) return 'xmlns'; }
@@ -70,7 +71,7 @@ export function motivoHtmlRecusado(html) {
     const nome = m[2].toLowerCase();
     if (!MARCAS.has(nome)) return 'marca ' + nome;
     if (m[1]) { if (m[3].trim()) return 'marca de fechamento com atributo'; }
-    else { const a = atributosPermitidos(m[3]); if (a) return a + ' em ' + nome; }
+    else { const a = atributosPermitidos(m[3], nome); if (a) return a + ' em ' + nome; }
     i = RE_MARCA.lastIndex - 1;
   }
   return null;

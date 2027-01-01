@@ -13,6 +13,12 @@ const ok = (name, cond, extra = '') => results.push([cond ? 'OK  ' : 'FALHOU', n
 const { htmlParaParagrafos } = await import(pathToFileURL(REPO + '_cloudflare/atlas-api/prova-word.js').href);
 const w = htmlParaParagrafos('<ol class="atlas-linhas"><li class="recuo">Primeira linha</li><li>segunda linha</li></ol><ol><li>item</li></ol>', { imagens: () => null }).join('');
 ok('Word: linha numerada leva o número em cinza, sem ponto', w.includes('<w:color w:val="808285"/>') && w.includes('>1</w:t>') && w.includes('>2</w:t>') && w.includes('Primeira linha'), w.slice(0, 160));
+// 01/01/2027: trecho que não começa na linha 1 (atributo start)
+const TRECHO = '<ol class="atlas-linhas" start="150"><li>Linha A</li><li>Linha B</li></ol>';
+const w150 = htmlParaParagrafos(TRECHO, { imagens: () => null }).join('');
+ok('Word: trecho que começa na linha 150', w150.includes('>150</w:t>') && w150.includes('>151</w:t>') && !w150.includes('>1</w:t>'), w150.slice(0, 160));
+const { motivoHtmlRecusado } = await import(pathToFileURL(REPO + '_cloudflare/atlas-api/html-permitido.js').href);
+ok('Servidor: aceita o início da numeração só na lista e só com número', !motivoHtmlRecusado(TRECHO) && !!motivoHtmlRecusado('<ol start="1x"><li>a</li></ol>') && !!motivoHtmlRecusado('<p start="3">a</p>'));
 ok('Word: lista comum continua com "1."', w.includes('>1.</w:t>'));
 // 13/12/2026: tabela em LaTeX (array com \hline) vira tabela do Word; fração montada com array continua fração
 const lt = 'x \\begin{array}{|c|c|}\\hline \\textbf{Dia} & \\textbf{Horas} \\\\ \\hline \\text{Segunda} & 1{,}5 \\\\ \\hline \\end{array}';
@@ -73,11 +79,17 @@ ok('Editar: o trecho vira linhas numeradas, uma por linha', html === '<ol class=
 const limpo = await page.evaluate(() => AtlasRich.clean(document.getElementById('texto-base').innerHTML));
 ok('Editar: a limpeza do texto guarda as linhas numeradas', limpo.includes('<ol class="atlas-linhas">') && limpo.includes('<li class="recuo">'), limpo);
 const num = await page.$eval('#texto-base ol.atlas-linhas li:nth-child(2)', li => getComputedStyle(li, '::before').content);
-ok('Tela: o número da linha aparece à esquerda', num === 'counter(lin)' || num === '"2"' || /2/.test(num), num);
+ok('Tela: o número da linha aparece à esquerda', num === 'counter(list-item)' || num === '"2"' || /2/.test(num), num);
 await page.evaluate(() => { const li = document.querySelector('#texto-base li'); const r = document.createRange(); r.setStart(li.firstChild, 1); r.collapse(true); getSelection().removeAllRanges(); getSelection().addRange(r); });
 await page.click('.atlas-barra button[data-cmd="linhas"]');
 const volta = await page.$eval('#texto-base', e => e.innerHTML);
 ok('Editar: clicar de novo volta ao texto corrido', volta === '<p>Linha um<br>linha dois</p><p>Novo parágrafo</p>', volta);
+const limpo150 = await page.evaluate(t => AtlasRich.clean(t), TRECHO);
+ok('Editar: a limpeza guarda o início da numeração', limpo150 === TRECHO, limpo150);
+const larguras = await page.evaluate(t => { const v = document.getElementById('ver'); const mede = h => { v.innerHTML = h; const li = v.querySelector('li:nth-child(2)'); return getComputedStyle(li, '::before').content; }; return mede(t); }, TRECHO);
+ok('Tela: o número usa o contador da lista', larguras === 'counter(list-item)' || /151/.test(larguras), larguras);
+await page.evaluate(t => { document.getElementById('texto-base').innerHTML = '<ol class="atlas-linhas"><li>Um</li><li>Dois</li></ol>' + t; }, TRECHO);
+if (process.env.FOTO) await page.locator('#texto-base').screenshot({ path: process.env.FOTO });
 ok('Tela: sem erros de JavaScript', !erros.length, erros.join(' | '));
 await b.close(); srv.close();
 for (const r of results) console.log(r[0], r[1], r[2]);
