@@ -77,3 +77,45 @@
     };
   }
 })();
+
+// Listas suspensas em ordem alfabética, em qualquer tela (pedido de 02/01/2027).
+// Ficam na ordem própria: ano, bimestre, série, turma, etapa, situação, dificuldade, Bloom, gabarito e parecidas.
+// "Todos/Escolha..." continuam no topo e "Outro" no fim. Para fixar a ordem de uma lista: data-ordem="fixa".
+(function () {
+  if (window.__atlasListas) return; window.__atlasListas = true;
+  const FIXA = /ano\b|bimestre|\bmes\b|m[eê]s\b|term|dificuldade|bloom|gabarito|segmento|turma|s[eé]rie|aulas|etapa|compet|habilidade|nav-num|zero|state|estado|situa|\bsit\b|intervalo|hor[aá]rio/i;
+  const TOPO = /^\s*(todos|todas|toda |escolha|escolher|selecione|selecionar|qualquer|sem |nenhum|—|–|-|\()/i;
+  const FIM = /^\s*outr[oa]s?\b/i;
+  const ordem = new Intl.Collator('pt-BR', { sensitivity: 'base', numeric: true });
+  const peso = o => o.value === '' || TOPO.test(o.textContent) ? 0 : FIM.test(o.textContent) ? 2 : 1;
+
+  function ordenar(lista) {
+    if (lista.dataset.ordem === 'fixa') return;
+    if (FIXA.test([lista.id, lista.name, lista.getAttribute('aria-label')].join(' '))) return;
+    const escolhidas = lista.tagName === 'SELECT' ? [...lista.selectedOptions] : [];
+    let mudou = false;
+    for (const pai of [lista, ...lista.querySelectorAll('optgroup')]) {
+      const antes = [...pai.children].filter(o => o.tagName === 'OPTION');
+      const nomes = antes.filter(o => peso(o) === 1);
+      // lista que começa por número (anos, séries, quantidades) tem ordem própria
+      if (nomes.length < 2 || nomes.every(o => /^\s*\d/.test(o.textContent))) continue;
+      const depois = antes.slice().sort((a, b) => peso(a) - peso(b) || (peso(a) === 1 ? ordem.compare(a.textContent.trim(), b.textContent.trim()) : 0));
+      if (depois.every((o, i) => o === antes[i])) continue;
+      pai.append(...depois); mudou = true;
+    }
+    if (mudou) escolhidas.forEach(o => { o.selected = true; });
+  }
+  const fila = new Set();
+  function marcar(no) {
+    if (!no || no.nodeType !== 1) return;
+    const dentro = no.closest('select,datalist');
+    const achadas = dentro ? [dentro] : no.querySelectorAll('select,datalist');
+    if (!achadas.length) return;
+    if (!fila.size) queueMicrotask(() => { const l = [...fila]; fila.clear(); l.forEach(ordenar); });
+    achadas.forEach(x => fila.add(x));
+  }
+  new MutationObserver(ms => ms.forEach(m => { marcar(m.target.nodeType === 1 && m.target.closest('select,datalist')); m.addedNodes.forEach(marcar); }))
+    .observe(document.documentElement, { childList: true, subtree: true });
+  const tudo = () => document.querySelectorAll('select,datalist').forEach(ordenar);
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', tudo); else tudo();
+})();
