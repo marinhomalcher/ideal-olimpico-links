@@ -32,6 +32,11 @@ ATLAS_MANUTENCAO = "1"
 ATLAS_MANUTENCAO_ATE = "2027-01-05T00:00"
 # Links assinados (imagens e Word das provas): com o segredo ATLAS_LINK_SECRET no painel, os links antigos ainda valem até esta data.
 ATLAS_LINK_ANTIGO_ATE = "2027-01-20"
+# Entrada só do Brasil (02/01/2027). Siglas de país separadas por vírgula; "*" desliga a trava. Veja protecao-login.js.
+PAISES_PERMITIDOS = "BR"
+# "Não sou um robô" (Cloudflare Turnstile) ao pedir o código de entrada. Chave PÚBLICA do widget; o segredo vai só no
+# painel, como TURNSTILE_SECRET. Vazio (ou sem o segredo) = captcha desligado.
+TURNSTILE_SITE_KEY = ""
 GOOGLE_CLIENT_ID = "432003570373-cscu1nvoldack2luihm9lnlsi9q2p115.apps.googleusercontent.com"
 ADMIN_EMAIL = "marinhomalcher@gmail.com"
 # Avisos por e-mail via Microsoft Graph.
