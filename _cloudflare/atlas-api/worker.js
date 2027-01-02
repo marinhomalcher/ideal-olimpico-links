@@ -5,6 +5,7 @@ import { rotaLotesUsuario, rotaLotesAdm, limparPdfCancelados } from './redacao-l
 import { rotaCorrecao } from './redacao-correcao.js';
 import { encerrarAnoAutomatico } from './redacao-encerrar.js';
 import { listarPessoas, salvarPessoa, excluirPessoa } from './pessoas.js';
+import { paisRecusado, MSG_PAIS, captchaLigado, captchaConfere, MSG_CAPTCHA, MSG_CAPTCHA_FORA } from './protecao-login.js';
 import { tabelaDeCodigos, codificarNomes, origemDoSegredo } from './codigo-supervisor.js';
 import { rotaPessoasPlanilha } from './pessoas-planilha.js';
 import { rotaCalendarioAdm } from './calendario.js';
@@ -554,8 +555,14 @@ async function solicitarCodigoAcesso(request, env) {
   }
   await bloquearFeriasLogin(env, email, body.area);
 
-  const emailKey = await hmacHex(env.ATLAS_LOGIN_SECRET, 'email:' + email);
   const ip = request.headers.get('CF-Connecting-IP') || 'indisponivel';
+  // "Não sou um robô" (02/01/2027): conferido ANTES dos contadores, para um robô não gastar o limite de códigos de um professor.
+  if (captchaLigado(env)) {
+    const confere = await captchaConfere(env, body.captcha, ip === 'indisponivel' ? '' : ip);
+    if (confere === null) throw new HttpError(503, MSG_CAPTCHA_FORA);
+    if (!confere) throw Object.assign(new HttpError(403, MSG_CAPTCHA), { extra: { captcha: env.TURNSTILE_SITE_KEY } });
+  }
+  const emailKey = await hmacHex(env.ATLAS_LOGIN_SECRET, 'email:' + email);
   const ipKey = await hmacHex(env.ATLAS_LOGIN_SECRET, 'ip:' + ip);
   const limiteEmail = await consultarLimiteLogin(env, emailKey, 3600, 10);
   const limiteIp = await consultarLimiteLogin(env, ipKey, 3600, 120);
@@ -605,6 +612,10 @@ async function solicitarCodigoAcesso(request, env) {
   }
   return { ok: true };
 }
+// 02/01/2027: cada código aceita no máximo 3 tentativas (eram 5). Na terceira errada o código morre: é preciso pedir outro.
+// A mensagem é a mesma em todos os casos (código errado, vencido, esgotado ou e-mail sem cadastro), para não revelar cadastros.
+const CODIGO_MAX_TENTATIVAS = 3;
+const MSG_CODIGO_LOGIN = 'Código inválido ou expirado. Cada código aceita 3 tentativas; depois disso, peça um novo código.';
 async function verificarCodigoAcesso(request, env) {
   if (portalDaOrigem(request) !== 'atlas') throw new HttpError(403, 'Login exclusivo do ATLAS.');
   if (!env.ATLAS_LOGIN_SECRET) throw new HttpError(503, 'O login ainda não está configurado.');
@@ -629,31 +640,31 @@ async function verificarCodigoAcesso(request, env) {
     "SELECT id, nome, email, disciplina, CASE WHEN digitador = 1 THEN 'digitador' ELSE papel END AS papel, classificador FROM usuarios " +
     "WHERE email = ? COLLATE NOCASE AND ativo = 1 AND papel IN ('professor','supervisor') AND (acesso_ate IS NULL OR acesso_ate >= date('now','-3 hours'))"
   ).bind(email).first();
-  if (!user) throw new HttpError(401, 'Código inválido ou expirado.');
+  if (!user) throw new HttpError(401, MSG_CODIGO_LOGIN);
   // O perfil NÃO é escolhido pelo navegador: a área de destino vem do papel no banco
   // (e só é revelada depois de o código ser conferido).
 
   const agora = Math.floor(Date.now() / 1000);
   const registro = await env.DB.prepare(
     'UPDATE login_codigos SET tentativas = tentativas + 1 ' +
-    'WHERE usuario_id = ? AND expira_em > ? AND tentativas < 5 ' +
+    'WHERE usuario_id = ? AND expira_em > ? AND tentativas < ? ' +
     'RETURNING codigo_hash, tentativas'
-  ).bind(user.id, agora).first();
-  if (!registro) throw new HttpError(401, 'Código inválido ou expirado.');
+  ).bind(user.id, agora, CODIGO_MAX_TENTATIVAS).first();
+  if (!registro) throw new HttpError(401, MSG_CODIGO_LOGIN);
 
   const codigoHash = await hmacHex(env.ATLAS_LOGIN_SECRET || '', 'codigo:' + user.id + ':' + codigo);
   if (!secureEqual(registro.codigo_hash, codigoHash)) {
-    if (registro.tentativas >= 5) {
+    if (registro.tentativas >= CODIGO_MAX_TENTATIVAS) {
       await env.DB.prepare('DELETE FROM login_codigos WHERE usuario_id = ?').bind(user.id).run();
     }
-    throw new HttpError(401, 'Código inválido ou expirado.');
+    throw new HttpError(401, MSG_CODIGO_LOGIN);
   }
 
   const consumido = await env.DB.prepare(
     'DELETE FROM login_codigos WHERE usuario_id = ? AND codigo_hash = ? AND expira_em > ? ' +
     'RETURNING usuario_id'
   ).bind(user.id, codigoHash, agora).first();
-  if (!consumido) throw new HttpError(401, 'Código inválido ou expirado.');
+  if (!consumido) throw new HttpError(401, MSG_CODIGO_LOGIN);
 
   const lembrar = body.lembrar === true;
   const sessao = await criarSessao(env, request, 'usuario', user.email.toLowerCase(), user.id, lembrar ? 24 * 7 : 8);
@@ -4129,6 +4140,11 @@ export default {
     }
     if (request.method === 'OPTIONS') return reply(null, 204, origin);
     try {
+      // Só do Brasil (02/01/2027): vale para toda a API, inclusive quem já estava com a sessão aberta. Veja protecao-login.js.
+      if (url.pathname.startsWith('/api/') && paisRecusado(request, env)) {
+        console.warn('ATLAS: pedido recusado pelo país', paisRecusado(request, env), url.pathname);
+        throw Object.assign(new HttpError(403, MSG_PAIS), { extra: { pais: true } });
+      }
       // "Ver como" do ADM: token só leitura. A trava é aqui, antes de qualquer rota.
       if (pedidoVerComo(request)) {
         const acesso = acessoVerComo(request.method, url.pathname);
@@ -4155,7 +4171,7 @@ export default {
       }
       // Público: só diz se o ATLAS está em manutenção, para o aviso da página inicial.
       if (url.pathname === '/api/estado' && request.method === 'GET') {
-        return reply({ ok: true, manutencao: emManutencao(env), total: manutencaoTotal(env) }, 200, origin);
+        return reply({ ok: true, manutencao: emManutencao(env), total: manutencaoTotal(env), ...(captchaLigado(env) ? { captcha: env.TURNSTILE_SITE_KEY } : {}) }, 200, origin);
       }
       if (url.pathname === '/api/login/sessao' && request.method === 'GET') {
         if (!ALLOWED_ORIGINS.includes(origin)) throw new HttpError(403, 'Origem não permitida.');
